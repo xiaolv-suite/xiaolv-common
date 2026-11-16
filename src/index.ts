@@ -55,6 +55,7 @@ import {registerRaikiriModuleSafely} from "./ecosystem-bridge-kit";
 import {outputNextPasteQueueItem} from "./service/paste-queue";
 import {DockView, type DockViewDeps} from "./ui/dock-view";
 import {buildDedicatedDocMarkdown, StarterPackMeta} from "./service/prompt-pack";
+import {maybeLaunchExoskeleton, openExoskeletonWorkbench, probeExoskeleton, runExoskeletonAction} from "./service/exoskeleton-bridge";
 
 declare let __webpack_public_path__: string;
 
@@ -133,6 +134,8 @@ export default class XiaolvCommonPlugin extends Plugin {
     private backupCleaner?: (() => void);
     /** 小驴罗盘 · 弹射坞卸载注销清理器 (Epoch 7 Phase 5) */
     private launchpadCleaner?: (() => void);
+    /** 小驴罗盘 · 思源外骨骼磁贴卸载注销清理器 */
+    private exoskeletonCleaner?: (() => void);
     /** 小驴全生态统一手机端入口清理器 (Protocol v1.6.0 Mobile) */
     private mobileEntryCleaner?: (() => void);
     /** 小驴穿透搜索 · 卸载注销清理器 (Epoch 7 Phase 7) */
@@ -1761,9 +1764,58 @@ export default class XiaolvCommonPlugin extends Plugin {
                 onClick: () => this.openCommonPanel(),
                 onAction: (action) => this.handleQuickAction(action),
             });
+
+            // 思源外骨骼 · 桌面宿主磁贴（仅桌面端注册；未安装时磁贴灰显，点击/动作自动走协议兜底）
+            if (!this.host.isMobile()) {
+                this.exoskeletonCleaner = lvLaunchpad.register({
+                    id: "siyuan-exoskeleton",
+                    name: "外骨骼",
+                    fullName: "思源外骨骼",
+                    svgIcon: "iconLvExoskeleton",
+                    color: "#45e0a4",
+                    desc: "桌面穿透 · 全局速记与剪藏",
+                    digit: 9,
+                    badge: "桌面版",
+                    badgeType: "primary",
+                    badgeProvider: async () => {
+                        const status = await probeExoskeleton();
+                        return status.online ? "在线" : "未启动";
+                    },
+                    actions: ["速记", "划笔", "搜块", "待办"],
+                    onClick: () => {
+                        void this.openExoskeletonPanel();
+                    },
+                    onAction: (action) => {
+                        void this.handleExoskeletonAction(action);
+                    },
+                });
+                void maybeLaunchExoskeleton();
+            }
         } catch {
             // 环境防御
         }
+    }
+
+    /** 唤起思源外骨骼桌面面板：HTTP 免切窗优先，失败自动降级为自定义协议 */
+    private async openExoskeletonPanel(): Promise<void> {
+        try {
+            lvLaunchpad.haptic(12);
+        } catch { /* 环境防御 */ }
+        const ok = await openExoskeletonWorkbench();
+        if (!ok) this.notify("info", "未检测到思源外骨骼，请先安装并启动桌面助手");
+    }
+
+    /** 罗盘磁贴的第二层动作直达（速记 / 划笔 / 搜块 / 待办） */
+    private async handleExoskeletonAction(action: string): Promise<void> {
+        const commands: Record<string, "SYS" | "SYPEN" | "SYF" | "SYTODO"> = {
+            速记: "SYS",
+            划笔: "SYPEN",
+            搜块: "SYF",
+            待办: "SYTODO",
+        };
+        const cmd = commands[action] ?? "SYS";
+        const ok = await runExoskeletonAction(cmd);
+        if (!ok) this.notify("info", "未检测到思源外骨骼，请先安装并启动桌面助手");
     }
 
     /** 动态更新思源编辑器斜杠菜单（protyleSlash）：自动将包含简码、别名、常用或高频的条目注册为行内斜杠项 */
@@ -2369,6 +2421,11 @@ export default class XiaolvCommonPlugin extends Plugin {
             miniCollapsed: this.state.search.miniCollapsed ?? false,
             onMiniCollapsedChange: (collapsed) => {
                 this.state.search.miniCollapsed = collapsed;
+                this.persistSoon();
+            },
+            clipPanelCollapsed: this.state.search.clipPanelCollapsed ?? false,
+            onClipPanelCollapsedChange: (collapsed) => {
+                this.state.search.clipPanelCollapsed = collapsed;
                 this.persistSoon();
             },
             getProfilePresets: () => this.state.profilePresets ?? {},
@@ -3940,6 +3997,13 @@ export default class XiaolvCommonPlugin extends Plugin {
             // 宿主已销毁：忽略
         }
         this.launchpadCleaner = undefined;
+        // 小驴罗盘 · 思源外骨骼磁贴注销
+        try {
+            this.exoskeletonCleaner?.();
+        } catch {
+            // 宿主已销毁：忽略
+        }
+        this.exoskeletonCleaner = undefined;
         // 小驴罗盘 · 移动端统一收敛入口卸载 (Protocol v1.6.0 Mobile)
         try {
             this.mobileEntryCleaner?.();
