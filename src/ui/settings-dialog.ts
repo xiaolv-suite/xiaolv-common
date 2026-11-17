@@ -21,6 +21,8 @@ import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doct
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
 import {lvEcosystem} from "../libs/lv-notice-kit";
+// DL2 阶段0：生态统一「外观与动效」偏好分组（庆祝/吉祥物/光效可关）
+import {mountLvUiPrefsSection} from "../libs/lv-ui-prefs";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
 import type {SanitizerOptions} from "../model/export-sanitizer";
 import {openSyncDiffModal} from "./sync-diff-modal";
@@ -207,6 +209,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
         {id: "xlc-settings-search", label: "🔍 搜索配置"},
         {id: "xlc-settings-health", label: "🏥 健康体检"},
         {id: "xlc-settings-ext", label: "⚡ 外部联动"},
+        {id: "xlc-settings-appearance", label: "🎨 外观与动效"},
         {id: "xlc-settings-data", label: "💾 数据导入导出"},
     ];
     // 激活态统一入口：点击导航与滚动感知（scroll-spy）共用，避免两处口径漂移。
@@ -370,6 +373,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     buildHealthSection(ctx, root);
     buildExternalIntegrationSection(ctx, root);
     buildProviderSection(ctx, root);
+    buildAppearancePrefsSection(ctx, root);
     buildDataSection(ctx, root);
     const ecoOverviewBadge = document.createElement("div");
     ecoOverviewBadge.className = "xlc-settings-eco-badge";
@@ -2752,6 +2756,20 @@ fi`;
     ecoBadge.textContent = lvEcosystem.getStatusBadgeText();
     sec.appendChild(ecoBadge);
 
+    root.appendChild(sec);
+}
+
+/** DL2 阶段0：生态统一「外观与动效」偏好分组（庆祝/吉祥物/光效，生态键唯一写入方） */
+function buildAppearancePrefsSection(_ctx: SettingsUiContext, root: HTMLElement): void {
+    const sec = document.createElement("div");
+    sec.className = "xlc-form-field xlc-card";
+    sec.id = "xlc-settings-appearance";
+    sec.dataset.xlcControl = "settings.appearance";
+    const label = document.createElement("span");
+    label.className = "xlc-form-label";
+    label.textContent = "🎨 外观与动效";
+    sec.appendChild(label);
+    mountLvUiPrefsSection(sec);
     root.appendChild(sec);
 }
 
