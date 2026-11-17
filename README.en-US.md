@@ -9,6 +9,17 @@
 
 ---
 
+## 🚀 What's New in v0.10.89 (Cumulative Updates)
+
+- **Dedicated Clipboard Panel & Expanded Three-Column Layout**: Added a resident clipboard lane and history drawer in the desktop modal, enabling one-click insertion, saving to favorites, text cleaning, and copying; collapsible to a 36px bar with layout persistence; enlarged workbench modal (`min(1280px, 95vw) × min(880px, 94vh)`);
+- **SiYuan Desktop Exoskeleton Interop**: Launchpad integration with live status badges ("Online / Inactive") and secondary action shortcuts;
+- **Zero Typing Latency via Lazy Caching**: Introduced `cachedWatchedIds` and `cachedLibDocIds` lazy Set caches in transaction listeners, eradicating per-keystroke garbage collection during editor typing;
+- **Live AI Progress Tracker & Resilient Sync Retries**: Phase-based AI thinking cards and automated exponential backoff retries when encountering SiYuan sync locks;
+- **Settings UX Alignment**: 44px touch targets on navigation pills and standardized 38px inputs aligned with `$ui-checker` 47-point standards;
+- **Daily Note Sync Hardening**: Fully compatible multi-level workspace daily note probing with double conflict file filtering and concurrency mutex locking.
+
+---
+
 ## 💡 Why Lv Common?
 
 In our daily writing, coding, communicating, and administrative workflows, we repeatedly type the same information: billing details, customer replies, well-tuned AI prompts, boilerplate SQL, and code snippets.
