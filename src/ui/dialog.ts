@@ -4,8 +4,8 @@
 // 键盘：↑↓ 选择（预览跟随）、Enter 插入、Ctrl+Enter 复制、Esc 关闭；搜索框首焦点。
 // 触控：44px 命中区、长按 550ms（移动 <10px 判定）弹动作菜单；不依赖 hover、不做坐标猜测。
 // AI：? 前缀语义找条目（默认仅元数据出域）；动作菜单 AI 变换（预览后选插入，原文永不被改写）。
-import {Dialog} from "siyuan";
-import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack} from "../libs/lv-notice-kit";
+import {Dialog, Menu, confirm} from "siyuan";
+import {createLvAiProgressTracker, lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack} from "../libs/lv-notice-kit";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openTextPromptDialog} from "./dialog-dom";
 import {ITEM_TYPES, ItemType, getCategoryColorVariant, deriveSmartSummary, isBlockId, kramdownToPlainText, parseSnippetAnnotations, extractCleanPayload} from "../model/item";
 import {ItemSortMode} from "../model/storage";
@@ -144,6 +144,9 @@ export interface DialogDeps {
     /** 迷你条折叠贴边微型胶囊状态（CAND-023 / TODO-FEAT-021） */
     miniCollapsed?: boolean;
     onMiniCollapsedChange?: (collapsed: boolean) => void;
+    /** 剪贴板专属面板折叠状态（桌面端默认 false 展开）与变更回调 */
+    clipPanelCollapsed?: boolean;
+    onClipPanelCollapsedChange?: (collapsed: boolean) => void;
     /** 是否从外部软件全局热键呼出（CAND-027 / TODO-FEAT-022） */
     isGlobalInvocation?: boolean;
     /** 复制完成或关闭时是否自动退回后台归还焦点（CAND-029 / TODO-FEAT-024） */
@@ -278,19 +281,28 @@ export class CommonSearchDialog {
     private pasteTrayEl: HTMLElement | null = null;
     private traySeparator: TraySeparatorKind = "double-newline";
     private surfaceUnregister?: (() => void);
+    /** 桌面端左侧专属剪贴板快调面板 */
+    private clipPanelCollapsed = false;
+    private clipPanelEl: HTMLElement | null = null;
+    private clipPanelBodyEl: HTMLElement | null = null;
 
     constructor(private readonly deps: DialogDeps) {
         if (deps.density) this.density = deps.density;
         if (deps.miniMode !== undefined) this.miniMode = deps.miniMode;
         if (deps.miniPosition) this.miniPosition = deps.miniPosition;
         if (deps.miniCollapsed !== undefined) this.miniCollapsed = deps.miniCollapsed;
+        if (deps.clipPanelCollapsed !== undefined) this.clipPanelCollapsed = deps.clipPanelCollapsed;
     }
 
     /** 定向插入目标（文档树入口；设置后 Enter/点按插入到该文档而非活动编辑器） */
     insertTarget?: {docId: string; hPath: string} | null;
     open(): void {
         const isMobile = this.deps.isMobile();
-        void this.deps.syncSystemClipboard?.();
+        void this.deps.syncSystemClipboard?.().then((latest) => {
+            if (latest && this.clipPanelEl) {
+                this.renderClipPanelContent();
+            }
+        });
         if (this.deps.initialScope) {
             this.currentScope = this.deps.initialScope;
         }
@@ -323,9 +335,9 @@ export class CommonSearchDialog {
         const dialog = new Dialog({
             title: this.deps.t("pluginName"),
             content: "",
-            // 桌面采用宽松密度，减少截断并让双栏预览一次展示更多内容；移动端仍由 sheet 占满视口。
-            width: isMobile ? "100vw" : "min(960px, 94vw)",
-            height: isMobile ? "100dvh" : "min(820px, 92vh)",
+            // 桌面采用宽松大视窗，支持三栏舒展与剪贴板专属调用区；移动端仍由 sheet 占满视口。
+            width: isMobile ? "100vw" : "min(1280px, 95vw)",
+            height: isMobile ? "100dvh" : "min(880px, 94vh)",
             destroyCallback: () => {
                 this.destroy();
                 this.dialog = null;
@@ -1218,9 +1230,12 @@ export class CommonSearchDialog {
         status.setAttribute("aria-live", "polite");
         root.appendChild(status);
 
-        // 双栏主体：列表 + 预览（桌面）
+        // 主体：剪贴板专属面板 + 常用语列表 + 预览（桌面大视窗三栏）
         const bodyWrap = document.createElement("div");
         bodyWrap.className = "xlc-body";
+        if (!isMobile) {
+            bodyWrap.appendChild(this.buildClipPanel());
+        }
         const list = document.createElement("div");
         list.className = "xlc-list";
         this.listEl = list;
@@ -5317,7 +5332,7 @@ export class CommonSearchDialog {
                 const openTransform = (transformLabel: string, run: () => Promise<{ok: true; text: string} | {ok: false; message: string}>): void => {
                     const gen = ++this.transformSeq; // 代次守卫：慢的旧变换不得覆盖新视图（R138）
                     rebuild(() => buildTransformView(entry.title + " · " + transformLabel, transformLabel));
-                    void runTransformView(run, gen);
+                    void runTransformView(run, gen, transformLabel);
                 };
                 for (const kind of TRANSFORM_KINDS) {
                     secAi.appendChild(this.menuButton("✦", this.deps.t(`tf.${kind}`), "xlc-menu-item xlc-menu-item--ai", () => {
@@ -7202,19 +7217,32 @@ export class CommonSearchDialog {
             };
         };
 
-        const runTransformView = async (run: () => Promise<{ok: true; text: string} | {ok: false; message: string}>, gen: number): Promise<void> => {
+        const runTransformView = async (run: () => Promise<{ok: true; text: string} | {ok: false; message: string}>, gen: number, label = "AI智能变换"): Promise<void> => {
+            const box = menu.querySelector<HTMLElement>(".xlc-menu-preview");
+            const tracker = createLvAiProgressTracker({
+                scenario: "transform",
+                onUpdate: () => {
+                    if (box && gen === this.transformSeq && !box.dataset.transformed) {
+                        box.innerHTML = tracker.renderThinkingCardHtml({ title: label });
+                    }
+                },
+            });
+            if (box) {
+                box.innerHTML = tracker.renderThinkingCardHtml({ title: label });
+            }
             let result: {ok: true; text: string} | {ok: false; message: string};
             try {
                 result = await run();
             } catch (err) {
                 result = {ok: false, message: this.deps.t("kernelError", toErrorMessage(err))};
+            } finally {
+                tracker.dispose();
             }
             if (gen !== this.transformSeq) return; // 连点两个变换：先返回的旧结果直接丢弃（R138）
             const apply = (menu as HTMLElement & {applyTransform?: (text: string) => void}).applyTransform;
             if (result.ok) {
                 apply?.(result.text);
             } else {
-                const box = menu.querySelector<HTMLElement>(".xlc-menu-preview");
                 if (box) {
                     box.textContent = result.message;
                     box.classList.add("xlc-status--error");
@@ -7225,10 +7253,9 @@ export class CommonSearchDialog {
                     retry.textContent = this.deps.t("retry");
                     retry.addEventListener("click", () => {
                         const retryGen = ++this.transformSeq;
-                        box.textContent = this.deps.t("aiWorking");
                         box.classList.remove("xlc-status--error");
                         retry.remove();
-                        void runTransformView(run, retryGen);
+                        void runTransformView(run, retryGen, label);
                     });
                     box.appendChild(document.createTextNode(" "));
                     box.appendChild(retry);
@@ -7966,10 +7993,10 @@ export class CommonSearchDialog {
                 containerEl.style.margin = "0";
                 containerEl.style.transform = "none";
             } else {
-                containerEl.style.width = isMobile ? "100vw" : "min(960px, 94vw)";
+                containerEl.style.width = isMobile ? "100vw" : "min(1280px, 95vw)";
                 containerEl.style.maxWidth = "";
                 containerEl.style.minWidth = "";
-                containerEl.style.height = isMobile ? "100dvh" : "min(820px, 92vh)";
+                containerEl.style.height = isMobile ? "100dvh" : "min(880px, 94vh)";
                 containerEl.style.position = "";
                 containerEl.style.left = "";
                 containerEl.style.right = "";
@@ -8929,5 +8956,483 @@ export class CommonSearchDialog {
             errEl.textContent = "调取相邻上下文失败";
             host.appendChild(errEl);
         }
+    }
+
+    /**
+     * 构建桌面端左侧专属剪贴板快调面板（开门即可调用剪贴板内容，支持直插、转存与清洗）
+     */
+    private buildClipPanel(): HTMLElement {
+        const panel = document.createElement("aside");
+        panel.className = "xlc-clip-panel" + (this.clipPanelCollapsed ? " xlc-clip-panel--collapsed" : "");
+        panel.setAttribute("aria-label", "剪贴板专属快调面板");
+        panel.dataset.xlcControl = "panel.clipboard";
+        this.clipPanelEl = panel;
+
+        // 折叠侧条（收起状态下只占极窄宽度，点击一键展开）
+        const collapsedStrip = document.createElement("div");
+        collapsedStrip.className = "xlc-clip-collapsed-strip";
+        collapsedStrip.title = "展开剪贴板面板";
+        collapsedStrip.setAttribute("aria-label", "展开剪贴板面板");
+        const stripIcon = document.createElement("span");
+        stripIcon.className = "xlc-clip-collapsed-icon";
+        stripIcon.textContent = "📋";
+        const stripText = document.createElement("span");
+        stripText.className = "xlc-clip-collapsed-text";
+        stripText.textContent = "剪贴板";
+        const stripArrow = document.createElement("span");
+        stripArrow.className = "xlc-clip-collapsed-arrow";
+        stripArrow.textContent = "▶";
+        collapsedStrip.append(stripIcon, stripText, stripArrow);
+        collapsedStrip.addEventListener("click", () => this.toggleClipPanelCollapse(false));
+        panel.appendChild(collapsedStrip);
+
+        // 展开容器
+        const expandWrap = document.createElement("div");
+        expandWrap.className = "xlc-clip-expand-wrap";
+
+        // 头部
+        const head = document.createElement("div");
+        head.className = "xlc-clip-panel-head";
+
+        const titleWrap = document.createElement("div");
+        titleWrap.className = "xlc-clip-head-title";
+        const titleIcon = document.createElement("span");
+        titleIcon.className = "xlc-clip-head-icon";
+        titleIcon.textContent = "📋";
+        const titleText = document.createElement("strong");
+        titleText.textContent = "剪贴板快调";
+        titleWrap.append(titleIcon, titleText);
+
+        const toolsWrap = document.createElement("div");
+        toolsWrap.className = "xlc-clip-head-tools";
+
+        // 刷新按钮
+        const refreshBtn = document.createElement("button");
+        refreshBtn.type = "button";
+        refreshBtn.className = "b3-button b3-button--text xlc-clip-tool-btn";
+        refreshBtn.textContent = "⟳";
+        refreshBtn.title = "从操作系统同步最新剪贴板";
+        refreshBtn.setAttribute("aria-label", "同步系统剪贴板");
+        refreshBtn.addEventListener("click", async () => {
+            refreshBtn.classList.add("xlc-spinning");
+            try {
+                const txt = await this.deps.syncSystemClipboard?.();
+                if (txt) {
+                    this.deps.notify?.("info", "已同步最新系统剪贴板内容");
+                } else {
+                    this.deps.notify?.("info", "剪贴板暂无新文本");
+                }
+                this.renderClipPanelContent();
+            } catch {
+                this.deps.notify?.("error", "读取系统剪贴板失败，请检查浏览器权限");
+            } finally {
+                setTimeout(() => refreshBtn.classList.remove("xlc-spinning"), 300);
+            }
+        });
+
+        // 清空按钮
+        const clearBtn = document.createElement("button");
+        clearBtn.type = "button";
+        clearBtn.className = "b3-button b3-button--text xlc-clip-tool-btn";
+        clearBtn.textContent = "🗑";
+        clearBtn.title = "清空剪贴板暂存历史";
+        clearBtn.setAttribute("aria-label", "清空剪贴板暂存历史");
+        clearBtn.addEventListener("click", () => {
+            confirm("⚠️ 清空暂存", "确定清空全部剪贴板暂存记录？", () => {
+                this.deps.clearClipboardHistory?.();
+                this.deps.notify?.("info", "已清空剪贴板历史暂存");
+                this.renderClipPanelContent();
+                this.updateHistoryBarRef?.();
+            });
+        });
+
+        // 收起按钮
+        const collapseBtn = document.createElement("button");
+        collapseBtn.type = "button";
+        collapseBtn.className = "b3-button b3-button--text xlc-clip-tool-btn";
+        collapseBtn.textContent = "◀";
+        collapseBtn.title = "收起剪贴板面板";
+        collapseBtn.setAttribute("aria-label", "收起剪贴板面板");
+        collapseBtn.addEventListener("click", () => this.toggleClipPanelCollapse(true));
+
+        toolsWrap.append(refreshBtn, clearBtn, collapseBtn);
+        head.append(titleWrap, toolsWrap);
+        expandWrap.appendChild(head);
+
+        // 面板主体列表
+        const body = document.createElement("div");
+        body.className = "xlc-clip-panel-body";
+        this.clipPanelBodyEl = body;
+        expandWrap.appendChild(body);
+
+        panel.appendChild(expandWrap);
+        this.renderClipPanelContent();
+        return panel;
+    }
+
+    /**
+     * 渲染剪贴板面板内容（当前最新卡片 + 历史流卡片）
+     */
+    private renderClipPanelContent(): void {
+        if (!this.clipPanelBodyEl) return;
+        const body = this.clipPanelBodyEl;
+        body.replaceChildren();
+
+        const history = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
+        if (history.length === 0) {
+            const emptyBox = document.createElement("div");
+            emptyBox.className = "xlc-clip-empty";
+
+            const emptyIcon = document.createElement("div");
+            emptyIcon.className = "xlc-clip-empty-icon";
+            emptyIcon.textContent = "📋";
+
+            const emptyText = document.createElement("div");
+            emptyText.className = "xlc-clip-empty-text";
+            emptyText.textContent = "剪贴板暂无内容";
+
+            const emptySub = document.createElement("div");
+            emptySub.className = "xlc-clip-empty-sub";
+            emptySub.textContent = "在系统或文档中复制文本即可在此秒级调用";
+
+            const syncNowBtn = document.createElement("button");
+            syncNowBtn.type = "button";
+            syncNowBtn.className = "b3-button b3-button--outline xlc-btn-small xlc-clip-sync-btn";
+            syncNowBtn.textContent = "⟳ 读取系统剪贴板";
+            syncNowBtn.addEventListener("click", async () => {
+                const txt = await this.deps.syncSystemClipboard?.();
+                if (txt) {
+                    this.deps.notify?.("info", "已读取剪贴板内容");
+                    this.renderClipPanelContent();
+                } else {
+                    this.deps.notify?.("info", "系统剪贴板暂无文本");
+                }
+            });
+
+            emptyBox.append(emptyIcon, emptyText, emptySub, syncNowBtn);
+            body.appendChild(emptyBox);
+            return;
+        }
+
+        // 1. 当前最新剪贴板专属高光卡片
+        const latest = history[0];
+        if (!latest) return;
+        const currentCard = document.createElement("div");
+        currentCard.className = "xlc-clip-current-card";
+
+        const badgeRow = document.createElement("div");
+        badgeRow.className = "xlc-clip-badge-row";
+
+        const nowBadge = document.createElement("span");
+        nowBadge.className = "xlc-badge xlc-badge--primary";
+        nowBadge.textContent = "⚡ 当前最新剪贴板";
+
+        const timeBadge = document.createElement("span");
+        timeBadge.className = "xlc-clip-time-badge";
+        timeBadge.textContent = formatRelativeTime(latest.copiedAt);
+
+        badgeRow.append(nowBadge, timeBadge);
+        currentCard.appendChild(badgeRow);
+
+        const contentPreview = document.createElement("div");
+        contentPreview.className = "xlc-clip-preview-box";
+        contentPreview.textContent = latest.text.length > 240 ? latest.text.slice(0, 240) + "…" : latest.text;
+        contentPreview.title = latest.text.length > 240 ? latest.text : "";
+        currentCard.appendChild(contentPreview);
+
+        const actionsBar = document.createElement("div");
+        actionsBar.className = "xlc-clip-actions-bar";
+
+        // ⤓ 插入当前位置（首选主按钮）
+        const insertBtn = document.createElement("button");
+        insertBtn.type = "button";
+        insertBtn.className = "b3-button xlc-btn-primary xlc-clip-act-btn";
+        insertBtn.textContent = "⤓ 插入当前";
+        insertBtn.title = "直接插入到思源当前文档光标位置 (Enter)";
+        insertBtn.addEventListener("click", () => void this.insertClipDirect(latest.text));
+
+        // ⭐ 存为常用语
+        const promoteBtn = document.createElement("button");
+        promoteBtn.type = "button";
+        promoteBtn.className = "b3-button b3-button--outline xlc-clip-act-btn";
+        promoteBtn.textContent = "⭐ 存常用";
+        promoteBtn.title = "将此剪贴板内容保存沉淀为常用语片段";
+        promoteBtn.addEventListener("click", () => this.promoteClipToCommon(latest.text));
+
+        // 🧼 清洗
+        const cleanBtn = document.createElement("button");
+        cleanBtn.type = "button";
+        cleanBtn.className = "b3-button b3-button--text xlc-clip-act-btn";
+        cleanBtn.textContent = "🧼 清洗";
+        cleanBtn.title = "去空行/换行/去跟踪参数/转Markdown表格";
+        cleanBtn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            this.showClipCleanMenu(latest.text, cleanBtn);
+        });
+
+        // 📋 复制
+        const copyBtn = document.createElement("button");
+        copyBtn.type = "button";
+        copyBtn.className = "b3-button b3-button--text xlc-clip-act-btn";
+        copyBtn.textContent = "📋 复制";
+        copyBtn.title = "重新复制到系统剪贴板";
+        copyBtn.addEventListener("click", async () => {
+            await this.deps.copyText(latest.text);
+            this.deps.notify?.("info", "已复制到剪贴板");
+        });
+
+        actionsBar.append(insertBtn, promoteBtn, cleanBtn, copyBtn);
+        currentCard.appendChild(actionsBar);
+        body.appendChild(currentCard);
+
+        // 2. 剪贴板历史记录流
+        if (history.length > 1) {
+            const historyHead = document.createElement("div");
+            historyHead.className = "xlc-clip-history-head";
+            historyHead.textContent = `近期历史 (${history.length})`;
+            body.appendChild(historyHead);
+
+            const historyList = document.createElement("div");
+            historyList.className = "xlc-clip-history-list";
+
+            for (let i = 1; i < history.length; i++) {
+                const item = history[i];
+                if (!item) continue;
+                const itemRow = document.createElement("div");
+                itemRow.className = "xlc-clip-history-item";
+
+                const metaRow = document.createElement("div");
+                metaRow.className = "xlc-clip-item-meta";
+
+                const timeSpan = document.createElement("span");
+                timeSpan.className = "xlc-clip-item-time";
+                timeSpan.textContent = formatRelativeTime(item.copiedAt);
+
+                const lenSpan = document.createElement("span");
+                lenSpan.className = "xlc-clip-item-len";
+                lenSpan.textContent = `${item.text.length}字`;
+
+                metaRow.append(timeSpan, lenSpan);
+
+                const textSnippet = document.createElement("div");
+                textSnippet.className = "xlc-clip-item-text";
+                const firstLine = item.text.trim().split(/[\r\n]+/)[0]?.slice(0, 70) || item.text.slice(0, 70);
+                textSnippet.textContent = firstLine;
+                textSnippet.title = item.text;
+
+                const itemActions = document.createElement("div");
+                itemActions.className = "xlc-clip-item-actions";
+
+                const actInsert = document.createElement("button");
+                actInsert.type = "button";
+                actInsert.className = "b3-button b3-button--small xlc-clip-mini-btn";
+                actInsert.textContent = "⤓ 插入";
+                actInsert.title = "直接插入当前光标处";
+                actInsert.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    void this.insertClipDirect(item.text);
+                });
+
+                const actPromote = document.createElement("button");
+                actPromote.type = "button";
+                actPromote.className = "b3-button b3-button--small xlc-clip-mini-btn";
+                actPromote.textContent = "⭐";
+                actPromote.title = "存为常用语";
+                actPromote.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    this.promoteClipToCommon(item.text);
+                });
+
+                const actClean = document.createElement("button");
+                actClean.type = "button";
+                actClean.className = "b3-button b3-button--small xlc-clip-mini-btn";
+                actClean.textContent = "🧼";
+                actClean.title = "清洗格式后插入或复制";
+                actClean.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    this.showClipCleanMenu(item.text, actClean);
+                });
+
+                const actCopy = document.createElement("button");
+                actCopy.type = "button";
+                actCopy.className = "b3-button b3-button--small xlc-clip-mini-btn";
+                actCopy.textContent = "📋";
+                actCopy.title = "复制";
+                actCopy.addEventListener("click", async (e) => {
+                    e.stopPropagation();
+                    await this.deps.copyText(item.text);
+                    this.deps.notify?.("info", "已复制到剪贴板");
+                });
+
+                itemActions.append(actInsert, actPromote, actClean, actCopy);
+                itemRow.append(metaRow, textSnippet, itemActions);
+                historyList.appendChild(itemRow);
+            }
+
+            body.appendChild(historyList);
+        }
+    }
+
+    /**
+     * 折叠/展开剪贴板面板并持久化偏好
+     */
+    private toggleClipPanelCollapse(collapse?: boolean): void {
+        this.clipPanelCollapsed = collapse !== undefined ? collapse : !this.clipPanelCollapsed;
+        if (this.clipPanelEl) {
+            this.clipPanelEl.classList.toggle("xlc-clip-panel--collapsed", this.clipPanelCollapsed);
+        }
+        this.deps.onClipPanelCollapsedChange?.(this.clipPanelCollapsed);
+    }
+
+    /**
+     * 直接将剪贴板文本写入当前文档光标位置
+     */
+    private async insertClipDirect(text: string): Promise<boolean> {
+        const trimmed = (text ?? "").trim();
+        if (!trimmed) {
+            this.deps.notify?.("error", "剪贴板内容为空");
+            return false;
+        }
+        try {
+            const ok = await this.deps.insertRaw(trimmed, this.insertTarget ?? undefined);
+            if (ok) {
+                this.deps.notify?.("info", "已将剪贴板内容插入到当前文档");
+                if (!this.pinWindow) {
+                    this.destroy();
+                }
+            }
+            return ok;
+        } catch (e) {
+            this.deps.notify?.("error", "插入失败：" + toErrorMessage(e));
+            return false;
+        }
+    }
+
+    /**
+     * 将剪贴板内容沉淀转正为小驴常用片段
+     */
+    private promoteClipToCommon(text: string): void {
+        const clean = (text ?? "").trim();
+        if (!clean) return;
+        const parsed = parseSnippetAnnotations(clean);
+        const firstLine = clean.split(/[\r\n]+/)[0]?.slice(0, 30) || "剪贴板片段";
+        const entry: SearchEntry = {
+            id: `xlc-clip-now-${Date.now()}`,
+            blockId: "",
+            libraryDocId: "",
+            title: parsed.title ? `📋 ${parsed.title}` : `📋 ${firstLine}`,
+            content: clean,
+            summary: clean.slice(0, 100).replace(/[\s\r\n]+/g, " "),
+            itemType: inferTypeFromText(clean),
+            category: "常用",
+            tags: ["剪贴板"],
+            alias: "",
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            isOmni: true,
+        };
+        if (this.deps.promoteClipboardEntry) {
+            const existingCategories = Array.from(new Set(this.results.map((r) => r.category).filter(Boolean)));
+            const lastCategory = this.deps.getFilters().category || "常用";
+            openPromoteClipDialog({
+                t: this.deps.t,
+                entry,
+                categories: existingCategories,
+                defaultCategory: lastCategory,
+                entries: this.results,
+                notify: this.deps.notify,
+                onPromote: async (payload) => {
+                    const ok = await this.deps.promoteClipboardEntry!(entry, payload);
+                    if (ok) {
+                        this.deps.notify?.("info", `已将剪贴板内容存为常用语「${payload.title}」`);
+                        void this.refresh();
+                    }
+                    return ok;
+                },
+            });
+        } else if (this.deps.createFromOmni) {
+            void this.deps.createFromOmni(entry).then((ok) => {
+                if (ok) {
+                    this.deps.notify?.("info", `已将剪贴板内容存为常用语「${entry.title}」`);
+                    void this.refresh();
+                }
+            });
+        } else {
+            this.deps.newItem(firstLine);
+        }
+    }
+
+    /**
+     * 剪贴板清洗操作菜单
+     */
+    private showClipCleanMenu(text: string, anchorEl: HTMLElement): void {
+        const menu = new Menu("xlc-clip-clean-menu");
+        menu.addItem({
+            icon: "iconEdit",
+            label: "去除多余换行与首尾空行",
+            click: () => {
+                const cleaned = compactWhitespaceAndLines(text).result;
+                void this.handleCleanResult(cleaned, "已去除多余换行与空行");
+            },
+        });
+        menu.addItem({
+            icon: "iconLink",
+            label: "去除 URL 跟踪参数 (UTM/spm)",
+            click: () => {
+                const cleaned = stripUrlTrackingParams(text).result;
+                void this.handleCleanResult(cleaned, "已去除 URL 跟踪参数");
+            },
+        });
+        menu.addItem({
+            icon: "iconFont",
+            label: "中英文间添加盘古空格",
+            click: () => {
+                const cleaned = formatPanguSpacing(text).result;
+                void this.handleCleanResult(cleaned, "已添加盘古空格");
+            },
+        });
+        const table = tsvToMarkdownTable(text);
+        if (table) {
+            menu.addItem({
+                icon: "iconTable",
+                label: `制表符转 Markdown 表格 (${table.rowCount}行×${table.colCount}列)`,
+                click: () => {
+                    void this.handleCleanResult(table.result, `已转为 Markdown 表格 (${table.rowCount}行)`);
+                },
+            });
+        }
+        menu.addItem({
+            icon: "iconQuote",
+            label: "转为 Markdown 引用块 (> )",
+            click: () => {
+                const cleaned = toggleMarkdownBlockquote(text).result;
+                void this.handleCleanResult(cleaned, "已转为引用块");
+            },
+        });
+        menu.addItem({
+            icon: "iconFormat",
+            label: "清除 Markdown 格式 (纯文本化)",
+            click: () => {
+                const cleaned = stripMarkdownFormatting(text);
+                void this.handleCleanResult(cleaned, "已清除 Markdown 格式");
+            },
+        });
+        const rect = anchorEl.getBoundingClientRect();
+        menu.open({
+            x: rect.left,
+            y: rect.bottom + 4,
+            isLeft: true,
+        });
+    }
+
+    /**
+     * 处理清洗结果：存入剪贴板历史、写入系统剪贴板并重新刷新面板
+     */
+    private async handleCleanResult(cleanedText: string, actionDesc: string): Promise<void> {
+        if (!cleanedText) return;
+        this.deps.addClipboardHistory?.(cleanedText);
+        await this.deps.copyText(cleanedText);
+        this.deps.notify?.("info", `${actionDesc}，已复制到剪贴板，可直接粘贴或点按插入`);
+        this.renderClipPanelContent();
     }
 }

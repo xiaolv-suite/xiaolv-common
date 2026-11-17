@@ -137,6 +137,8 @@ export interface SearchPrefs {
     miniPosition?: MiniPosition;
     /** 迷你条折叠贴边微型胶囊状态（CAND-023 / TODO-FEAT-021） */
     miniCollapsed?: boolean;
+    /** 剪贴板常驻专属面板折叠状态（默认展开 false，用户点击折叠后为 true） */
+    clipPanelCollapsed?: boolean;
 }
 
 export type SavedDiscoveryScope = "document" | "notebook" | "tree" | "selected-notebook" | "all-notebooks";
@@ -380,6 +382,7 @@ export function normalizeState(raw: unknown): PluginState {
             miniMode: (obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).miniMode === true),
             miniPosition: normalizeMiniPosition((obj.search as SearchPrefs)?.miniPosition),
             miniCollapsed: (obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).miniCollapsed === true),
+            clipPanelCollapsed: (obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).clipPanelCollapsed === true),
         },
         // 插入偏好默认开（F1/F3）；显式 false 才关
         insert: {

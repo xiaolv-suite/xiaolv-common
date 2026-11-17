@@ -296,7 +296,11 @@ export function openCsvTsvImportWizard(ctx: SettingsUiContext, onClose?: () => v
     observer = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
         if (!dialog.element.isConnected) release();
     });
-    observer?.observe(document.body, {childList: true, subtree: true});
+    // 性能护栏：仅监听父容器直接子节点增删，绝不开启全局 body 的 subtree: true
+    const obsTarget = dialog.element.parentElement || document.body;
+    try {
+        observer?.observe(obsTarget, {childList: true, subtree: false});
+    } catch {}
 
     let parsedItems: ExportedItem[] = [];
     let parsedText: string | null = null;

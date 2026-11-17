@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v0.10.87** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v0.10.89** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,13 +25,12 @@
 
 ---
 
-## 🚀 本次更新要点（v0.10.87）
+## 🚀 本次更新要点（v0.10.89）
 
-- **剪贴板 100% CPU 卡死死循环彻底根除**：重构 Markdown 单 pass 内联解析器（tokenizeMarkdownInlines），增加步进保证与迭代安全熔断器（len * 2 + 10），彻底消除畸形符号导致主线程假死崩溃；
-- **防 ReDoS 正则灾难性回溯**：优化代码片段注解与标签解析器，超长或多行文本毫秒级 $O(1)$ 快速退出；
-- **超大文本 20,000 字符硬截断防护**：预览超万字剪贴内容时增加安全长度保护与友好提示，杜绝 DOM 节点数量爆炸；
-- **全生态罗盘顶栏常驻与防横跳**：消除思源 3.8.x 内置重排对罗盘中枢的推挤，单插件环境下亦可一键唤起全功能罗盘工作台；
-- **通知去重与长效免打扰**：升级通知高可见胶囊呈现，重复通知原位折叠计数（×N），免打扰设置跨重启严格固化。
+- **打字链路性能极速优化**：引入 `cachedWatchedIds` 与 `cachedLibDocIds` 惰性集合缓存，正文打字输入期间完全消除按键重复分配与全量库文档遍历，并与外部数据变更自动失效闭环；
+- **设置中心设计系统对齐**：按照 `$ui-checker` 47 项规范优化设置中心，导航侧栏胶囊触控热区扩展至 44px 标准尺寸，表单输入高度统一对齐；
+- **日记防冲突归宿与多级探测接入**：全生态公共日记探针全面兼容思源自定义日记路径与双重冲突过滤，追加写入单例互斥锁守护；
+- **基础设施定时器与待机能耗优化**：全生态公共保活定时器轻量化，大幅降低打字与后台运行时的无谓唤醒。
 
 <details>
 <summary>展开查看历史版本更新记录（v0.10.86 及更早版本 · 完整记录见 CHANGELOG.md）</summary>

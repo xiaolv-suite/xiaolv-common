@@ -613,9 +613,11 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   .xlc-target-banner { height: auto; min-height: 30px; border: 0; border-radius: var(--xlc-radius-sm); background: var(--xlc-soft); color: var(--xlc-muted); font-size: var(--xlc-font-sm); }
   .xlc-ai-banner { border-color: transparent; background: var(--xlc-lavender); color: var(--xlc-lavender-ink); }
 
-  .xlc-body { gap: var(--xlc-space-4); min-height: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
-  .xlc-list { flex: 1 1 54%; width: 54%; min-width: 320px; min-height: 0; border: 1px solid var(--xlc-line); border-radius: var(--xlc-radius-lg); background: var(--xlc-surface); box-shadow: var(--xlc-shadow-float); }
-  .xlc-pane { flex: 1 1 46%; width: 46%; min-width: 280px; min-height: 0; border: 1px solid var(--xlc-line); border-radius: var(--xlc-radius-lg); background: var(--xlc-surface); box-shadow: var(--xlc-shadow-float); overflow: hidden; }
+  .xlc-body { gap: var(--xlc-space-3); min-height: 0; border: 0; border-radius: 0; background: transparent; box-shadow: none; }
+  .xlc-clip-panel { width: 280px; min-width: 280px; max-width: 300px; flex: 0 0 280px; min-height: 0; border: 1px solid var(--xlc-line); border-radius: var(--xlc-radius-lg); background: var(--xlc-surface); box-shadow: var(--xlc-shadow-float); overflow: hidden; transition: width var(--xlc-dur-normal) var(--xlc-ease), min-width var(--xlc-dur-normal) var(--xlc-ease), flex var(--xlc-dur-normal) var(--xlc-ease); }
+  .xlc-clip-panel--collapsed { width: 36px !important; min-width: 36px !important; max-width: 36px !important; flex: 0 0 36px !important; }
+  .xlc-list { flex: 1 1 42%; width: 42%; min-width: 280px; min-height: 0; border: 1px solid var(--xlc-line); border-radius: var(--xlc-radius-lg); background: var(--xlc-surface); box-shadow: var(--xlc-shadow-float); }
+  .xlc-pane { flex: 1 1 38%; width: 38%; min-width: 260px; min-height: 0; border: 1px solid var(--xlc-line); border-radius: var(--xlc-radius-lg); background: var(--xlc-surface); box-shadow: var(--xlc-shadow-float); overflow: hidden; }
   .xlc-group-head { padding: var(--xlc-space-3) var(--xlc-space-4); background: var(--xlc-soft); color: var(--xlc-muted); font-size: var(--xlc-font-xs); font-weight: var(--xlc-weight-semibold); letter-spacing: 0; }
   .xlc-row { gap: var(--xlc-space-3); min-height: 52px; padding: var(--xlc-space-2) var(--xlc-space-3); border-bottom-color: var(--xlc-line); box-shadow: none; align-items: center; overflow: hidden; }
   .xlc-row:hover { background: var(--b3-list-hover); }

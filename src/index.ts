@@ -116,6 +116,9 @@ export default class XiaolvCommonPlugin extends Plugin {
     private switchProtyleHandler: ((event: {detail?: {protyle?: unknown}}) => void) | null = null;
     private wsMainHandler: ((event: {detail?: {cmd?: string; data?: unknown}}) => void) | null = null;
     private wsSyncTimer: ReturnType<typeof setTimeout> | null = null;
+    /** ws-main 监控的库文档与块 ID 缓存（避免打字时每键重复构建 Set 与遍历索引） */
+    private cachedWatchedIds: Set<string> | null = null;
+    private cachedLibDocIds: Set<string> | null = null;
     /** 来源失效预检缓存（每次搜索刷新时批量重建；仅为列表徽标，打开来源仍实时校验） */
     private missingSources = new Set<string>();
     /** 协议命令 ID → 执行器（xiaolv.common.*，供雷切等按稳定 ID 调用） */
@@ -1422,6 +1425,8 @@ export default class XiaolvCommonPlugin extends Plugin {
                             void this.library.getItem(matchedEntry.id).then((got) => {
                                 if (got.ok) void this.openEditDialog(got.data);
                                 else this.notify("error", got.message);
+                            }).catch((err) => {
+                                this.notify("error", toErrorMessage(err));
                             });
                         },
                     });
@@ -1439,6 +1444,8 @@ export default class XiaolvCommonPlugin extends Plugin {
                                 } else {
                                     this.notify("error", res.message);
                                 }
+                            }).catch((err) => {
+                                this.notify("error", toErrorMessage(err));
                             });
                         },
                     });
@@ -1482,6 +1489,8 @@ export default class XiaolvCommonPlugin extends Plugin {
                                 } else {
                                     this.notify("error", res.message);
                                 }
+                            }).catch((err) => {
+                                this.notify("error", toErrorMessage(err));
                             });
                         },
                     });
@@ -1518,27 +1527,34 @@ export default class XiaolvCommonPlugin extends Plugin {
                 const cmd = event?.detail?.cmd;
                 if (cmd !== "transactions" && cmd !== "savedoc" && cmd !== "rename") return;
                 if (!this.config || !this.library) return;
-                const idx = this.library.getIndex();
-                const currentDocId = this.host?.currentDocId() ?? "";
-                const libDocIds = new Set<string>(this.config.containerDocIds);
-                const watchedIds = new Set<string>(this.config.containerDocIds);
-                if (idx) {
-                    for (const e of idx.entries) {
-                        if (e.libraryDocId) {
-                            libDocIds.add(e.libraryDocId);
-                            watchedIds.add(e.libraryDocId);
+
+                // 性能护栏：惰性构建并复用监听 ID 集合，杜绝用户在编辑器打字时每一按键反复分配新 Set 与全量遍历
+                if (!this.cachedWatchedIds || !this.cachedLibDocIds) {
+                    const idx = this.library.getIndex();
+                    const libDocIds = new Set<string>(this.config.containerDocIds);
+                    const watchedIds = new Set<string>(this.config.containerDocIds);
+                    if (idx) {
+                        for (const e of idx.entries) {
+                            if (e.libraryDocId) {
+                                libDocIds.add(e.libraryDocId);
+                                watchedIds.add(e.libraryDocId);
+                            }
+                            if (e.blockId) watchedIds.add(e.blockId);
+                            if (e.sourceBlockId) watchedIds.add(e.sourceBlockId);
+                            if (e.targetBlockId) watchedIds.add(e.targetBlockId);
+                            if (e.sourceDocId) watchedIds.add(e.sourceDocId);
                         }
-                        if (e.blockId) watchedIds.add(e.blockId);
-                        if (e.sourceBlockId) watchedIds.add(e.sourceBlockId);
-                        if (e.targetBlockId) watchedIds.add(e.targetBlockId);
-                        if (e.sourceDocId) watchedIds.add(e.sourceDocId);
                     }
+                    this.cachedLibDocIds = libDocIds;
+                    this.cachedWatchedIds = watchedIds;
                 }
-                let relevant = Boolean(currentDocId && libDocIds.has(currentDocId));
+
+                const currentDocId = this.host?.currentDocId() ?? "";
+                let relevant = Boolean(currentDocId && this.cachedLibDocIds.has(currentDocId));
                 if (!relevant && Array.isArray(event?.detail?.data)) {
                     for (const tx of event.detail.data as Array<{doOperations?: Array<{id?: string; parentID?: string}>}>) {
                         for (const op of tx?.doOperations ?? []) {
-                            if ((op?.id && watchedIds.has(op.id)) || (op?.parentID && watchedIds.has(op.parentID))) {
+                            if ((op?.id && this.cachedWatchedIds.has(op.id)) || (op?.parentID && this.cachedWatchedIds.has(op.parentID))) {
                                 relevant = true;
                                 break;
                             }
@@ -1551,6 +1567,8 @@ export default class XiaolvCommonPlugin extends Plugin {
                 this.wsSyncTimer = setTimeout(() => {
                     this.wsSyncTimer = null;
                     if (this.unloading) return;
+                    this.cachedWatchedIds = null;
+                    this.cachedLibDocIds = null;
                     this.library?.invalidateIndex();
                     this.invalidatePreviewCache();
                     this.notifyExternalDataChange();
@@ -1732,6 +1750,8 @@ export default class XiaolvCommonPlugin extends Plugin {
 
     /** 统一通知搜索弹窗与 Dock 侧边栏进行无感差量刷新 */
     private notifyExternalDataChange(): void {
+        this.cachedWatchedIds = null;
+        this.cachedLibDocIds = null;
         this.searchDialog?.refreshAfterExternalChange();
         void this.dockView?.refresh();
         void this.updateProtyleSlash();
@@ -2063,6 +2083,8 @@ export default class XiaolvCommonPlugin extends Plugin {
     private previewCacheGeneration = 0;
 
     private invalidatePreviewCache(itemIds?: readonly string[]): void {
+        this.cachedWatchedIds = null;
+        this.cachedLibDocIds = null;
         if (!itemIds) {
             this.previewCacheGeneration++;
             this.previewCache.clear();
@@ -2172,16 +2194,20 @@ export default class XiaolvCommonPlugin extends Plugin {
                 itemEl.innerHTML = `<span class="xlc-badge xlc-badge--${safeItemType}">${safeType}</span><span class="xlc-popover-title">${safeFavBadge}${safeTitle}</span>`;
                 itemEl.addEventListener("click", async () => {
                     this.closeQuickAccessPopover();
-                    const got = await this.library.getItem(entry.id);
-                    if (!got.ok) {
-                        this.notify("error", "未找到该条目");
-                        return;
-                    }
-                    const hasActive = this.host.hasActiveEditor();
-                    const mode = hasActive ? "insert" : "copy";
-                    const receipt = await this.executor.run(got.data, mode);
-                    if (receipt.message) {
-                        this.notify("info", receipt.message);
+                    try {
+                        const got = await this.library.getItem(entry.id);
+                        if (!got.ok) {
+                            this.notify("error", "未找到该条目");
+                            return;
+                        }
+                        const hasActive = this.host.hasActiveEditor();
+                        const mode = hasActive ? "insert" : "copy";
+                        const receipt = await this.executor.run(got.data, mode);
+                        if (receipt.message) {
+                            this.notify("info", receipt.message);
+                        }
+                    } catch (err: unknown) {
+                        this.notify("error", toErrorMessage(err));
                     }
                 });
                 list.appendChild(itemEl);

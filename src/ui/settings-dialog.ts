@@ -2909,7 +2909,13 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
     const exportBtn = mkBtn(t("exportBtn"), undefined, "settings.data.export");
     withFlight(exportBtn, async () => {
         const json = await ctx.exportBundle();
-        const count = (JSON.parse(json) as {items: unknown[]}).items.length;
+        let count = 0;
+        try {
+            const parsed = JSON.parse(json);
+            count = Array.isArray(parsed?.items) ? parsed.items.length : 0;
+        } catch {
+            count = 0;
+        }
         if (count === 0) {
             return {status: "empty" as const, message: t("exportEmpty")};
         }
@@ -3527,7 +3533,11 @@ function openEspansoImportDialog(ctx: SettingsUiContext, onClose?: () => void): 
     observer = typeof MutationObserver === "undefined" ? null : new MutationObserver(() => {
         if (!dialog.element.isConnected) release();
     });
-    observer?.observe(document.body, {childList: true, subtree: true});
+    // 性能护栏：仅监听父容器直接子节点增删，绝不开启全局 body 的 subtree: true
+    const obsTarget = dialog.element.parentElement || document.body;
+    try {
+        observer?.observe(obsTarget, {childList: true, subtree: false});
+    } catch {}
 
     let parsedItems: ExportedItem[] = [];
     let parsedText: string | null = null;
