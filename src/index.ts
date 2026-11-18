@@ -3086,6 +3086,12 @@ export default class XiaolvCommonPlugin extends Plugin {
                 }
                 return receipt;
             },
+            getCategoryEntryIds: async (path: string) => {
+                const idx = await this.library.ensureIndex(5 * 60_000);
+                return idx.entries
+                    .filter((e) => e.category === path || (typeof e.category === "string" && e.category.startsWith(path + "/")))
+                    .map((e) => e.id);
+            },
             getUsage: () => this.state.usage,
             resetItemUsage: (itemId: string) => this.resetItemUsage(itemId),
             newItem: (titleCandidate?: string) => this.capture?.newManual(titleCandidate),

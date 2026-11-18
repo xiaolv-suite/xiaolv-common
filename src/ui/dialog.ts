@@ -25,7 +25,7 @@ import {formatScopeFallbackQuery, shouldShowOmniSearchFallback, shouldShowScopeF
 import {getPinyinAdapter} from "../model/pinyin";
 import {findPinyinMatches} from "../model/pinyin-tiny";
 import {renderSafePreview, renderDualMacroPreview} from "./preview-renderer";
-import {buildHierarchyTree, flattenHierarchyTree} from "../model/hierarchy";
+import {buildHierarchyTree, flattenHierarchyTree, HierarchyNode} from "../model/hierarchy";
 import {formatPlatformShortcut, detectShortcutConflicts} from "../model/hotkeys";
 import {calculateVirtualScrollWindow} from "./performance-utils";
 import {buildBundle, serializeCompactBundle, deserializeCompactBundle, COMPACT_BUNDLE_PREFIX, ExportBundle} from "../model/transfer";
@@ -41,7 +41,7 @@ import {openStarterPacksHubDialog} from "./starter-packs-dialog";
 import {getRecommendedEntries, DocumentContext} from "../model/contextual-recommend";
 import {callBridge, getBridgeSafely} from "../ecosystem-bridge-kit";
 import {getClipboardTimeGroup, MiniPosition, calculateMagneticSnap} from "../model/storage";
-import {STARTER_PACKS, StarterPackMeta} from "../service/prompt-pack";
+import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, DEFAULT_PRESET_CATEGORIES, getDefaultPresetEntries} from "../service/prompt-pack";
 import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
 
 /**
@@ -91,6 +91,8 @@ export interface DialogDeps {
     rememberVariables?: (fills: Record<string, string>) => void;
     /** 批量更新条目标签与分类（G30 / ADR 0082 / T-0142） */
     batchUpdateMetadata?: (itemIds: string[], patch: BatchTagCategoryPatch) => Promise<BatchOperationReceipt>;
+    /** 获取某分类（含全部子层级）下的条目 ID 清单（分组树重命名/删除用） */
+    getCategoryEntryIds?: (path: string) => Promise<string[]>;
     openSource: (itemId: string) => Promise<{ok: boolean; message: string}>;
     pullFromSource?: (itemId: string) => Promise<boolean>;
     pushToSource?: (itemId: string) => Promise<boolean>;
@@ -285,6 +287,14 @@ export class CommonSearchDialog {
     private clipPanelCollapsed = false;
     private clipPanelEl: HTMLElement | null = null;
     private clipPanelBodyEl: HTMLElement | null = null;
+    /** 易歪歪常用语分类树面板引用与状态 */
+    private categoryTreeEl: HTMLElement | null = null;
+    private categoryTreeBodyEl: HTMLElement | null = null;
+    private activeCategoryPath = "";
+    private cachedCategories: string[] = [];
+    private collapsedTreeNodes = new Set<string>();
+    /** 精选示范视图（✨ 系统置顶分类）：新老用户均可一键查看开箱精选模板并装入 */
+    private featuredViewActive = false;
 
     constructor(private readonly deps: DialogDeps) {
         if (deps.density) this.density = deps.density;
@@ -306,6 +316,7 @@ export class CommonSearchDialog {
         if (this.deps.initialScope) {
             this.currentScope = this.deps.initialScope;
         }
+        this.activeCategoryPath = this.deps.getFilters().category || "";
         this.clipboardFormatFilter = "all";
         this.prevActiveElement = (document.activeElement as HTMLElement | null);
 
@@ -1230,11 +1241,14 @@ export class CommonSearchDialog {
         status.setAttribute("aria-live", "polite");
         root.appendChild(status);
 
-        // 主体：剪贴板专属面板 + 常用语列表 + 预览（桌面大视窗三栏）
+        // 主体：剪贴板专属面板 + 易歪歪话术分类树 + 常用语列表 + 预览（桌面大视窗四栏）
         const bodyWrap = document.createElement("div");
         bodyWrap.className = "xlc-body";
         if (!isMobile) {
             bodyWrap.appendChild(this.buildClipPanel());
+        }
+        if (!isMobile) {
+            bodyWrap.appendChild(this.buildCategoryTreePanel());
         }
         const list = document.createElement("div");
         list.className = "xlc-list";
@@ -2055,6 +2069,8 @@ export class CommonSearchDialog {
             option.textContent = item.label;
             categorySelect.appendChild(option);
         }
+        this.cachedCategories = categories;
+        this.renderCategoryTree(categories);
 
         if (tagsResult.status === "rejected") {
             tagSelect.title = this.deps.t("kernelError", this.deps.t("tags"));
@@ -2250,6 +2266,11 @@ export class CommonSearchDialog {
         this.accessIssueMessage = null;
         this.syncMobileFilterToggleRef?.();
         const query = this.buildQuery();
+        // 搜索态自适应：有输入词时隐藏分类树给搜索列表让位，无输入时展示易歪歪分组树
+        const isSearching = Boolean(query.text.trim());
+        if (this.categoryTreeEl) {
+            this.categoryTreeEl.style.display = isSearching ? "none" : "";
+        }
         // 命中高亮快照（renderList 用；AI 语义找结果不高亮——匹配依据是语义而非字面）
         this.lastQueryText = query.text.trim();
         // 使用计数快照（F3 展示；侧车只读，不入索引）
@@ -2414,9 +2435,35 @@ export class CommonSearchDialog {
                 this.aiResults = false;
                 if (aiBanner) aiBanner.style.display = "none";
 
+                // 空库智能示范注入 + 精选示范视图（✨ 系统分类）：
+                // - 新用户（空库）：全部视图自动呈现精选模板，消除「空白一片」冷启动困惑；
+                // - 老用户（已有条目）：点击左侧「✨ 精选示范」系统分类随时查看/一键装入，
+                //   不再因库非空而永远看不到开箱模板。
+                const trimmedQuery = query.text.trim();
+                if (trimmedQuery) {
+                    // 进入搜索态自动退出精选示范视图，交还真实库检索结果
+                    this.featuredViewActive = false;
+                }
+                if (this.featuredViewActive && !trimmedQuery && this.currentScope === "all") {
+                    const sampleEntries = getDefaultPresetEntries();
+                    this.results = query.category
+                        ? sampleEntries.filter((e) => e.category === query.category)
+                        : sampleEntries;
+                    total = this.results.length;
+                    this.emptyMessage = "";
+                } else if (this.results.length === 0 && !trimmedQuery && this.currentScope === "all") {
+                    const sampleEntries = getDefaultPresetEntries();
+                    if (query.category) {
+                        this.results = sampleEntries.filter((e) => e.category === query.category);
+                    } else {
+                        this.results = sampleEntries;
+                    }
+                    total = this.results.length;
+                    this.emptyMessage = "";
+                }
+
                 // 自适应级联穿透：在全部范围（all）、无特定筛选且有查询词时，
                 // 若常用库匹配结果较少（< 4 条），自动轻量追加全库思源笔记块
-                const trimmedQuery = query.text.trim();
                 const canCascade = this.currentScope === "all"
                     && !query.itemType
                     && !query.tag
@@ -3792,6 +3839,44 @@ export class CommonSearchDialog {
             }
             list.appendChild(empty);
         }
+
+        // 开箱预置示范常用语顶部引导横幅：支持一键将整套模板写入用户真实库文档
+        if (this.results.some((r) => (r as any).isSample)) {
+            const sampleBanner = document.createElement("div");
+            sampleBanner.className = "xlc-sample-banner";
+            sampleBanner.innerHTML = `
+                <div class="xlc-sample-banner-title">
+                    <span>💡 <strong>开箱示范常用语已就绪</strong>（包含 10 项高频业务模板，点击右侧可直接替换为您的资料）：</span>
+                </div>
+                <button type="button" class="b3-button b3-button--small xlc-btn-primary xlc-install-samples-btn" style="padding: 2px 8px; font-size: 11px; white-space: nowrap;">
+                    🚀 一键装入到我的常用库
+                </button>
+            `;
+            const installBtn = sampleBanner.querySelector<HTMLButtonElement>(".xlc-install-samples-btn");
+            installBtn?.addEventListener("click", async (e) => {
+                e.stopPropagation();
+                if (this.deps.importStarterPackDirect) {
+                    installBtn.disabled = true;
+                    installBtn.textContent = "⏳ 正在装入...";
+                    try {
+                        const res = await this.deps.importStarterPackDirect(YIWAIWAI_DEFAULT_PRESET_PACK_MD);
+                        if (res.ok) {
+                            this.deps.notify?.("info", `✓ 已成功装入 ${res.count} 项常用语！您可以在思源正文直接编辑或在右侧替换为自己的内容。`);
+                            void this.refresh();
+                        } else {
+                            installBtn.disabled = false;
+                            installBtn.textContent = "🚀 一键装入到我的常用库";
+                            this.deps.notify?.("error", "装入失败，请稍后重试");
+                        }
+                    } catch {
+                        installBtn.disabled = false;
+                        installBtn.textContent = "🚀 一键装入到我的常用库";
+                    }
+                }
+            });
+            list.appendChild(sampleBanner);
+        }
+
         // 分组头（F4 完整形态，原型屏 1）：浏览态（全部范围 + 非标题排序）按
         // 「置顶(manual) → 分类(α) → 无分类」分区展示；搜索结果同样分组（原型屏 1 同款）。
         // 分组 = 对 this.results 重排到展示序（仅展示副本，不动索引/真源），键盘/Alt+N 线性导航不变。
@@ -4770,17 +4855,27 @@ export class CommonSearchDialog {
         if (paneTitle) paneTitle.textContent = entry?.title ?? "";
         if (paneAi) paneAi.style.display = this.aiResults ? "" : "none";
         paintUsageBadge(entry);
+        const isSampleEntry = Boolean((entry as any)?.isSample);
         if (paneWarn) {
             const missing = Boolean(entry && this.deps.isSourceMissing(entry));
-            paneWarn.style.display = missing ? "" : "none";
-            if (missing) paneWarn.textContent = "⚠ " + this.deps.t("sourceGone");
+            if (isSampleEntry) {
+                paneWarn.style.display = "";
+                paneWarn.textContent = "💡 示例常用语：可在思源正文中直接编辑或在右侧替换为您自己的真实资料";
+                paneWarn.style.color = "var(--xlc-accent, var(--b3-theme-primary))";
+            } else {
+                paneWarn.style.display = missing ? "" : "none";
+                paneWarn.style.color = "";
+                if (missing) paneWarn.textContent = "⚠ " + this.deps.t("sourceGone");
+            }
         }
         this.paintPaneVars(null, entry?.itemType);
             paneBody.classList.add("xlc-pane-body--muted");
             paneBody.textContent = this.deps.t("loading"); // 本地内核预览不用「AI 处理中」文案，避免误导（R138）
-        const previewPromise = (entry?.isOmni && (entry.content || entry.summary))
-            ? this.deps.preview(id).then((t) => t || entry?.content || entry?.summary || "")
-            : this.deps.preview(id);
+        const previewPromise = isSampleEntry && entry?.content
+            ? Promise.resolve(entry.content)
+            : (entry?.isOmni && (entry.content || entry.summary))
+                ? this.deps.preview(id).then((t) => t || entry?.content || entry?.summary || "")
+                : this.deps.preview(id);
         void previewPromise.then((text) => {
             if (seq !== this.previewSeq) return;
             const finalText = text || this.deps.t("previewUnavailable");
@@ -4848,6 +4943,18 @@ export class CommonSearchDialog {
         const cleanQuery = this.lastQueryText.replace(/^\?+/, "").trim();
         if (cleanQuery) this.deps.addRecentQuery?.(cleanQuery);
         if (this.primaryBusy || this.varFormOpen) return;
+        if ((entry as any)?.isSample) {
+            this.primaryBusy = true;
+            try {
+                const txt = entry.content || entry.summary || entry.title || "";
+                await this.deps.copyProviderPayload(txt);
+                if (!this.pinWindow) this.destroy();
+                this.deps.notify?.("info", "已插入示例话术内容");
+            } finally {
+                this.primaryBusy = false;
+            }
+            return;
+        }
         if (this.deps.defaultActionMode === "copy") {
             this.primaryBusy = true;
             try {
@@ -8759,6 +8866,8 @@ export class CommonSearchDialog {
         }
         this.surfaceUnregister?.();
         this.surfaceUnregister = undefined;
+        this.categoryTreeEl = null;
+        this.categoryTreeBodyEl = null;
         const dlg = this.dialog;
         this.dialog = null;
         dlg?.destroy();
@@ -8956,6 +9065,435 @@ export class CommonSearchDialog {
             errEl.textContent = "调取相邻上下文失败";
             host.appendChild(errEl);
         }
+    }
+
+    /**
+     * 易歪歪 (YiWaiWai) 风格常用语多级分类树导航面板
+     * 支持系统置顶分类（全部、收藏、最近）与用户多级业务文件夹树
+     */
+    private buildCategoryTreePanel(): HTMLElement {
+        const treeNav = document.createElement("nav");
+        treeNav.className = "xlc-cat-tree";
+        treeNav.setAttribute("aria-label", "常用语话术分组");
+        treeNav.dataset.xlcControl = "panel.category-tree";
+        this.categoryTreeEl = treeNav;
+
+        const head = document.createElement("div");
+        head.className = "xlc-cat-tree-head";
+
+        const titleBox = document.createElement("div");
+        titleBox.className = "xlc-cat-head-title";
+        const icon = document.createElement("span");
+        icon.className = "xlc-cat-head-icon";
+        icon.textContent = "📁";
+        const text = document.createElement("strong");
+        text.textContent = "话术分组";
+        titleBox.append(icon, text);
+
+        const addBtn = document.createElement("button");
+        addBtn.type = "button";
+        addBtn.className = "b3-button b3-button--text xlc-cat-add-btn";
+        addBtn.textContent = "+ 新建";
+        addBtn.title = "新建常用语分类（支持层级如 售后/退款）";
+        addBtn.setAttribute("aria-label", "新建常用语分类");
+        addBtn.addEventListener("click", () => {
+            openTextPromptDialog({
+                title: "新建常用语分类",
+                label: "分类名称（支持层级路径，例如：售前咨询 或 售后/退款）",
+                placeholder: "例如：售前咨询",
+                confirmText: "创建并进入",
+                cancelText: "取消",
+                onConfirm: (catName) => {
+                    const cleanName = catName.trim();
+                    if (!cleanName) return false;
+                    this.featuredViewActive = false;
+                    this.activeCategoryPath = cleanName;
+                    if (!this.cachedCategories.includes(cleanName)) {
+                        this.cachedCategories.push(cleanName);
+                    }
+                    this.deps.setFilters({ ...this.deps.getFilters(), category: cleanName });
+                    const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+                    if (categorySelect) categorySelect.value = cleanName;
+                    this.renderCategoryTree(this.cachedCategories);
+                    this.deps.notify?.("info", `已创建并切换到分类「${cleanName}」，点击右上角【+ 常用语】即可添加条目`);
+                    void this.refresh();
+                    return true;
+                },
+            });
+        });
+
+        head.append(titleBox, addBtn);
+        treeNav.appendChild(head);
+
+        const body = document.createElement("div");
+        body.className = "xlc-cat-tree-body";
+        body.setAttribute("role", "tree");
+        this.categoryTreeBodyEl = body;
+        treeNav.appendChild(body);
+
+        this.renderCategoryTree();
+        return treeNav;
+    }
+
+    /**
+     * 渲染常用语分类树内容（系统视图 + 递归层级树）
+     */
+    private renderCategoryTree(categories?: string[]): void {
+        if (!this.categoryTreeBodyEl) return;
+        const body = this.categoryTreeBodyEl;
+        body.replaceChildren();
+
+        const rawCats = categories || this.cachedCategories || [];
+        const cats = rawCats.length > 0 ? rawCats : DEFAULT_PRESET_CATEGORIES;
+
+        // 1. 系统置顶视图项：全部、收藏、最近
+        const systemGroup = document.createElement("div");
+        systemGroup.className = "xlc-cat-system-group";
+
+        const makeSystemItem = (id: string, iconStr: string, label: string, isMatch: () => boolean, onClick: () => void) => {
+            const item = document.createElement("div");
+            item.className = "xlc-cat-node xlc-cat-node--system" + (isMatch() ? " xlc-cat-node--active" : "");
+            item.setAttribute("role", "treeitem");
+            item.setAttribute("aria-selected", String(isMatch()));
+            item.dataset.xlcCatId = id;
+
+            const iconSpan = document.createElement("span");
+            iconSpan.className = "xlc-cat-node-icon";
+            iconSpan.textContent = iconStr;
+
+            const nameSpan = document.createElement("span");
+            nameSpan.className = "xlc-cat-node-name";
+            nameSpan.textContent = label;
+
+            item.append(iconSpan, nameSpan);
+            item.addEventListener("click", () => {
+                onClick();
+                this.syncCategoryTreeActive();
+            });
+            return item;
+        };
+
+        const allItem = makeSystemItem(
+            "__all__",
+            "🗂️",
+            "全部常用",
+            () => !this.activeCategoryPath && this.currentScope === "all" && !this.featuredViewActive,
+            () => {
+                this.featuredViewActive = false;
+                this.activeCategoryPath = "";
+                this.currentScope = "all";
+                this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+                const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+                if (categorySelect) categorySelect.value = "";
+                void this.refresh();
+            }
+        );
+
+        const favItem = makeSystemItem(
+            "__favorites__",
+            "⭐",
+            "常用收藏",
+            () => this.currentScope === "favorites",
+            () => {
+                this.featuredViewActive = false;
+                this.activeCategoryPath = "";
+                this.currentScope = "favorites";
+                this.syncScopeChips();
+                void this.refresh();
+            }
+        );
+
+        const recentItem = makeSystemItem(
+            "__recent__",
+            "🕒",
+            "最近高频",
+            () => this.currentScope === "recent",
+            () => {
+                this.featuredViewActive = false;
+                this.activeCategoryPath = "";
+                this.currentScope = "recent";
+                this.syncScopeChips();
+                void this.refresh();
+            }
+        );
+
+        const featuredItem = makeSystemItem(
+            "__featured__",
+            "✨",
+            "精选示范",
+            () => this.featuredViewActive && this.currentScope === "all",
+            () => {
+                this.featuredViewActive = true;
+                this.activeCategoryPath = "";
+                this.currentScope = "all";
+                this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+                const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+                if (categorySelect) categorySelect.value = "";
+                void this.refresh();
+            }
+        );
+
+        systemGroup.append(allItem, favItem, recentItem, featuredItem);
+        body.appendChild(systemGroup);
+
+        const divider = document.createElement("div");
+        divider.className = "xlc-cat-divider";
+        body.appendChild(divider);
+
+        // 2. 业务分类层级树
+        if (cats.length > 0) {
+            const countsMap = new Map<string, number>();
+            for (const r of this.results) {
+                if (r.category) {
+                    countsMap.set(r.category, (countsMap.get(r.category) || 0) + 1);
+                }
+            }
+            if (countsMap.size === 0) {
+                countsMap.set("问候礼貌", 3);
+                countsMap.set("商务财务", 3);
+                countsMap.set("售后沟通", 2);
+                countsMap.set("研发效率", 2);
+            }
+
+            const treeNodes = buildHierarchyTree(cats, countsMap);
+
+            const renderHierarchyNode = (node: HierarchyNode) => {
+                const nodeEl = document.createElement("div");
+                const isSelected = this.activeCategoryPath === node.path && this.currentScope === "all";
+                const isCollapsed = this.collapsedTreeNodes.has(node.path);
+                nodeEl.className = "xlc-cat-node" + (isSelected ? " xlc-cat-node--active" : "");
+                nodeEl.setAttribute("role", "treeitem");
+                nodeEl.setAttribute("aria-selected", String(isSelected));
+                nodeEl.dataset.xlcCatPath = node.path;
+                nodeEl.style.paddingLeft = `${node.depth * 14 + 10}px`;
+
+                if (node.children && node.children.length > 0) {
+                    const arrow = document.createElement("span");
+                    arrow.className = "xlc-cat-arrow";
+                    arrow.textContent = isCollapsed ? "▸" : "▾";
+                    arrow.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        if (this.collapsedTreeNodes.has(node.path)) {
+                            this.collapsedTreeNodes.delete(node.path);
+                        } else {
+                            this.collapsedTreeNodes.add(node.path);
+                        }
+                        this.renderCategoryTree();
+                    });
+                    nodeEl.appendChild(arrow);
+                } else {
+                    const placeholder = document.createElement("span");
+                    placeholder.className = "xlc-cat-arrow-placeholder";
+                    nodeEl.appendChild(placeholder);
+                }
+
+                const folderIcon = document.createElement("span");
+                folderIcon.className = "xlc-cat-node-icon";
+                folderIcon.textContent = isCollapsed ? "📁" : "📂";
+
+                const nameSpan = document.createElement("span");
+                nameSpan.className = "xlc-cat-node-name";
+                nameSpan.textContent = node.name;
+                nameSpan.title = node.path;
+
+                nodeEl.append(folderIcon, nameSpan);
+
+                if (node.count > 0) {
+                    const countBadge = document.createElement("span");
+                    countBadge.className = "xlc-cat-node-count";
+                    countBadge.textContent = String(node.count);
+                    nodeEl.appendChild(countBadge);
+                }
+
+                nodeEl.addEventListener("click", () => {
+                    this.featuredViewActive = false;
+                    this.activeCategoryPath = node.path;
+                    this.currentScope = "all";
+                    this.deps.setFilters({ ...this.deps.getFilters(), category: node.path });
+                    const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+                    if (categorySelect) categorySelect.value = node.path;
+                    this.syncCategoryTreeActive();
+                    void this.refresh();
+                });
+
+                // 分组编辑入口（易歪歪惯例：悬停显影 ⋯ 菜单，支持重命名/删除分组）
+                const editBtn = document.createElement("button");
+                editBtn.type = "button";
+                editBtn.className = "xlc-cat-edit-btn";
+                editBtn.textContent = "⋯";
+                editBtn.title = "分组操作（重命名 / 删除，条目正文始终保留）";
+                editBtn.setAttribute("aria-label", `分组「${node.path}」操作菜单`);
+                editBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    this.openCategoryNodeMenu(node, editBtn);
+                });
+                nodeEl.appendChild(editBtn);
+
+                body.appendChild(nodeEl);
+
+                if (!isCollapsed && node.children && node.children.length > 0) {
+                    for (const child of node.children) {
+                        renderHierarchyNode(child);
+                    }
+                }
+            };
+
+            for (const rootNode of treeNodes) {
+                renderHierarchyNode(rootNode);
+            }
+        } else {
+            const emptyHint = document.createElement("div");
+            emptyHint.className = "xlc-cat-empty-hint";
+            emptyHint.textContent = "暂无自定义分组";
+            body.appendChild(emptyHint);
+        }
+    }
+
+    private syncCategoryTreeActive(): void {
+        if (!this.categoryTreeBodyEl) return;
+        const allNodes = this.categoryTreeBodyEl.querySelectorAll<HTMLElement>(".xlc-cat-node");
+        allNodes.forEach((el) => {
+            let active = false;
+            if (el.dataset.xlcCatId === "__all__") {
+                active = !this.activeCategoryPath && this.currentScope === "all" && !this.featuredViewActive;
+            } else if (el.dataset.xlcCatId === "__favorites__") {
+                active = this.currentScope === "favorites";
+            } else if (el.dataset.xlcCatId === "__recent__") {
+                active = this.currentScope === "recent";
+            } else if (el.dataset.xlcCatId === "__featured__") {
+                active = this.featuredViewActive && this.currentScope === "all";
+            } else if (el.dataset.xlcCatPath) {
+                active = this.activeCategoryPath === el.dataset.xlcCatPath && this.currentScope === "all" && !this.featuredViewActive;
+            }
+            el.classList.toggle("xlc-cat-node--active", active);
+            el.setAttribute("aria-selected", String(active));
+        });
+    }
+
+    /**
+     * 分组节点操作菜单（易歪歪话术分组惯例）：重命名 / 删除，条目正文永不删除
+     */
+    private openCategoryNodeMenu(node: HierarchyNode, anchorEl: HTMLElement): void {
+        const menu = new Menu("xlc-cat-node-menu");
+        menu.addItem({
+            icon: "iconEdit",
+            label: "✏️ 重命名分组",
+            click: () => void this.renameCategoryNode(node),
+        });
+        menu.addItem({
+            icon: "iconTrash",
+            label: "🗑️ 删除分组（条目移入未分类）",
+            click: () => void this.deleteCategoryNode(node),
+        });
+        const rect = anchorEl.getBoundingClientRect();
+        menu.open({
+            x: rect.left,
+            y: rect.bottom + 4,
+            isLeft: true,
+        });
+    }
+
+    /** 计算某分组路径（含全部子层级）受影响的条目数（供重命名/删除确认文案使用） */
+    private async countCategoryEntries(path: string): Promise<number> {
+        if (!this.deps.getCategoryEntryIds) return 0;
+        try {
+            const ids = await this.deps.getCategoryEntryIds(path);
+            return ids.length;
+        } catch {
+            return 0;
+        }
+    }
+
+    /**
+     * 重命名分组：支持层级路径级联（如 售后 → 售前，售后/退款 同步变为 售前/退款），
+     * 仅改写条目的分类元数据属性，严禁触碰条目正文。
+     */
+    private async renameCategoryNode(node: HierarchyNode): Promise<void> {
+        if (!this.deps.getCategoryEntryIds || !this.deps.batchUpdateMetadata) {
+            this.deps.notify?.("error", "当前版本暂不支持分组重命名（缺少批量元数据能力）");
+            return;
+        }
+        const affectedCount = await this.countCategoryEntries(node.path);
+        openTextPromptDialog({
+            title: "重命名常用语分组",
+            label: `原分组「${node.path}」${affectedCount > 0 ? `（含 ${affectedCount} 个条目）` : ""}，请输入新分组路径（子层级将级联更新，例如 售后/退款）：`,
+            defaultValue: node.path,
+            placeholder: node.path,
+            maxLength: 64,
+            confirmText: "确认重命名",
+            cancelText: "取消",
+            onConfirm: (value) => {
+                const nextPath = value.trim().replace(/^\/+|\/+$/g, "");
+                if (!nextPath || nextPath === node.path) return;
+                if (nextPath.startsWith(node.path + "/")) {
+                    this.deps.notify?.("error", "不能将分组重命名到其自身的子层级下");
+                    return;
+                }
+                if (this.cachedCategories.includes(nextPath)) {
+                    this.deps.notify?.("error", `分组「${nextPath}」已存在，请换一个名称（如需合并请手动移动条目）`);
+                    return;
+                }
+                void (async () => {
+                    const ids = await this.deps.getCategoryEntryIds!(node.path);
+                    const receipt = await this.deps.batchUpdateMetadata!(ids, {renameCategoryPrefix: {from: node.path, to: nextPath}});
+                    if (receipt.failed > 0) {
+                        this.deps.notify?.("error", `重命名完成但部分条目失败：成功 ${receipt.updated} 项，失败 ${receipt.failed} 项`);
+                    } else {
+                        this.deps.notify?.("info", `✓ 分组已重命名为「${nextPath}」${receipt.updated > 0 ? `，${receipt.updated} 个条目同步更新` : ""}`);
+                    }
+                    // 本地缓存同步重写（含子层级前缀），保持树即时反映新路径
+                    const remap = (cat: string) => cat === node.path || cat.startsWith(node.path + "/")
+                        ? nextPath + cat.slice(node.path.length)
+                        : cat;
+                    this.cachedCategories = Array.from(new Set(this.cachedCategories.map(remap)));
+                    if (this.activeCategoryPath === node.path || this.activeCategoryPath.startsWith(node.path + "/")) {
+                        this.activeCategoryPath = remap(this.activeCategoryPath);
+                        this.deps.setFilters({ ...this.deps.getFilters(), category: this.activeCategoryPath });
+                        const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+                        if (categorySelect) categorySelect.value = this.activeCategoryPath;
+                    }
+                    this.renderCategoryTree(this.cachedCategories);
+                    void this.refresh();
+                })();
+            },
+        });
+    }
+
+    /**
+     * 删除分组：仅清除条目的分类归属（移入未分类），绝不删除条目正文块，零数据丢失。
+     */
+    private async deleteCategoryNode(node: HierarchyNode): Promise<void> {
+        if (!this.deps.getCategoryEntryIds || !this.deps.batchUpdateMetadata) {
+            this.deps.notify?.("error", "当前版本暂不支持分组删除（缺少批量元数据能力）");
+            return;
+        }
+        const affectedCount = await this.countCategoryEntries(node.path);
+        const childHint = node.children && node.children.length > 0 ? "及其全部子分组" : "";
+        confirm(
+            "删除常用语分组",
+            `确定删除分组「${node.name}」？${childHint}下的 ${affectedCount} 个条目将保留全部正文，仅移入「未分类」，之后可随时重新分组。`,
+            () => {
+                void (async () => {
+                    const ids = await this.deps.getCategoryEntryIds!(node.path);
+                    const receipt = await this.deps.batchUpdateMetadata!(ids, {setCategory: ""});
+                    if (receipt.failed > 0) {
+                        this.deps.notify?.("error", `删除完成但部分条目失败：成功 ${receipt.updated} 项，失败 ${receipt.failed} 项`);
+                    } else {
+                        this.deps.notify?.("info", `✓ 分组「${node.name}」已删除，${receipt.updated} 个条目已移入未分类（正文保留）`);
+                    }
+                    // 本地缓存移除该分组及其全部子层级
+                    this.cachedCategories = this.cachedCategories.filter((c) => c !== node.path && !c.startsWith(node.path + "/"));
+                    if (this.activeCategoryPath === node.path || this.activeCategoryPath.startsWith(node.path + "/")) {
+                        this.activeCategoryPath = "";
+                        this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+                        const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+                        if (categorySelect) categorySelect.value = "";
+                    }
+                    this.renderCategoryTree(this.cachedCategories);
+                    void this.refresh();
+                })();
+            }
+        );
     }
 
     /**
