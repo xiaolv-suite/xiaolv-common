@@ -13,8 +13,11 @@ import {SearchEntry, SearchQuery, findExactAliasMatch, findExactShortcodeMatch} 
 import {InsertMode} from "../model/actions";
 import {toErrorMessage} from "../model/errors";
 import {lvNotify, lvSurfaceStack} from "../libs/lv-notice-kit";
-// DL2 阶段0：生态外观偏好自举（导入即写 data-lv-* 全局属性并订阅偏好广播）
+// DL2 阶段0/1：生态外观与宿主 Dock 表面基建
 import "../libs/lv-ui-prefs";
+import {mountLvDockSurface} from "../libs/ui/lv-ui";
+import {watchSiYuanTheme} from "../libs/lv-theme";
+import {installLvUiPrefsAutoApply} from "../libs/lv-ui-prefs";
 import {hasDynamicMacros, expandMacroPreview} from "../model/variables";
 import {renderSafePreview, renderDualMacroPreview} from "./preview-renderer";
 import {parseSnippetAnnotations} from "../model/item";
@@ -58,6 +61,9 @@ export interface DockViewDeps {
 export class DockView {
     private container: HTMLElement;
     private deps: DockViewDeps;
+    private surfaceHandle?: { unmount: () => void };
+    private unwatchTheme?: () => void;
+    private unPrefs?: () => void;
     private currentScope: "all" | "common" | "recent" | "favorites" = "all";
     private results: SearchEntry[] = [];
     private activeIndex = -1;
@@ -112,6 +118,10 @@ export class DockView {
     }
 
     private buildLayout(): void {
+        this.surfaceHandle = mountLvDockSurface({ container: this.container });
+        this.unwatchTheme = watchSiYuanTheme(this.container);
+        this.unPrefs = installLvUiPrefsAutoApply(this.container);
+
         this.container.innerHTML = "";
         this.container.classList.add("xlc-dock");
 
@@ -1134,6 +1144,9 @@ export class DockView {
 
     public destroy(): void {
         this.isDestroyed = true;
+        this.surfaceHandle?.unmount();
+        this.unwatchTheme?.();
+        this.unPrefs?.();
         this.closeContextMenu();
         this.fullBodyCache.clear();
         if (this.debounceTimer) clearTimeout(this.debounceTimer);
