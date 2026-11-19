@@ -21,10 +21,8 @@ import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doct
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
 import {lvEcosystem} from "../libs/lv-notice-kit";
-// DL2 阶段0/1：生态统一「外观与动效」偏好与根容器接线
-import {mountLvUiPrefsSection, installLvUiPrefsAutoApply} from "../libs/lv-ui-prefs";
-import {setupLvUiRoot} from "../libs/ui/lv-ui";
-import {watchSiYuanTheme} from "../libs/lv-theme";
+// DL2 阶段0：生态统一「外观与动效」偏好分组（庆祝/吉祥物/光效可关）
+import {mountLvUiPrefsSection} from "../libs/lv-ui-prefs";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
 import type {SanitizerOptions} from "../model/export-sanitizer";
 import {openSyncDiffModal} from "./sync-diff-modal";
@@ -152,16 +150,12 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     const isMobileModal = isMobileDialogViewport();
     // 移动端软键盘视口守卫：键盘弹起时同步 --lv-vv-h 并标记 lv-keyboard-open（销毁时解绑）
     let vvCleanup: (() => void) | undefined;
-    let unwatchTheme: (() => void) | undefined;
-    let unPrefs: (() => void) | undefined;
     const dialog = new Dialog({
         title: t("openSettings"),
         content: "",
         width: isMobileModal ? "100vw" : "min(720px, 92vw)",
         height: isMobileModal ? "100dvh" : "min(860px, 92vh)", // 固定高：展开/收起/提示行显隐不再顶跳弹窗（R146）
         destroyCallback: () => {
-            unwatchTheme?.();
-            unPrefs?.();
             vvCleanup?.();
             vvCleanup = undefined;
             if (activeSettingsDialog === dialog) activeSettingsDialog = null;
@@ -198,9 +192,6 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     body.innerHTML = "";
     const root = document.createElement("div");
     root.className = "xlc-form xlc-settings";
-    setupLvUiRoot(root);
-    unwatchTheme = watchSiYuanTheme(root);
-    unPrefs = installLvUiPrefsAutoApply(root);
     const intro = document.createElement("p");
     intro.className = "xlc-page-intro";
     intro.textContent = t("settingsIntro");

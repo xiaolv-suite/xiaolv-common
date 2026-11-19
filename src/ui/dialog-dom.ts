@@ -1,6 +1,3 @@
-import { setupLvUiRoot } from "../libs/ui/lv-ui";
-import { watchSiYuanTheme } from "../libs/lv-theme";
-import { installLvUiPrefsAutoApply } from "../libs/lv-ui-prefs";
 import * as siyuan from "siyuan";
 import {Dialog} from "siyuan";
 import {PLUGIN_DISPLAY_VERSION} from "../constants";
@@ -60,20 +57,6 @@ export function adaptSecondaryDialogForMobile(
         if (container.style) {
             container.style.maxWidth = "100vw";
             container.style.maxHeight = "100dvh";
-        }
-    }
-    const targetRoot = container || dialogEl;
-    if (targetRoot && !targetRoot.dataset.lvUi) {
-        setupLvUiRoot(targetRoot);
-        const unwatchTheme = watchSiYuanTheme(targetRoot);
-        const unPrefs = installLvUiPrefsAutoApply(targetRoot);
-        const origDestroy = dialog.destroy?.bind(dialog);
-        if (origDestroy) {
-            dialog.destroy = () => {
-                unwatchTheme?.();
-                unPrefs?.();
-                origDestroy();
-            };
         }
     }
     const header = dialogEl.querySelector(".b3-dialog__header") as HTMLElement | null;

@@ -4,22 +4,22 @@
 $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-quick-popover, .xlc-copy-format-menu, .b3-dialog__container.xlc-dialog-host, .b3-dialog__container.xlc-form-host, .b3-dialog__container.xlc-varform-host, .b3-dialog__container.xlc-sheet, .b3-dialog__container.xlc-sync-diff-modal, .b3-dialog__container.xlc-mobile-modal";
 
 @mixin light-palette {
-  // ① 底色关系：全面接入 DL2 现代设计系统令牌
-  --xlc-canvas: var(--lvx-canvas, #f4f5fb);
-  --xlc-surface: var(--lvx-surface, #ffffff);
-  --xlc-soft: var(--lvx-surface-sunken, #e8eaf6);
-  --xlc-raised: var(--lvx-surface-elevated, #ffffff);
-  --xlc-ink: var(--lvx-text, #1c1b26);
-  --xlc-muted: var(--lvx-text-muted, #626173);
-  --xlc-line: var(--lvx-border, rgba(52, 55, 86, 0.12));
-  --xlc-line-strong: var(--lvx-border-strong, rgba(52, 55, 86, 0.22));
+  // ① 底色关系：以主题色色相(243°)为基准，L=97.6%、S=4.5%的极浅同族底色，与纯白卡片明度差仅2.4%
+  --xlc-canvas: #f6f6fb;
+  --xlc-surface: #ffffff;
+  --xlc-soft: #f0f0f8;
+  --xlc-raised: #ffffff;
+  --xlc-ink: #222133; // 近黑非纯黑，带微弱主题冷紫相，对比度 13.8:1
+  --xlc-muted: #6b697e; // 次级辅助文本，对比度 5.4:1
+  --xlc-line: rgba(44, 43, 62, 0.07); // 低透明度发丝线替代生硬灰色实线
+  --xlc-line-strong: rgba(44, 43, 62, 0.12);
 
-  // ② 两色分工：操作语义色与高能强调色
-  --xlc-accent: var(--lvx-brand, #4f46e5);
-  --xlc-accent-text: #ffffff;
+  // ② 两色分工：主题色承担操作语义，数据语义色承担使用频次/命中率/连续性
+  --xlc-accent: #5e59cb; // 核心操作语义色 (紫罗兰基准色，契约保留)
+  --xlc-accent-text: #504abd;
   --xlc-accent-contrast: #ffffff;
-  --xlc-data-accent: var(--lvx-energy, #f59e0b);
-  --xlc-data-soft: var(--lvx-brand-tint, rgba(79, 70, 229, 0.1));
+  --xlc-data-accent: #059669; // 数据语义色 (色轮向青绿偏移25°，正向翡翠绿)
+  --xlc-data-soft: #edf7f2;
 
   --xlc-lavender: #eeecfb;
   --xlc-lavender-ink: #4f4799;
@@ -68,21 +68,21 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
 }
 
 @mixin dark-palette {
-  // ① 底色关系：深色底接入 DL2 深色设计系统令牌
-  --xlc-canvas: var(--lvx-canvas, #13121a);
-  --xlc-surface: var(--lvx-surface, #1c1b26);
-  --xlc-soft: var(--lvx-surface-sunken, #171620);
-  --xlc-raised: var(--lvx-surface-elevated, #252433);
-  --xlc-ink: var(--lvx-text, #f0eff6);
-  --xlc-muted: var(--lvx-text-muted, #9b9aa8);
-  --xlc-line: var(--lvx-border, rgba(255, 255, 255, 0.08));
-  --xlc-line-strong: var(--lvx-border-strong, rgba(255, 255, 255, 0.16));
+  // ① 底色关系：深色底取明度 11%、带主题微冷紫相的近黑，工作面 L=14%，明度差在 3% 内
+  --xlc-canvas: #161522;
+  --xlc-surface: #1e1d2c;
+  --xlc-soft: #252436;
+  --xlc-raised: #28273a;
+  --xlc-ink: #f1f0f8; // 对比度 14.2:1
+  --xlc-muted: #aca8c2; // 对比度 6.2:1
+  --xlc-line: rgba(240, 238, 248, 0.08); // 柔和透明发丝线
+  --xlc-line-strong: rgba(240, 238, 248, 0.14);
 
   // ② 两色分工
-  --xlc-accent: var(--lvx-brand, #6366f1);
-  --xlc-accent-text: #ffffff;
+  --xlc-accent: #b5afff;
+  --xlc-accent-text: #c3beff;
   --xlc-accent-contrast: #161522;
-  --xlc-data-accent: var(--lvx-energy, #fbbf24);
+  --xlc-data-accent: #34d399; // 数据语义高亮 (青绿薄荷)
   --xlc-data-soft: #1a2e24;
 
   --xlc-lavender: #343046;
