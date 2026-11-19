@@ -14,6 +14,9 @@ import {inferTypeFromText} from "./capture";
 import {getActivePasteQueue} from "../model/paste-queue";
 import {calculateTextMetrics, formatReadingMetrics} from "../model/text-metrics";
 import {toErrorMessage} from "../model/errors";
+import {setupLvUiRoot} from "../libs/ui/lv-ui";
+import {watchSiYuanTheme} from "../libs/lv-theme";
+import {installLvUiPrefsAutoApply} from "../libs/lv-ui-prefs";
 import {SearchEntry, SearchQuery, splitSearchTokens, findExactAliasMatch, findExactShortcodeMatch, parseSearchPrefix} from "../model/search";
 import {BatchTagCategoryPatch, BatchOperationReceipt} from "../model/batch-ops";
 import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
@@ -372,7 +375,12 @@ export class CommonSearchDialog {
             });
         }
         const container = this.dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
-        if (container) container.classList.add(isMobile ? "xlc-sheet" : "xlc-dialog-host");
+        if (container) {
+            container.classList.add(isMobile ? "xlc-sheet" : "xlc-dialog-host");
+            setupLvUiRoot(container);
+            this.unwatchTheme = watchSiYuanTheme(container);
+            this.unPrefs = installLvUiPrefsAutoApply(container);
+        }
         this.bindMobileVisualViewport(isMobile, container, content);
         mountPlatformDialogTitleWrap(this.dialog.element, this.deps.t("pluginName"));
         if (!isMobile) {
@@ -3492,6 +3500,10 @@ export class CommonSearchDialog {
     }
 
     private renderList(list: HTMLElement): void {
+        this.unwatchTheme?.();
+        this.unwatchTheme = undefined;
+        this.unPrefs?.();
+        this.unPrefs = undefined;
         this.virtualListCleanup?.();
         this.virtualListCleanup = null;
         this.virtualEnsureIndex = null;
@@ -8837,6 +8849,8 @@ export class CommonSearchDialog {
     }
 
     private isDestroying = false;
+    private unwatchTheme?: () => void;
+    private unPrefs?: () => void;
     private prevActiveElement: HTMLElement | null = null;
 
     destroy(): void {
