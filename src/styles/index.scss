@@ -9407,3 +9407,114 @@
         background: color-mix(in srgb, var(--xlc-accent) 8%, transparent);
     }
 }
+
+
+/* ============================================================
+   DL2 深度现代视觉注入引擎 (XiaoLv Design Language 2.0 Injected Layer)
+   ============================================================ */
+@import "../libs/ui/lv-ui.css";
+
+// 1. 弹窗大视窗与毛玻璃拟态质感
+.b3-dialog__container.xlc-dialog-host,
+.b3-dialog__container.xlc-sheet {
+  border-radius: var(--lvx-r-xl, 16px) !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.12)) !important;
+  box-shadow: 0 16px 48px -8px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
+  backdrop-filter: blur(28px) saturate(190%) !important;
+  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  overflow: hidden !important;
+}
+
+// 2. 顶部胶囊搜索栏 (Pill Search Input)
+.xlc-top {
+  padding: 12px 16px !important;
+  background: transparent !important;
+}
+
+.xlc-search {
+  border-radius: 9999px !important;
+  height: 44px !important;
+  min-height: 44px !important;
+  padding: 0 16px !important;
+  background: var(--lvx-surface-sunken, #f0f1f8) !important;
+  border: 1.5px solid var(--lvx-border, rgba(52, 55, 86, 0.14)) !important;
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04) !important;
+  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
+
+  &:focus-within {
+    border-color: var(--lvx-brand, #4f46e5) !important;
+    background: var(--lvx-surface, #ffffff) !important;
+    box-shadow: 0 0 0 3.5px var(--lvx-brand-tint, rgba(79, 70, 229, 0.14)), inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+  }
+
+  .xlc-search-input {
+    font-size: 14px !important;
+    font-weight: 500 !important;
+  }
+}
+
+// 3. 结果列表项与卡片 (Squircle Cards & Micro-interactions)
+.xlc-item {
+  border-radius: 10px !important;
+  margin: 3px 8px !important;
+  padding: 10px 12px !important;
+  border: 1px solid transparent !important;
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+
+  &:hover {
+    background: var(--lvx-neutral-bg, rgba(52, 55, 86, 0.06)) !important;
+    transform: translateX(3px) !important;
+  }
+
+  &.xlc-item--active,
+  &.selected {
+    background: var(--lvx-brand-tint, rgba(79, 70, 229, 0.12)) !important;
+    border-color: var(--lvx-brand, #4f46e5) !important;
+    box-shadow: 0 2px 8px color-mix(in srgb, var(--lvx-brand, #4f46e5) 18%, transparent) !important;
+
+    .xlc-item-title {
+      color: var(--lvx-brand, #4f46e5) !important;
+      font-weight: 600 !important;
+    }
+  }
+}
+
+// 4. 预览面板毛玻璃卡片 (Frosted Preview Surface)
+.xlc-preview {
+  background: var(--lvx-surface, #ffffff) !important;
+  border-left: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.1)) !important;
+}
+
+// 5. 现代化药丸主操作按钮
+.xlc-btn--primary,
+.b3-button--text {
+  border-radius: 9999px !important;
+  font-weight: 600 !important;
+  padding: 0 16px !important;
+  height: 32px !important;
+  background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%) !important;
+  color: #ffffff !important;
+  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
+  border: none !important;
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+
+  &:hover {
+    filter: brightness(1.08) !important;
+    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+    transform: translateY(-1px) !important;
+  }
+}
+
+.b3-button--cancel,
+.b3-button--outline {
+  border-radius: 9999px !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.16)) !important;
+  background: var(--lvx-surface-elevated, #ffffff) !important;
+  color: var(--lvx-text, #1c1b26) !important;
+  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+
+  &:hover {
+    background: var(--lvx-surface-sunken, #f0f1f8) !important;
+    transform: translateY(-1px) !important;
+  }
+}
