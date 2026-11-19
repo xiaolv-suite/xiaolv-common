@@ -9410,97 +9410,211 @@
 
 
 /* ============================================================
-   DL2 深度现代视觉注入引擎 (XiaoLv Design Language 2.0 Injected Layer)
+   DL2 极致扁平化现代视觉引擎 (XiaoLv Design Language 2.0 Ultra-Flat)
    ============================================================ */
 @import "../libs/ui/lv-ui.css";
 
-// 1. 弹窗大视窗与毛玻璃拟态质感
+// 1. 弹窗主视窗：极致平整、纯净透气、无生硬黑边
 .b3-dialog__container.xlc-dialog-host,
 .b3-dialog__container.xlc-sheet {
   border-radius: var(--lvx-r-xl, 16px) !important;
-  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.12)) !important;
-  box-shadow: 0 16px 48px -8px rgba(0, 0, 0, 0.18), inset 0 1px 0 rgba(255, 255, 255, 0.4) !important;
-  backdrop-filter: blur(28px) saturate(190%) !important;
-  -webkit-backdrop-filter: blur(28px) saturate(190%) !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.1)) !important;
+  box-shadow: var(--lvx-shadow-3, 0 20px 48px -12px rgba(0, 0, 0, 0.14)) !important;
+  background: var(--lvx-canvas, #f8fafc) !important;
   overflow: hidden !important;
 }
 
-// 2. 顶部胶囊搜索栏 (Pill Search Input)
+// 2. 顶部搜索栏：极致扁平胶囊设计
 .xlc-top {
-  padding: 12px 16px !important;
+  padding: 12px 14px 10px !important;
   background: transparent !important;
+  border-bottom: none !important;
 }
 
 .xlc-search {
   border-radius: 9999px !important;
-  height: 44px !important;
-  min-height: 44px !important;
+  height: 42px !important;
+  min-height: 42px !important;
   padding: 0 16px !important;
-  background: var(--lvx-surface-sunken, #f0f1f8) !important;
-  border: 1.5px solid var(--lvx-border, rgba(52, 55, 86, 0.14)) !important;
-  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.04) !important;
+  background: var(--lvx-surface, #ffffff) !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.12)) !important;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.04) !important;
   transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1) !important;
 
   &:focus-within {
     border-color: var(--lvx-brand, #4f46e5) !important;
-    background: var(--lvx-surface, #ffffff) !important;
-    box-shadow: 0 0 0 3.5px var(--lvx-brand-tint, rgba(79, 70, 229, 0.14)), inset 0 1px 2px rgba(0, 0, 0, 0.02) !important;
+    box-shadow: 0 0 0 3px var(--lvx-brand-tint, rgba(79, 70, 229, 0.12)) !important;
   }
 
   .xlc-search-input {
     font-size: 14px !important;
     font-weight: 500 !important;
+    background: transparent !important;
+    border: none !important;
+    color: var(--lvx-text, #1c1b26) !important;
   }
 }
 
-// 3. 结果列表项与卡片 (Squircle Cards & Micro-interactions)
-.xlc-item {
-  border-radius: 10px !important;
-  margin: 3px 8px !important;
-  padding: 10px 12px !important;
-  border: 1px solid transparent !important;
-  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+// 3. 四栏布局重构：去生硬分割黑线，改用独立扁平卡片槽 (Bento Panes)
+.xlc-body {
+  gap: 8px !important;
+  padding: 0 12px 12px !important;
+  background: transparent !important;
+  border: none !important;
+  box-shadow: none !important;
+}
 
-  &:hover {
-    background: var(--lvx-neutral-bg, rgba(52, 55, 86, 0.06)) !important;
-    transform: translateX(3px) !important;
+// 3.1 剪贴板快调面板
+.xlc-clip-panel {
+  background: var(--lvx-surface, #ffffff) !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.08)) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+  overflow: hidden !important;
+
+  .xlc-clip-current-card {
+    background: var(--lvx-surface-sunken, #f1f3f9) !important;
+    border: 1px solid var(--lvx-border-subtle, rgba(52, 55, 86, 0.06)) !important;
+    border-radius: 8px !important;
+    box-shadow: none !important;
   }
 
-  &.xlc-item--active,
-  &.selected {
-    background: var(--lvx-brand-tint, rgba(79, 70, 229, 0.12)) !important;
-    border-color: var(--lvx-brand, #4f46e5) !important;
-    box-shadow: 0 2px 8px color-mix(in srgb, var(--lvx-brand, #4f46e5) 18%, transparent) !important;
+  .xlc-clip-history-item {
+    border-radius: 6px !important;
+    border: none !important;
+    transition: background 0.15s ease !important;
 
-    .xlc-item-title {
+    &:hover {
+      background: var(--lvx-neutral-bg, rgba(52, 55, 86, 0.05)) !important;
+    }
+  }
+}
+
+// 3.2 话术分组面板
+.xlc-tree-panel,
+.xlc-panel--tree {
+  background: var(--lvx-surface, #ffffff) !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.08)) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+  padding: 6px 4px !important;
+
+  .xlc-tree-node,
+  .xlc-group-item {
+    border-radius: 8px !important;
+    padding: 6px 10px !important;
+    margin: 2px 4px !important;
+    border: none !important;
+    transition: all 0.15s ease !important;
+    color: var(--lvx-text-muted, #626173) !important;
+
+    &:hover {
+      background: var(--lvx-neutral-bg, rgba(52, 55, 86, 0.05)) !important;
+      color: var(--lvx-text, #1c1b26) !important;
+    }
+
+    &.selected,
+    &.active,
+    &.xlc-tree-node--active {
+      background: var(--lvx-brand-tint, rgba(79, 70, 229, 0.1)) !important;
       color: var(--lvx-brand, #4f46e5) !important;
       font-weight: 600 !important;
     }
   }
 }
 
-// 4. 预览面板毛玻璃卡片 (Frosted Preview Surface)
-.xlc-preview {
+// 3.3 话术列表面板与条目卡 (Squircle Snippet Rows)
+.xlc-list-panel,
+.xlc-panel--list,
+.xlc-list {
   background: var(--lvx-surface, #ffffff) !important;
-  border-left: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.1)) !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.08)) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+  padding: 4px !important;
 }
 
-// 5. 现代化药丸主操作按钮
-.xlc-btn--primary,
-.b3-button--text {
+// 彻底清除 2012 Metro 式 3.5px 粗垂直条纹，换用极简现代圆角高亮底色
+.xlc-row {
+  border-radius: 8px !important;
+  margin: 2px 4px !important;
+  padding: 8px 12px !important;
+  border: 1px solid transparent !important;
+  box-shadow: none !important;
+  transition: all 0.15s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  background: transparent !important;
+
+  &:hover {
+    background: var(--lvx-neutral-bg, rgba(52, 55, 86, 0.05)) !important;
+  }
+
+  &.xlc-row--active,
+  &.selected {
+    background: var(--lvx-brand-tint, rgba(79, 70, 229, 0.1)) !important;
+    border-color: color-mix(in srgb, var(--lvx-brand, #4f46e5) 25%, transparent) !important;
+    box-shadow: none !important;
+
+    .xlc-row-title {
+      color: var(--lvx-brand, #4f46e5) !important;
+      font-weight: 600 !important;
+    }
+
+    .xlc-row-ordinal {
+      background: var(--lvx-brand, #4f46e5) !important;
+      color: #ffffff !important;
+    }
+  }
+
+  .xlc-row-ordinal {
+    border-radius: 6px !important;
+    font-size: 10.5px !important;
+    font-weight: 600 !important;
+  }
+}
+
+// 3.4 预览面板 (Flat Clean Preview)
+.xlc-pane,
+.xlc-preview {
+  background: var(--lvx-surface, #ffffff) !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.08)) !important;
+  border-radius: 12px !important;
+  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.02) !important;
+  border-left: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.08)) !important;
+  padding: 14px 18px !important;
+}
+
+// 4. 全局标签与徽标扁平化 (Flat Pastel Pills)
+.xlc-badge,
+.xlc-badge--primary,
+.xlc-tag,
+.xlc-type-pill {
+  border-radius: 9999px !important;
+  border: none !important;
+  font-size: 11px !important;
+  font-weight: 500 !important;
+  padding: 2px 8px !important;
+  background: var(--lvx-brand-tint, rgba(79, 70, 229, 0.1)) !important;
+  color: var(--lvx-brand, #4f46e5) !important;
+  box-shadow: none !important;
+}
+
+// 5. 现代化药丸按钮 (Pill Actions)
+.b3-button--text,
+.xlc-btn-primary,
+.xlc-btn--primary {
   border-radius: 9999px !important;
   font-weight: 600 !important;
   padding: 0 16px !important;
   height: 32px !important;
-  background: linear-gradient(180deg, #6366f1 0%, #4f46e5 100%) !important;
+  background: var(--lvx-brand, #4f46e5) !important;
   color: #ffffff !important;
-  box-shadow: 0 2px 6px rgba(79, 70, 229, 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.28) !important;
   border: none !important;
-  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  box-shadow: 0 1px 3px rgba(79, 70, 229, 0.28) !important;
+  transition: all 0.16s ease !important;
 
   &:hover {
     filter: brightness(1.08) !important;
-    box-shadow: 0 4px 12px rgba(79, 70, 229, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.35) !important;
+    box-shadow: 0 3px 8px rgba(79, 70, 229, 0.38) !important;
     transform: translateY(-1px) !important;
   }
 }
@@ -9508,13 +9622,14 @@
 .b3-button--cancel,
 .b3-button--outline {
   border-radius: 9999px !important;
-  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.16)) !important;
+  border: 1px solid var(--lvx-border, rgba(52, 55, 86, 0.14)) !important;
   background: var(--lvx-surface-elevated, #ffffff) !important;
   color: var(--lvx-text, #1c1b26) !important;
-  transition: all 0.16s cubic-bezier(0.16, 1, 0.3, 1) !important;
+  box-shadow: none !important;
+  transition: all 0.16s ease !important;
 
   &:hover {
-    background: var(--lvx-surface-sunken, #f0f1f8) !important;
+    background: var(--lvx-surface-sunken, #f1f3f9) !important;
     transform: translateY(-1px) !important;
   }
 }
