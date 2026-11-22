@@ -13,3 +13,5 @@ prep-r*.tmp
 .zcode/
 .tasks/
 scripts/.last-live-instance.json
+staging-backup/
+scripts/hot-reload-deploy.cjs

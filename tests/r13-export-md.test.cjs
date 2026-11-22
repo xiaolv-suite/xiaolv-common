@@ -15,7 +15,7 @@ const enc = (s) => new TextEncoder().encode(s);
 test("ZIP 往返：结构/名称/内容/CRC 一致（readZipEntries 内建 CRC 校验）", () => {
     const zipBytes = buildZip([
         {name: "items.md", data: enc("# 标题\n\n正文")},
-        {name: "assets/pic-20240101.png", data: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])},
+        {name: "assets/pic.png", data: new Uint8Array([0x89, 0x50, 0x4e, 0x47, 1, 2, 3])},
     ]);
     // 签名
     assert.equal(zipBytes[0], 0x50);
@@ -25,6 +25,18 @@ test("ZIP 往返：结构/名称/内容/CRC 一致（readZipEntries 内建 CRC �
     assert.equal(entries[0].name, "items.md");
     assert.equal(new TextDecoder().decode(entries[0].data), "# 标题\n\n正文");
     assert.deepEqual(Array.from(entries[1].data), [0x89, 0x50, 0x4e, 0x47, 1, 2, 3]);
+
+    // 验证大文件（128KB > 65536 栈限制）打包与回读，防止 call stack size exceeded 异常
+    const largeData = new Uint8Array(128 * 1024);
+    for (let i = 0; i < largeData.length; i++) largeData[i] = i % 256;
+    const largeZip = buildZip([
+        {name: "large-asset.bin", data: largeData},
+    ]);
+    const readLarge = readZipEntries(largeZip);
+    assert.equal(readLarge.length, 1);
+    assert.equal(readLarge[0].name, "large-asset.bin");
+    assert.equal(readLarge[0].data.length, 128 * 1024);
+    assert.equal(readLarge[0].data[100], 100);
 });
 
 test("门禁：危险条目名（../ 前导斜杠 反斜杠）与空包被拒绝", () => {

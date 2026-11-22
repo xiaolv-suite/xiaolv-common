@@ -426,6 +426,11 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
 
 /** 模板包导出（F6，原型屏 8 右帧）：包名 / 分类筛选 / 内容清单 → items.md+assets ZIP。
  *  分享的是「活的块」：导入方得到真实思源块，可继续编辑与再分享。 */
+function localExportDayKey(): string {
+    const d = new Date();
+    return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+}
+
 async function openPackExportDialog(ctx: SettingsUiContext): Promise<void> {
     const t = ctx.t;
     const idx = await ctx.library.ensureIndex();
@@ -644,7 +649,7 @@ async function openPackExportDialog(ctx: SettingsUiContext): Promise<void> {
             a.href = URL.createObjectURL(blob);
             // 全部替换成特殊字符时保底名，避免产出「--.zip」（R138）
             const safeName = packName.replace(/[\\/:*?"<>|\s]+/g, "-").replace(/^-+|-+$/g, "").slice(0, 40) || "pack";
-            a.download = `${safeName}-${new Date().toISOString().slice(0, 10)}.zip`;
+            a.download = `${safeName}-${localExportDayKey()}.zip`;
             a.click();
             setTimeout(() => URL.revokeObjectURL(a.href), 4000); // 下载启动后再回收（R138）
             dialog.destroy();
@@ -2940,7 +2945,7 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
         const blob = new Blob([json], {type: "application/json"});
         const a = document.createElement("a");
         a.href = URL.createObjectURL(blob);
-        a.download = `xiaolv-common-export-${new Date().toISOString().slice(0, 10)}.json`;
+        a.download = `xiaolv-common-export-${localExportDayKey()}.json`;
         a.click();
         setTimeout(() => URL.revokeObjectURL(a.href), 4000);
         const message = t("exportDone", String(count));

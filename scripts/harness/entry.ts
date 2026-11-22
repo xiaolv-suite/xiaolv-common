@@ -253,7 +253,7 @@ const T = (key: string, ...args: string[]): string => {
     return text;
 };
 
-function makeDeps(overrides: {aiEnabled?: boolean; missing?: boolean; mobile?: boolean; empty?: boolean; largeResults?: boolean; filters?: {type: string; tag: string; category: string}; newItemAction?: string; activeEditor?: boolean; insertTargetAvailable?: boolean; actionDelayMs?: number; promptVariables?: boolean; realExecutor?: boolean; realClipboardAvailable?: boolean} = {}) {
+function makeDeps(overrides: {aiEnabled?: boolean; missing?: boolean; mobile?: boolean; miniMode?: boolean; empty?: boolean; largeResults?: boolean; filters?: {type: string; tag: string; category: string}; newItemAction?: string; activeEditor?: boolean; insertTargetAvailable?: boolean; actionDelayMs?: number; promptVariables?: boolean; realExecutor?: boolean; realClipboardAvailable?: boolean} = {}) {
     const aiOn = overrides.aiEnabled ?? true;
     let activeFilters = {...(overrides.filters ?? {type: "", tag: "", category: ""})};
     const favorites = new Set(["xlc-demo0000001"]);
@@ -464,6 +464,11 @@ function makeDeps(overrides: {aiEnabled?: boolean; missing?: boolean; mobile?: b
         isSourceMissing: (entry: SearchEntry) => overrides.missing === true && entry.id === "xlc-demo0000001",
         close: () => {},
         isMobile: () => overrides.mobile === true,
+        getClipboardHistory: () => [
+            { text: "顺丰速运单号：SF1092837465\n收件人：张三 (电话: 13800138000)", copiedAt: Date.now() - 60000 },
+            { text: "开票抬头：北京小驴科技有限公司\n税号：91110108MA00000000", copiedAt: Date.now() - 3600000 },
+        ],
+        miniMode: overrides.miniMode ?? false,
     };
 }
 
@@ -481,7 +486,7 @@ function makeDeps(overrides: {aiEnabled?: boolean; missing?: boolean; mobile?: b
         const gate = operationGates.get(name);
         if (gate) { gate.released = true; gate.release(); }
     },
-    openDialog(overrides?: {aiEnabled?: boolean; missing?: boolean; scope?: "all" | "favorites"; query?: string; mobile?: boolean; empty?: boolean; largeResults?: boolean; insertTarget?: {docId: string; hPath: string}; filters?: {type: string; tag: string; category: string}; newItemAction?: string; activeEditor?: boolean; insertTargetAvailable?: boolean; actionDelayMs?: number; promptVariables?: boolean; realExecutor?: boolean; realClipboardAvailable?: boolean; pinWindow?: boolean}): CommonSearchDialog {
+    openDialog(overrides?: {aiEnabled?: boolean; missing?: boolean; scope?: "all" | "favorites"; query?: string; mobile?: boolean; miniMode?: boolean; empty?: boolean; largeResults?: boolean; insertTarget?: {docId: string; hPath: string}; filters?: {type: string; tag: string; category: string}; newItemAction?: string; activeEditor?: boolean; insertTargetAvailable?: boolean; actionDelayMs?: number; promptVariables?: boolean; realExecutor?: boolean; realClipboardAvailable?: boolean; pinWindow?: boolean}): CommonSearchDialog {
         const dialog = new CommonSearchDialog(makeDeps(overrides));
         lastSearchDialog = dialog;
         if (overrides?.insertTarget) dialog.insertTarget = overrides.insertTarget;
@@ -847,6 +852,9 @@ function makeDeps(overrides: {aiEnabled?: boolean; missing?: boolean; mobile?: b
         const closed = discoveryController?.close(force) ?? true;
         if (closed) discoveryController = null;
         return closed;
+    },
+    currentDiscovery(): DiscoveryDialogController | null {
+        return discoveryController;
     },
     requestCloseDiscovery(callbackKey: string, force = false): boolean {
         const onClosed = () => {

@@ -69,6 +69,9 @@ import * as pinboard from "../src/ui/pinboard";
 import * as starterPacksDialog from "../src/ui/starter-packs-dialog";
 import * as promoteClip from "../src/ui/promote-clip";
 import * as lvNoticeKit from "../src/libs/lv-notice-kit";
+import * as miniMode from "../src/model/mini-mode";
+import * as dialog from "../src/ui/dialog";
+import * as perf from "../src/model/perf";
 
 export {
     item,
@@ -138,4 +141,7 @@ export {
     starterPacksDialog,
     promoteClip,
     lvNoticeKit,
+    miniMode,
+    dialog,
+    perf,
 };
