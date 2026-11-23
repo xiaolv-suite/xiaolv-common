@@ -493,3 +493,19 @@ export function getCategoryColorVariant(category: string): CategoryColorVariant 
     ];
     return variants[hash % variants.length] ?? "business";
 }
+
+/** 选区 / 文本 → 条目类型推断（纯领域规则） */
+export function inferTypeFromText(text: string): ItemType {
+    const trimmed = (text || "").trim();
+    if (/^!\[[^\]]*\]\((assets\/[^)\s]+)[^)]*\)$/.test(trimmed)
+        || /^!\[[^\]]*\]\([^)]+\)$/.test(trimmed)
+        || /^data:image\/\w+;base64,/i.test(trimmed)
+        || /^https?:\/\/\S+\.(?:png|jpe?g|gif|webp|svg)(?:\?\S*)?$/i.test(trimmed)) {
+        return "image";
+    }
+    if (/\]\((assets\/[^)\s]+)[^)]*\)/.test(trimmed)) return "asset";
+    if (/^https?:\/\/\S+$/i.test(trimmed)) return "url";
+    if (/^```[\w+#.-]*\s*\n[\s\S]*\n```\s*$/.test(trimmed)) return "code";
+    if (/^#{1,6}\s|^\s*[-*+]\s|^\s*\d+\.\s|^\s*>\s|\*\*/.test(trimmed) || trimmed.includes("\n")) return "markdown";
+    return "text";
+}

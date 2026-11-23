@@ -41,6 +41,8 @@ import * as externalBridge from "../src/service/external-bridge";
 import * as bridgeRegistry from "../src/service/bridge-registry";
 import * as previewCache from "../src/service/preview-cache";
 import * as searchCoordinator from "../src/service/search-coordinator";
+import * as captureCoordinator from "../src/service/capture-coordinator";
+import * as discoveryCoordinator from "../src/service/discovery-coordinator";
 import * as discovery from "../src/service/discovery";
 import * as discoveryTarget from "../src/model/discovery-target";
 import * as emptyState from "../src/ui/empty-state";
@@ -119,6 +121,8 @@ export {
     bridgeRegistry,
     previewCache,
     searchCoordinator,
+    captureCoordinator,
+    discoveryCoordinator,
     discovery,
     discoveryTarget,
     emptyState,

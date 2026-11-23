@@ -45,7 +45,7 @@ import {itemBodyRestriction, normalizeKramdownIal, storedKramdownToBody, toItemS
 import {getPinyinAdapter} from "../model/pinyin";
 import {countAskFields, SNIPPET_PATTERN} from "../model/variables";
 import {getErrorProperty, toErrorMessage} from "../model/errors";
-import {buildInitialLibraryDocMarkdown} from "./prompt-pack";
+import {buildInitialLibraryDocMarkdown} from "./initial-doc";
 
 export interface IndexBuildResult {
     entries: SearchEntry[];

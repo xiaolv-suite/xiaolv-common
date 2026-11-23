@@ -2,15 +2,13 @@
 // 依赖经 SettingsUiContext 注入（不持有插件实例）；状态对象按引用共享，落盘由 persistSoon 节流。
 import {Dialog, confirm} from "siyuan";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
-import {CONFIG_VERSION, LibraryConfig, PluginState, summarizeUsage} from "../model/storage";
+import {CONFIG_VERSION, LibraryConfig, summarizeUsage} from "../model/storage";
 import {LIMITS} from "../constants";
-import {validateImport, ConflictPolicy, ImportIssue, ImportReceipt, ExportedItem} from "../model/transfer";
+import {validateImport, ConflictPolicy, ImportIssue, ExportedItem} from "../model/transfer";
 import {buildZip} from "../model/zip";
 import {buildMarkdownExport, ExportIntegrityError} from "../service/export-markdown";
 import {parseMarkdownPack} from "../service/import-markdown";
-import {LibraryService} from "../service/library";
-import {AiAssistant} from "../service/ai";
-import {ProviderRegistry} from "../service/providers";
+import type {LibraryService} from "../service/library";
 import {CommonItem, newLogicalId} from "../model/item";
 import {toErrorMessage} from "../model/errors";
 import {collectTags} from "../model/search";
@@ -30,8 +28,9 @@ import {diffLibraries, SyncEntry} from "../model/sync-diff";
 import {countRememberedFields, clearAllMemory} from "../model/variable-memory";
 import {openStepByStepGuideDialog} from "./guide-dialog";
 import {openStarterPacksHubDialog} from "./starter-packs-dialog";
+import {SettingsUiContext, SetupDialogOptions} from "./settings-types";
 
-type TFn = (key: string, ...args: string[]) => string;
+export type {SettingsUiContext, SetupDialogOptions};
 
 // 设置/首次引导是单实例浮层。入口可能同时来自命令面板、空态和移动端底栏；
 // 复用已打开的实例可避免重复点击堆积多个遮罩层，并保持焦点与当前表单状态。
@@ -75,37 +74,6 @@ function buildSwitchRow(text: string, sub: string | null, checked: boolean, onCh
     row.appendChild(cap);
     row.appendChild(box);
     return row;
-}
-
-export interface SettingsUiContext {
-    t: TFn;
-    state: PluginState;
-    getConfig(): LibraryConfig | null;
-    library: LibraryService;
-    ai: AiAssistant;
-    registry: ProviderRegistry;
-    notify(kind: "info" | "error", message: string): void;
-    applyConfig(config: LibraryConfig): void;
-    persistSoon(): void;
-    exportBundle(): Promise<string>;
-    importBundleText(text: string, policy: ConflictPolicy): Promise<ImportReceipt>;
-    importMarkdownItems(items: ReadonlyArray<ExportedItem>, policy: ConflictPolicy): Promise<ImportReceipt>;
-    fetchAssetBytes(assetPath: string): Promise<Uint8Array | null>;
-    aiErrorText(err: unknown): string;
-    applyPinyinAdapter(): void;
-    refreshSearch?(): void;
-    openLibraryDoc?(): void;
-    /** Saved tag-scoped discovery shortcuts. The source blocks remain canonical. */
-    getSavedDiscoveryViews?(): readonly SavedDiscoveryView[];
-    openSavedDiscoveryView?(view: SavedDiscoveryView): void;
-    deleteSavedDiscoveryView?(id: string): void;
-}
-
-export interface SetupDialogOptions {
-    /** 配置落地后回调 */
-    onConfigured?: () => void;
-    /** 用户点击「稍后再说」 */
-    onDismiss?: () => void;
 }
 
 /** 首次引导（仅库选择，两步式；完整设置见 openSettingsDialog） */
@@ -3093,6 +3061,8 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
             csvImportBtn.disabled = false;
             csvImportBtn.removeAttribute("aria-busy");
             setOperationStatus("idle");
+        }, (c, b, i, p) => {
+            openImportPolicyDialog(c, b, i, p);
         });
     });
     dataBtns.appendChild(csvImportBtn);

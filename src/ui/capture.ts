@@ -2,7 +2,7 @@
 // 剪贴板读取失败（权限/平台）诚实回执，保留手动输入。
 import {Dialog, confirm} from "siyuan";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
-import {ItemType, cleanShortcode, extractKramdownNativeTags, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
+import {ItemType, cleanShortcode, extractKramdownNativeTags, inferTypeFromText, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
 import {toErrorMessage} from "../model/errors";
 import {NewItemInput} from "../service/library";
 import {buildVariableBar} from "./variable-form";
@@ -57,21 +57,7 @@ export interface CaptureDeps {
     checkAliasConflict?: (alias: string) => Promise<{conflict: boolean; itemTitle?: string}> | {conflict: boolean; itemTitle?: string};
 }
 
-/** 选区 → 条目类型推断 */
-export function inferTypeFromText(text: string): ItemType {
-    const trimmed = text.trim();
-    if (/^!\[[^\]]*\]\((assets\/[^)\s]+)[^)]*\)$/.test(trimmed)
-        || /^!\[[^\]]*\]\([^)]+\)$/.test(trimmed)
-        || /^data:image\/\w+;base64,/i.test(trimmed)
-        || /^https?:\/\/\S+\.(?:png|jpe?g|gif|webp|svg)(?:\?\S*)?$/i.test(trimmed)) {
-        return "image";
-    }
-    if (/\]\((assets\/[^)\s]+)[^)]*\)/.test(trimmed)) return "asset";
-    if (/^https?:\/\/\S+$/i.test(trimmed)) return "url";
-    if (/^```[\w+#.-]*\s*\n[\s\S]*\n```\s*$/.test(trimmed)) return "code";
-    if (/^#{1,6}\s|^\s*[-*+]\s|^\s*\d+\.\s|^\s*>\s|\*\*/.test(trimmed) || trimmed.includes("\n")) return "markdown";
-    return "text";
-}
+export {inferTypeFromText};
 
 export class CaptureDialog {
     /** 会话级未保存草稿暂存（P0 防护：误按 Esc 或遮罩关闭时妥善留存，下次新建一键恢复） */

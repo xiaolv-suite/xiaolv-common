@@ -40,6 +40,8 @@ import {StorageManager} from "./service/storage-manager";
 import {ClipboardMonitor} from "./service/clipboard-monitor";
 import {PreviewCacheService} from "./service/preview-cache";
 import {SearchCoordinator} from "./service/search-coordinator";
+import {CaptureCoordinator} from "./service/capture-coordinator";
+import {DiscoveryCoordinator} from "./service/discovery-coordinator";
 import {DiscoveryService, type DiscoveryReceipt, type DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService, deriveOmniItemMetadata} from "./service/omni-search";
 import {CommonSearchDialog} from "./ui/dialog";
@@ -110,6 +112,8 @@ export default class XiaolvCommonPlugin extends Plugin {
     private bridgeRegistry!: BridgeRegistry;
     private readonly previewCacheService = new PreviewCacheService();
     private searchCoordinator!: SearchCoordinator;
+    private captureCoordinator!: CaptureCoordinator;
+    private discoveryCoordinator!: DiscoveryCoordinator;
     private clipboardTrackingTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly disposer: CompositeDisposable = new CompositeDisposable();
     /** 顶栏罗盘挂载元素（launchpad 注册与徽标探测共用，T-0820 顶栏收敛） */
@@ -264,7 +268,24 @@ export default class XiaolvCommonPlugin extends Plugin {
         });
         if (this.config) this.library.setConfig(this.config);
         this.discovery = new DiscoveryService(kernel, this.library);
+        this.discoveryCoordinator = new DiscoveryCoordinator({
+            discovery: this.discovery,
+            library: this.library,
+            notify: (kind, msg) => this.notify(kind, msg),
+        });
+        this.disposer.add(this.discoveryCoordinator);
         this.host = new HostBridge(this.app, this);
+        this.captureCoordinator = new CaptureCoordinator({
+            library: this.library,
+            host: this.host,
+            notify: (kind, msg) => this.notify(kind, msg),
+            onItemCreated: (item) => {
+                this.service?.touchRecent(item.id);
+                this.recordUsage(item.id);
+                this.notifyExternalDataChange();
+            },
+        });
+        this.disposer.add(this.captureCoordinator);
         this.omniSearch = new OmniSearchService(kernel, () => this.host.currentDocInfo());
         this.searchCoordinator = new SearchCoordinator({
             library: this.library,
@@ -3811,10 +3832,8 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.scrimClickCleaner?.();
         this.scrimClickCleaner = undefined;
         this.disposer.dispose();
-        const unloadStartedAt = Date.now();
         const discoveryWaitBudgetMs = 4000;
         this.unloading = true;
-        const discoveryShutdown = this.discovery?.shutdown(discoveryWaitBudgetMs);
         // 小驴全生态统一通知套件 · 注销与平滑交棒 (Epoch 7)
         try {
             this.noticeHubCleaner?.();
@@ -3955,34 +3974,8 @@ export default class XiaolvCommonPlugin extends Plugin {
             void this.storageManager.saveStateNow(this.state, false);
             this.storageManager.dispose();
         }
-        if (discoveryShutdown) {
-            let timer: ReturnType<typeof setTimeout> | undefined;
-            const remainingMs = Math.max(0, discoveryWaitBudgetMs - (Date.now() - unloadStartedAt));
-            const timedOut = Symbol("discovery-shutdown-timeout");
-            const result = await Promise.race([
-                discoveryShutdown,
-                new Promise<typeof timedOut>((resolve) => {
-                    timer = setTimeout(() => resolve(timedOut), remainingMs);
-                }),
-            ]);
-            if (timer !== undefined) clearTimeout(timer);
-            if (result === timedOut) {
-                console.warn("[LvCommon] 卸载等待发现收录清理超过 4 秒，当前条目清理结果尚未确认；思源可能继续拆除插件资源");
-                void discoveryShutdown.then((lateResult) => {
-                    if (lateResult.compensatedItemIds.length) {
-                        console.info("[LvCommon] 卸载等待超时后，发现收录条件清理已完成", lateResult.compensatedItemIds);
-                    }
-                    for (const item of lateResult.unresolved) {
-                        console.warn("[LvCommon] 卸载等待超时后仍无法确认发现收录状态", item);
-                    }
-                }).catch((error) => {
-                    console.warn("[LvCommon] 卸载等待超时后发现收录清理仍未完成", error);
-                });
-            } else {
-                for (const item of result.unresolved) {
-                    console.warn("[LvCommon] 发现收录在插件卸载期间未能安全确认", item);
-                }
-            }
+        if (this.discoveryCoordinator) {
+            await this.discoveryCoordinator.shutdownWithCompensation(discoveryWaitBudgetMs);
         }
     }
 

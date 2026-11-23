@@ -17,7 +17,7 @@ function* walk(dir) {
     }
 }
 
-test("架构基线守卫 · src/ 循环依赖数不得超过当前基线 4 环 (且在后续切片中单向收敛)", () => {
+test("架构硬门禁 · src/ 循环依赖数恒为 0 环 (切断全部循环依赖)", () => {
     const cmd = process.platform === "win32" ? "cmd.exe" : "npx";
     const args = process.platform === "win32"
         ? ["/c", "npx", "madge", "--circular", "--extensions", "ts,js,svelte", "--json", "src/"]
@@ -36,9 +36,10 @@ test("架构基线守卫 · src/ 循环依赖数不得超过当前基线 4 环 (
         assert.fail(`解析 madge 输出失败: ${err.message}\nstdout: ${res.stdout}\nstderr: ${res.stderr}`);
     }
 
-    assert.ok(
-        cycles.length <= 4,
-        `循环依赖数超过基线 4 环！当前检测到 ${cycles.length} 环:\n${JSON.stringify(cycles, null, 2)}`
+    assert.equal(
+        cycles.length,
+        0,
+        `发现循环依赖残留！预期为 0 环，当前检测到 ${cycles.length} 环:\n${JSON.stringify(cycles, null, 2)}`
     );
 });
 
