@@ -137,7 +137,9 @@ export class StorageManager {
             };
         }
 
-        this.stateWritable = true;
+        // 注意：不在此处直接将 stateWritable 设为 true。
+        // 必须等调用方（onload）将读取结果完整应用至内存状态对象后，显式调用 setStateWritable(true) 解锁，
+        // 杜绝其他配置读取挂起期间触发卸载时用空默认值覆盖已有侧车数据。
         return {
             ok: true,
             state: migrated.state,

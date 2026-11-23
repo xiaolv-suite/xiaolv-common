@@ -242,6 +242,10 @@ export default class XiaolvCommonPlugin extends Plugin {
             Object.assign(this.state, normalizeState(null));
         } else {
             Object.assign(this.state, stateRes.state);
+            // 只有当状态完整应用至 this.state，且未被卸载中断时，方可解锁持久化写入
+            if (!this.unloading && stateRes.writable) {
+                this.storageManager.setStateWritable(true);
+            }
         }
         if (this.config) this.library.setConfig(this.config);
         this.registry.restore(this.state.providers);
@@ -283,9 +287,8 @@ export default class XiaolvCommonPlugin extends Plugin {
             onItemCreated: (item) => {
                 this.service?.touchRecent(item.id);
                 this.recordUsage(item.id);
-                this.notifyExternalDataChange();
             },
-            dialogProvider: () => this.getCapture(),
+            getOrCreateDialog: () => this.getCapture(),
         });
         this.disposer.add(this.captureCoordinator);
         this.omniSearch = new OmniSearchService(kernel, () => this.host.currentDocInfo());
@@ -445,8 +448,8 @@ export default class XiaolvCommonPlugin extends Plugin {
                     if (!navigator.clipboard?.readText) throw new Error("clipboard unavailable");
                     return navigator.clipboard.readText();
                 },
-                createItem: async (input) => {
-                    const result = await this.captureCoordinator.saveItem(input);
+                createItem: async (input, options) => {
+                    const result = await this.captureCoordinator.saveItem(input, undefined, options);
                     if (!result.ok) return {ok: false, message: result.message};
                     this.notify("info", this.i18nFn()("saved", result.data.item.title));
                     this.notifyExternalDataChange();

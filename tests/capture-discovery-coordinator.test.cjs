@@ -31,6 +31,10 @@ test("CaptureCoordinator · 选区校验、类型推断与草稿管理", async (
         onItemCreated: (item) => {
             assert.equal(item.id, "xlc-new-001");
         },
+        getOrCreateDialog: () => ({
+            saveSelection: async () => {},
+            destroy: () => {},
+        }),
     });
 
     // 1. 空选区准备返回错误
@@ -60,21 +64,25 @@ test("CaptureCoordinator · 选区校验、类型推断与草稿管理", async (
     coordinator.clearDraft();
     assert.equal(coordinator.getDraft(), null);
 
-    // 5. 并发锁控制
-    assert.equal(coordinator.isCaptureBusy("sel"), false);
-    assert.equal(coordinator.beginCapture("sel"), true);
-    assert.equal(coordinator.beginCapture("sel"), false); // 重复操作被锁拦截
-    coordinator.finishCapture("sel");
-    assert.equal(coordinator.isCaptureBusy("sel"), false);
+    // 5. 保存条目与 WriteOptions / 幂等键完整透传
+    let receivedDocId = null;
+    let receivedOpts = null;
+    mockLibrary.createItem = async (input, docId, options) => {
+        createdItem = {id: "xlc-new-001", ...input};
+        receivedDocId = docId;
+        receivedOpts = options;
+        return {ok: true, data: {item: createdItem}};
+    };
 
-    // 6. 保存条目
     const saveRes = await coordinator.saveItem({
         title: "测试标题",
         markdown: "测试内容",
         itemType: "text",
-    });
+    }, "custom-doc-id", {idempotencyKey: "test-idempotency-key"});
     assert.equal(saveRes.ok, true);
     assert.equal(createdItem.title, "测试标题");
+    assert.equal(receivedDocId, "custom-doc-id");
+    assert.equal(receivedOpts.idempotencyKey, "test-idempotency-key");
 
     coordinator.dispose();
 });

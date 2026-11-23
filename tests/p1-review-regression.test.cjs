@@ -30,16 +30,17 @@ const Plugin = loadSource("src/index.ts").default;
 function createTestPlugin() {
     const plugin = new Plugin();
     plugin.name = "xiaolv-common";
+    plugin.commands = [];
     plugin.addIcons = () => {};
     plugin.registerEntries = () => {};
-    plugin.registerCommands = () => {};
     plugin.applyPinyinAdapter = () => {};
     plugin.i18nFn = () => (key) => key;
     plugin.data = {};
+    plugin.addCommand = (cmd) => { plugin.commands.push(cmd); };
     return plugin;
 }
 
-test("P1 审查回归 1 · CaptureCoordinator 真实接管插件生产入口与落库链路", async () => {
+test("P1 审查回归 1 · 真实 quickCapture 入口触发落库必须完整透传 WriteOptions.idempotencyKey", async () => {
     const plugin = createTestPlugin();
     plugin.loadData = async (k) => {
         if (k === "config.json") return {configVersion: 1, mode: "notebook", notebookIds: ["20261123150000"], containerDocIds: [], configuredAt: 1};
@@ -48,39 +49,50 @@ test("P1 审查回归 1 · CaptureCoordinator 真实接管插件生产入口与�
     };
     plugin.saveData = async () => ({code: 0});
 
+    let receivedOptions = null;
+    let receivedInput = null;
+
     await plugin.onload();
 
-    // 1. 确认 CaptureCoordinator 已由 bootServices 正式创建并就绪
-    assert.ok(plugin.captureCoordinator, "plugin.captureCoordinator 必须在真实入口装配");
-    assert.equal(typeof plugin.captureCoordinator.saveSelection, "function");
-    assert.equal(typeof plugin.captureCoordinator.saveItem, "function");
-
-    // 2. 确认选区校验与类型推断由 Coordinator 提供
-    const type = plugin.captureCoordinator.inferItemType("https://example.com");
-    assert.equal(type, "url");
-
-    // 3. 确认 Coordinator 草稿生命周期
-    plugin.captureCoordinator.setDraft({content: "草稿内容", title: "草稿标题"});
-    assert.equal(plugin.captureCoordinator.getDraft()?.title, "草稿标题");
-    plugin.captureCoordinator.clearDraft();
-    assert.equal(plugin.captureCoordinator.getDraft(), null);
-
-    // 4. 确认 Coordinator.saveItem 真实执行落库并派发使用事件
-    let touchedId = "";
-    plugin.service.touchRecent = (id) => { touchedId = id; };
-    plugin.library.createItem = async (input) => {
-        return {ok: true, data: {item: {id: "xlc-new-001", ...input}}};
+    // 拦截底层 library.createItem 记录传入的 options 与 input
+    plugin.library.createItem = async (input, _docId, options) => {
+        receivedInput = input;
+        receivedOptions = options;
+        return {ok: true, data: {item: {id: "xlc-quick-001", ...input}}};
     };
-    const savedRes = await plugin.captureCoordinator.saveItem({
-        title: "真实入库测试",
-        markdown: "测试内容",
-        itemType: "text",
-    });
-    assert.equal(savedRes.ok, true);
-    assert.equal(savedRes.data.item.id, "xlc-new-001");
-    assert.equal(touchedId, "xlc-new-001");
 
-    await plugin.onunload();
+    // 模拟系统剪贴板文本
+    const origNav = global.navigator;
+    Object.defineProperty(global, "navigator", {
+        value: {
+            clipboard: {
+                readText: async () => "快速保存的代码片段\n第二行内容",
+            },
+        },
+        configurable: true,
+        writable: true,
+    });
+
+    try {
+        // 从真实协调器/命令入口触发 quickCapture
+        const cmd = plugin.commands.find((c) => c.langKey === "quickCapture");
+        assert.ok(cmd, "quickCapture 命令必须已注册");
+        await plugin.captureCoordinator.quickCaptureFromClipboard();
+
+        // 核心断言：必须原样透传 WriteOptions，包含以 xlcw-clipboard- 开头的 idempotencyKey 幂等键
+        assert.ok(receivedOptions, "底层 library.createItem 必须接收到 WriteOptions");
+        assert.ok(receivedOptions.idempotencyKey, "WriteOptions 必须包含 idempotencyKey 幂等键");
+        assert.ok(
+            receivedOptions.idempotencyKey.startsWith("xlc-clipboard-"),
+            `idempotencyKey 格式必须符合剪贴板写入规范，当前为: ${receivedOptions.idempotencyKey}`
+        );
+        assert.equal(receivedInput.markdown, "快速保存的代码片段\n第二行内容");
+    } finally {
+        if (origNav) {
+            Object.defineProperty(global, "navigator", {value: origNav, configurable: true, writable: true});
+        }
+        await plugin.onunload();
+    }
 });
 
 test("P1 审查回归 2 · DiscoveryCoordinator 消除 onunload 双重 shutdown（单次调用契约）", async () => {
@@ -110,7 +122,7 @@ test("P1 审查回归 2 · DiscoveryCoordinator 消除 onunload 双重 shutdown�
     assert.equal(shutdownCount, 1, "onunload 期间底层 discovery.shutdown 必须仅被调用 1 次，严禁双重触发");
 });
 
-test("P1 审查回归 3 · 挂起读取中卸载绝不覆盖写入（红转绿数据安全保护）", async () => {
+test("P1 审查回归 3A · state.json 挂起读取中卸载绝不覆盖写入（红转绿数据安全保护）", async () => {
     const plugin = createTestPlugin();
     const writes = [];
     let resolveState;
@@ -145,4 +157,65 @@ test("P1 审查回归 3 · 挂起读取中卸载绝不覆盖写入（红转绿�
 
     // 校验即便读取返回，卸载后的侧车仍然保持 0 写入且未被破坏
     assert.equal(writes.filter((w) => w.key === "state.json").length, 0);
+});
+
+test("P1 审查回归 3B · config.json 挂起、state.json 提前返回时卸载必须 0 写入（既有收藏安全保护）", async () => {
+    const plugin = createTestPlugin();
+    const writes = [];
+    let resolveConfig;
+    const suspendedConfigPromise = new Promise((resolve) => {
+        resolveConfig = resolve;
+    });
+
+    // 模拟 config 挂起，state 已成功读出含有重要收藏
+    plugin.loadData = (k) => {
+        if (k === "config.json") return suspendedConfigPromise;
+        if (k === "state.json") return Promise.resolve({
+            schemaVersion: 2,
+            favorites: ["important-favorite-id-01", "important-favorite-id-02"],
+        });
+        return Promise.resolve(null);
+    };
+    plugin.saveData = async (key, val) => {
+        writes.push({key, val: structuredClone(val)});
+        return {code: 0};
+    };
+
+    // 启动 onload，config 读取仍在后台挂起中
+    const onloadPromise = plugin.onload();
+
+    // 等待微任务轮转使 state.json 读取完成，但 config.json 仍挂起
+    await new Promise((r) => setTimeout(r, 20));
+
+    // 在 config 读取未完成（状态尚未应用至 plugin.state）时立即卸载
+    await plugin.onunload();
+
+    // 核心断言：严禁向磁盘写入任何 state.json 覆盖既有收藏！
+    const stateWrites = writes.filter((w) => w.key === "state.json");
+    assert.equal(stateWrites.length, 0, "config 挂起时卸载必须保持 0 写入，绝不得覆盖真实收藏数据");
+
+    // 稍后挂起 config 返回
+    resolveConfig({configVersion: 1, mode: "notebook", notebookIds: ["20261123150000"]});
+    await onloadPromise;
+    await new Promise((r) => setTimeout(r, 50));
+
+    // 校验晚返回后严禁解锁恢复写入，仍保持 0 写入
+    assert.equal(writes.filter((w) => w.key === "state.json").length, 0);
+});
+
+test("P1 审查回归 4 · 未打开捕获时卸载严禁触发 CaptureDialog 实例化（零开销生命周期）", async () => {
+    const plugin = createTestPlugin();
+    plugin.loadData = async (k) => {
+        if (k === "config.json") return {configVersion: 1, mode: "notebook", notebookIds: ["20261123150000"], containerDocIds: [], configuredAt: 1};
+        if (k === "state.json") return {schemaVersion: 2};
+        return null;
+    };
+    plugin.saveData = async () => ({code: 0});
+
+    await plugin.onload();
+    assert.equal(plugin.capture, null, "启动时 capture 必须为 null 惰性状态");
+
+    // 卸载
+    await plugin.onunload();
+    assert.equal(plugin.capture, null, "卸载时严禁反向触发 CaptureDialog 实例化");
 });

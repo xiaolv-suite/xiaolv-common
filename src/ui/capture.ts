@@ -57,19 +57,21 @@ export interface CaptureDeps {
     checkAliasConflict?: (alias: string) => Promise<{conflict: boolean; itemTitle?: string}> | {conflict: boolean; itemTitle?: string};
 }
 
+export interface CaptureDraft {
+    content: string;
+    title?: string;
+    alias?: string;
+    shortcode?: string;
+    tags?: string;
+    category?: string;
+    type?: ItemType;
+}
+
 export {inferTypeFromText};
 
 export class CaptureDialog {
     /** 会话级未保存草稿暂存（P0 防护：误按 Esc 或遮罩关闭时妥善留存，下次新建一键恢复） */
-    public static sessionDraft: {
-        content: string;
-        title?: string;
-        alias?: string;
-        shortcode?: string;
-        tags?: string;
-        category?: string;
-        type?: ItemType;
-    } | null = null;
+    public static sessionDraft: CaptureDraft | null = null;
 
     /** 命令面板入口没有可禁用的按钮，用操作锁防止重复读取和重复落库。 */
     private readonly activeCaptures = new Set<string>();
