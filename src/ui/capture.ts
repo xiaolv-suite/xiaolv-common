@@ -5,7 +5,9 @@ import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mo
 import {ItemType, cleanShortcode, extractKramdownNativeTags, inferTypeFromText, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
 import {toErrorMessage} from "../model/errors";
 import {NewItemInput} from "../service/library";
-import {buildVariableBar} from "./variable-form";
+import {type CaptureDraft, getSessionDraft, setSessionDraft} from "../model/capture-draft";
+
+export type {CaptureDraft};
 import {itemBodyRestriction} from "../model/kramdown";
 import {LIMITS} from "../constants";
 import type {SearchEntry} from "../model/search";
@@ -57,21 +59,16 @@ export interface CaptureDeps {
     checkAliasConflict?: (alias: string) => Promise<{conflict: boolean; itemTitle?: string}> | {conflict: boolean; itemTitle?: string};
 }
 
-export interface CaptureDraft {
-    content: string;
-    title?: string;
-    alias?: string;
-    shortcode?: string;
-    tags?: string;
-    category?: string;
-    type?: ItemType;
-}
-
 export {inferTypeFromText};
 
 export class CaptureDialog {
     /** 会话级未保存草稿暂存（P0 防护：误按 Esc 或遮罩关闭时妥善留存，下次新建一键恢复） */
-    public static sessionDraft: CaptureDraft | null = null;
+    public static get sessionDraft(): CaptureDraft | null {
+        return getSessionDraft();
+    }
+    public static set sessionDraft(draft: CaptureDraft | null) {
+        setSessionDraft(draft);
+    }
 
     /** 命令面板入口没有可禁用的按钮，用操作锁防止重复读取和重复落库。 */
     private readonly activeCaptures = new Set<string>();
@@ -572,9 +569,12 @@ export class CaptureDialog {
         }
         counterEl.textContent = `${(contentEl as HTMLTextAreaElement).value.length} / ${LIMITS.contentChars}`;
         contentWrap.appendChild(counterEl);
-        // 变量快捷插入条（F1 捕获侧，原型屏 3）：点选在内容光标处插入变量语法
-        const varbar = buildVariableBar(t, () => contentEl as HTMLTextAreaElement);
-        (contentEl.parentElement as HTMLElement).after(varbar);
+        // 变量快捷插入条（F1 捕获侧，动态分包加载）：点选在内容光标处插入变量语法
+        void import(/* webpackChunkName: "variable-form" */ "./variable-form").then(({buildVariableBar}) => {
+            if (closed) return;
+            const varbar = buildVariableBar(t, () => contentEl as HTMLTextAreaElement);
+            (contentEl.parentElement as HTMLElement)?.after(varbar);
+        }).catch(() => undefined);
         const titleEl = field(t("title"), overrides?.title ?? "", false, "xlc-form-title");
         titleEl.dataset.xlcControl = "capture.title";
         // 原型顺序：标题下方挂 别名|类型 双栏

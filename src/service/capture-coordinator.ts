@@ -3,7 +3,7 @@
 import {LibraryService, NewItemInput, Receipt, WriteOptions} from "./library";
 import {HostBridge} from "./commands";
 import {CommonItem, ItemType, inferTypeFromText} from "../model/item";
-import {CaptureDialog, type CaptureDraft} from "../ui/capture";
+import {type CaptureDraft, getSessionDraft, setSessionDraft} from "../model/capture-draft";
 import {IDisposable} from "../model/disposer";
 
 export type {CaptureDraft};
@@ -50,18 +50,18 @@ export class CaptureCoordinator implements IDisposable {
     }
 
     /**
-     * 会话草稿读写委托至真实 CaptureDialog 静态草稿（真实职责委派，消除影子状态）。
+     * 会话草稿读写委托至共享草稿模型（真实职责委派，消除影子状态）。
      */
     public getDraft(): CaptureDraft | null {
-        return CaptureDialog.sessionDraft;
+        return getSessionDraft();
     }
 
     public setDraft(draft: CaptureDraft | null): void {
-        CaptureDialog.sessionDraft = draft;
+        setSessionDraft(draft);
     }
 
     public clearDraft(): void {
-        CaptureDialog.sessionDraft = null;
+        setSessionDraft(null);
     }
 
     /**

@@ -277,6 +277,14 @@ export function extractCleanPayload(text: string): string {
     return parseSnippetAnnotations(text).cleanText;
 }
 
+/** 链接目标分类：仅接受 http(s) 外链与 assets/ 资源；其余（siyuan:// 等）返回 null */
+export function classifyLinkTarget(href: string): {kind: "url" | "asset"; value: string} | null {
+    const h = (href ?? "").trim();
+    if (isSafeHttpUrl(h)) return {kind: "url", value: h};
+    if (/^assets\/[^\s]+$/.test(h)) return {kind: "asset", value: h};
+    return null;
+}
+
 // SiYuan 块类型（getChildBlocks）：p 段落 / h 标题 / c 代码 / l 列表 / t 表格 /
 // b 引用 / s 超级块 / i iframe / html / m 公式 / query_embed 嵌入
 export function inferItemType(blockType: string, subtype: string, kramdown: string): ItemType {

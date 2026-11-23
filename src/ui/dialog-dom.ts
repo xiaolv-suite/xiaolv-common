@@ -1,5 +1,5 @@
 import * as siyuan from "siyuan";
-import {Dialog} from "siyuan";
+import {Dialog, confirm} from "siyuan";
 import {PLUGIN_DISPLAY_VERSION} from "../constants";
 import {isMobileFrontend} from "../libs/lv-notice-kit";
 
@@ -281,4 +281,16 @@ export function openInfoDialog(title: string, lines: string[], closeText = "关�
     body.appendChild(wrap);
     setTimeout(() => closeBtn.focus(), 0);
     return dialog;
+}
+
+/** 统一确认删除弹窗 */
+export function confirmDelete(t: (key: string, ...args: string[]) => string, title: string, onConfirm: () => void): void {
+    confirm(
+        "⚠️ " + t("delete"),
+        t("deleteConfirm", title),
+        () => {
+            onConfirm();
+        },
+        undefined
+    );
 }

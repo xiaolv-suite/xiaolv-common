@@ -18,8 +18,6 @@ import {InsertMode, buildBlockRef, buildEmbedBlock} from "./model/actions";
 import {escapeHtml, isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} from "./model/clipboard";
 import {collectDefaults, rememberValues} from "./model/variable-memory";
 import {ExportBundle, ExportedItem, buildBundle, validateImport, ConflictPolicy, ImportReceipt} from "./model/transfer";
-import {importBundle as importBundleCore} from "./service/importer";
-import {importMarkdownBundle, parseMarkdownPack} from "./service/import-markdown";
 import {LibraryConfig, CONFIG_VERSION, normalizeLibraryConfig, normalizeSavedDiscoveryViews, normalizeState, PluginState, pushRecentQuery, removeRecentQuery, type SavedDiscoveryView} from "./model/storage";
 import {SearchContext, collectCategories, collectTags, searchEntries, applyBasicFilters, SearchEntry} from "./model/search";
 import {findDuplicateByContent} from "./model/dedupe";
@@ -32,7 +30,7 @@ import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library";
 import {ExportIntegrityError} from "./service/export-markdown";
 import {ActionExecutor, HostBridge, getSelectionInfo as kernelGetSelectionInfo, getSelectionText, parseDocPath, resolveTargetHPath, minimizeToBackground} from "./service/commands";
-import {AiAssistant, AiUnavailableError, SearchMetaEntry, type AiEndpointName, aiSmartExpandTemplate, aiGenerateSnippetVariants, type TemplateExpansionContext} from "./service/ai";
+import {AiAssistant, AiUnavailableError, SearchMetaEntry, type AiEndpointName, type TemplateExpansionContext} from "./service/ai";
 import {PromoteClipPayload} from "./ui/promote-clip";
 import {ProviderRegistry} from "./service/providers";
 import {XiaolvCommonService} from "./service/service";
@@ -44,25 +42,27 @@ import {CaptureCoordinator} from "./service/capture-coordinator";
 import {DiscoveryCoordinator} from "./service/discovery-coordinator";
 import {DiscoveryService, type DiscoveryReceipt, type DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService, deriveOmniItemMetadata} from "./service/omni-search";
-import {CommonSearchDialog} from "./ui/dialog";
+import type {CommonSearchDialog} from "./ui/dialog";
 import type {SearchScope} from "./ui/empty-state";
-import {openDiscoveryDialog, type DiscoveryDialogController} from "./ui/discovery-dialog";
-import {CaptureDialog, confirmDelete, classifyLinkTarget} from "./ui/capture";
+import type {DiscoveryDialogController} from "./ui/discovery-dialog";
+import {CaptureDialog} from "./ui/capture";
+import {confirmDelete} from "./ui/dialog-dom";
+import {classifyLinkTarget} from "./model/item";
 import {safePerfMark, safePerfMeasure} from "./model/perf";
-import {openQuickEditDialog} from "./ui/quick-edit";
 import {ICONS} from "./ui/icons";
 import type {SettingsUiContext} from "./ui/settings-dialog";
-import {buildVariableBar, openVariableFillCard} from "./ui/variable-form";
+import type {VariableFillOptions} from "./ui/variable-form";
 import {listAskFields} from "./model/variables";
 import type {TransformKind} from "./service/ai";
 import {BridgeRegistry} from "./service/bridge-registry";
 import {queryEcosystemItems} from "./service/ecosystem";
 import {outputNextPasteQueueItem} from "./service/paste-queue";
-import {DockView, type DockViewDeps} from "./ui/dock-view";
-import {buildDedicatedDocMarkdown, StarterPackMeta} from "./service/prompt-pack";
-import {maybeLaunchExoskeleton, openExoskeletonWorkbench, probeExoskeleton, runExoskeletonAction} from "./service/exoskeleton-bridge";
+import type {DockView, DockViewDeps} from "./ui/dock-view";
+import type {StarterPackMeta} from "./service/prompt-pack";
 
 declare let __webpack_public_path__: string;
+declare const __webpack_require__: unknown;
+declare const require: any;
 
 type TFn = (key: string, ...args: string[]) => string;
 
@@ -650,32 +650,51 @@ export default class XiaolvCommonPlugin extends Plugin {
             });
             return;
         }
-        this.discoveryDialog = openDiscoveryDialog({
-            t: this.i18nFn(),
-            service: this.discovery,
-            notify: this.notify,
-            listNotebooks: async () => {
-                const result = await this.library.listNotebooks();
-                if (!result.ok) throw new Error(result.message);
-                return result.data;
-            },
-            searchDocs: async (keyword) => {
-                const result = await this.library.searchDocs(keyword);
-                if (!result.ok) throw new Error(result.message);
-                return result.data;
-            },
-            onAdded: () => {
-                this.notifyExternalDataChange();
-            },
-            savedViews: this.state.search.savedDiscoveryViews ?? [],
-            onSaveView: (view) => this.saveDiscoveryView(view),
-        }, {
-            docId,
-            sourcePath,
-            scope,
-            initialTreeRootId,
-            title: scope === "tree" ? this.i18nFn()("discoveryTitleTree") : undefined,
-            ...preset,
+        const openDialog = (openFn: typeof import("./ui/discovery-dialog").openDiscoveryDialog) => {
+            this.discoveryDialog = openFn({
+                t: this.i18nFn(),
+                service: this.discovery,
+                notify: this.notify,
+                listNotebooks: async () => {
+                    const result = await this.library.listNotebooks();
+                    if (!result.ok) throw new Error(result.message);
+                    return result.data;
+                },
+                searchDocs: async (keyword) => {
+                    const result = await this.library.searchDocs(keyword);
+                    if (!result.ok) throw new Error(result.message);
+                    return result.data;
+                },
+                onAdded: () => {
+                    this.notifyExternalDataChange();
+                },
+                savedViews: this.state.search.savedDiscoveryViews ?? [],
+                onSaveView: (view) => this.saveDiscoveryView(view),
+            }, {
+                docId,
+                sourcePath,
+                scope,
+                initialTreeRootId,
+                title: scope === "tree" ? this.i18nFn()("discoveryTitleTree") : undefined,
+                ...preset,
+            });
+        };
+
+        if (typeof __webpack_require__ === "undefined") {
+            try {
+                const syncMod = require("./ui/discovery-dialog");
+                if (syncMod?.openDiscoveryDialog) {
+                    openDialog(syncMod.openDiscoveryDialog);
+                    return;
+                }
+            } catch {}
+        }
+
+        void import(/* webpackChunkName: "discovery-dialog" */ "./ui/discovery-dialog").then(({openDiscoveryDialog}) => {
+            if (this.unloading) return;
+            openDialog(openDiscoveryDialog);
+        }).catch((err) => {
+            this.notify("error", (this.i18nFn()("dynamicLoadFailed") || "加载发现模块失败") + ": " + toErrorMessage(err));
         });
     }
 
@@ -1552,7 +1571,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                     data: {},
                     type: "xiaolv-common-dock",
                     init: (custom: any) => {
-                        this.mountDockView(custom.element as HTMLElement);
+                        void this.mountDockView(custom.element as HTMLElement);
                     },
                     destroy: () => {
                         this.dockView?.destroy();
@@ -1566,10 +1585,26 @@ export default class XiaolvCommonPlugin extends Plugin {
     }
 
     /** 挂载侧边栏视图实例（供宿主 addDock.init 与真机端到端回归复用同一生产装配）。 */
-    public mountDockView(element: HTMLElement): DockView {
+    public async mountDockView(element: HTMLElement): Promise<DockView | null> {
         this.dockView?.destroy();
-        this.dockView = new DockView(element, this.buildDockDeps());
-        return this.dockView;
+        try {
+            const {DockView} = await import(/* webpackChunkName: "dock-view" */ "./ui/dock-view");
+            if (this.unloading) return null;
+            this.dockView = new DockView(element, this.buildDockDeps());
+            return this.dockView;
+        } catch (err) {
+            this.notify("error", (this.i18nFn()("dynamicLoadFailed") || "加载侧栏视图失败") + ": " + toErrorMessage(err));
+            return null;
+        }
+    }
+
+    private async promptVariableFill(options: VariableFillOptions): Promise<void> {
+        try {
+            const {openVariableFillCard} = await import(/* webpackChunkName: "variable-form" */ "./ui/variable-form");
+            openVariableFillCard(options);
+        } catch (err) {
+            this.notify("error", (this.i18nFn()("dynamicLoadFailed") || "加载变量卡片失败") + ": " + toErrorMessage(err));
+        }
     }
 
     /** 侧栏与主搜索共用同一执行与变量填充路径（executor.run + openVariableFillCard + 变量记忆）。 */
@@ -1595,7 +1630,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                             settled = true;
                             resolve(res);
                         };
-                        openVariableFillCard({
+                        void this.promptVariableFill({
                             t: this.i18nFn(),
                             itemType: item.itemType,
                             title: item.title,
@@ -1760,6 +1795,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                     badge: "桌面版",
                     badgeType: "primary",
                     badgeProvider: async () => {
+                        const {probeExoskeleton} = await import(/* webpackChunkName: "exoskeleton" */ "./service/exoskeleton-bridge");
                         const status = await probeExoskeleton();
                         return status.online ? "在线" : "未启动";
                     },
@@ -1771,7 +1807,9 @@ export default class XiaolvCommonPlugin extends Plugin {
                         void this.handleExoskeletonAction(action);
                     },
                 });
-                void maybeLaunchExoskeleton();
+                void import(/* webpackChunkName: "exoskeleton" */ "./service/exoskeleton-bridge").then(({maybeLaunchExoskeleton}) => {
+                    void maybeLaunchExoskeleton();
+                }).catch(() => undefined);
             }
         } catch {
             // 环境防御
@@ -1783,6 +1821,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         try {
             lvLaunchpad.haptic(12);
         } catch { /* 环境防御 */ }
+        const {openExoskeletonWorkbench} = await import(/* webpackChunkName: "exoskeleton" */ "./service/exoskeleton-bridge");
         const ok = await openExoskeletonWorkbench();
         if (!ok) this.notify("info", "未检测到思源外骨骼，请先安装并启动桌面助手");
     }
@@ -1796,6 +1835,7 @@ export default class XiaolvCommonPlugin extends Plugin {
             待办: "SYTODO",
         };
         const cmd = commands[action] ?? "SYS";
+        const {runExoskeletonAction} = await import(/* webpackChunkName: "exoskeleton" */ "./service/exoskeleton-bridge");
         const ok = await runExoskeletonAction(cmd);
         if (!ok) this.notify("info", "未检测到思源外骨骼，请先安装并启动桌面助手");
     }
@@ -1915,7 +1955,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         }
         const fields = listAskFields(kd.data);
         if (fields.length > 0) {
-            openVariableFillCard({
+            void this.promptVariableFill({
                 t: this.i18nFn(),
                 itemType: item.itemType,
                 title: item.title,
@@ -2225,6 +2265,7 @@ export default class XiaolvCommonPlugin extends Plugin {
     async importStarterPackDirect(markdown: string): Promise<{ok: boolean; count: number}> {
         if (!this.library) return {ok: false, count: 0};
         try {
+            const {parseMarkdownPack} = await import(/* webpackChunkName: "import-markdown" */ "./service/import-markdown");
             const parsed = parseMarkdownPack(markdown);
             if (parsed.items.length === 0) return {ok: false, count: 0};
             const receipt = await this.importMarkdownItems(parsed.items, "skip");
@@ -2254,6 +2295,7 @@ export default class XiaolvCommonPlugin extends Plugin {
             const isHubNb = Boolean(targetNbMeta && /^(🐴\s*)?小驴(生态|空间|笔记本)/.test(targetNbMeta.name || ""));
             const docTitle = `常用资产 · ${pack.name}`;
             const targetHPath = resolveTargetHPath(docTitle, isHubNb);
+            const {buildDedicatedDocMarkdown} = await import(/* webpackChunkName: "prompt-pack" */ "./service/prompt-pack");
             const docMd = buildDedicatedDocMarkdown(pack);
             const res = await this.kernelClient.request<string>("createDocWithMd", {
                 notebook: targetNotebookId,
@@ -2322,8 +2364,10 @@ export default class XiaolvCommonPlugin extends Plugin {
                 releaseTargetIfIdle();
             });
         };
-        this.searchDialog?.destroy();
-        const dialogInstance = new CommonSearchDialog({
+        void import(/* webpackChunkName: "search-dialog" */ "./ui/dialog").then(({CommonSearchDialog}) => {
+            if (this.unloading) return;
+            this.searchDialog?.destroy();
+            const dialogInstance = new CommonSearchDialog({
             t: this.i18nFn(),
             initialQuery,
             initialScope,
@@ -2491,19 +2535,21 @@ export default class XiaolvCommonPlugin extends Plugin {
                 this.captureCoordinator.captureOmniWithForm(entry);
             },
             quickEditBlock: (blockId: string, currentContent: string) => {
-                openQuickEditDialog({
-                    t: this.i18nFn(),
-                    updateBlock: (bId, text) => this.omniSearch.updateBlockContent(bId, text),
-                    notify: (type, msg) => this.notify(type, msg),
-                    onUpdated: (_bId, newText) => {
-                        const active = this.searchDialog?.getActiveEntry();
-                        if (active && (active.targetBlockId === blockId || active.id.includes(blockId))) {
-                            active.content = newText;
-                            active.summary = newText.slice(0, 100);
-                            this.notifyExternalDataChange();
-                        }
-                    },
-                }, blockId, currentContent);
+                void import(/* webpackChunkName: "quick-edit" */ "./ui/quick-edit").then(({openQuickEditDialog}) => {
+                    openQuickEditDialog({
+                        t: this.i18nFn(),
+                        updateBlock: (bId, text) => this.omniSearch.updateBlockContent(bId, text),
+                        notify: (type, msg) => this.notify(type, msg),
+                        onUpdated: (_bId, newText) => {
+                            const active = this.searchDialog?.getActiveEntry();
+                            if (active && (active.targetBlockId === blockId || active.id.includes(blockId))) {
+                                active.content = newText;
+                                active.summary = newText.slice(0, 100);
+                                this.notifyExternalDataChange();
+                            }
+                        },
+                    }, blockId, currentContent);
+                }).catch(() => undefined);
             },
             openDocBlock: (blockId: string) => {
                 this.host.openDoc("", blockId);
@@ -3147,9 +3193,12 @@ export default class XiaolvCommonPlugin extends Plugin {
                 this.persistSoon();
             },
         });
-        this.searchDialog = dialogInstance;
-        this.searchDialog.insertTarget = insertTarget ? {docId: insertTarget.docId, hPath: insertTarget.hPath} : null;
-        this.searchDialog.open();
+            this.searchDialog = dialogInstance;
+            this.searchDialog.insertTarget = insertTarget ? {docId: insertTarget.docId, hPath: insertTarget.hPath} : null;
+            this.searchDialog.open();
+        }).catch((err) => {
+            this.notify("error", (this.i18nFn()("dynamicLoadFailed") || "加载搜索模块失败") + ": " + toErrorMessage(err));
+        });
     }
 
     resetItemUsage(itemId: string): boolean {
@@ -3276,7 +3325,9 @@ export default class XiaolvCommonPlugin extends Plugin {
         contentWrap.appendChild(contentEl);
         form.appendChild(contentWrap);
         // 变量快捷插入条（F1 编辑侧：与捕获表单同款，点选在光标处插入）
-        contentWrap.after(buildVariableBar(t, () => contentEl));
+        void import(/* webpackChunkName: "variable-form" */ "./ui/variable-form").then(({buildVariableBar}) => {
+            contentWrap.after(buildVariableBar(t, () => contentEl));
+        }).catch(() => undefined);
         // 来源状态与重新指定（文本单独 span：异步回填路径不得抹掉行内按钮）
         const srcRow = document.createElement("div");
         srcRow.className = "xlc-form-sourcerow";
@@ -3567,10 +3618,12 @@ export default class XiaolvCommonPlugin extends Plugin {
             throw new Error(validation.reason ?? "invalid");
         }
         // 逐条应用与 overwrite 更新语义在 service/importer.ts（可独立单测）
+        const {importBundle: importBundleCore} = await import(/* webpackChunkName: "importer" */ "./service/importer");
         return importBundleCore(this.library, validation.parsed, policy);
     }
 
     async importMarkdownItems(items: ReadonlyArray<ExportedItem>, policy: ConflictPolicy): Promise<ImportReceipt> {
+        const {importMarkdownBundle} = await import(/* webpackChunkName: "import-markdown" */ "./service/import-markdown");
         return importMarkdownBundle(this.library, items, policy);
     }
 
@@ -3735,6 +3788,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         if (!item) throw new Error("条目不存在");
         const kdRes = await this.library.getStoredItemKramdown(item);
         if (!kdRes.ok || !kdRes.data) throw new Error("无法读取条目内容");
+        const {aiGenerateSnippetVariants} = await import(/* webpackChunkName: "ai-service" */ "./service/ai");
         const variants = await aiGenerateSnippetVariants(item.title, kdRes.data);
         const createdItems: CommonItem[] = [];
         for (const variant of variants) {
@@ -3757,6 +3811,7 @@ export default class XiaolvCommonPlugin extends Plugin {
      * 模版根据上下文智能展开与补全 (Epoch 7 Phase 6)
      */
     async smartExpandTemplate(templateText: string, context?: TemplateExpansionContext): Promise<string> {
+        const {aiSmartExpandTemplate} = await import(/* webpackChunkName: "ai-service" */ "./service/ai");
         return aiSmartExpandTemplate(templateText, context);
     }
 
