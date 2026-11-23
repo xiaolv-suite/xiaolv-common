@@ -219,3 +219,66 @@ test("P1 审查回归 4 · 未打开捕获时卸载严禁触发 CaptureDialog �
     await plugin.onunload();
     assert.equal(plugin.capture, null, "卸载时严禁反向触发 CaptureDialog 实例化");
 });
+
+test("P1 审查回归 5 · 未配置内容库且空选区时触发真实 saveSelection 命令必须优先打开首次设置引导", async () => {
+    const plugin = createTestPlugin();
+    // 未配置内容库（config: null）
+    plugin.loadData = async (k) => {
+        if (k === "config.json") return null;
+        if (k === "state.json") return {schemaVersion: 2, favorites: []};
+        return null;
+    };
+    plugin.saveData = async () => ({code: 0});
+
+    let setupOpened = 0;
+    plugin.openSetup = () => { setupOpened++; };
+
+    await plugin.onload();
+
+    // 模拟当前选区完全为空
+    plugin.host.getSelectionInfo = () => ({text: "", blockId: null});
+    plugin.host.getSelectionText = () => "";
+
+    const cmd = plugin.commands.find((c) => c.langKey === "saveSelection");
+    assert.ok(cmd, "saveSelection 命令必须已注册");
+
+    // 从真实入口执行 saveSelection
+    await cmd.callback();
+
+    // 核心断言：未设库时必须优先打开首启设置引导（setupOpened === 1），绝不得被空选区预检提前拦截！
+    assert.equal(setupOpened, 1, "未设库且空选区时，触发 saveSelection 必须优先打开首次设置引导");
+
+    await plugin.onunload();
+});
+
+test("P1 审查回归 6 · 已配置内容库但选区为空时触发 saveSelection 必须使用标准多语言提示且不静默拦截", async () => {
+    const plugin = createTestPlugin();
+    plugin.loadData = async (k) => {
+        if (k === "config.json") return {configVersion: 1, mode: "notebook", notebookIds: ["20261123150000"], containerDocIds: [], configuredAt: 1};
+        if (k === "state.json") return {schemaVersion: 2, favorites: []};
+        return null;
+    };
+    plugin.saveData = async () => ({code: 0});
+
+    let notifiedKind = "";
+    let notifiedMsg = "";
+    plugin.notify = (k, msg) => {
+        notifiedKind = k;
+        notifiedMsg = msg;
+    };
+
+    await plugin.onload();
+
+    // 模拟选区为空
+    plugin.host.getSelectionInfo = () => ({text: "", blockId: null});
+    plugin.host.getSelectionText = () => "";
+
+    const cmd = plugin.commands.find((c) => c.langKey === "saveSelection");
+    await cmd.callback();
+
+    // 核心断言：必须调用 CaptureDialog 的标准 captureSelectionEmpty 提示（error 级别）
+    assert.equal(notifiedKind, "error");
+    assert.equal(notifiedMsg, "captureSelectionEmpty");
+
+    await plugin.onunload();
+});

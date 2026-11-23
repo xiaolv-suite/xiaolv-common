@@ -33,10 +33,10 @@ export interface CaptureCoordinatorDeps {
 }
 
 export class CaptureCoordinator implements IDisposable {
-    private readonly library: LibraryService;
-    private readonly host: HostBridge;
-    private readonly notify?: (kind: "info" | "error", message: string) => void;
-    private readonly onItemCreated?: (item: CommonItem) => void;
+    public readonly library: LibraryService;
+    public readonly host: HostBridge;
+    public readonly notify?: (kind: "info" | "error", message: string) => void;
+    public readonly onItemCreated?: (item: CommonItem) => void;
     private readonly getOrCreateDialog: () => ICaptureDialog;
 
     private disposed = false;
@@ -65,13 +65,12 @@ export class CaptureCoordinator implements IDisposable {
     }
 
     /**
-     * 校验并准备选区保存内容。
+     * 校验并准备选区保存内容（纯数据预检，不弹窗、不阻断主流程）。
      */
     public prepareSelectionContent(): {ok: boolean; text?: string; blockId?: string | null; error?: string} {
         const selInfo = this.host.getSelectionInfo();
         const text = selInfo.text || this.host.getSelectionText();
         if (!text || !text.trim()) {
-            this.notify?.("info", "请先在编辑器中划选内容");
             return {ok: false, error: "empty-selection"};
         }
         return {ok: true, text: text.trim(), blockId: selInfo.blockId};
@@ -103,8 +102,6 @@ export class CaptureCoordinator implements IDisposable {
 
     public async saveSelection(): Promise<void> {
         if (this.disposed) return;
-        const prep = this.prepareSelectionContent();
-        if (!prep.ok) return;
         return this.getOrCreateDialog().saveSelection();
     }
 
