@@ -32,7 +32,7 @@ import {buildProviderRows} from "./model/provider-section";
 import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol";
 import {LibraryService} from "./service/library";
 import {ExportIntegrityError} from "./service/export-markdown";
-import {ActionExecutor, HostBridge} from "./service/commands";
+import {ActionExecutor, HostBridge, getSelectionInfo as kernelGetSelectionInfo, getSelectionText, parseDocPath, resolveTargetHPath, minimizeToBackground} from "./service/commands";
 import {AiAssistant, AiUnavailableError, SearchMetaEntry, type AiEndpointName, aiSmartExpandTemplate, aiGenerateSnippetVariants, type TemplateExpansionContext} from "./service/ai";
 import {PromoteClipPayload} from "./ui/promote-clip";
 import {ProviderRegistry} from "./service/providers";
@@ -283,8 +283,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 if (!docId) return null;
                 // 标题用内核权威 hPath 末段（不读内部 DOM，ADR 0003）
                 const path = await this.library.getDocPath(docId);
-                if (!path) return {title: "", path: ""};
-                return {title: path.split("/").filter(Boolean).pop() ?? path, path};
+                return parseDocPath(path);
             },
             clipboard: async () => {
                 try {
@@ -296,14 +295,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 }
                 return "";
             },
-            selection: () => {
-                try {
-                    const sel = window.getSelection();
-                    return sel ? sel.toString() : "";
-                } catch {
-                    return "";
-                }
-            },
+            selection: () => getSelectionText(),
         });
         this.service = new XiaolvCommonService({
             library: this.library,
@@ -2384,18 +2376,10 @@ export default class XiaolvCommonPlugin extends Plugin {
     }
 
     public returnToBackground(): void {
-        try {
-            if (typeof window !== "undefined" && (window as any).require) {
-                const electron = (window as any).require("electron");
-                const win = electron?.remote?.getCurrentWindow?.();
-                if (win && typeof win.minimize === "function") {
-                    win.minimize();
-                    return;
-                }
-            }
-        } catch {}
-        if (typeof window !== "undefined") {
-            window.blur();
+        if (this.host) {
+            this.host.minimizeToBackground();
+        } else {
+            minimizeToBackground();
         }
     }
 
@@ -2430,7 +2414,7 @@ export default class XiaolvCommonPlugin extends Plugin {
             const targetNbMeta = nbReceipt.data.find((n) => n.id === targetNotebookId);
             const isHubNb = Boolean(targetNbMeta && /^(🐴\s*)?小驴(生态|空间|笔记本)/.test(targetNbMeta.name || ""));
             const docTitle = `常用资产 · ${pack.name}`;
-            const targetHPath = isHubNb ? `/07-小驴常用/${docTitle}` : `/${docTitle}`;
+            const targetHPath = resolveTargetHPath(docTitle, isHubNb);
             const docMd = buildDedicatedDocMarkdown(pack);
             const res = await this.kernelClient.request<string>("createDocWithMd", {
                 notebook: targetNotebookId,
@@ -4293,14 +4277,7 @@ export default class XiaolvCommonPlugin extends Plugin {
 
 /** 官方选区读取：纯文本 + 当前块 ID（仅依赖公开的 data-node-id，见 ADR 0003） */
 function getSelectionInfo(): {text: string; blockId: string | null} {
-    const sel = window.getSelection();
-    if (!sel || sel.rangeCount === 0) return {text: "", blockId: null};
-    const text = sel.isCollapsed ? "" : sel.toString();
-    let node: Node | null = sel.anchorNode;
-    while (node && !(node instanceof Element)) node = node.parentNode;
-    const el = node as Element | null;
-    const block = el?.closest?.("[data-node-id]") as HTMLElement | null;
-    return {text, blockId: block?.getAttribute("data-node-id") ?? null};
+    return kernelGetSelectionInfo();
 }
 
 export {safePerfMark, safePerfMeasure};

@@ -8,6 +8,7 @@ import * as search from "../src/model/search";
 import * as pinyin from "../src/model/pinyin";
 import * as transfer from "../src/model/transfer";
 import * as client from "../src/kernel/client";
+import * as hostBridge from "../src/kernel/host-bridge";
 import * as lru from "../src/model/lru";
 import * as zip from "../src/model/zip";
 import * as kramdown from "../src/model/kramdown";
@@ -96,6 +97,7 @@ export {
     csvTsvImport,
     transfer,
     client,
+    hostBridge,
     lru,
     zip,
     library,
