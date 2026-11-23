@@ -33,6 +33,7 @@ import * as commands from "../src/service/commands";
 import * as providers from "../src/service/providers";
 import * as service from "../src/service/service";
 import * as storageManager from "../src/service/storage-manager";
+import * as clipboardMonitor from "../src/service/clipboard-monitor";
 import * as ai from "../src/service/ai";
 import * as startup from "../src/model/startup";
 import * as textFormatting from "../src/service/text-formatting";
@@ -108,6 +109,7 @@ export {
     providers,
     service,
     storageManager,
+    clipboardMonitor,
     ai,
     startup,
     externalBridge,

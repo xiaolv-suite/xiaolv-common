@@ -20,7 +20,7 @@ import {collectDefaults, rememberValues} from "./model/variable-memory";
 import {ExportBundle, ExportedItem, buildBundle, validateImport, ConflictPolicy, ImportReceipt} from "./model/transfer";
 import {importBundle as importBundleCore} from "./service/importer";
 import {importMarkdownBundle, parseMarkdownPack} from "./service/import-markdown";
-import {LibraryConfig, CONFIG_VERSION, normalizeLibraryConfig, normalizeSavedDiscoveryViews, normalizeState, PluginState, pushRecentQuery, removeRecentQuery, type SavedDiscoveryView, pushClipboardHistory} from "./model/storage";
+import {LibraryConfig, CONFIG_VERSION, normalizeLibraryConfig, normalizeSavedDiscoveryViews, normalizeState, PluginState, pushRecentQuery, removeRecentQuery, type SavedDiscoveryView} from "./model/storage";
 import {SearchContext, collectCategories, collectTags, searchEntries, applyBasicFilters, SearchEntry} from "./model/search";
 import {findDuplicateByContent} from "./model/dedupe";
 import {LruCache, PREVIEW_CACHE_CAPACITY, PREVIEW_CACHE_TTL_MS} from "./model/lru";
@@ -38,6 +38,7 @@ import {PromoteClipPayload} from "./ui/promote-clip";
 import {ProviderRegistry} from "./service/providers";
 import {XiaolvCommonService} from "./service/service";
 import {StorageManager} from "./service/storage-manager";
+import {ClipboardMonitor} from "./service/clipboard-monitor";
 import {DiscoveryService, type DiscoveryReceipt, type DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService, deriveOmniItemMetadata} from "./service/omni-search";
 import {CommonSearchDialog} from "./ui/dialog";
@@ -104,14 +105,9 @@ export default class XiaolvCommonPlugin extends Plugin {
     private state!: PluginState;
     private config!: LibraryConfig | null;
     private searchDialog: CommonSearchDialog | null = null;
-    private storageManager: StorageManager = new StorageManager({
-        backend: {
-            loadData: (key) => this.loadData(key),
-            saveData: (key, data) => this.saveData(key, data),
-        },
-        writable: false,
-        onNotify: (kind, msg) => this.notify(kind, msg),
-    });
+    private storageManager!: StorageManager;
+    private clipboardMonitor!: ClipboardMonitor;
+    private clipboardTrackingTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly disposer: CompositeDisposable = new CompositeDisposable();
     /** 顶栏罗盘挂载元素（launchpad 注册与徽标探测共用，T-0820 顶栏收敛） */
     private topBarElement: HTMLElement | null = null;
@@ -138,8 +134,6 @@ export default class XiaolvCommonPlugin extends Plugin {
     private bridgeDisposer: (() => void) | null = null;
     /** 雷切工作台小组件卸载器（Epoch 6 标准） */
     private raikiriDisposer: (() => void) | null = null;
-    private clipboardTrackingTimer: ReturnType<typeof setTimeout> | null = null;
-    private clipboardListenerCleanup: (() => void) | null = null;
     private discoveryDialog: DiscoveryDialogController | null = null;
     private dockView: DockView | null = null;
     private quickAccessPopoverDismiss: (() => void) | null = null;
@@ -177,19 +171,21 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.state = normalizeState(null);
         this.registerEntries();
         this.registerCommands();
-        // 剪贴板监听启动前 5 秒静默调度（msg#1663 / msg#1666：不阻塞用户主动快捷命令）
+        // 剪贴板监听启动前 5 秒静默调度（由 ClipboardMonitor 统一管理，受 Disposer 托管）
+        this.clipboardMonitor = new ClipboardMonitor({
+            isEnabled: () => Boolean(this.state.clipboardHistoryEnabled),
+            getHistory: () => this.state.clipboardHistory || [],
+            setHistory: (history) => { this.state.clipboardHistory = history; },
+            getLimit: () => this.state.clipboardHistoryLimit ?? 30,
+            persistSoon: () => this.persistSoon(),
+        });
+        this.disposer.add(this.clipboardMonitor);
         const CLIPBOARD_TRACKING_DELAY_MS = 5000;
         this.clipboardTrackingTimer = setTimeout(() => {
             this.clipboardTrackingTimer = null;
             if (this.unloading) return;
             this.setupClipboardTracking();
         }, CLIPBOARD_TRACKING_DELAY_MS);
-        this.disposer.add(() => {
-            if (this.clipboardTrackingTimer) {
-                clearTimeout(this.clipboardTrackingTimer);
-                this.clipboardTrackingTimer = null;
-            }
-        });
 
         // 全局遮罩点击即关（Backdrop Scrim Click-to-Dismiss · 对齐常用全弹窗人体工程学）
         if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
@@ -1041,10 +1037,14 @@ export default class XiaolvCommonPlugin extends Plugin {
 
     /** 侧车写入通过 StorageManager 统一调度：支持防抖、锁重试与超时保护 */
     private persistSidecar(key: string, value: unknown, notifyFailure = true): void {
+        if (key === STORAGE_KEYS.state && (!this.storageManager || !this.storageManager.isStateWritable())) {
+            if (notifyFailure) this.notify("error", this.i18nFn()("sidecarReadOnly"));
+            return;
+        }
         if (key === STORAGE_KEYS.state) {
-            void this.storageManager.saveStateNow(value as PluginState, notifyFailure);
+            void this.storageManager?.saveStateNow(value as PluginState, notifyFailure);
         } else if (key === STORAGE_KEYS.config) {
-            void this.storageManager.saveConfig(value as LibraryConfig, notifyFailure);
+            void this.storageManager?.saveConfig(value as LibraryConfig, notifyFailure);
         }
     }
 
@@ -2083,60 +2083,12 @@ export default class XiaolvCommonPlugin extends Plugin {
     }
 
     public recordClipboard(text: string): void {
-        if (!this.state.clipboardHistoryEnabled || !text || typeof text !== "string") return;
-        const clean = text.trim();
-        if (clean.length < 2) return;
-        const bounded = clean.length > 8000 ? clean.slice(0, 8000) : clean;
-        this.state.clipboardHistory = pushClipboardHistory(this.state.clipboardHistory, bounded, this.state.clipboardHistoryLimit ?? 30);
-        this.persistSoon();
+        this.clipboardMonitor?.recordClipboard(text);
     }
 
     private setupClipboardTracking(): void {
         if (this.unloading) return;
-        let lastFocusReadAt = 0;
-        let lastReadText = "";
-        const onCopyCut = (e: ClipboardEvent) => {
-            if (this.unloading) return;
-            if (!this.state.clipboardHistoryEnabled) return;
-            try {
-                const text = e.clipboardData?.getData("text/plain") || window.getSelection()?.toString();
-                if (text) {
-                    lastReadText = text;
-                    this.recordClipboard(text);
-                }
-            } catch {
-                // ignore
-            }
-        };
-        const onWindowFocus = async () => {
-            if (this.unloading) return;
-            if (!this.state.clipboardHistoryEnabled) return;
-            const now = Date.now();
-            if (now - lastFocusReadAt < 1500) return;
-            lastFocusReadAt = now;
-            try {
-                if (navigator.clipboard?.readText && window.isSecureContext) {
-                    const txt = await navigator.clipboard.readText();
-                    if (this.unloading) return;
-                    if (txt && txt !== lastReadText) {
-                        lastReadText = txt;
-                        this.recordClipboard(txt);
-                    }
-                }
-            } catch {
-                // ignore
-            }
-        };
-        if (typeof window !== "undefined") {
-            window.addEventListener("copy", onCopyCut as any);
-            window.addEventListener("cut", onCopyCut as any);
-            window.addEventListener("focus", onWindowFocus);
-            this.clipboardListenerCleanup = () => {
-                window.removeEventListener("copy", onCopyCut as any);
-                window.removeEventListener("cut", onCopyCut as any);
-                window.removeEventListener("focus", onWindowFocus);
-            };
-        }
+        this.clipboardMonitor?.start(0);
     }
 
     /** 预览文本的有界可丢弃缓存（60s TTL：同步变更后预览最多陈旧一分钟；插入/复制仍现场取正文） */
@@ -2955,18 +2907,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 }
             },
             syncSystemClipboard: async () => {
-                try {
-                    if (navigator.clipboard?.readText && window.isSecureContext) {
-                        const txt = await navigator.clipboard.readText();
-                        if (txt) {
-                            this.recordClipboard(txt);
-                            return txt;
-                        }
-                    }
-                } catch {
-                    // ignore
-                }
-                return null;
+                return this.clipboardMonitor?.syncSystemClipboard() ?? null;
             },
             preview: async (itemId) => {
                 const cached = this.previewCache.get(itemId);
@@ -4143,12 +4084,6 @@ export default class XiaolvCommonPlugin extends Plugin {
             clearTimeout(this.clipboardTrackingTimer);
             this.clipboardTrackingTimer = null;
         }
-        try {
-            this.clipboardListenerCleanup?.();
-        } catch {
-            // ignore
-        }
-        this.clipboardListenerCleanup = null;
         this.closeQuickAccessPopover();
         this.discoveryDialog?.close(true);
         this.discoveryDialog = null;
