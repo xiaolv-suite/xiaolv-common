@@ -15,6 +15,7 @@ export class DiscoveryCoordinator implements IDisposable {
     public readonly library?: LibraryService;
     public readonly notify?: (kind: "info" | "error", message: string) => void;
     private disposed = false;
+    private shutdownPromise: Promise<void> | null = null;
 
     constructor(deps: DiscoveryCoordinatorDeps) {
         this.discovery = deps.discovery;
@@ -26,30 +27,39 @@ export class DiscoveryCoordinator implements IDisposable {
         return this.discovery;
     }
 
-    public async shutdownWithCompensation(budgetMs = 4000): Promise<void> {
+    /**
+     * 优雅关机并附带 4 秒超时补偿保护。
+     * 内置 Promise 缓存，杜绝 onunload 期间多次调用导致重复触发底层 shutdown。
+     */
+    public shutdownWithCompensation(budgetMs = 4000): Promise<void> {
+        if (this.shutdownPromise) {
+            return this.shutdownPromise;
+        }
+
         const unloadStartedAt = Date.now();
-        const shutdownPromise = this.discovery.shutdown(budgetMs);
-        if (!shutdownPromise) return;
+        const baseShutdown = this.discovery.shutdown(budgetMs);
+        if (!baseShutdown) {
+            this.shutdownPromise = Promise.resolve();
+            return this.shutdownPromise;
+        }
 
         let timer: ReturnType<typeof setTimeout> | undefined;
         const remainingMs = Math.max(0, budgetMs - (Date.now() - unloadStartedAt));
         const timedOut = Symbol("discovery-shutdown-timeout");
 
-        try {
-            const result = await Promise.race([
-                shutdownPromise,
-                new Promise<typeof timedOut>((resolve) => {
-                    timer = setTimeout(() => resolve(timedOut), remainingMs);
-                }),
-            ]);
-
+        this.shutdownPromise = Promise.race([
+            baseShutdown,
+            new Promise<typeof timedOut>((resolve) => {
+                timer = setTimeout(() => resolve(timedOut), remainingMs);
+            }),
+        ]).then((result) => {
             if (timer !== undefined) clearTimeout(timer);
 
             if (result === timedOut) {
                 if (typeof console !== "undefined" && typeof console.warn === "function") {
                     console.warn("[LvCommon] 卸载等待发现收录清理超过 4 秒，当前条目清理结果尚未确认；思源可能继续拆除插件资源");
                 }
-                void shutdownPromise.then((lateResult) => {
+                void baseShutdown.then((lateResult) => {
                     if (lateResult?.compensatedItemIds?.length) {
                         if (typeof console !== "undefined" && typeof console.info === "function") {
                             console.info("[LvCommon] 卸载等待超时后，发现收录条件清理已完成", lateResult.compensatedItemIds);
@@ -72,9 +82,11 @@ export class DiscoveryCoordinator implements IDisposable {
                     }
                 }
             }
-        } catch {
-            // ignore
-        }
+        }).catch(() => {
+            if (timer !== undefined) clearTimeout(timer);
+        });
+
+        return this.shutdownPromise;
     }
 
     public dispose(): void {

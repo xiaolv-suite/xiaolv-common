@@ -58,7 +58,8 @@ export class StorageManager {
         this.loadTimeoutMs = options.loadTimeoutMs ?? SIDECAR_LOAD_TIMEOUT_MS;
         this.maxRetries = options.maxRetries ?? 2;
         this.retryDelayMs = options.retryDelayMs ?? 80;
-        this.stateWritable = options.writable ?? true;
+        // 初始状态未读取前必须为只读（防挂起读取中卸载覆盖未加载的侧车）
+        this.stateWritable = options.writable ?? false;
     }
 
     public isStateWritable(): boolean {

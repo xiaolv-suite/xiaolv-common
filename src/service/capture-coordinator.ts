@@ -15,11 +15,28 @@ export interface CaptureDraft {
     type?: ItemType;
 }
 
+export type CaptureDialogProvider = () => {
+    saveSelection(): Promise<void>;
+    captureFromClipboard(): Promise<void>;
+    quickCaptureFromClipboard(): Promise<void>;
+    newManual(titleCandidate?: string): void;
+    newWithContent(content: string, options?: {title?: string; sourceType?: any}): void;
+    captureBlockRef(blockId: string, refText: string, docId?: string | null): void;
+    captureBlocksById(blockIds: readonly string[], docId?: string | null): Promise<void>;
+    captureImage(assetPath: string, altText: string): void;
+    captureLink(href: string, text: string): void;
+    captureCurrentBlock(): Promise<void>;
+    captureCurrentDoc(): Promise<void>;
+    captureOmniWithForm(entry: any): void;
+    destroy(): void;
+};
+
 export interface CaptureCoordinatorDeps {
     library: LibraryService;
     host: HostBridge;
     notify?: (kind: "info" | "error", message: string) => void;
     onItemCreated?: (item: CommonItem) => void;
+    dialogProvider?: CaptureDialogProvider;
 }
 
 export class CaptureCoordinator implements IDisposable {
@@ -27,6 +44,7 @@ export class CaptureCoordinator implements IDisposable {
     private readonly host: HostBridge;
     private readonly notify?: (kind: "info" | "error", message: string) => void;
     private readonly onItemCreated?: (item: CommonItem) => void;
+    private dialogProvider?: CaptureDialogProvider;
 
     private sessionDraft: CaptureDraft | null = null;
     private activeCaptures = new Set<string>();
@@ -37,6 +55,11 @@ export class CaptureCoordinator implements IDisposable {
         this.host = deps.host;
         this.notify = deps.notify;
         this.onItemCreated = deps.onItemCreated;
+        this.dialogProvider = deps.dialogProvider;
+    }
+
+    public setDialogProvider(provider: CaptureDialogProvider): void {
+        this.dialogProvider = provider;
     }
 
     public getDraft(): CaptureDraft | null {
@@ -96,10 +119,102 @@ export class CaptureCoordinator implements IDisposable {
         this.activeCaptures.delete(opKey);
     }
 
+    // ---- 生产业务路径接线 ----
+
+    public async saveSelection(): Promise<void> {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            return this.dialogProvider().saveSelection();
+        }
+    }
+
+    public async captureFromClipboard(): Promise<void> {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            return this.dialogProvider().captureFromClipboard();
+        }
+    }
+
+    public async quickCaptureFromClipboard(): Promise<void> {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            return this.dialogProvider().quickCaptureFromClipboard();
+        }
+    }
+
+    public newManual(titleCandidate?: string): void {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            this.dialogProvider().newManual(titleCandidate);
+        }
+    }
+
+    public newWithContent(content: string, options?: {title?: string; sourceType?: any}): void {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            this.dialogProvider().newWithContent(content, options);
+        }
+    }
+
+    public async captureCurrentBlock(): Promise<void> {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            return this.dialogProvider().captureCurrentBlock();
+        }
+    }
+
+    public async captureCurrentDoc(): Promise<void> {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            return this.dialogProvider().captureCurrentDoc();
+        }
+    }
+
+    public async captureBlocksById(blockIds: readonly string[], docId?: string | null): Promise<void> {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            return this.dialogProvider().captureBlocksById(blockIds, docId);
+        }
+    }
+
+    public captureBlockRef(blockId: string, refText: string, docId?: string | null): void {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            this.dialogProvider().captureBlockRef(blockId, refText, docId);
+        }
+    }
+
+    public captureLink(href: string, text: string): void {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            this.dialogProvider().captureLink(href, text);
+        }
+    }
+
+    public captureImage(assetPath: string, altText: string): void {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            this.dialogProvider().captureImage(assetPath, altText);
+        }
+    }
+
+    public captureOmniWithForm(entry: any): void {
+        if (this.disposed) return;
+        if (this.dialogProvider) {
+            this.dialogProvider().captureOmniWithForm(entry);
+        }
+    }
+
     public dispose(): void {
         if (this.disposed) return;
         this.disposed = true;
         this.activeCaptures.clear();
+        if (this.dialogProvider) {
+            try {
+                this.dialogProvider().destroy();
+            } catch {
+                // ignore
+            }
+        }
     }
 }
-

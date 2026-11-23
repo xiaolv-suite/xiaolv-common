@@ -224,6 +224,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 saveData: (key, data) => this.saveData(key, data),
                 dataCache: this.data as Record<string, unknown> | undefined,
             },
+            writable: false,
             onNotify: (kind, msg) => this.notify(kind, msg),
         });
 
@@ -284,6 +285,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 this.recordUsage(item.id);
                 this.notifyExternalDataChange();
             },
+            dialogProvider: () => this.getCapture(),
         });
         this.disposer.add(this.captureCoordinator);
         this.omniSearch = new OmniSearchService(kernel, () => this.host.currentDocInfo());
@@ -349,7 +351,7 @@ export default class XiaolvCommonPlugin extends Plugin {
             discovery: this.discovery,
             addAgentCapability: (cap) => this.addAgentCapability(cap),
             openSearch: (target, query) => this.openSearch(target, query),
-            saveSelection: async () => { await this.getCapture().saveSelection(); },
+            saveSelection: async () => { await this.captureCoordinator.saveSelection(); },
             discoverCurrentDocument: async () => this.discoverCurrentDocument(),
             discoverCurrentNotebook: async () => this.discoverCurrentNotebook(),
             notifyExternalDataChange: () => this.notifyExternalDataChange(),
@@ -443,8 +445,8 @@ export default class XiaolvCommonPlugin extends Plugin {
                     if (!navigator.clipboard?.readText) throw new Error("clipboard unavailable");
                     return navigator.clipboard.readText();
                 },
-                createItem: async (input, options) => {
-                    const result = await this.library.createItem(input, undefined, options);
+                createItem: async (input) => {
+                    const result = await this.captureCoordinator.saveItem(input);
                     if (!result.ok) return {ok: false, message: result.message};
                     this.notify("info", this.i18nFn()("saved", result.data.item.title));
                     this.notifyExternalDataChange();
@@ -1021,31 +1023,31 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.addCommand({
             langKey: "saveSelection",
             hotkey: "⌥⇧E",
-            callback: () => void this.getCapture().saveSelection(),
+            callback: () => void this.captureCoordinator.saveSelection(),
         });
         this.addCommand({
             langKey: "saveClipboard",
-            callback: () => void this.getCapture().captureFromClipboard(),
+            callback: () => void this.captureCoordinator.captureFromClipboard(),
         });
         this.addCommand({
             langKey: "quickCapture",
             hotkey: "⌥⇧V",
-            callback: () => void this.getCapture().quickCaptureFromClipboard(),
+            callback: () => void this.captureCoordinator.quickCaptureFromClipboard(),
         });
         this.addCommand({
             // 手动新建也进入命令面板，给不在编辑器上下文里的用户一条明确入口。
             langKey: "newItem",
             hotkey: "⌥⇧N",
-            callback: () => void this.getCapture().newManual(),
+            callback: () => void this.captureCoordinator.newManual(),
         });
         this.addCommand({
             langKey: "captureBlock",
             hotkey: "⌥⇧B",
-            callback: () => void this.getCapture().captureCurrentBlock(),
+            callback: () => void this.captureCoordinator.captureCurrentBlock(),
         });
         this.addCommand({
             langKey: "captureDoc",
-            callback: () => void this.getCapture().captureCurrentDoc(),
+            callback: () => void this.captureCoordinator.captureCurrentDoc(),
         });
         this.addCommand({
             langKey: "insertCmd",
@@ -1110,7 +1112,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         if (selectedText) {
             // 如果划选的内容较长（如超过 120 字符）或包含换行，说明用户意图大概率是保存大段模板/文章
             if (selectedText.length > 120 || selectedText.includes("\n")) {
-                void this.getCapture().saveSelection();
+                void this.captureCoordinator.saveSelection();
             } else {
                 // 简短词句（如“产业”）：直接弹出搜索弹窗并自动填入选定内容，立等检索并支持一键新建
                 this.openSearch(undefined, selectedText);
@@ -1168,7 +1170,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                     id: "xiaolv-common-slash-new",
                     callback: (protyle: any) => {
                         this.host?.recordActiveEditor(protyle);
-                        void this.getCapture().newManual();
+                        void this.captureCoordinator.newManual();
                     },
                 },
                 {
@@ -1177,7 +1179,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                     id: "xiaolv-common-slash-clip",
                     callback: (protyle: any) => {
                         this.host?.recordActiveEditor(protyle);
-                        void this.getCapture().quickCaptureFromClipboard();
+                        void this.captureCoordinator.quickCaptureFromClipboard();
                     },
                 },
             ];
@@ -1235,7 +1237,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                     menu.addItem({
                         icon: "iconXlcCommon",
                         label: this.i18nFn()("saveSelection"),
-                        click: () => void this.getCapture().saveSelection(),
+                        click: () => void this.captureCoordinator.saveSelection(),
                     });
                 } else {
                     // 无选区时：呈现常用调用、当前块捕获与文档发现
@@ -1247,7 +1249,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                     menu.addItem({
                         icon: "iconXlcCommon",
                         label: this.i18nFn()("captureBlock"),
-                        click: () => void this.getCapture().captureCurrentBlock(),
+                        click: () => void this.captureCoordinator.captureCurrentBlock(),
                     });
                     menu.addItem({
                         icon: "iconXlcCommon",
@@ -1266,7 +1268,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 menu.addItem({
                     icon: "iconXlcCommon",
                     label: this.i18nFn()("captureBlockRefMenu"),
-                    click: () => this.getCapture().captureBlockRef(blockId, element.textContent ?? ""),
+                    click: () => this.captureCoordinator.captureBlockRef(blockId, element.textContent ?? ""),
                 });
             };
             this.eventBus.on("open-menu-blockref", this.blockRefMenuHandler);
@@ -1279,7 +1281,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 menu.addItem({
                     icon: "iconXlcCommon",
                     label: this.i18nFn()("captureLinkMenu"),
-                    click: () => this.getCapture().captureLink(href, element.textContent ?? ""),
+                    click: () => this.captureCoordinator.captureLink(href, element.textContent ?? ""),
                 });
             };
             this.eventBus.on("open-menu-link", this.linkMenuHandler);
@@ -1293,7 +1295,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 menu.addItem({
                     icon: "iconXlcCommon",
                     label: this.i18nFn()("captureImageMenu"),
-                    click: () => this.getCapture().captureImage(target.value, element?.getAttribute?.("title") ?? ""),
+                    click: () => this.captureCoordinator.captureImage(target.value, element?.getAttribute?.("title") ?? ""),
                 });
             };
             this.eventBus.on("open-menu-image", this.imageMenuHandler);
@@ -1410,18 +1412,18 @@ export default class XiaolvCommonPlugin extends Plugin {
                     menu.addItem({
                         icon: "iconXlcCommon",
                         label: `合并选中的 ${blockIds.length} 个块存入小驴常用`,
-                        click: () => void this.getCapture().captureBlocksById(blockIds, docId),
+                        click: () => void this.captureCoordinator.captureBlocksById(blockIds, docId),
                     });
                 } else {
                     menu.addItem({
                         icon: "iconXlcCommon",
                         label: this.i18nFn()("captureBlock") || "存入小驴常用（复制块正文）",
-                        click: () => void this.getCapture().captureBlocksById(blockIds, docId),
+                        click: () => void this.captureCoordinator.captureBlocksById(blockIds, docId),
                     });
                     menu.addItem({
                         icon: "iconXlcCommon",
                         label: this.i18nFn()("captureBlockRefMenu") || "存为小驴块引用（跟随原块实时变化）",
-                        click: () => this.getCapture().captureBlockRef(firstBlockId, getCleanBlockText(firstEl), docId),
+                        click: () => this.captureCoordinator.captureBlockRef(firstBlockId, getCleanBlockText(firstEl), docId),
                     });
                 }
             };
@@ -1671,7 +1673,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 const res = await this.service.openSource(itemId);
                 return {ok: res.ok, message: res.message ?? ""};
             },
-            newItem: (initialTitle) => void this.getCapture().newManual(initialTitle),
+            newItem: (initialTitle) => void this.captureCoordinator.newManual(initialTitle),
             openSettings: () => this.openSetting(),
             openLibraryDoc: () => {
                 this.openLibraryDocument();
@@ -1822,7 +1824,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 id: "xiaolv-common-slash-new",
                 callback: (protyle: any) => {
                     this.host?.recordActiveEditor(protyle);
-                    void this.getCapture().newManual();
+                    void this.captureCoordinator.newManual();
                 },
             },
             {
@@ -1831,7 +1833,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 id: "xiaolv-common-slash-clip",
                 callback: (protyle: any) => {
                     this.host?.recordActiveEditor(protyle);
-                    void this.getCapture().quickCaptureFromClipboard();
+                    void this.captureCoordinator.quickCaptureFromClipboard();
                 },
             },
         ];
@@ -2407,7 +2409,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                     }
                 }
 
-                const created = await this.library.createItem({
+                const created = await this.captureCoordinator.saveItem({
                     itemType: entry.itemType,
                     markdown: finalMarkdown,
                     title: finalTitle,
@@ -2434,7 +2436,7 @@ export default class XiaolvCommonPlugin extends Plugin {
             },
             promoteClipboardEntry: async (entry: SearchEntry, payload: PromoteClipPayload) => {
                 if (!this.library) return false;
-                const created = await this.library.createItem({
+                const created = await this.captureCoordinator.saveItem({
                     itemType: entry.itemType || "text",
                     markdown: payload.markdown,
                     title: payload.title,
@@ -2483,7 +2485,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 }
             },
             captureOmniWithForm: (entry: SearchEntry) => {
-                this.getCapture().captureOmniWithForm(entry);
+                this.captureCoordinator.captureOmniWithForm(entry);
             },
             quickEditBlock: (blockId: string, currentContent: string) => {
                 openQuickEditDialog({
@@ -2952,8 +2954,8 @@ export default class XiaolvCommonPlugin extends Plugin {
             },
             getUsage: () => this.state.usage,
             resetItemUsage: (itemId: string) => this.resetItemUsage(itemId),
-            newItem: (titleCandidate?: string) => this.getCapture().newManual(titleCandidate),
-            newWithContent: (content: string, options?: {title?: string}) => this.getCapture().newWithContent(content, options),
+            newItem: (titleCandidate?: string) => this.captureCoordinator.newManual(titleCandidate),
+            newWithContent: (content: string, options?: {title?: string}) => this.captureCoordinator.newWithContent(content, options),
             openSource: async (itemId) => {
                 const got = await this.library.getItem(itemId);
                 if (!got.ok) {
@@ -3677,7 +3679,7 @@ export default class XiaolvCommonPlugin extends Plugin {
             }
         } else if (action.includes("剪贴板保存") || action.includes("从剪贴板") || action.includes("新建")) {
             lvLaunchpad.haptic(12);
-            void this.getCapture().quickCaptureFromClipboard();
+            void this.captureCoordinator.quickCaptureFromClipboard();
         } else if (action.includes("剪贴板历史") || action.includes("历史")) {
             this.openSearch(undefined, undefined, undefined, undefined, "clipboard");
         } else if (action.includes("变体") || action.includes("智能生成")) {

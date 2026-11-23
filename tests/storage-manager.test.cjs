@@ -122,7 +122,7 @@ test("StorageManager · persistStateSoon 节流防抖与 flush 立即提交", as
         },
     };
 
-    const mgr = new StorageManager({backend});
+    const mgr = new StorageManager({backend, writable: true});
 
     const state1 = normalizeState(null);
     state1.favorites = ["xlc-state-1"];
@@ -163,6 +163,7 @@ test("StorageManager · 锁竞争临时失败自动重试机制", async () => {
 
     const mgr = new StorageManager({
         backend,
+        writable: true,
         maxRetries: 2,
         retryDelayMs: 20,
     });
@@ -182,6 +183,7 @@ test("StorageManager · 保存超时与非零业务错误码防护", async () =>
     let errorReported = "";
     const mgr1 = new StorageManager({
         backend: errCodeBackend,
+        writable: true,
         maxRetries: 0,
         onNotify: (_k, msg) => {
             errorReported = msg;
@@ -201,6 +203,7 @@ test("StorageManager · 保存超时与非零业务错误码防护", async () =>
     let timeoutReported = "";
     const mgr2 = new StorageManager({
         backend: hangBackend,
+        writable: true,
         saveTimeoutMs: 50,
         maxRetries: 0,
         onNotify: (_k, msg) => {
