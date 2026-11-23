@@ -23,6 +23,7 @@ import * as exportMarkdown from "../src/service/export-markdown";
 import * as importMarkdown from "../src/service/import-markdown";
 import * as promptPack from "../src/service/prompt-pack";
 import * as dedupe from "../src/model/dedupe";
+import * as disposer from "../src/model/disposer";
 import * as capture from "../src/ui/capture";
 import * as importer from "../src/service/importer";
 import * as espanso from "../src/service/espanso-import";
@@ -92,6 +93,7 @@ export {
     importMarkdown,
     promptPack,
     dedupe,
+    disposer,
     capture,
     importer,
     espanso,

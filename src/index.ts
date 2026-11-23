@@ -29,6 +29,7 @@ import {setPinyinAdapter, createNoopPinyinAdapter, getPinyinAdapter} from "./mod
 import {createTinyPinyinAdapter} from "./model/pinyin-tiny";
 import {buildProviderRows} from "./model/provider-section";
 import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol";
+import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library";
 import {ExportIntegrityError} from "./service/export-markdown";
 import {ActionExecutor, HostBridge, getSelectionInfo as kernelGetSelectionInfo, getSelectionText, parseDocPath, resolveTargetHPath, minimizeToBackground} from "./service/commands";
@@ -111,6 +112,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         writable: false,
         onNotify: (kind, msg) => this.notify(kind, msg),
     });
+    private readonly disposer: CompositeDisposable = new CompositeDisposable();
     /** 顶栏罗盘挂载元素（launchpad 注册与徽标探测共用，T-0820 顶栏收敛） */
     private topBarElement: HTMLElement | null = null;
     private sidecarReady = false;
@@ -182,6 +184,12 @@ export default class XiaolvCommonPlugin extends Plugin {
             if (this.unloading) return;
             this.setupClipboardTracking();
         }, CLIPBOARD_TRACKING_DELAY_MS);
+        this.disposer.add(() => {
+            if (this.clipboardTrackingTimer) {
+                clearTimeout(this.clipboardTrackingTimer);
+                this.clipboardTrackingTimer = null;
+            }
+        });
 
         // 全局遮罩点击即关（Backdrop Scrim Click-to-Dismiss · 对齐常用全弹窗人体工程学）
         if (typeof window !== "undefined" && typeof window.addEventListener === "function") {
@@ -199,7 +207,9 @@ export default class XiaolvCommonPlugin extends Plugin {
                 }
             };
             window.addEventListener("click", onCommonScrimClick, true);
-            this.scrimClickCleaner = () => window.removeEventListener("click", onCommonScrimClick, true);
+            const removeScrim = () => window.removeEventListener("click", onCommonScrimClick, true);
+            this.scrimClickCleaner = removeScrim;
+            this.disposer.add(removeScrim);
         }
         try {
             this.bootServices();
@@ -305,6 +315,10 @@ export default class XiaolvCommonPlugin extends Plugin {
         });
         // 对外窗口桥 window.xiaolvCommon v1（T-0031 · ADR-0013）：只读子集，服务已装配即可挂
         this.bridgeDisposer = mountXlcBridge(this.service);
+        this.disposer.add(() => {
+            try { this.bridgeDisposer?.(); } catch {}
+            this.bridgeDisposer = null;
+        });
         // 向小驴雷切注册“高频常用语”小组件（Epoch 6 标准）
         this.registerRaikiriWidget();
         try {
@@ -3667,6 +3681,10 @@ export default class XiaolvCommonPlugin extends Plugin {
                 this.openSearch();
             },
         });
+        this.disposer.add(() => {
+            try { this.raikiriDisposer?.(); } catch {}
+            this.raikiriDisposer = null;
+        });
     }
 
     // ---- 首次引导 / 设置 ----
@@ -4054,6 +4072,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.clearIdleIndexWarmup();
         this.scrimClickCleaner?.();
         this.scrimClickCleaner = undefined;
+        this.disposer.dispose();
         const unloadStartedAt = Date.now();
         const discoveryWaitBudgetMs = 4000;
         this.unloading = true;
