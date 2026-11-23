@@ -9,6 +9,7 @@ import {listAskFields} from "../model/variables";
 import {collectDefaults, rememberValues} from "../model/variable-memory";
 import type {VariableFillOptions} from "../ui/variable-form";
 import type {IMenuItem} from "siyuan";
+import {prefetchSourceHealth} from "./kernel-health";
 
 export class DockAndSlashService {
     constructor(private readonly plugin: any) {}
@@ -204,7 +205,7 @@ export class DockAndSlashService {
                 const idx = await this.plugin.library.ensureIndex(5 * 60_000);
                 const results = searchEntries(idx.entries, query, this.plugin.searchContext());
                 const entries = results.map((r: any) => r.entry);
-                void this.plugin.prefetchSourceHealth(entries);
+                void prefetchSourceHealth(this.plugin, entries);
                 const error = entries.length === 0 && idx.errors.length > 0 ? idx.errors[0] : undefined;
                 return {entries, truncated: idx.truncated, total: idx.entries.length, loading, error};
             },
