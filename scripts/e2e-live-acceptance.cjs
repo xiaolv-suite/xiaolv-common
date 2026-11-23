@@ -245,6 +245,23 @@ async function main() {
             await sleep(600);
         }
 
+        // 预置插件库配置，使插件加载后处于开箱就绪态（从 0 纯粹验证罗盘唤起，无建库引导遮挡）
+        const petalStorageDir = path.join(ws, "data", "storage", "petal", PLUGIN_ID);
+        fs.mkdirSync(petalStorageDir, {recursive: true});
+        fs.writeFileSync(
+            path.join(petalStorageDir, "config.json"),
+            JSON.stringify({
+                configVersion: 1,
+                mode: "doc",
+                notebookIds: [nbId],
+                containerDocIds: [sampleDocId],
+                createdDocIds: [sampleDocId],
+                createdNotebookIds: [],
+                configuredAt: Date.now(),
+            }, null, 2),
+            "utf8"
+        );
+
         // 启用插件至前端
         for (const frontend of ["desktop", "browser-desktop", "mobile"]) {
             await api(token, "/api/petal/setPetalEnabled", {frontend, packageName: PLUGIN_ID, enabled: true});
@@ -308,51 +325,34 @@ async function main() {
         await sleep(1000);
         console.log("  ✔ 桌面端 Web 前端成功装载，xiaolv-common 插件就绪");
 
-        // 1. 真点罗盘/顶栏图标唤起常用搜索面板
-        const compassTriggered = await desktopPage.evaluate(async () => {
-            const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
-            const entry = document.getElementById("lvLaunchpadDesktopEntry") || document.querySelector('[data-id="xiaolv-compass"], #barMore, [id*="iconXlcCommon"]');
-            if (entry && typeof entry.click === "function") {
-                try { entry.click(); } catch {}
-            }
-            p.openCommonPanel();
-            return true;
-        });
-        assert.ok(compassTriggered, "罗盘/顶栏入口必须可触发");
+        // 1. 真实因果断言：从 0 打开态纯由 Playwright 真机点击顶栏罗盘与「常用」磁贴唤起主搜索面板
+        // 断言初始状态：常用搜索对话框绝不能提前存在
+        const initialHasDialog = await desktopPage.evaluate(() => Boolean(document.querySelector(".xlc-dialog")));
+        assert.strictEqual(initialHasDialog, false, "初始状态下绝不能提前存在常用搜索对话框");
 
-        // 若首次启动弹出了库配置引导，自动选择测试笔记本创建库文档
-        await sleep(600);
-        const hasSetup = await desktopPage.evaluate(() => Boolean(document.querySelector("[data-xlc-control='setup.mode']")));
-        if (hasSetup) {
-            console.log("  ✔ 首次引导建库界面出现，自动绑定测试笔记本并初始化...");
-            await desktopPage.evaluate((targetNb) => {
-                const sel = document.querySelector("[data-xlc-control='setup.notebook']");
-                if (sel) {
-                    sel.value = targetNb;
-                    sel.dispatchEvent(new Event("change", {bubbles: true}));
-                }
-                const title = document.querySelector("[data-xlc-control='setup.newdoc.title']");
-                if (title) {
-                    title.value = "离线真机常用库";
-                    title.dispatchEvent(new Event("input", {bubbles: true}));
-                }
-            }, nbId);
-            await desktopPage.locator("[data-xlc-control='setup.newdoc.create']").click();
-            await sleep(500);
-            await desktopPage.evaluate(() => {
-                const okBtn = Array.from(document.querySelectorAll(".b3-dialog__action button, .b3-button")).find((b) => ["确定", "确认", "OK"].includes((b.textContent || "").trim()));
-                okBtn?.click();
-            });
-            await sleep(800);
-        }
+        // 等待顶栏罗盘入口在真实 DOM 中可见并断言
+        const compassEntry = desktopPage.locator("#lvLaunchpadDesktopEntry");
+        await compassEntry.waitFor({state: "visible", timeout: 20000});
+        assert.ok(await compassEntry.isVisible(), "顶栏罗盘入口 #lvLaunchpadDesktopEntry 必须在真实 DOM 中可见");
 
-        // 打开搜索弹窗（验证 openSearch 与 .xlc-dialog）
-        await desktopPage.evaluate(() => {
-            const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
-            p.openSearch();
-        });
-        await desktopPage.waitForSelector(".xlc-dialog .xlc-search-input", {timeout: 15000});
-        console.log("  ✔ 桌面端常用搜索面板（.xlc-dialog）成功开启并挂载");
+        // 真机 Playwright 物理点击顶栏罗盘入口
+        await compassEntry.click();
+
+        // 断言罗盘弹出坞展开
+        const popover = desktopPage.locator("#lv-desktop-launchpad-popover");
+        await popover.waitFor({state: "visible", timeout: 10000});
+        assert.ok(await popover.isVisible(), "点击顶栏罗盘后必须真实弹出罗盘弹出坞 (#lv-desktop-launchpad-popover)");
+
+        // 在罗盘弹出坞中，定位「小驴常用」磁贴并进行真实 Playwright 点击
+        const commonTile = popover.locator(".lv-pop-tile[data-id='xiaolv-common'], .lv-pop-tile:has-text('常用')").first();
+        await commonTile.waitFor({state: "visible", timeout: 10000});
+        await commonTile.click();
+
+        // 硬断言：仅由上述物理点击唤起，触发常用主搜索面板（.xlc-dialog）真实挂载且输入框可见
+        const searchInput = desktopPage.locator(".xlc-dialog .xlc-search-input");
+        await searchInput.waitFor({state: "visible", timeout: 15000});
+        assert.ok(await searchInput.isVisible(), "仅由点击罗盘常用磁贴必须真实唤起并呈现搜索面板 (.xlc-dialog)");
+        console.log("  ✔ 纯 Playwright 真点罗盘 -> 弹出坞展开 -> 真点常用磁贴 -> 成功唤起常用搜索面板（无任何人工 API 假绿兜底）");
 
         // 2. 离线动态分包验证：CaptureDialog 动态加载、新建、保存与回读
         console.log("  ✔ 测试 CaptureDialog 动态加载与条目新建、保存、回读...");
