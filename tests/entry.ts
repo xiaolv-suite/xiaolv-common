@@ -38,6 +38,7 @@ import * as ai from "../src/service/ai";
 import * as startup from "../src/model/startup";
 import * as textFormatting from "../src/service/text-formatting";
 import * as externalBridge from "../src/service/external-bridge";
+import * as bridgeRegistry from "../src/service/bridge-registry";
 import * as discovery from "../src/service/discovery";
 import * as discoveryTarget from "../src/model/discovery-target";
 import * as emptyState from "../src/ui/empty-state";
@@ -113,6 +114,7 @@ export {
     ai,
     startup,
     externalBridge,
+    bridgeRegistry,
     discovery,
     discoveryTarget,
     emptyState,

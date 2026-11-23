@@ -52,9 +52,8 @@ import type {SettingsUiContext} from "./ui/settings-dialog";
 import {buildVariableBar, openVariableFillCard} from "./ui/variable-form";
 import {listAskFields} from "./model/variables";
 import type {TransformKind} from "./service/ai";
-import {mountXlcBridge} from "./service/external-bridge";
+import {BridgeRegistry} from "./service/bridge-registry";
 import {queryEcosystemItems} from "./service/ecosystem";
-import {registerRaikiriModuleSafely} from "./ecosystem-bridge-kit";
 import {outputNextPasteQueueItem} from "./service/paste-queue";
 import {DockView, type DockViewDeps} from "./ui/dock-view";
 import {buildDedicatedDocMarkdown, StarterPackMeta} from "./service/prompt-pack";
@@ -107,6 +106,7 @@ export default class XiaolvCommonPlugin extends Plugin {
     private searchDialog: CommonSearchDialog | null = null;
     private storageManager!: StorageManager;
     private clipboardMonitor!: ClipboardMonitor;
+    private bridgeRegistry!: BridgeRegistry;
     private clipboardTrackingTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly disposer: CompositeDisposable = new CompositeDisposable();
     /** 顶栏罗盘挂载元素（launchpad 注册与徽标探测共用，T-0820 顶栏收敛） */
@@ -130,10 +130,6 @@ export default class XiaolvCommonPlugin extends Plugin {
     private missingSources = new Set<string>();
     /** 协议命令 ID → 执行器（xiaolv.common.*，供雷切等按稳定 ID 调用） */
     public readonly protocolCommands: Record<string, (payload?: unknown) => Promise<unknown>> = {};
-    /** 对外窗口桥卸载器（T-0031 · ADR-0013；onunload 注销 window.xiaolvCommon） */
-    private bridgeDisposer: (() => void) | null = null;
-    /** 雷切工作台小组件卸载器（Epoch 6 标准） */
-    private raikiriDisposer: (() => void) | null = null;
     private discoveryDialog: DiscoveryDialogController | null = null;
     private dockView: DockView | null = null;
     private quickAccessPopoverDismiss: (() => void) | null = null;
@@ -309,149 +305,24 @@ export default class XiaolvCommonPlugin extends Plugin {
             onStateChange: () => this.persistSoon(),
             onLibraryChange: () => this.notifyExternalDataChange(),
         });
-        // 对外窗口桥 window.xiaolvCommon v1（T-0031 · ADR-0013）：只读子集，服务已装配即可挂
-        this.bridgeDisposer = mountXlcBridge(this.service);
-        this.disposer.add(() => {
-            try { this.bridgeDisposer?.(); } catch {}
-            this.bridgeDisposer = null;
+        // 跨仓窗口桥、生态小组件、智能体能力与 Protocol v1 命令字典统一收拢挂载
+        this.bridgeRegistry = new BridgeRegistry({
+            service: this.service,
+            host: this.host,
+            version: PLUGIN_VERSION,
+            library: this.library,
+            discovery: this.discovery,
+            addAgentCapability: (cap) => this.addAgentCapability(cap),
+            openSearch: (target, query) => this.openSearch(target, query),
+            saveSelection: async () => { await this.getCapture().saveSelection(); },
+            discoverCurrentDocument: async () => this.discoverCurrentDocument(),
+            discoverCurrentNotebook: async () => this.discoverCurrentNotebook(),
+            notifyExternalDataChange: () => this.notifyExternalDataChange(),
+            invalidatePreviewCache: (itemIds) => this.invalidatePreviewCache(itemIds),
         });
-        // 向小驴雷切注册“高频常用语”小组件（Epoch 6 标准）
-        this.registerRaikiriWidget();
-        try {
-            // 思源智能体能力（3.8.x）：按关键词搜常用条目——只读 localRead，输出仅元数据
-            this.addAgentCapability({
-                name: "xiaolv_common_search",
-                title: "搜索小驴常用（内测版）条目",
-                description: "按关键词搜索用户的常用内容条目（标题/类型/标签）。只读；不含条目正文。",
-                inputSchema: {
-                    type: "object",
-                    properties: {query: {type: "string", description: "搜索关键词"}},
-                    required: ["query"],
-                },
-                effects: {localRead: true},
-                handler: async (args) => {
-                    try {
-                        return await this.service.searchForAgent(args?.query);
-                    } catch (err) {
-                        return {error: toErrorMessage(err)};
-                    }
-                },
-            });
-        } catch {
-            // 旧宿主无 addAgentCapability：智能体能力缺席，不影响插件本体
-        }
-        // 协议命令面（稳定 ID；雷切等通过 app.plugins 获取本插件后调用）
-        this.protocolCommands["xiaolv.common.open"] = async () => {
-            this.openSearch();
-            return {ok: true};
-        };
-        this.protocolCommands["xiaolv.common.saveSelection"] = async () => {
-            await this.getCapture().saveSelection();
-            return {ok: true};
-        };
-        this.protocolCommands["xiaolv.common.insert"] = async (payload) => {
-            const raw = payload as {itemId?: string; id?: string; mode?: string} | undefined;
-            const itemId = raw?.itemId ?? raw?.id ?? "";
-            return this.service.insert(itemId, {mode: raw?.mode ?? "insert"});
-        };
-        this.protocolCommands["xiaolv.common.copy"] = async (payload) => {
-            const raw = payload as {itemId?: string; id?: string} | undefined;
-            const itemId = raw?.itemId ?? raw?.id ?? "";
-            return this.service.copy(itemId);
-        };
-        this.protocolCommands["xiaolv.common.openSource"] = async (payload) => {
-            const raw = payload as {itemId?: string; id?: string} | undefined;
-            const itemId = raw?.itemId ?? raw?.id ?? "";
-            return this.service.openSource(itemId);
-        };
-        // 供 Quicker、外部脚本或兄弟插件无 UI 纯数据调用的 Headless 接口
-        this.protocolCommands["xiaolv.common.search"] = async (payload) => {
-            const raw = payload as {keyword?: string; text?: string; limit?: number} | undefined;
-            const query = typeof raw?.keyword === "string" ? raw.keyword : (typeof raw?.text === "string" ? raw.text : "");
-            return this.service.search({text: query});
-        };
-        this.protocolCommands["xiaolv.common.get"] = async (payload) => {
-            const itemId = (payload as {itemId?: string; id?: string})?.itemId ?? (payload as {itemId?: string; id?: string})?.id ?? "";
-            return this.service.get(itemId);
-        };
-        this.protocolCommands["xiaolv.common.resolve"] = async (payload) => {
-            const raw = payload as {itemId?: string; id?: string; fills?: Record<string, string>} | undefined;
-            const itemId = raw?.itemId ?? raw?.id ?? "";
-            return this.service.resolve(itemId, raw?.fills);
-        };
-        this.protocolCommands["xiaolv.common.recall"] = async (payload) => {
-            const raw = payload as {alias?: string; keyword?: string; fills?: Record<string, string>} | undefined;
-            const key = raw?.alias ?? raw?.keyword ?? "";
-            return this.service.recall(key, raw?.fills);
-        };
-        this.protocolCommands["xiaolv.common.recent"] = async (payload) => {
-            const limit = (payload as {limit?: number})?.limit;
-            return this.service.getRecent(limit);
-        };
-        this.protocolCommands["xiaolv.common.favorites"] = async () => {
-            return this.service.getFavorites();
-        };
-        this.protocolCommands["xiaolv.common.getClipboardHistory"] = async () => {
-            return this.service.getClipboardHistory();
-        };
-        this.protocolCommands["xiaolv.common.captureQuote"] = async (payload) => {
-            return this.service.captureQuote(payload as any);
-        };
-        this.protocolCommands["xiaolv.common.pasteQueueNext"] = async () => {
-            return outputNextPasteQueueItem(this.host);
-        };
-        // 按需发现协议面：提供当前文档/笔记本扫描、候选预览、收录与批次撤销。
-        this.protocolCommands["xiaolv.common.discoverCurrentDocument"] = async () => this.discoverCurrentDocument();
-        this.protocolCommands["xiaolv.common.discoverCurrentNotebook"] = async () => this.discoverCurrentNotebook();
-        this.protocolCommands["xiaolv.common.previewDiscoveryCandidate"] = async (payload) => {
-            const value = payload as {sessionId?: string; candidateKey?: string} | undefined;
-            return this.discovery.previewCandidate(value?.sessionId ?? "", value?.candidateKey ?? "");
-        };
-        this.protocolCommands["xiaolv.common.addDiscoveryCandidate"] = async (payload) => {
-            const value = payload as {sessionId?: string; candidateKey?: string; allowSameContent?: boolean; batchId?: string; category?: string} | undefined;
-            return this.discovery.addCandidate(value?.sessionId ?? "", value?.candidateKey ?? "", {
-                allowSameContent: value?.allowSameContent === true,
-                batchId: value?.batchId,
-                category: typeof value?.category === "string" ? value.category : undefined,
-            });
-        };
-        this.protocolCommands["xiaolv.common.closeDiscoverySession"] = async (payload) => {
-            const sessionId = (payload as {sessionId?: string} | undefined)?.sessionId;
-            return this.discovery.closeSession(sessionId);
-        };
-        this.protocolCommands["xiaolv.common.beginDiscoveryBatch"] = async (payload) => {
-            const sessionId = (payload as {sessionId?: string} | undefined)?.sessionId ?? "";
-            return this.discovery.beginAddBatch(sessionId);
-        };
-        this.protocolCommands["xiaolv.common.finishDiscoveryBatch"] = async (payload) => {
-            const value = payload as {sessionId?: string; batchId?: string} | undefined;
-            return this.discovery.finishAddBatch(value?.sessionId ?? "", value?.batchId ?? "");
-        };
-        this.protocolCommands["xiaolv.common.undoDiscoveryBatch"] = async (payload) => {
-            const value = payload as {sessionId?: string; batchId?: string} | undefined;
-            return this.discovery.undoBatch(value?.sessionId ?? "", value?.batchId ?? "");
-        };
-        this.protocolCommands["xiaolv.common.adoptLibraryBlocks"] = async (payload) => {
-            const blockIds = (payload as {blockIds?: string[]} | undefined)?.blockIds;
-            const res = await this.library.adoptUnmanagedLibraryBlocks(blockIds);
-            if (res.ok && res.data.adopted > 0) {
-                this.notifyExternalDataChange();
-            }
-            return res;
-        };
-        this.protocolCommands["xiaolv.common.pullFromSource"] = async (payload) => {
-            const itemId = (payload as {itemId?: string} | undefined)?.itemId ?? "";
-            const res = await this.library.pullFromSourceBlock(itemId);
-            if (res.ok) {
-                this.invalidatePreviewCache([itemId]);
-                this.notifyExternalDataChange();
-            }
-            return res;
-        };
-        this.protocolCommands["xiaolv.common.pushToSource"] = async (payload) => {
-            const itemId = (payload as {itemId?: string} | undefined)?.itemId ?? "";
-            return this.library.pushToSourceBlock(itemId);
-        };
+        this.bridgeRegistry.mount();
+        this.disposer.add(this.bridgeRegistry);
+        Object.assign(this.protocolCommands, this.bridgeRegistry.getCommands());
 
         // 小驴全生态统一通知套件 · 注册本插件并自举自协商 (Epoch 7)
         try {
@@ -3592,42 +3463,6 @@ export default class XiaolvCommonPlugin extends Plugin {
         body.appendChild(form);
     }
 
-    private registerRaikiriWidget(): void {
-        this.raikiriDisposer = registerRaikiriModuleSafely({
-            moduleId: "common-quick-palette",
-            title: "常用资产",
-            description: "展示高频与最近使用的常用语资产",
-            icon: "iconXlcCommon",
-            category: "资产",
-            source: {
-                pluginId: "xiaolv-common",
-                name: "小驴常用",
-                version: PLUGIN_VERSION,
-            },
-            read: async () => {
-                const res = await this.service.getRecent(5);
-                const items = (res.ok && res.data)
-                    ? res.data.map((it) => ({
-                        label: it.title ?? it.id,
-                        value: it.itemType,
-                        command: `xiaolv.common.insert:${it.id}`,
-                    }))
-                    : [];
-                return {
-                    title: "常用资产",
-                    items,
-                };
-            },
-            open: () => {
-                this.openSearch();
-            },
-        });
-        this.disposer.add(() => {
-            try { this.raikiriDisposer?.(); } catch {}
-            this.raikiriDisposer = null;
-        });
-    }
-
     // ---- 首次引导 / 设置 ----
 
     private settingsContext(): SettingsUiContext {
@@ -4067,19 +3902,7 @@ export default class XiaolvCommonPlugin extends Plugin {
             // 宿主已销毁：忽略
         }
         this.dateCrossCleaner = undefined;
-        // 对外窗口桥先行注销（兄弟插件在桥消失后应得到 unsupported，而非悬挂调用）
-        try {
-            this.bridgeDisposer?.();
-        } catch {
-            // 宿主 window 已销毁：忽略
-        }
-        this.bridgeDisposer = null;
-        try {
-            this.raikiriDisposer?.();
-        } catch {
-            // 忽略
-        }
-        this.raikiriDisposer = null;
+        // 对外窗口桥与生态组件随 disposer 统一注销
         if (this.clipboardTrackingTimer) {
             clearTimeout(this.clipboardTrackingTimer);
             this.clipboardTrackingTimer = null;
