@@ -9,7 +9,7 @@ import {fetchSyncPost} from "siyuan";
 import {lvActivity, lvBackup, lvLaunchpad, lvNotify, lvOmnisearch, lvSurfaceStack, withDocLock, lvTicker, showDocTreeNativeMenu, safeDocTitleFromHPath, pushDiagError, getCleanBlockText} from "./libs/lv-notice-kit";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./ui/dialog-dom";
 import "@/styles/index.scss";
-import {EXPORT_SCHEMA_VERSION, LIMITS, PLUGIN_VERSION, PROTOCOL_NAME, SIDECAR_LOAD_TIMEOUT_MS, STORAGE_KEYS} from "./constants";
+import {EXPORT_SCHEMA_VERSION, LIMITS, PLUGIN_VERSION, PROTOCOL_NAME, STORAGE_KEYS} from "./constants";
 import {createKernelClient, parseExistingMap, type IKernelClient, type SyncPost, type SyncPostContext} from "./kernel/client";
 import {CommonItem, cleanShortcode, isBlockId, isItemType, isSafeHttpUrl, kramdownToPlainText, parseSnippetAnnotations, resolveBlockRefTarget} from "./model/item";
 import {toErrorMessage} from "./model/errors";
@@ -20,12 +20,11 @@ import {collectDefaults, rememberValues} from "./model/variable-memory";
 import {ExportBundle, ExportedItem, buildBundle, validateImport, ConflictPolicy, ImportReceipt} from "./model/transfer";
 import {importBundle as importBundleCore} from "./service/importer";
 import {importMarkdownBundle, parseMarkdownPack} from "./service/import-markdown";
-import {LibraryConfig, CONFIG_VERSION, migrateState, normalizeLibraryConfig, normalizeSavedDiscoveryViews, normalizeState, PluginState, pushRecentQuery, removeRecentQuery, type SavedDiscoveryView, pushClipboardHistory} from "./model/storage";
+import {LibraryConfig, CONFIG_VERSION, normalizeLibraryConfig, normalizeSavedDiscoveryViews, normalizeState, PluginState, pushRecentQuery, removeRecentQuery, type SavedDiscoveryView, pushClipboardHistory} from "./model/storage";
 import {SearchContext, collectCategories, collectTags, searchEntries, applyBasicFilters, SearchEntry} from "./model/search";
 import {findDuplicateByContent} from "./model/dedupe";
 import {LruCache, PREVIEW_CACHE_CAPACITY, PREVIEW_CACHE_TTL_MS} from "./model/lru";
 import {formatLocalDate} from "./model/placeholders";
-import {readWithTimeout} from "./model/startup";
 import {setPinyinAdapter, createNoopPinyinAdapter, getPinyinAdapter} from "./model/pinyin";
 import {createTinyPinyinAdapter} from "./model/pinyin-tiny";
 import {buildProviderRows} from "./model/provider-section";
@@ -37,6 +36,7 @@ import {AiAssistant, AiUnavailableError, SearchMetaEntry, type AiEndpointName, a
 import {PromoteClipPayload} from "./ui/promote-clip";
 import {ProviderRegistry} from "./service/providers";
 import {XiaolvCommonService} from "./service/service";
+import {StorageManager} from "./service/storage-manager";
 import {DiscoveryService, type DiscoveryReceipt, type DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService, deriveOmniItemMetadata} from "./service/omni-search";
 import {CommonSearchDialog} from "./ui/dialog";
@@ -103,12 +103,17 @@ export default class XiaolvCommonPlugin extends Plugin {
     private state!: PluginState;
     private config!: LibraryConfig | null;
     private searchDialog: CommonSearchDialog | null = null;
-    private saveTimer: ReturnType<typeof setTimeout> | null = null;
+    private storageManager: StorageManager = new StorageManager({
+        backend: {
+            loadData: (key) => this.loadData(key),
+            saveData: (key, data) => this.saveData(key, data),
+        },
+        writable: false,
+        onNotify: (kind, msg) => this.notify(kind, msg),
+    });
     /** 顶栏罗盘挂载元素（launchpad 注册与徽标探测共用，T-0820 顶栏收敛） */
     private topBarElement: HTMLElement | null = null;
     private sidecarReady = false;
-    /** Future or unreadable sidecar data must survive this older runtime unchanged. */
-    private sidecarStateWritable = false;
     /** 右键菜单处理器引用（onunload 解绑） */
     private menuHandler: ((event: {detail: {menu: {addItem: (item: {icon: string; label: string; click: () => void}) => void}}}) => void) | null = null;
     private blockRefMenuHandler: ((event: {detail: {menu: {addItem: (item: {icon: string; label: string; click: () => void}) => void}; element?: Element}}) => void) | null = null;
@@ -157,7 +162,6 @@ export default class XiaolvCommonPlugin extends Plugin {
     async onload(): Promise<void> {
         safePerfMark("xiaolv-common-onload-start");
         this.unloading = false;
-        this.sidecarStateWritable = false;
         setPluginChunkPath(this.name);
         try {
             this.addIcons(ICONS);
@@ -205,36 +209,29 @@ export default class XiaolvCommonPlugin extends Plugin {
             return;
         }
 
-        // 官方存储会话缓存防御（对齐 SiYuan Issue #19908）：
-        // loadData 读取失败时会回退到 this.data[key]，若其他窗口已删除该文件可能返回陈旧数据。
-        // 调用前清除会话缓存，确保真实读取磁盘最新状态。
-        try {
-            if (this.data && typeof this.data === "object") {
-                delete this.data[STORAGE_KEYS.config];
-                delete this.data[STORAGE_KEYS.state];
-            }
-        } catch {
-            // ignore
-        }
+        this.storageManager = new StorageManager({
+            backend: {
+                loadData: (key) => this.loadData(key),
+                saveData: (key, data) => this.saveData(key, data),
+                dataCache: this.data as Record<string, unknown> | undefined,
+            },
+            onNotify: (kind, msg) => this.notify(kind, msg),
+        });
 
-        const [configRead, stateRead] = await Promise.all([
-            readWithTimeout(() => this.loadData(STORAGE_KEYS.config), SIDECAR_LOAD_TIMEOUT_MS),
-            readWithTimeout(() => this.loadData(STORAGE_KEYS.state), SIDECAR_LOAD_TIMEOUT_MS),
+        const [configRes, stateRes] = await Promise.all([
+            this.storageManager.loadConfig(),
+            this.storageManager.loadState(),
         ]);
-        const rawConfig = configRead.ok ? configRead.value : null;
-        const rawState = stateRead.ok ? stateRead.value : null;
-        if (!configRead.ok || !stateRead.ok) {
+        if (!configRes.ok || !stateRes.ok) {
             this.notify("error", this.i18nFn()("sidecarLoadFailed"));
         }
-        this.config = normalizeLibraryConfig(rawConfig);
-        const migrated = migrateState(rawState);
-        if ("rejected" in migrated) {
+        this.config = configRes.config;
+        if (stateRes.futureVersion) {
             // 未来版本数据：保留原样不降级改写，仅提示（诚实降级，不破坏）
             this.notify("error", this.i18nFn()("libInvalid"));
             Object.assign(this.state, normalizeState(null));
         } else {
-            Object.assign(this.state, migrated.state);
-            this.sidecarStateWritable = stateRead.ok;
+            Object.assign(this.state, stateRes.state);
         }
         if (this.config) this.library.setConfig(this.config);
         this.registry.restore(this.state.providers);
@@ -1025,37 +1022,16 @@ export default class XiaolvCommonPlugin extends Plugin {
     }
 
     private persistSoon(): void {
-        if (this.saveTimer) clearTimeout(this.saveTimer);
-        this.saveTimer = setTimeout(() => {
-            this.persistSidecar(STORAGE_KEYS.state, this.state);
-        }, 400);
+        this.storageManager.persistStateSoon(this.state);
     }
 
-    /** 侧车写入必须消费 Promise；失败时给出可见回执，避免 unhandled rejection。 */
+    /** 侧车写入通过 StorageManager 统一调度：支持防抖、锁重试与超时保护 */
     private persistSidecar(key: string, value: unknown, notifyFailure = true): void {
-        if (key === STORAGE_KEYS.state && !this.sidecarStateWritable) {
-            if (notifyFailure) this.notify("error", this.i18nFn()("sidecarReadOnly"));
-            return;
+        if (key === STORAGE_KEYS.state) {
+            void this.storageManager.saveStateNow(value as PluginState, notifyFailure);
+        } else if (key === STORAGE_KEYS.config) {
+            void this.storageManager.saveConfig(value as LibraryConfig, notifyFailure);
         }
-        // 对齐 SiYuan Issue #19908 存储写入契约：
-        // 1. 负数错误码或网络异常可能使 Promise 持续挂起，增加 5 秒超时保护；
-        // 2. 检查返回响应 code，不能仅将兑现视为写入成功。
-        const timeoutPromise = new Promise<{code: number; msg: string}>((_, reject) => {
-            setTimeout(() => reject(new Error("sidecar save timed out")), 5000);
-        });
-        void Promise.race([this.saveData(key, value), timeoutPromise])
-            .then((res: unknown) => {
-                const response = res as {code?: number; msg?: string} | undefined;
-                if (response && typeof response.code === "number" && response.code !== 0) {
-                    throw new Error(response.msg || `saveData failed with code ${response.code}`);
-                }
-            })
-            .catch((err) => {
-                if (notifyFailure) {
-                    const detail = toErrorMessage(err);
-                    this.notify("error", this.i18nFn()("kernelError", detail || "sidecar save failed"));
-                }
-            });
     }
 
     // ---- 命令与入口 ----
@@ -4236,8 +4212,10 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.capture = null;
         this.dockView?.destroy();
         this.dockView = null;
-        if (this.saveTimer) clearTimeout(this.saveTimer);
-        this.persistSidecar(STORAGE_KEYS.state, this.state, false);
+        if (this.storageManager) {
+            void this.storageManager.saveStateNow(this.state, false);
+            this.storageManager.dispose();
+        }
         if (discoveryShutdown) {
             let timer: ReturnType<typeof setTimeout> | undefined;
             const remainingMs = Math.max(0, discoveryWaitBudgetMs - (Date.now() - unloadStartedAt));
