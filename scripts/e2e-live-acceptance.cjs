@@ -506,12 +506,13 @@ async function main() {
 
         await mobilePage.goto(MOBILE_URL, {waitUntil: "domcontentloaded", timeout: 45000});
 
-        // 等待移动端顶栏与应用实例装载
+        // 等待移动端顶栏与应用实例装载完成且侧车就绪
         await mobilePage.waitForFunction(() => {
             const plugins = window.siyuan?.ws?.app?.plugins || [];
-            return plugins.some((p) => p.name === "xiaolv-common");
+            const p = plugins.find((x) => x.name === "xiaolv-common");
+            return Boolean(p && p.sidecarReady && p.config);
         }, null, {timeout: 30000});
-        console.log("  ✔ 原生移动端 /stage/build/mobile/ 成功加载，插件实例就绪");
+        console.log("  ✔ 原生移动端 /stage/build/mobile/ 成功加载，插件实例与配置已就绪");
 
         // 验证移动端视口规格与契约
         await mobilePage.evaluate(() => {
