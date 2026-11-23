@@ -15,3 +15,10 @@ prep-r*.tmp
 scripts/.last-live-instance.json
 staging-backup/
 scripts/hot-reload-deploy.cjs
+
+# Design prototype & harness build artifacts (S9)
+docs/design/*-bundle.js
+docs/design/*/*-bundle.js
+docs/design/*/*-harness.js
+docs/design/harness-bundle.js
+
