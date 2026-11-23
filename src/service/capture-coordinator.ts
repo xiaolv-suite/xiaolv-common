@@ -29,7 +29,7 @@ export interface CaptureCoordinatorDeps {
     host: HostBridge;
     notify?: (kind: "info" | "error", message: string) => void;
     onItemCreated?: (item: CommonItem) => void;
-    getOrCreateDialog: () => ICaptureDialog;
+    getOrCreateDialog: () => ICaptureDialog | Promise<ICaptureDialog>;
 }
 
 export class CaptureCoordinator implements IDisposable {
@@ -37,7 +37,7 @@ export class CaptureCoordinator implements IDisposable {
     public readonly host: HostBridge;
     public readonly notify?: (kind: "info" | "error", message: string) => void;
     public readonly onItemCreated?: (item: CommonItem) => void;
-    private readonly getOrCreateDialog: () => ICaptureDialog;
+    private readonly getOrCreateDialog: () => ICaptureDialog | Promise<ICaptureDialog>;
 
     private disposed = false;
 
@@ -102,62 +102,74 @@ export class CaptureCoordinator implements IDisposable {
 
     public async saveSelection(): Promise<void> {
         if (this.disposed) return;
-        return this.getOrCreateDialog().saveSelection();
+        const dialog = await this.getOrCreateDialog();
+        return dialog.saveSelection();
     }
 
     public async captureFromClipboard(): Promise<void> {
         if (this.disposed) return;
-        return this.getOrCreateDialog().captureFromClipboard();
+        const dialog = await this.getOrCreateDialog();
+        return dialog.captureFromClipboard();
     }
 
     public async quickCaptureFromClipboard(): Promise<void> {
         if (this.disposed) return;
-        return this.getOrCreateDialog().quickCaptureFromClipboard();
+        const dialog = await this.getOrCreateDialog();
+        return dialog.quickCaptureFromClipboard();
     }
 
-    public newManual(titleCandidate?: string): void {
+    public async newManual(titleCandidate?: string): Promise<void> {
         if (this.disposed) return;
-        this.getOrCreateDialog().newManual(titleCandidate);
+        const dialog = await this.getOrCreateDialog();
+        dialog.newManual(titleCandidate);
     }
 
-    public newWithContent(content: string, options?: {title?: string; sourceType?: any}): void {
+    public async newWithContent(content: string, options?: {title?: string; sourceType?: any}): Promise<void> {
         if (this.disposed) return;
-        this.getOrCreateDialog().newWithContent(content, options);
+        const dialog = await this.getOrCreateDialog();
+        dialog.newWithContent(content, options);
     }
 
     public async captureCurrentBlock(): Promise<void> {
         if (this.disposed) return;
-        return this.getOrCreateDialog().captureCurrentBlock();
+        const dialog = await this.getOrCreateDialog();
+        return dialog.captureCurrentBlock();
     }
 
     public async captureCurrentDoc(): Promise<void> {
         if (this.disposed) return;
-        return this.getOrCreateDialog().captureCurrentDoc();
+        const dialog = await this.getOrCreateDialog();
+        return dialog.captureCurrentDoc();
     }
 
     public async captureBlocksById(blockIds: readonly string[], docId?: string | null): Promise<void> {
         if (this.disposed) return;
-        return this.getOrCreateDialog().captureBlocksById(blockIds, docId);
+        const dialog = await this.getOrCreateDialog();
+        return dialog.captureBlocksById(blockIds, docId);
     }
 
-    public captureBlockRef(blockId: string, refText: string, docId?: string | null): void {
+    public async captureBlockRef(blockId: string, refText: string, docId?: string | null): Promise<void> {
         if (this.disposed) return;
-        this.getOrCreateDialog().captureBlockRef(blockId, refText, docId);
+        const dialog = await this.getOrCreateDialog();
+        dialog.captureBlockRef(blockId, refText, docId);
     }
 
-    public captureLink(href: string, text: string): void {
+    public async captureLink(href: string, text: string): Promise<void> {
         if (this.disposed) return;
-        this.getOrCreateDialog().captureLink(href, text);
+        const dialog = await this.getOrCreateDialog();
+        dialog.captureLink(href, text);
     }
 
-    public captureImage(assetPath: string, altText: string): void {
+    public async captureImage(assetPath: string, altText: string): Promise<void> {
         if (this.disposed) return;
-        this.getOrCreateDialog().captureImage(assetPath, altText);
+        const dialog = await this.getOrCreateDialog();
+        dialog.captureImage(assetPath, altText);
     }
 
-    public captureOmniWithForm(entry: any): void {
+    public async captureOmniWithForm(entry: any): Promise<void> {
         if (this.disposed) return;
-        this.getOrCreateDialog().captureOmniWithForm(entry);
+        const dialog = await this.getOrCreateDialog();
+        dialog.captureOmniWithForm(entry);
     }
 
     /**

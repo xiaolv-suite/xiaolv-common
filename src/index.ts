@@ -5,20 +5,16 @@ import {PLUGIN_VERSION, STORAGE_KEYS} from "./constants";
 import {createKernelClient, type IKernelClient, type SyncPost, type SyncPostContext} from "./kernel/client";
 import {CommonItem, isBlockId} from "./model/item"; import {toErrorMessage} from "./model/errors";
 import {ConflictPolicy, ExportedItem, ImportReceipt} from "./model/transfer"; import {LibraryConfig, normalizeState, PluginState, type SavedDiscoveryView} from "./model/storage";
-import {SearchContext} from "./model/search"; import {formatLocalDate} from "./model/placeholders";
-import {setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {createTinyPinyinAdapter} from "./model/pinyin-tiny";
-import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
+import {SearchContext} from "./model/search"; import {formatLocalDate} from "./model/date-utils";
+import {setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library"; import {ActionExecutor, HostBridge, getSelectionText, parseDocPath} from "./service/commands";
-import {AiAssistant, type TemplateExpansionContext} from "./service/ai"; import {ProviderRegistry} from "./service/providers";
-import {XiaolvCommonService} from "./service/service"; import {StorageManager} from "./service/storage-manager";
-import {ClipboardMonitor} from "./service/clipboard-monitor"; import {PreviewCacheService} from "./service/preview-cache";
-import {SearchCoordinator} from "./service/search-coordinator"; import {CaptureCoordinator} from "./service/capture-coordinator";
+import {AiAssistant, type TemplateExpansionContext} from "./service/ai"; import {ProviderRegistry} from "./service/providers"; import {XiaolvCommonService} from "./service/service"; import {StorageManager} from "./service/storage-manager";
+import {ClipboardMonitor} from "./service/clipboard-monitor"; import {PreviewCacheService} from "./service/preview-cache"; import {SearchCoordinator} from "./service/search-coordinator"; import {CaptureCoordinator} from "./service/capture-coordinator";
 import {DiscoveryCoordinator} from "./service/discovery-coordinator"; import {DiscoveryReceipt, DiscoveryService, DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService} from "./service/omni-search"; import type {CommonSearchDialog} from "./ui/dialog"; import type {SearchScope} from "./ui/empty-state"; import type {DiscoveryDialogController} from "./ui/discovery-dialog";
 import {CaptureDialog} from "./ui/capture"; import {safePerfMark, safePerfMeasure} from "./model/perf"; import {BridgeRegistry} from "./service/bridge-registry"; import type {DockView, DockViewDeps} from "./ui/dock-view";
 import type {StarterPackMeta} from "./service/prompt-pack"; import {lvNotify} from "./libs/lv-notice-kit"; import {DiscoveryViewsHelper} from "./service/discovery-views";
-import {openSearchModal, closeQuickAccessPopover, searchContext as searchContextHelper, receiptText as receiptTextHelper, resetItemUsage as resetItemUsageHelper} from "./service/search-modal";
-import {SettingsHelper} from "./service/settings-helper"; import {DataBackupService} from "./service/data-backup"; import {EcosystemHandlers} from "./service/ecosystem-handlers";
+import {closeQuickAccessPopover, searchContext as searchContextHelper, receiptText as receiptTextHelper, resetItemUsage as resetItemUsageHelper} from "./service/search-context"; import {EcosystemHandlers} from "./service/ecosystem-handlers";
 import {setupPluginCommands} from "./service/commands-setup"; import {setupSecondaryMenuHandlers} from "./service/menu-handlers"; import {setupEcosystemIntegrations} from "./service/ecosystem-setup";
 import {DockAndSlashService} from "./service/dock-and-slash"; import {createCaptureDeps} from "./service/capture-deps"; import {handleKernelAccessFailure, prefetchSourceHealth} from "./service/kernel-health";
 import {setupScrimDismiss} from "./service/scrim-dismiss"; import {IdleWarmupManager} from "./service/idle-warmup";
@@ -26,7 +22,17 @@ import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode}
 
 declare let __webpack_public_path__: string;
 declare const __webpack_require__: unknown;
+declare const __non_webpack_require__: any;
 declare const require: any;
+declare const process: any;
+const isNodeRuntime = typeof process !== "undefined" && Boolean(process.versions?.node);
+const nodeRequire = (mod: string): any => {
+    try {
+        if (typeof __non_webpack_require__ !== "undefined") return __non_webpack_require__(mod);
+        return (0, eval)("require")(mod);
+    } catch {}
+    return null;
+};
 type TFn = (key: string, ...args: string[]) => string;
 
 const setPluginChunkPath = (name: string): void => {
@@ -42,8 +48,7 @@ export default class XiaolvCommonPlugin extends Plugin {
     public executor!: ActionExecutor; public registry!: ProviderRegistry; public ai!: AiAssistant;
     public service!: XiaolvCommonService; public discovery!: DiscoveryService; public omniSearch!: OmniSearchService;
     public capture: CaptureDialog | null = null; public state!: PluginState; public config!: LibraryConfig | null;
-    public get libraryConfig(): LibraryConfig | null { return this.config; }
-    public set libraryConfig(cfg: LibraryConfig | null) { this.config = cfg; }
+    public get libraryConfig(): LibraryConfig | null { return this.config; } public set libraryConfig(cfg: LibraryConfig | null) { this.config = cfg; }
     public searchDialog: CommonSearchDialog | null = null; public storageManager!: StorageManager;
     public clipboardMonitor!: ClipboardMonitor; public bridgeRegistry!: BridgeRegistry;
     public readonly previewCacheService = new PreviewCacheService();
@@ -59,8 +64,6 @@ export default class XiaolvCommonPlugin extends Plugin {
     public quickAccessPopoverDismiss: (() => void) | null = null;
 
     public discoveryViews = new DiscoveryViewsHelper(this);
-    public settingsHelper = new SettingsHelper(this);
-    public dataBackup = new DataBackupService(this);
     public ecosystemHandlers = new EcosystemHandlers(this);
     public dockAndSlash = new DockAndSlashService(this);
     public idleWarmup = new IdleWarmupManager(this);
@@ -74,9 +77,8 @@ export default class XiaolvCommonPlugin extends Plugin {
     public lastHealthPrefetch = 0; public providerFailureSeen = new Set<string>();
     public accessFailureNoticeAt: Record<"auth" | "permission", number> = {auth: 0, permission: 0};
     private scrimClickCleaner?: (() => void);
-    public noticeHubCleaner?: (() => void); public backupCleaner?: (() => void);
-    public launchpadCleaner?: (() => void); public exoskeletonCleaner?: (() => void);
-    public mobileEntryCleaner?: (() => void); public searchCleaner?: (() => void); public dateCrossCleaner?: (() => void);
+    public noticeHubCleaner?: (() => void); public backupCleaner?: (() => void); public launchpadCleaner?: (() => void);
+    public exoskeletonCleaner?: (() => void); public mobileEntryCleaner?: (() => void); public searchCleaner?: (() => void); public dateCrossCleaner?: (() => void);
 
     async onload(): Promise<void> {
         safePerfMark("xiaolv-common-onload-start");
@@ -124,8 +126,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         if (!configRes.ok || !stateRes.ok) this.notify("error", this.i18nFn()("sidecarLoadFailed"));
         this.config = configRes.config;
         if (stateRes.futureVersion) {
-            this.notify("error", this.i18nFn()("libInvalid"));
-            Object.assign(this.state, normalizeState(null));
+            this.notify("error", this.i18nFn()("libInvalid")); Object.assign(this.state, normalizeState(null));
         } else {
             Object.assign(this.state, stateRes.state);
             if (!this.unloading && stateRes.writable) this.storageManager.setStateWritable(true);
@@ -173,10 +174,9 @@ export default class XiaolvCommonPlugin extends Plugin {
             },
             selection: () => getSelectionText(),
         });
-        this.service = new XiaolvCommonService({ library: this.library, executor: this.executor, registry: this.registry, ai: this.ai, state: this.state, onStateChange: () => this.persistSoon(), onLibraryChange: () => this.notifyExternalDataChange() });
         this.registry = new ProviderRegistry();
-        this.registry.restore(this.state.providers);
-        this.ai = new AiAssistant({ request: (ep, p) => kernel.request(ep, p ?? {}) }, this.state.ai);
+        this.ai = new AiAssistant({ request: (ep, p) => kernel.request(ep, p ?? {}) }, this.state?.ai);
+        this.service = new XiaolvCommonService({ library: this.library, executor: this.executor, registry: this.registry, ai: this.ai, state: this.state, onStateChange: () => this.persistSoon(), onLibraryChange: () => this.notifyExternalDataChange() });
         this.bridgeRegistry = new BridgeRegistry({ service: this.service, host: this.host, version: PLUGIN_VERSION, library: this.library, discovery: this.discovery, addAgentCapability: (cap) => this.addAgentCapability(cap), openSearch: (target, query) => this.openSearch(target, query), saveSelection: async () => { await this.captureCoordinator.saveSelection(); }, discoverCurrentDocument: async () => this.discoverCurrentDocument(), discoverCurrentNotebook: async () => this.discoverCurrentNotebook(), notifyExternalDataChange: () => this.notifyExternalDataChange(), invalidatePreviewCache: (itemIds) => this.invalidatePreviewCache(itemIds) });
         this.bridgeRegistry.mount();
         this.disposer.add(this.bridgeRegistry);
@@ -190,16 +190,27 @@ export default class XiaolvCommonPlugin extends Plugin {
         }
         return this.capture;
     }
+    private async getSettingsHelper(): Promise<any> {
+        if (isNodeRuntime) { try { return new (nodeRequire("./service/settings-helper").SettingsHelper)(this); } catch {} }
+        return new (await import(/* webpackChunkName: "settings-dialog" */ "./service/settings-helper")).SettingsHelper(this);
+    }
+    private async getDataBackup(): Promise<any> {
+        if (isNodeRuntime) { try { return new (nodeRequire("./service/data-backup").DataBackupService)(this); } catch {} }
+        return new (await import(/* webpackChunkName: "data-backup" */ "./service/data-backup")).DataBackupService(this);
+    }
 
-    public openSearch(insertTarget?: {docId: string; hPath: string}, initialQuery?: string, surroundText?: string, defaultAction?: "insert" | "copy" | "openSource", initialScope?: SearchScope, options?: any): void { openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); }
-    public openSetup(): void { this.settingsHelper.openSetup(); } public openSetting(): void { this.settingsHelper.openSetting(); } public openSettings(): void { this.settingsHelper.openSettings(); }
+    public openSearch(insertTarget?: {docId: string; hPath: string}, initialQuery?: string, surroundText?: string, defaultAction?: "insert" | "copy" | "openSource", initialScope?: SearchScope, options?: any): void {
+        if (isNodeRuntime) { try { return nodeRequire("./service/search-modal").openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); } catch {} }
+        void import(/* webpackChunkName: "search-modal" */ "./service/search-modal").then(({openSearchModal}) => { if (!this.unloading) openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); }).catch((e) => this.notify("error", toErrorMessage(e)));
+    }
+    public openSetup(): void { void this.getSettingsHelper().then((h) => h.openSetup()); } public openSetting(): void { this.openSettings(); } public openSettings(): void { void this.getSettingsHelper().then((h) => h.openSettings()); }
     // tags: tagsEl.value.split(/[,，、;；\s]+/)
-    public async openEditDialog(item: CommonItem): Promise<void> { return this.settingsHelper.openEditDialog(item); }
-    public async exportBundle(): Promise<string> { return this.dataBackup.exportBundle(); }
-    public settingsContext(): SettingsUiContext { return this.settingsHelper.settingsContext(); } public async fetchAssetBytes(path: string): Promise<Uint8Array | null> { return this.settingsHelper.fetchAssetBytes(path); }
-    public applyConfig(config: LibraryConfig): void { this.settingsHelper.applyConfig(config); } public async importMarkdownItems(items: ReadonlyArray<ExportedItem>, p: ConflictPolicy): Promise<ImportReceipt> { return this.dataBackup.importMarkdownItems(items, p); }
-    public async importStarterPackDirect(md: string): Promise<{ok: boolean; count: number}> { return this.dataBackup.importStarterPackDirect(md); } public async createStarterPackDedicatedDoc(pack: StarterPackMeta): Promise<{ok: boolean; count: number; docId?: string; hPath?: string}> { return this.dataBackup.createStarterPackDedicatedDoc(pack); }
-    public async dumpData(): Promise<Record<string, unknown>> { return this.dataBackup.dumpData(); } public async restoreData(d: Record<string, unknown>): Promise<boolean> { return this.dataBackup.restoreData(d); }
+    public async openEditDialog(item: CommonItem): Promise<void> { return (await this.getSettingsHelper()).openEditDialog(item); } public async exportBundle(): Promise<string> { return (await this.getDataBackup()).exportBundle(); }
+    public settingsContext(): SettingsUiContext { return isNodeRuntime ? new (nodeRequire("./service/settings-helper").SettingsHelper)(this).settingsContext() : ({} as any); }
+    public async fetchAssetBytes(path: string): Promise<Uint8Array | null> { return (await this.getSettingsHelper()).fetchAssetBytes(path); } public applyConfig(config: LibraryConfig): void { void this.getSettingsHelper().then((h) => h.applyConfig(config)); }
+    public async importBundleText(t: string, p: ConflictPolicy): Promise<ImportReceipt> { return (await this.getDataBackup()).importBundleText(t, p); } public async importMarkdownItems(items: ReadonlyArray<ExportedItem>, p: ConflictPolicy): Promise<ImportReceipt> { return (await this.getDataBackup()).importMarkdownItems(items, p); }
+    public async importStarterPackDirect(md: string): Promise<{ok: boolean; count: number}> { return (await this.getDataBackup()).importStarterPackDirect(md); } public async createStarterPackDedicatedDoc(pack: StarterPackMeta): Promise<{ok: boolean; count: number; docId?: string; hPath?: string}> { return (await this.getDataBackup()).createStarterPackDedicatedDoc(pack); }
+    public async dumpData(): Promise<Record<string, unknown>> { return (await this.getDataBackup()).dumpData(); } public async restoreData(d: Record<string, unknown>): Promise<boolean> { return (await this.getDataBackup()).restoreData(d); }
     public openDiscoveryForCurrentDocument(scope: "document" | "notebook" = "document"): void { this.discoveryViews.openDiscoveryForCurrentDocument(scope); } public openDiscoveryForTreeRoot(target: {docId: string; path: string}): void { this.discoveryViews.openDiscoveryForTreeRoot(target); }
     public async discoverCurrentDocument(): Promise<DiscoveryReceipt<DiscoverySessionView>> { return this.discoveryViews.discoverCurrentDocument(); } public async discoverCurrentNotebook(): Promise<DiscoveryReceipt<DiscoverySessionView>> { return this.discoveryViews.discoverCurrentNotebook(); }
     public saveDiscoveryView(view: Omit<SavedDiscoveryView, "id">): boolean { return this.discoveryViews.saveDiscoveryView(view); } public openSavedDiscoveryView(view: SavedDiscoveryView): void { this.discoveryViews.openSavedDiscoveryView(view); } public deleteSavedDiscoveryView(id: string): void { this.discoveryViews.deleteSavedDiscoveryView(id); }
@@ -232,19 +243,10 @@ export default class XiaolvCommonPlugin extends Plugin {
         const openDialog = (openFn: any) => {
             this.discoveryDialog = openFn({
                 t: this.i18nFn(), service: this.discovery, notify: (k: any, m: any) => this.notify(k, m),
-                listNotebooks: async () => {
-                    const r = await this.library.listNotebooks();
-                    if (!r.ok) throw new Error(r.message);
-                    return r.data;
-                },
-                searchDocs: async (k: string) => {
-                    const r = await this.library.searchDocs(k);
-                    if (!r.ok) throw new Error(r.message);
-                    return r.data;
-                },
+                listNotebooks: async () => { const r = await this.library.listNotebooks(); if (!r.ok) throw new Error(r.message); return r.data; },
+                searchDocs: async (k: string) => { const r = await this.library.searchDocs(k); if (!r.ok) throw new Error(r.message); return r.data; },
                 onAdded: () => this.notifyExternalDataChange(),
-                savedViews: this.state.search.savedDiscoveryViews ?? [],
-                onSaveView: (v: any) => this.saveDiscoveryView(v),
+                savedViews: this.state.search.savedDiscoveryViews ?? [], onSaveView: (v: any) => this.saveDiscoveryView(v),
             }, { docId, sourcePath, scope, initialTreeRootId, title: scope === "tree" ? this.i18nFn()("discoveryTitleTree") : undefined, ...preset });
         };
         if (typeof __webpack_require__ === "undefined") {
@@ -286,10 +288,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         else if (key === STORAGE_KEYS.config) void this.storageManager?.saveConfig(value as LibraryConfig, notifyFailure);
     }
 
-    public invalidatePreviewCache(itemIds?: readonly string[]): void {
-        this.cachedWatchedIds = null; this.cachedLibDocIds = null;
-        this.searchCoordinator?.invalidatePreview(itemIds);
-    }
+    public invalidatePreviewCache(itemIds?: readonly string[]): void { this.cachedWatchedIds = null; this.cachedLibDocIds = null; this.searchCoordinator?.invalidatePreview(itemIds); }
 
     public recordUsage(itemId: string): void {
         if (!this.state.insert.recordUsage) return;
@@ -301,13 +300,22 @@ export default class XiaolvCommonPlugin extends Plugin {
     }
 
     public recordClipboard(text: string): void { this.clipboardMonitor?.recordClipboard(text); }
-
     private setupClipboardTracking(): void {
         if (this.unloading) return;
         this.clipboardMonitor?.start(0);
     }
 
-    private applyPinyinAdapter(): void { setPinyinAdapter(this.state.search.pinyin ? createTinyPinyinAdapter() : createNoopPinyinAdapter()); }
+    private applyPinyinAdapter(): void {
+        if (!this.state?.search?.pinyin) { setPinyinAdapter(createNoopPinyinAdapter()); return; }
+        if (isNodeRuntime) {
+            const mod = nodeRequire("./model/pinyin-tiny");
+            setPinyinAdapter(mod?.createTinyPinyinAdapter ? mod.createTinyPinyinAdapter() : createNoopPinyinAdapter());
+            return;
+        }
+        void import(/* webpackChunkName: "pinyin-adapter" */ "./model/pinyin-tiny").then(({createTinyPinyinAdapter}) => {
+            if (!this.unloading) setPinyinAdapter(createTinyPinyinAdapter());
+        }).catch(() => undefined);
+    }
 
     public openLibraryDocument(blockId?: string): boolean {
         if (blockId && isBlockId(blockId)) return this.host.openDoc("", blockId);
@@ -348,11 +356,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         safePerfMeasure("xiaolv-common-startup-total", "xiaolv-common-onload-start", "xiaolv-common-layoutready-end");
     }
 
-    onDataChanged(_reason?: string): void {
-        this.library?.invalidateIndex();
-        this.invalidatePreviewCache();
-        this.notifyExternalDataChange();
-    }
+    onDataChanged(_reason?: string): void { this.library?.invalidateIndex(); this.invalidatePreviewCache(); this.notifyExternalDataChange(); }
 
     async onunload(): Promise<void> {
         this.idleWarmup.clear();
@@ -361,13 +365,9 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.disposer.dispose();
         const discoveryWaitBudgetMs = 4000;
         this.unloading = true;
-        try { this.noticeHubCleaner?.(); } catch {}
-        try { this.backupCleaner?.(); } catch {}
-        try { this.launchpadCleaner?.(); } catch {}
-        try { this.exoskeletonCleaner?.(); } catch {}
-        try { this.mobileEntryCleaner?.(); } catch {}
-        try { this.searchCleaner?.(); } catch {}
-        try { this.dateCrossCleaner?.(); } catch {}
+        try { this.noticeHubCleaner?.(); } catch {} try { this.backupCleaner?.(); } catch {}
+        try { this.launchpadCleaner?.(); } catch {} try { this.exoskeletonCleaner?.(); } catch {}
+        try { this.mobileEntryCleaner?.(); } catch {} try { this.searchCleaner?.(); } catch {} try { this.dateCrossCleaner?.(); } catch {}
         if (this.clipboardTrackingTimer) {
             clearTimeout(this.clipboardTrackingTimer);
             this.clipboardTrackingTimer = null;

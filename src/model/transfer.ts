@@ -2,7 +2,7 @@
 import {EXPORT_SCHEMA_VERSION, LIMITS, PROTOCOL_NAME} from "../constants";
 import {CommonItem, isItemType, isLogicalId, isSafeHttpUrl, isSourceType, newLogicalId} from "./item";
 import {SanitizerOptions, sanitizeTextForExport} from "./export-sanitizer";
-import {calculateChecksum} from "./clipboard-cleaner";
+import {calculateChecksum} from "./checksum";
 
 export interface ExportBundle {
     protocol: typeof PROTOCOL_NAME;

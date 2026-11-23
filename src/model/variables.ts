@@ -8,7 +8,11 @@
 // （深度 ≤3、环检测；此处只提供语法模式与光标/检测工具）。
 
 import {LIMITS} from "../constants";
-import {applyPlaceholders} from "./placeholders";
+
+let _applyPlaceholders: ((text: string, now: Date, enabled: boolean, doc?: {title: string; path: string; selection?: string} | null) => string) | null = null;
+export function registerMacroPreviewPlaceholders(fn: typeof _applyPlaceholders): void {
+    _applyPlaceholders = fn;
+}
 
 export type AskFieldKind = "text" | "select" | "date" | "textarea" | "toggle" | "multi";
 
@@ -285,7 +289,9 @@ export function expandMacroPreview(
     // 2. 剥离光标锚点
     out = stripCursorToken(out);
     // 3. 展开动态占位符（日期算术、时间、文档上下文、计算、UUID 等）
-    out = applyPlaceholders(out, now, true, doc);
+    if (_applyPlaceholders) {
+        out = _applyPlaceholders(out, now, true, doc);
+    }
     out = out.replace(/\{\{date\}\}/g, () => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`);
     out = out.replace(/\{\{time\}\}/g, () => `${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);
     out = out.replace(/\{\{datetime\}\}/g, () => `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")} ${String(now.getHours()).padStart(2, "0")}:${String(now.getMinutes()).padStart(2, "0")}`);

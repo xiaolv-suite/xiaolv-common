@@ -1,6 +1,8 @@
 // 主搜索弹窗与极速气泡卡片服务（SearchModal · S10）
 import type {SearchScope} from "../ui/empty-state";
-import {type SearchContext, collectCategories, collectTags, applyBasicFilters, SearchEntry} from "../model/search";
+import {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover} from "./search-context";
+export {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover};
+import {collectCategories, collectTags, applyBasicFilters, SearchEntry} from "../model/search";
 import {escapeHtml, isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} from "../model/clipboard";
 import {isBlockId, isItemType, kramdownToPlainText, parseSnippetAnnotations, resolveBlockRefTarget} from "../model/item";
 import {buildBlockRef, buildEmbedBlock} from "../model/actions";
@@ -18,46 +20,6 @@ import {SearchMetaEntry, TransformKind} from "./ai";
 
 function shortTitle(title: string): string {
     return title.length > 48 ? `${title.slice(0, 48)}…` : title;
-}
-
-export function searchContext(plugin: any): SearchContext {
-    const sort = plugin.state.sort;
-    return {
-        favorites: new Set(plugin.state.favorites),
-        recents: new Map(plugin.state.recents.map((r: any) => [r.id, r.usedAt])),
-        usage: new Map(Object.entries(plugin.state.usage).map(([id, u]: [string, any]) => [id, u?.count ?? 0])),
-        manualOrder: sort === "manual" ? new Map(plugin.state.favorites.map((id: string, i: number) => [id, i])) : undefined,
-        sort,
-        now: Date.now(),
-    };
-}
-
-export function receiptText(plugin: any, code: string, title: string, pending: string[] = []): string {
-    const t = plugin.i18nFn();
-    if (code === "no-editor-copied") return t("insertNoEditor");
-    if (code === "target-unavailable-copied") return t("insertTargetUnavailableCopied");
-    if (code === "no-editor-copy-failed" || code === "copy-failed") return t("copyFailed");
-    if (code === "source-missing" || code === "doc-missing") return t("sourceGone");
-    if (code === "insert-failed") return t("insertFailed");
-    if (code === "copied") return t("copied", shortTitle(title));
-    if (code === "inserted") return t("inserted", shortTitle(title));
-    if (pending.includes("mobile-insert-unverified")) return t("insertPendingMobile");
-    if (pending.includes("bitmap-clipboard-unverified")) return t("copiedRichPending");
-    return "";
-}
-
-export function resetItemUsage(plugin: any, itemId: string): boolean {
-    if (plugin.state.usage[itemId]) {
-        delete plugin.state.usage[itemId];
-        plugin.persistSoon();
-        return true;
-    }
-    return false;
-}
-
-export function closeQuickAccessPopover(plugin: any): void {
-    plugin.quickAccessPopoverDismiss?.();
-    plugin.quickAccessPopoverDismiss = null;
 }
 
 export async function openQuickAccessPopover(plugin: any, e?: MouseEvent): Promise<void> {

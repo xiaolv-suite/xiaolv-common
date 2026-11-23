@@ -5,7 +5,7 @@ import * as siyuan from "siyuan";
 import {getActiveEditor, openTab} from "siyuan";
 import {EVENTS, PROTOCOL_VERSION} from "../constants";
 import {ActionContext, InsertMode, InsertPlan, OpenTarget, planAction, planOpenSource} from "../model/actions";
-import {applyPlaceholders, formatLocalDate, listPlaceholders} from "../model/placeholders";
+import {formatLocalDate} from "../model/date-utils";
 import {applyAskDefaults, expandAsks, extractCursorPosition, stripCursorToken} from "../model/variables";
 import {CommonItem, extractCleanPayload} from "../model/item";
 import {LibraryService, SourceHealth} from "./library";
@@ -527,6 +527,7 @@ export class ActionExecutor {
         if (!this.placeholders) return text;
         try {
             if (!this.placeholders.enabled()) return text;
+            const {applyPlaceholders, listPlaceholders} = await import(/* webpackChunkName: "placeholders-engine" */ "../model/placeholders");
             const needsDoc = listPlaceholders(text).some((k) => k === "title" || k === "path" || k === "doc" || k === "selection");
             const docInfo = needsDoc ? await this.placeholders.currentDoc() : null;
             let selectionText = "";

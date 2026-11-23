@@ -30,6 +30,7 @@
 //   兼容冒号子命令形态：{{xlc:regex:extract|\d+|TEXT}} {{xlc:regex:replace|旧|新|TEXT}}
 
 import {evaluateMathExpression} from "./calculator";
+import {registerMacroPreviewPlaceholders} from "./variables";
 import {encodeBase64, decodeBase64, encodeUrlText, decodeUrlText, escapeHtmlEntities, unescapeHtmlEntities, generateTextHash, numberLines, truncateText, maskSensitiveText, formatChineseCurrency, formatByteSize, reverseText, explainCronExpression, formatRelativeTime, extractExecutiveSummary, getChineseZodiacAndStemBranch, pickWeightedOption, numberToEnglishWords, convertColorFormat, calculateStats, convertRadix, extractKvValue, formatByRegexGroups, validateFormat, DataFormatType, parsePathParts, generateNanoId, renderSimpleTemplate, obfuscateText, ObfuscateMode, regexReplaceMultiline, scrambleText, formatNumberGrouping, calculateChecksum, padOrTruncate, generateNumericSequence, generateShortHash, generateRandomColor, ColorTone, truncateByBytes, extractChinesePinyinInitials, pluralizeText, escapeMacroPipe, repeatText, centerText, escapeBackslash, reverseWords, generateRandomName, evaluateTernaryCondition, maskTextRange, censorText, shuffleList, formatTaskProgressBar, queryJsonPath} from "./clipboard-cleaner";
 import {extractUrlComponent, prefixLines, suffixLines, csvToList, buildUrlQuery} from "../service/text-formatting";
 // 随机选择（R160）：{{xlc:random|a,b,c}} —— 每次替换随机取一项（每选项前后空白忽略）。
@@ -90,9 +91,8 @@ function pad(n: number): string {
     return String(n).padStart(2, "0");
 }
 
-export function formatLocalDate(now: Date = new Date()): string {
-    return `${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}`;
-}
+import {formatLocalDate} from "./date-utils";
+export {formatLocalDate};
 
 function renderDate(now: Date): string {
     return formatLocalDate(now);
@@ -2686,3 +2686,5 @@ export function listPlaceholders(text: string): PlaceholderKind[] {
     }
     return kinds;
 }
+
+registerMacroPreviewPlaceholders(applyPlaceholders);
