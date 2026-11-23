@@ -23,7 +23,6 @@ import {importMarkdownBundle, parseMarkdownPack} from "./service/import-markdown
 import {LibraryConfig, CONFIG_VERSION, normalizeLibraryConfig, normalizeSavedDiscoveryViews, normalizeState, PluginState, pushRecentQuery, removeRecentQuery, type SavedDiscoveryView} from "./model/storage";
 import {SearchContext, collectCategories, collectTags, searchEntries, applyBasicFilters, SearchEntry} from "./model/search";
 import {findDuplicateByContent} from "./model/dedupe";
-import {LruCache, PREVIEW_CACHE_CAPACITY, PREVIEW_CACHE_TTL_MS} from "./model/lru";
 import {formatLocalDate} from "./model/placeholders";
 import {setPinyinAdapter, createNoopPinyinAdapter, getPinyinAdapter} from "./model/pinyin";
 import {createTinyPinyinAdapter} from "./model/pinyin-tiny";
@@ -39,6 +38,8 @@ import {ProviderRegistry} from "./service/providers";
 import {XiaolvCommonService} from "./service/service";
 import {StorageManager} from "./service/storage-manager";
 import {ClipboardMonitor} from "./service/clipboard-monitor";
+import {PreviewCacheService} from "./service/preview-cache";
+import {SearchCoordinator} from "./service/search-coordinator";
 import {DiscoveryService, type DiscoveryReceipt, type DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService, deriveOmniItemMetadata} from "./service/omni-search";
 import {CommonSearchDialog} from "./ui/dialog";
@@ -107,6 +108,8 @@ export default class XiaolvCommonPlugin extends Plugin {
     private storageManager!: StorageManager;
     private clipboardMonitor!: ClipboardMonitor;
     private bridgeRegistry!: BridgeRegistry;
+    private readonly previewCacheService = new PreviewCacheService();
+    private searchCoordinator!: SearchCoordinator;
     private clipboardTrackingTimer: ReturnType<typeof setTimeout> | null = null;
     private readonly disposer: CompositeDisposable = new CompositeDisposable();
     /** 顶栏罗盘挂载元素（launchpad 注册与徽标探测共用，T-0820 顶栏收敛） */
@@ -263,6 +266,17 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.discovery = new DiscoveryService(kernel, this.library);
         this.host = new HostBridge(this.app, this);
         this.omniSearch = new OmniSearchService(kernel, () => this.host.currentDocInfo());
+        this.searchCoordinator = new SearchCoordinator({
+            library: this.library,
+            omniSearch: this.omniSearch,
+            previewCache: this.previewCacheService,
+            getSearchContext: () => this.searchContext(),
+            prefetchSourceHealth: (entries) => this.prefetchSourceHealth(entries),
+            onFirstIndexLoaded: () => {
+                void this.updateProtyleSlash();
+                this.syncLaunchpadRegistry();
+            },
+        });
         this.registry = new ProviderRegistry();
         this.registry.restore(this.state.providers);
         const aiTransport = {
@@ -388,7 +402,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         // 小驴统一节拍时钟 · 注册跨日日期刷新与缓存清理切面
         try {
             this.dateCrossCleaner = lvTicker.onDateCross("xiaolv-common", () => {
-                this.previewCache.clear();
+                this.previewCacheService.clear();
             });
         } catch {
             // 环境防御
@@ -865,7 +879,7 @@ export default class XiaolvCommonPlugin extends Plugin {
     /** 清除运行时派生数据并保留搜索上下文，等用户恢复宿主状态后可以原位重试。 */
     private handleKernelAccessFailure(kind: "auth" | "permission"): void {
         this.library?.invalidateIndex();
-        this.previewCache?.clear();
+        this.previewCacheService.clear();
         this.missingSources.clear();
         this.lastHealthPrefetch = 0;
 
@@ -1609,12 +1623,12 @@ export default class XiaolvCommonPlugin extends Plugin {
                 return {entries, truncated: idx.truncated, total: idx.entries.length, loading, error};
             },
             preview: async (itemId) => {
-                const cached = this.previewCache.get(itemId);
-                if (cached !== undefined) return cached;
-                const got = await this.library.getItem(itemId);
-                if (!got.ok) return "";
-                const kd = await this.library.getItemKramdown(got.data);
-                return kd.ok ? await this.library.expandSnippetRefs(kd.data) : "";
+                return this.searchCoordinator.getPreview(itemId, async () => {
+                    const got = await this.library.getItem(itemId);
+                    if (!got.ok) return "";
+                    const kd = await this.library.getItemKramdown(got.data);
+                    return kd.ok ? await this.library.expandSnippetRefs(kd.data) : "";
+                });
             },
             runAction: async (itemId, mode) => this.runDockItemAction(itemId, mode),
             runActionWithFills: async (itemId, mode, fills) => this.runDockItemAction(itemId, mode, fills),
@@ -1962,24 +1976,10 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.clipboardMonitor?.start(0);
     }
 
-    /** 预览文本的有界可丢弃缓存（60s TTL：同步变更后预览最多陈旧一分钟；插入/复制仍现场取正文） */
-    private previewCache = new LruCache<string>(PREVIEW_CACHE_CAPACITY, PREVIEW_CACHE_TTL_MS);
-    private previewTasks = new Map<string, Promise<string>>();
-    private previewCacheGeneration = 0;
-
     private invalidatePreviewCache(itemIds?: readonly string[]): void {
         this.cachedWatchedIds = null;
         this.cachedLibDocIds = null;
-        if (!itemIds) {
-            this.previewCacheGeneration++;
-            this.previewCache.clear();
-            this.previewTasks.clear();
-            return;
-        }
-        for (const itemId of new Set(itemIds)) {
-            this.previewCache.delete(itemId);
-            this.previewTasks.delete(itemId);
-        }
+        this.searchCoordinator?.invalidatePreview(itemIds);
     }
 
     private closeQuickAccessPopover(): void {
@@ -2348,32 +2348,10 @@ export default class XiaolvCommonPlugin extends Plugin {
             importStarterPackDirect: (md) => this.importStarterPackDirect(md),
             createStarterPackDedicatedDoc: (pack) => this.createStarterPackDedicatedDoc(pack),
             notify: (kind, msg) => this.notify(kind, msg),
-            search: async (query) => {
-                const loading = !this.library.getIndex();
-                // SWR：索引超过 5 分钟透明重建（重建期间弹窗状态行显示「正在构建索引…」）
-                const idx = await this.library.ensureIndex(5 * 60_000);
-                const results = searchEntries(idx.entries, query, this.searchContext());
-                const entries = results.map((r) => r.entry);
-                void this.prefetchSourceHealth(entries);
-                // 全库加载失败时透传首条错误（诚实失败优先于「无条目」）
-                const error = entries.length === 0 && idx.errors.length > 0 ? idx.errors[0] : undefined;
-                if (loading) {
-                    void this.updateProtyleSlash();
-                    this.syncLaunchpadRegistry();
-                }
-                return {entries, truncated: idx.truncated, total: idx.entries.length, loading, error};
-            },
-            searchDocs: async (k) => {
-                const result = await this.library.searchDocs(k);
-                if (!result.ok) throw new Error(result.message);
-                return result.data;
-            },
-            searchCurrentDoc: async (keyword: string) => {
-                return this.omniSearch.searchInCurrentDoc(keyword);
-            },
-            searchAllNotes: async (keyword: string) => {
-                return this.omniSearch.searchInAllNotes(keyword);
-            },
+            search: (query) => this.searchCoordinator.search(query),
+            searchDocs: (k) => this.searchCoordinator.searchDocs(k),
+            searchCurrentDoc: (keyword: string) => this.searchCoordinator.searchCurrentDoc(keyword),
+            searchAllNotes: (keyword: string) => this.searchCoordinator.searchAllNotes(keyword),
             createFromOmni: async (entry: SearchEntry) => {
                 const content = (entry.content || entry.summary || "").trim();
                 if (!content) return false;
@@ -2781,13 +2759,7 @@ export default class XiaolvCommonPlugin extends Plugin {
                 return this.clipboardMonitor?.syncSystemClipboard() ?? null;
             },
             preview: async (itemId) => {
-                const cached = this.previewCache.get(itemId);
-                if (cached !== undefined) return cached;
-                const existingTask = this.previewTasks.get(itemId);
-                if (existingTask) return existingTask;
-                const generation = this.previewCacheGeneration;
-                let task!: Promise<string>;
-                task = (async (): Promise<string> => {
+                return this.searchCoordinator.getPreview(itemId, async () => {
                     const got = await this.library.getItem(itemId);
                     let text = "";
                     const rawId = String(itemId);
@@ -2804,18 +2776,8 @@ export default class XiaolvCommonPlugin extends Plugin {
                             }
                         } catch {}
                     }
-                    // 写入或换库发生后，旧异步读取不能把陈旧预览重新放回缓存。
-                    if (text && generation === this.previewCacheGeneration && this.previewTasks.get(itemId) === task) {
-                        this.previewCache.set(itemId, text);
-                    }
                     return text;
-                })();
-                this.previewTasks.set(itemId, task);
-                try {
-                    return await task;
-                } finally {
-                    if (this.previewTasks.get(itemId) === task) this.previewTasks.delete(itemId);
-                }
+                });
             },
             getSort: () => this.state.sort,
             setSort: (sort) => {
