@@ -9,6 +9,7 @@
 
 const {execFileSync, spawn} = require("node:child_process");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const assert = require("node:assert/strict");
 const {pathToFileURL} = require("node:url");
@@ -105,6 +106,7 @@ process.stdin.on("data", (d) => {
         chk();
     });
 
+    let bodyErr = null;
     try {
         const childRes = await new Promise((resolve) => {
             const child = spawn(process.execPath, [__filename, "--port", String(port)], {
@@ -141,12 +143,44 @@ process.stdin.on("data", (d) => {
         const hostCheck = sandbox.assertHostUnchanged(hostBefore);
         assert.equal(hostCheck.ok, true, "占用端口反例期间宿主配置哈希必须零变");
         console.log("  ✔ 反例 1 通过：占用端口拒启、0 TCP 连接、0 HTTP 请求、外部进程零清退、宿主哈希零变！");
+    } catch (err) {
+        bodyErr = err;
+        throw err;
     } finally {
+        const isAlive = (pid) => {
+            try {
+                process.kill(pid, 0);
+                return true;
+            } catch {
+                return false;
+            }
+        };
+        const cleanupErrors = [];
+        if (isAlive(dummyPid)) {
+            const killRes = await sandbox.terminatePidTree(dummyPid);
+            if (!killRes.ok && isAlive(dummyPid)) {
+                cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] 终止 dummyPid=${dummyPid} 失败: exitCode=${killRes.exitCode}`));
+            }
+            const deadline = Date.now() + 3000;
+            while (isAlive(dummyPid) && Date.now() < deadline) {
+                await sleep(100);
+            }
+            if (isAlive(dummyPid)) {
+                cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] dummyPid=${dummyPid} 在强杀后仍存活`));
+            }
+        }
+        let portFree = false;
         try {
-            process.kill(dummyPid, 0);
-            await sandbox.terminatePidTree(dummyPid);
-        } catch {}
-        await sandbox.waitForPortFree(port, 5000);
+            portFree = await sandbox.waitForPortFree(port, 5000);
+        } catch (err) {
+            cleanupErrors.push(err);
+        }
+        if (!portFree) {
+            cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] 清理后端口 ${port} 仍被占用`));
+        }
+        if (!bodyErr && cleanupErrors.length > 0) {
+            throw cleanupErrors[0];
+        }
     }
 }
 
@@ -156,18 +190,20 @@ async function runAlivePidFreePortNegative(sandbox) {
     console.log("══════════════════════════════════════════════════════════════════");
     const port = 32798;
     const runId = `xlc-neg-alive-${Date.now()}-${process.pid}`;
-    const expectedRunDir = path.join(sandbox.DEFAULT_SANDBOX_RUNS_ROOT, runId);
+    const negRunsRoot = sandbox.assertSafeSandboxPath(
+        path.join(os.tmpdir(), `xlc-alive-pid-neg-${Date.now()}-${process.pid}`)
+    );
+    const expectedRunDir = path.join(negRunsRoot, runId);
     const hostBefore = sandbox.captureHostConfigHashes();
 
-    // 子进程内直接调用与本脚本一致的 sandbox.withSandbox，并在 stop 后注入“端口已释放但 kernel PID 仍活”
+    // 子进程内直接调用与本脚本一致的 sandbox.withSandbox，使用独立 negRunsRoot 并在 stop 后注入“端口已释放但 kernel PID 仍活”
     const probeScript = `
-import { pathToFileURL } from "node:url";
 const sandbox = await import(${JSON.stringify(SANDBOX_MOD_URL)});
 let capturedPid = null;
 let capturedRunDir = null;
 let reusedPhaseCalled = false;
 try {
-    await sandbox.withSandbox({ runId: ${JSON.stringify(runId)}, port: ${port}, releaseWaitMs: 300, timeoutMs: 30000 }, async ({ run, kernel }) => {
+    await sandbox.withSandbox({ runsRoot: ${JSON.stringify(negRunsRoot)}, runId: ${JSON.stringify(runId)}, port: ${port}, releaseWaitMs: 300, timeoutMs: 30000 }, async ({ run, kernel }) => {
         capturedPid = kernel.pid;
         capturedRunDir = run.runDir;
         // 注入：假定端口随后释放，但内核 PID 在 stop 后仍被探针报告为存活（不可证明退出）
@@ -212,11 +248,14 @@ process.exit(0);
         child.once("exit", (code) => resolve({code, out, err}));
     });
 
+    let bodyErr = null;
+    let capturedPid = null;
     try {
         assert.notEqual(childRes.code, 0, "PID 仍活但端口已空闲时必须非零退出");
         const m = childRes.out.match(/\{"event":"NEG_RESULT"[^\n]+\}/);
         assert.ok(m, `必须输出结构化 fail-closed 失败诊断，实际 stdout=${childRes.out}, stderr=${childRes.err}`);
         const res = JSON.parse(m[0]);
+        capturedPid = res.capturedPid;
         assert.equal(res.reusedPhaseCalled, false, "PID 未确认退出前绝不允许进入后续阶段或复用 workspace");
         assert.ok(
             res.err.includes("SANDBOX-CLEANUP-UNVERIFIED") || res.err.includes("SANDBOX-CLEANUP-PRESERVED"),
@@ -229,14 +268,35 @@ process.exit(0);
         const hostCheck = sandbox.assertHostUnchanged(hostBefore);
         assert.equal(hostCheck.ok, true, "反例 2 期间宿主配置哈希必须零变");
         console.log("  ✔ 反例 2 通过：PID 仍活但端口已空闲 -> 拒绝复用、保留沙箱目录与标记、非零退出、宿主哈希零变！");
+    } catch (err) {
+        bodyErr = err;
+        throw err;
     } finally {
-        // 本负例用完后通过 doctor 机制清理测试人工保留的沙箱目录，确保不遗留垃圾
+        // 仅在独立 negRunsRoot 范围回收本负例自身的目录（绝不宽扫 DEFAULT_SANDBOX_RUNS_ROOT！）
+        const cleanupErrors = [];
         try {
-            await sandbox.waitForPortFree(port, 5000);
-            if (fs.existsSync(expectedRunDir)) {
-                await sandbox.sandboxDoctorRecover(sandbox.DEFAULT_SANDBOX_RUNS_ROOT, {minAgeMs: 0, dryRun: false});
+            const portFree = await sandbox.waitForPortFree(port, 5000);
+            if (!portFree) {
+                cleanupErrors.push(new Error(`[NEG2-CLEANUP-FAILED] 端口 ${port} 未释放`));
             }
-        } catch {}
+            if (Number.isInteger(capturedPid) && capturedPid > 0) {
+                const stillAlive = sandbox.inspectProcessIdentity(capturedPid);
+                if (stillAlive !== null) {
+                    cleanupErrors.push(new Error(`[NEG2-CLEANUP-FAILED] 负例内核 PID=${capturedPid} 仍存活，保留 ${expectedRunDir}`));
+                }
+            }
+            if (cleanupErrors.length === 0 && fs.existsSync(expectedRunDir)) {
+                sandbox.safeDeleteSandboxRun({runDir: expectedRunDir, runId});
+                if (fs.existsSync(negRunsRoot) && fs.readdirSync(negRunsRoot).length === 0) {
+                    fs.rmdirSync(negRunsRoot);
+                }
+            }
+        } catch (err) {
+            cleanupErrors.push(err);
+        }
+        if (!bodyErr && cleanupErrors.length > 0) {
+            throw cleanupErrors[0];
+        }
     }
 }
 
