@@ -17,12 +17,13 @@ import {buildProviderRows} from "../model/provider-section";
 import {queryEcosystemItems} from "./ecosystem";
 import {pushRecentQuery, removeRecentQuery} from "../model/storage";
 import {SearchMetaEntry, TransformKind} from "./ai";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 function shortTitle(title: string): string {
     return title.length > 48 ? `${title.slice(0, 48)}…` : title;
 }
 
-export async function openQuickAccessPopover(plugin: any, e?: MouseEvent): Promise<void> {
+export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, e?: MouseEvent): Promise<void> {
     closeQuickAccessPopover(plugin);
     const existing = typeof document !== "undefined" ? document.querySelector(".xlc-quick-popover") : null;
     if (existing) existing.remove();
@@ -148,7 +149,7 @@ export async function openQuickAccessPopover(plugin: any, e?: MouseEvent): Promi
 }
 
 export function openSearchModal(
-    plugin: any,
+    plugin: XiaolvCommonPluginContext,
     insertTarget?: {docId: string; hPath: string},
     initialQuery?: string,
     surroundText?: string,
@@ -388,7 +389,7 @@ export function openSearchModal(
                 let box = "";
                 let rootID = "";
                 try {
-                    const info = await plugin.kernelClient.request("getBlockInfo", {id: blockId});
+                    const info = await plugin.kernelClient.request<{box?: unknown; rootID?: unknown}>("getBlockInfo", {id: blockId});
                     if (info && typeof info.box === "string") {
                         box = info.box;
                         rootID = typeof info.rootID === "string" ? info.rootID : blockId;
@@ -498,8 +499,8 @@ export function openSearchModal(
                 }
             },
             openSetup: () => (plugin.config ? plugin.openSettings() : plugin.openSetup()),
-            providerSearch: async (query: any) => {
-                const rows: any[] = [];
+            providerSearch: async (query: string) => {
+                const rows: Array<{providerId: string; providerName: string; title: string; payload: string}> = [];
                 for (const provider of plugin.registry.listExecutable()) {
                     if (!provider.runtime?.search) continue;
                     try {
@@ -523,7 +524,7 @@ export function openSearchModal(
                     } catch {}
                 }
                 try {
-                    const ecoHits = await queryEcosystemItems(plugin.kernelClient, query);
+                    const ecoHits = await queryEcosystemItems(query);
                     for (const hit of ecoHits) {
                         rows.push({
                             providerId: "xiaolv-family-ecosystem",
@@ -654,7 +655,7 @@ export function openSearchModal(
                     } else if (rawId.startsWith("xlc-omni-") || isBlockId(rawId)) {
                         const cleanId = rawId.replace(/^xlc-omni-/, "");
                         try {
-                            const res = await plugin.kernelClient.request("getBlockKramdown", {id: cleanId});
+                            const res = await plugin.kernelClient.request<{kramdown?: unknown}>("getBlockKramdown", {id: cleanId});
                             if (res && typeof res.kramdown === "string" && res.kramdown.trim()) {
                                 text = res.kramdown.trim();
                             }
@@ -871,7 +872,11 @@ export function openSearchModal(
                     return {ok: false as const, message: toErrorMessage(err)};
                 }
             },
-            isSourceMissing: () => false,
+            isSourceMissing: (entry) => {
+                const block = entry.sourceBlockId;
+                const doc = entry.sourceDocId;
+                return (!!block && plugin.missingSources.has(block)) || (!!doc && plugin.missingSources.has(doc) && !entry.sourceBlockId);
+            },
             editItem: async (itemId: any) => {
                 const got = await plugin.library.getItem(itemId);
                 if (!got.ok) {

@@ -1,7 +1,8 @@
 // 全生态基础设施套件注册（EcosystemSetup · S10）
 import {lvNotify, lvBackup, lvLaunchpad, lvOmnisearch, lvTicker} from "../libs/lv-notice-kit";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
-export function setupEcosystemIntegrations(plugin: any): void {
+export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): void {
     try {
         plugin.noticeHubCleaner = lvNotify.registerPlugin("xiaolv-common");
     } catch {}

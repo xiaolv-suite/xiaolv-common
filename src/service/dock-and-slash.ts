@@ -10,9 +10,10 @@ import {collectDefaults, rememberValues} from "../model/variable-memory";
 import type {VariableFillOptions} from "../ui/variable-form";
 import type {IMenuItem} from "siyuan";
 import {prefetchSourceHealth} from "./kernel-health";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 export class DockAndSlashService {
-    constructor(private readonly plugin: any) {}
+    constructor(private readonly plugin: XiaolvCommonPluginContext) {}
 
     async promptVariableFill(options: VariableFillOptions): Promise<void> {
         try {

@@ -8,9 +8,10 @@ import {toErrorMessage} from "../model/errors";
 import {pushDiagError} from "../libs/lv-notice-kit";
 import {resolveTargetHPath} from "./commands";
 import type {StarterPackMeta} from "./prompt-pack";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 export class DataBackupService {
-    constructor(private readonly plugin: any) {}
+    constructor(private readonly plugin: XiaolvCommonPluginContext) {}
 
     async exportBundle(): Promise<string> {
         const library = this.plugin.library;
@@ -87,7 +88,7 @@ export class DataBackupService {
             const targetHPath = resolveTargetHPath(docTitle, isHubNb);
             const {buildDedicatedDocMarkdown} = await import(/* webpackChunkName: "prompt-pack" */ "./prompt-pack");
             const docMd = buildDedicatedDocMarkdown(pack);
-            const res = await kernelClient.request("createDocWithMd", {
+            const res = await kernelClient.request<string>("createDocWithMd", {
                 notebook: targetNotebookId,
                 path: targetHPath,
                 markdown: docMd,

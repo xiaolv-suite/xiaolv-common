@@ -6,13 +6,14 @@ import {LibraryConfig} from "../model/storage";
 import {SettingsUiContext} from "../ui/settings-dialog";
 import {LIMITS, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 function shortTitle(title: string): string {
     return title.length > 48 ? `${title.slice(0, 48)}…` : title;
 }
 
 export class SettingsHelper {
-    constructor(private readonly plugin: any) {}
+    constructor(private readonly plugin: XiaolvCommonPluginContext) {}
 
     settingsContext(): SettingsUiContext {
         return {

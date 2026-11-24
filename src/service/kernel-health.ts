@@ -1,8 +1,10 @@
 // 内核鉴权故障与健康预检服务（KernelHealth · S10）
+import {parseExistingMap} from "../kernel/client";
 import {isBlockId} from "../model/item";
 import type {SearchEntry} from "../model/search";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
-export function handleKernelAccessFailure(plugin: any, kind: "auth" | "permission"): void {
+export function handleKernelAccessFailure(plugin: XiaolvCommonPluginContext, kind: "auth" | "permission"): void {
     plugin.library?.invalidateIndex();
     plugin.previewCacheService.clear();
     plugin.missingSources.clear();
@@ -16,17 +18,19 @@ export function handleKernelAccessFailure(plugin: any, kind: "auth" | "permissio
     }
 }
 
-export async function prefetchSourceHealth(plugin: any, entries: SearchEntry[]): Promise<void> {
+export async function prefetchSourceHealth(plugin: XiaolvCommonPluginContext, entries: SearchEntry[]): Promise<void> {
     const now = Date.now();
-    if (now - plugin.lastHealthPrefetch < 30_000) return;
+    if (now - plugin.lastHealthPrefetch < 5_000) return;
     plugin.lastHealthPrefetch = now;
-    const sourceBlockIds = Array.from(new Set(
-        entries.map((e) => e.sourceBlockId).filter((id): id is string => Boolean(id) && isBlockId(id))
-    ));
-    if (sourceBlockIds.length === 0) return;
+    const ids = new Set<string>();
+    for (const e of entries.slice(0, 100)) {
+        if (e.sourceBlockId && isBlockId(e.sourceBlockId)) ids.add(e.sourceBlockId);
+        if (e.sourceDocId && isBlockId(e.sourceDocId)) ids.add(e.sourceDocId);
+    }
+    if (ids.size === 0) return;
     try {
-        const missing = await plugin.library.checkBlocksMissing(sourceBlockIds);
-        plugin.missingSources = new Set(missing);
-        if (missing.length > 0) plugin.searchDialog?.refreshMissingBadges();
+        const map = parseExistingMap(await plugin.kernelClient.request("checkBlocksExist", {ids: Array.from(ids)}));
+        plugin.missingSources = new Set(Object.entries(map).filter(([, ok]) => !ok).map(([id]) => id));
+        plugin.notifyExternalDataChange();
     } catch {}
 }

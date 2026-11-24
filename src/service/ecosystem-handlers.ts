@@ -4,9 +4,10 @@ import {lvLaunchpad} from "../libs/lv-notice-kit";
 import {toErrorMessage} from "../model/errors";
 import type {TemplateExpansionContext} from "./ai";
 import {CapabilityDescriptor, ProviderDescriptor} from "../model/protocol";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 export class EcosystemHandlers {
-    constructor(private readonly plugin: any) {}
+    constructor(private readonly plugin: XiaolvCommonPluginContext) {}
 
     async handleQuickAction(action: string): Promise<void> {
         if (action.includes("搜索")) {
@@ -15,8 +16,12 @@ export class EcosystemHandlers {
             lvLaunchpad.haptic(12);
             const top = await this.getTopSnippet();
             if (top) {
-                await this.plugin.hostBridge.writeClipboard(top.content);
-                this.plugin.notify("info", `已复制「${top.title}」，去目标应用粘贴`);
+                const copied = await this.plugin.host.writeClipboard(top.content);
+                if (copied) {
+                    this.plugin.notify("info", `已复制「${top.title}」，去目标应用粘贴`);
+                } else {
+                    this.plugin.notify("error", this.plugin.i18nFn()("copyFailed"));
+                }
             } else {
                 this.plugin.notify("info", "暂无可复制的置顶常用片段");
             }

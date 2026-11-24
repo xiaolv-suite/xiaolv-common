@@ -4,6 +4,7 @@ import {DiscoveryDialogController} from "../ui/discovery-dialog";
 import {SavedDiscoveryView, normalizeSavedDiscoveryViews} from "../model/storage";
 import {isBlockId} from "../model/item";
 import {toErrorMessage} from "../model/errors";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 declare const __webpack_require__: unknown;
 declare const require: any;
@@ -11,7 +12,7 @@ declare const require: any;
 export class DiscoveryViewsHelper {
     public discoveryDialog: DiscoveryDialogController | null = null;
 
-    constructor(private readonly plugin: any) {}
+    constructor(private readonly plugin: XiaolvCommonPluginContext) {}
 
     async discoverCurrentDocument(): Promise<DiscoveryReceipt<DiscoverySessionView>> {
         return this.discoverForScope("document");

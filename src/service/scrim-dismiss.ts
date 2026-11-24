@@ -1,5 +1,7 @@
 // 弹窗遮罩全局点击监听与销毁清理（ScrimDismiss · S10）
-export function setupScrimDismiss(_plugin?: any): (() => void) | undefined {
+import type {XiaolvCommonPluginContext} from "./plugin-context";
+
+export function setupScrimDismiss(_plugin?: XiaolvCommonPluginContext): (() => void) | undefined {
     if (typeof window === "undefined" || typeof window.addEventListener !== "function") return undefined;
     const onCommonScrimClick = (e: MouseEvent) => {
         const target = e.target as HTMLElement | null;

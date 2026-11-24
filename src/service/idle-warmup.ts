@@ -1,8 +1,10 @@
 // 空闲预热调度器（IdleWarmup · S10）
+import type {XiaolvCommonPluginContext} from "./plugin-context";
+
 export class IdleWarmupManager {
     private timer: any = null;
 
-    constructor(private readonly plugin: any) {}
+    constructor(private readonly plugin: XiaolvCommonPluginContext) {}
 
     schedule(timeoutMs: number = 3500): void {
         if (this.plugin.unloading || this.timer !== null) return;

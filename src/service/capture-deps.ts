@@ -1,8 +1,12 @@
 // 捕获对话框依赖构建器（CaptureDeps · S10）
 import {getSelectionInfo} from "./commands";
 import {findDuplicateByContent} from "../model/dedupe";
+import {collectCategories, collectTags} from "../model/search";
+import type {CaptureDeps} from "../ui/capture-types";
+import type {NewItemInput, WriteOptions} from "./library";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
-export function createCaptureDeps(plugin: any): any {
+export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDeps {
     return {
         t: plugin.i18nFn(),
         getSelectionText: () => getSelectionInfo(),
@@ -11,14 +15,14 @@ export function createCaptureDeps(plugin: any): any {
             if (!navigator.clipboard?.readText) throw new Error("clipboard unavailable");
             return navigator.clipboard.readText();
         },
-        createItem: async (input: any, options: any) => {
+        createItem: async (input: NewItemInput, options?: WriteOptions) => {
             const result = await plugin.captureCoordinator.saveItem(input, undefined, options);
             if (!result.ok) return {ok: false, message: result.message};
             plugin.notify("info", plugin.i18nFn()("saved", result.data.item.title));
             plugin.notifyExternalDataChange();
             return {ok: true, message: result.data.item.title, itemId: result.data.item.id};
         },
-        notify: (k: any, m: any) => plugin.notify(k, m),
+        notify: (k, m) => plugin.notify(k, m),
         getBlockKramdown: async (blockId: string) => {
             const kd = await plugin.library.getItemKramdown({
                 id: "xlc-proxy", blockId, libraryDocId: "", itemType: "blockref", title: "", alias: "",
@@ -30,7 +34,7 @@ export function createCaptureDeps(plugin: any): any {
         },
         exportDocContent: async (docId: string) => {
             const res = await plugin.library.exportDocContent(docId);
-            return res ? {hPath: res.hPath, content: res.content} : null;
+            return res.ok ? res.data : null;
         },
         aiEnabled: () => Boolean(plugin.state?.ai?.enabled),
         aiTidy: async (content: string) => {
@@ -41,7 +45,7 @@ export function createCaptureDeps(plugin: any): any {
             const r = await plugin.ai.draft(desc);
             return {ok: true, text: r};
         },
-        findDuplicate: async (content: string, options?: any) => {
+        findDuplicate: async (content: string, options?: {excludeId?: string}) => {
             const idx = await plugin.library.ensureIndex();
             return findDuplicateByContent(content, idx.entries, options);
         },
@@ -52,7 +56,7 @@ export function createCaptureDeps(plugin: any): any {
                 const first = cfg.notebookIds[0];
                 if (!first) return null;
                 const nbs = await plugin.library.listNotebooks();
-                return nbs.ok ? nbs.data.find((nb: any) => nb.id === first)?.name ?? null : null;
+                return nbs.ok ? nbs.data.find((nb) => nb.id === first)?.name ?? null : null;
             }
             const docId = cfg.containerDocIds[0];
             if (!docId) return null;
@@ -60,7 +64,7 @@ export function createCaptureDeps(plugin: any): any {
         },
         isConfigured: () => Boolean(plugin.config),
         onNotConfigured: () => plugin.openSetup(),
-        getExistingTags: () => Array.from(plugin.library.getIndex()?.tags ?? []),
-        getExistingCategories: () => Array.from(plugin.library.getIndex()?.categories ?? []),
+        getExistingTags: () => collectTags(plugin.library.getIndex()?.entries ?? []),
+        getExistingCategories: () => collectCategories(plugin.library.getIndex()?.entries ?? []),
     };
 }

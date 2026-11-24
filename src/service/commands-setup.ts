@@ -1,7 +1,8 @@
 // 常用命令注册器（CommandsSetup · S10）
 import {outputNextPasteQueueItem} from "./paste-queue";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
-export function setupPluginCommands(plugin: any): void {
+export function setupPluginCommands(plugin: XiaolvCommonPluginContext): void {
     plugin.addCommand({
         langKey: "open",
         hotkey: "⌥⇧A",

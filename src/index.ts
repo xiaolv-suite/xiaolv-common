@@ -18,7 +18,7 @@ import {closeQuickAccessPopover, searchContext as searchContextHelper, receiptTe
 import {setupPluginCommands} from "./service/commands-setup"; import {setupSecondaryMenuHandlers} from "./service/menu-handlers"; import {setupEcosystemIntegrations} from "./service/ecosystem-setup";
 import {DockAndSlashService} from "./service/dock-and-slash"; import {createCaptureDeps} from "./service/capture-deps"; import {handleKernelAccessFailure, prefetchSourceHealth} from "./service/kernel-health";
 import {setupScrimDismiss} from "./service/scrim-dismiss"; import {IdleWarmupManager} from "./service/idle-warmup";
-import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode} from "./model/actions";
+import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode} from "./model/actions"; import type {XiaolvCommonPluginContext} from "./service/plugin-context";
 
 declare let __webpack_public_path__: string;
 declare const __webpack_require__: unknown;
@@ -40,7 +40,7 @@ const setPluginChunkPath = (name: string): void => {
 };
 const hostSyncPost: SyncPost = async (url, data, ctx) => (fetchSyncPost as unknown as (u: string, d: unknown, c?: SyncPostContext) => Promise<{ code?: number; msg?: string; data?: unknown }>)(url, data, ctx);
 
-export default class XiaolvCommonPlugin extends Plugin {
+export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPluginContext {
     static readonly safePerfMark = safePerfMark;
     static readonly safePerfMeasure = safePerfMeasure;
 
@@ -55,7 +55,7 @@ export default class XiaolvCommonPlugin extends Plugin {
     public get previewCache(): PreviewCacheService { return this.previewCacheService; }
     public searchCoordinator!: SearchCoordinator; public captureCoordinator!: CaptureCoordinator;
     public discoveryCoordinator!: DiscoveryCoordinator;
-    public readonly disposer: CompositeDisposable = new CompositeDisposable();
+    public disposer: CompositeDisposable = new CompositeDisposable();
     public get disposerTree(): CompositeDisposable { return this.disposer; }
     public topBarElement: HTMLElement | null = null; public sidecarReady = false; public unloading = false;
     public protyleSlash: any[] = []; public missingSources = new Set<string>();
@@ -77,12 +77,14 @@ export default class XiaolvCommonPlugin extends Plugin {
     public lastHealthPrefetch = 0; public providerFailureSeen = new Set<string>();
     public accessFailureNoticeAt: Record<"auth" | "permission", number> = {auth: 0, permission: 0};
     private scrimClickCleaner?: (() => void);
+    private secondaryMenuCleaner?: (() => void);
     public noticeHubCleaner?: (() => void); public backupCleaner?: (() => void); public launchpadCleaner?: (() => void);
     public exoskeletonCleaner?: (() => void); public mobileEntryCleaner?: (() => void); public searchCleaner?: (() => void); public dateCrossCleaner?: (() => void);
 
     async onload(): Promise<void> {
         safePerfMark("xiaolv-common-onload-start");
         this.unloading = false;
+        if (this.disposer.isDisposed()) this.disposer = new CompositeDisposable();
         setPluginChunkPath(this.name);
         this.addIcons(`<svg id="iconXlcCommon" viewBox="0 0 1024 1024"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"/><path d="M712 304H312c-22.1 0-40 17.9-40 40v336c0 22.1 17.9 40 40 40h400c22.1 0 40-17.9 40-40V344c0-22.1-17.9-40-40-40zm-36 340H348V376h328v268z"/></svg>`);
 
@@ -305,7 +307,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.clipboardMonitor?.start(0);
     }
 
-    private applyPinyinAdapter(): void {
+    public applyPinyinAdapter(): void {
         if (!this.state?.search?.pinyin) { setPinyinAdapter(createNoopPinyinAdapter()); return; }
         if (isNodeRuntime) {
             const mod = nodeRequire("./model/pinyin-tiny");
@@ -328,7 +330,8 @@ export default class XiaolvCommonPlugin extends Plugin {
 
     private registerCommands(): void { setupPluginCommands(this); }
     private registerEntries(): void {
-        setupSecondaryMenuHandlers(this);
+        this.secondaryMenuCleaner = setupSecondaryMenuHandlers(this);
+        this.disposer.add(this.secondaryMenuCleaner);
         // launchpad: { svgIcon: "iconLvCommon" }
         this.menuHandler = (detail: any) => {
             const menu = detail?.menu;
@@ -362,6 +365,8 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.idleWarmup.clear();
         this.scrimClickCleaner?.();
         this.scrimClickCleaner = undefined;
+        this.secondaryMenuCleaner?.();
+        this.secondaryMenuCleaner = undefined;
         this.disposer.dispose();
         const discoveryWaitBudgetMs = 4000;
         this.unloading = true;
@@ -385,7 +390,7 @@ export default class XiaolvCommonPlugin extends Plugin {
         this.dockView?.destroy(); this.dockView = null;
         this.capture?.destroy();
         this.capture = null;
-        if (this.storageManager) { void this.storageManager.saveStateNow(this.state, false); this.storageManager.dispose(); }
+        if (this.storageManager) { await this.storageManager.flush(); this.storageManager.dispose(); }
         if (this.discoveryCoordinator) await this.discoveryCoordinator.shutdownWithCompensation(discoveryWaitBudgetMs);
     }
 

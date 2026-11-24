@@ -1,23 +1,24 @@
 // 搜索上下文与偏好轻量助手（SearchContext · S10）
 import type {SearchContext} from "../model/search";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 function shortTitle(title: string): string {
     return title.length > 48 ? `${title.slice(0, 48)}…` : title;
 }
 
-export function searchContext(plugin: any): SearchContext {
+export function searchContext(plugin: XiaolvCommonPluginContext): SearchContext {
     const sort = plugin.state.sort;
     return {
         favorites: new Set(plugin.state.favorites),
-        recents: new Map(plugin.state.recents.map((r: any) => [r.id, r.usedAt])),
-        usage: new Map(Object.entries(plugin.state.usage).map(([id, u]: [string, any]) => [id, u?.count ?? 0])),
-        manualOrder: sort === "manual" ? new Map(plugin.state.favorites.map((id: string, i: number) => [id, i])) : undefined,
+        recents: new Map(plugin.state.recents.map((r) => [r.id, r.usedAt])),
+        usage: new Map(Object.entries(plugin.state.usage).map(([id, u]) => [id, u?.count ?? 0])),
+        manualOrder: sort === "manual" ? new Map(plugin.state.favorites.map((id, i) => [id, i])) : undefined,
         sort,
         now: Date.now(),
     };
 }
 
-export function receiptText(plugin: any, code: string, title: string, pending: string[] = []): string {
+export function receiptText(plugin: XiaolvCommonPluginContext, code: string, title: string, pending: string[] = []): string {
     const t = plugin.i18nFn();
     if (code === "no-editor-copied") return t("insertNoEditor");
     if (code === "target-unavailable-copied") return t("insertTargetUnavailableCopied");
@@ -31,7 +32,7 @@ export function receiptText(plugin: any, code: string, title: string, pending: s
     return "";
 }
 
-export function resetItemUsage(plugin: any, itemId: string): boolean {
+export function resetItemUsage(plugin: XiaolvCommonPluginContext, itemId: string): boolean {
     if (plugin.state.usage[itemId]) {
         delete plugin.state.usage[itemId];
         plugin.persistSoon();
@@ -40,7 +41,7 @@ export function resetItemUsage(plugin: any, itemId: string): boolean {
     return false;
 }
 
-export function closeQuickAccessPopover(plugin: any): void {
+export function closeQuickAccessPopover(plugin: XiaolvCommonPluginContext): void {
     plugin.quickAccessPopoverDismiss?.();
     plugin.quickAccessPopoverDismiss = null;
     const existing = typeof document !== "undefined" ? document.querySelector(".xlc-quick-popover") : null;

@@ -6,12 +6,19 @@ import {getSingleDocTreeDiscoveryTarget} from "../model/discovery-target";
 import {CONFIG_VERSION} from "../model/storage";
 import {confirm} from "siyuan";
 import {getCleanBlockText} from "../libs/lv-notice-kit";
+import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 function shortTitle(title: string): string {
     return title.length > 48 ? `${title.slice(0, 48)}…` : title;
 }
 
-export function setupSecondaryMenuHandlers(plugin: any): void {
+export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): () => void {
+    const registered: Array<[string, (event: any) => void]> = [];
+    const bind = (eventName: string, handler: (event: any) => void): void => {
+        plugin.eventBus.on(eventName as any, handler as any);
+        registered.push([eventName, handler]);
+    };
+
     try {
         plugin.linkMenuHandler = (event: any) => {
             if (!event?.detail?.menu) return;
@@ -24,7 +31,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                 click: () => plugin.captureCoordinator.captureLink(href, element.textContent ?? ""),
             });
         };
-        plugin.eventBus.on("open-menu-link", plugin.linkMenuHandler);
+        bind("open-menu-link", plugin.linkMenuHandler);
 
         plugin.imageMenuHandler = (event: any) => {
             if (!event?.detail?.menu) return;
@@ -38,7 +45,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                 click: () => plugin.captureCoordinator.captureImage(target.value, element?.getAttribute?.("title") ?? ""),
             });
         };
-        plugin.eventBus.on("open-menu-image", plugin.imageMenuHandler);
+        bind("open-menu-image", plugin.imageMenuHandler);
 
         plugin.docTreeMenuHandler = (event: any) => {
             if (!event?.detail?.menu) return;
@@ -65,7 +72,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                     if (!docId) return;
                     void plugin.library.getDocPath(docId).then((path: string) => {
                         plugin.openSearch({docId, hPath: path});
-                    }).catch((err: any) => plugin.notify("error", plugin.i18nFn()("kernelError", toErrorMessage(err))));
+                    }).catch((err: unknown) => plugin.notify("error", plugin.i18nFn()("kernelError", toErrorMessage(err))));
                 },
             });
             if (treeTarget) {
@@ -93,7 +100,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                 },
             });
         };
-        plugin.eventBus.on("open-menu-doctree", plugin.docTreeMenuHandler);
+        bind("open-menu-doctree", plugin.docTreeMenuHandler);
 
         plugin.blockIconMenuHandler = (event: any) => {
             const {menu, blockElements, protyle} = event.detail ?? ({} as any);
@@ -108,7 +115,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
             const firstEl = elements[0];
             const customLogicalId = firstEl?.getAttribute?.("custom-xlc-id") ?? "";
             const idx = plugin.library?.getIndex();
-            const matchedEntry = idx?.entries.find((e: any) =>
+            const matchedEntry = idx?.entries.find((e) =>
                 (customLogicalId && e.id === customLogicalId)
                 || e.blockId === firstBlockId
                 || e.targetBlockId === firstBlockId
@@ -119,10 +126,10 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                     icon: "iconXlcCommon",
                     label: `在小驴常用中编辑「${shortTitle(matchedEntry.title || matchedEntry.id)}」`,
                     click: () => {
-                        void plugin.library.getItem(matchedEntry.id).then((got: any) => {
+                        void plugin.library.getItem(matchedEntry.id).then((got) => {
                             if (got.ok) void plugin.openEditDialog(got.data);
                             else plugin.notify("error", got.message);
-                        }).catch((err: any) => {
+                        }).catch((err: unknown) => {
                             plugin.notify("error", toErrorMessage(err));
                         });
                     },
@@ -134,14 +141,14 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                     icon: "iconXlcCommon",
                     label: `原地纳管为小驴常用条目（共 ${blockIds.length} 块，不复制块）`,
                     click: () => {
-                        void plugin.library.adoptUnmanagedLibraryBlocks(blockIds).then((res: any) => {
+                        void plugin.library.adoptUnmanagedLibraryBlocks(blockIds).then((res) => {
                             if (res.ok) {
                                 plugin.notify("info", `已原地纳管 ${res.data.adopted} 个库文档块`);
                                 plugin.notifyExternalDataChange();
                             } else {
                                 plugin.notify("error", res.message);
                             }
-                        }).catch((err: any) => {
+                        }).catch((err: unknown) => {
                             plugin.notify("error", toErrorMessage(err));
                         });
                     },
@@ -165,7 +172,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                 });
             }
         };
-        plugin.eventBus.on("click-blockicon" as any, plugin.blockIconMenuHandler as any);
+        bind("click-blockicon", plugin.blockIconMenuHandler);
 
         plugin.editorTitleMenuHandler = (event: any) => {
             const {menu, data, protyle} = event.detail ?? ({} as any);
@@ -177,7 +184,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                     icon: "iconXlcCommon",
                     label: "纳管本库文档中手写的新块",
                     click: () => {
-                        void plugin.library.adoptUnmanagedLibraryBlocks().then((res: any) => {
+                        void plugin.library.adoptUnmanagedLibraryBlocks().then((res) => {
                             if (res.ok) {
                                 plugin.notify("info", res.data.adopted > 0
                                     ? `已原地纳管 ${res.data.adopted} 个手写新块`
@@ -186,7 +193,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                             } else {
                                 plugin.notify("error", res.message);
                             }
-                        }).catch((err: any) => {
+                        }).catch((err: unknown) => {
                             plugin.notify("error", toErrorMessage(err));
                         });
                     },
@@ -198,7 +205,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                 click: () => {
                     void plugin.library.getDocPath(docId).then((path: string) => {
                         plugin.openSearch({docId, hPath: path || data?.name || docId});
-                    }).catch((err: any) => plugin.notify("error", plugin.i18nFn()("kernelError", toErrorMessage(err))));
+                    }).catch((err: unknown) => plugin.notify("error", plugin.i18nFn()("kernelError", toErrorMessage(err))));
                 },
             });
             menu.addItem({
@@ -207,7 +214,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                 click: () => plugin.openDiscoveryForCurrentDocument("document"),
             });
         };
-        plugin.eventBus.on("click-editortitleicon" as any, plugin.editorTitleMenuHandler as any);
+        bind("click-editortitleicon", plugin.editorTitleMenuHandler);
 
         plugin.switchProtyleHandler = (event: any) => {
             const raw = (event?.detail?.protyle ?? event?.detail ?? (event as any)?.protyle) as any;
@@ -217,8 +224,8 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
             }
             plugin.searchDialog?.syncActiveContextAfterTabSwitch();
         };
-        plugin.eventBus.on("switch-protyle" as any, plugin.switchProtyleHandler as any);
-        plugin.eventBus.on("loaded-protyle-static" as any, plugin.switchProtyleHandler as any);
+        bind("switch-protyle", plugin.switchProtyleHandler);
+        bind("loaded-protyle-static", plugin.switchProtyleHandler);
 
         plugin.wsMainHandler = (event: any) => {
             const cmd = event?.detail?.cmd;
@@ -270,7 +277,7 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
                 plugin.notifyExternalDataChange();
             }, 320);
         };
-        plugin.eventBus.on("ws-main" as any, plugin.wsMainHandler as any);
+        bind("ws-main", plugin.wsMainHandler);
     } catch {}
 
     try {
@@ -294,4 +301,27 @@ export function setupSecondaryMenuHandlers(plugin: any): void {
             });
         }
     } catch {}
+
+    let cleaned = false;
+    return () => {
+        if (cleaned) return;
+        cleaned = true;
+        for (const [eventName, handler] of registered) {
+            try {
+                plugin.eventBus?.off(eventName as any, handler as any);
+            } catch {}
+        }
+        registered.length = 0;
+        if (plugin.wsSyncTimer) {
+            clearTimeout(plugin.wsSyncTimer);
+            plugin.wsSyncTimer = null;
+        }
+        plugin.linkMenuHandler = null;
+        plugin.imageMenuHandler = null;
+        plugin.docTreeMenuHandler = null;
+        plugin.blockIconMenuHandler = null;
+        plugin.editorTitleMenuHandler = null;
+        plugin.switchProtyleHandler = null;
+        plugin.wsMainHandler = null;
+    };
 }

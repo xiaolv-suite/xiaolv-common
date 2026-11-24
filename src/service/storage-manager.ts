@@ -50,6 +50,7 @@ export class StorageManager {
     private stateWritable: boolean;
     private persistStateTimer: ReturnType<typeof setTimeout> | null = null;
     private pendingState: unknown = null;
+    private readonly inFlightSaves = new Set<Promise<boolean>>();
 
     constructor(options: StorageManagerOptions) {
         this.backend = options.backend;
@@ -187,28 +188,34 @@ export class StorageManager {
     /**
      * 底层保存实现：带超时保护、状态码校验与锁冲突重试。
      */
-    private async saveWithRetry(key: string, value: unknown, notifyFailure: boolean): Promise<boolean> {
-        let attempt = 0;
-        while (attempt <= this.maxRetries) {
-            attempt++;
-            try {
-                await this.executeSaveWithTimeout(key, value);
-                return true;
-            } catch (err: any) {
-                const isLockConflict = this.isTransientLockError(err);
-                if (isLockConflict && attempt <= this.maxRetries) {
-                    await new Promise((r) => setTimeout(r, this.retryDelayMs * attempt));
-                    continue;
-                }
+    private saveWithRetry(key: string, value: unknown, notifyFailure: boolean): Promise<boolean> {
+        const task = (async () => {
+            let attempt = 0;
+            while (attempt <= this.maxRetries) {
+                attempt++;
+                try {
+                    await this.executeSaveWithTimeout(key, value);
+                    return true;
+                } catch (err: any) {
+                    const isLockConflict = this.isTransientLockError(err);
+                    if (isLockConflict && attempt <= this.maxRetries) {
+                        await new Promise((r) => setTimeout(r, this.retryDelayMs * attempt));
+                        continue;
+                    }
 
-                if (notifyFailure) {
-                    const msg = err instanceof Error ? err.message : String(err || "save failed");
-                    this.onNotify?.("error", `侧车持久化失败: ${msg}`);
+                    if (notifyFailure) {
+                        const msg = err instanceof Error ? err.message : String(err || "save failed");
+                        this.onNotify?.("error", `侧车持久化失败: ${msg}`);
+                    }
+                    return false;
                 }
-                return false;
             }
-        }
-        return false;
+            return false;
+        })();
+        this.inFlightSaves.add(task);
+        return task.finally(() => {
+            this.inFlightSaves.delete(task);
+        });
     }
 
     private executeSaveWithTimeout(key: string, value: unknown): Promise<void> {
@@ -255,7 +262,7 @@ export class StorageManager {
     }
 
     /**
-     * 刷新并提交任何在途防抖的未保存状态。
+     * 刷新并提交任何在途防抖的未保存状态，并等待在途写入完成。
      */
     public async flush(): Promise<void> {
         if (this.persistStateTimer) {
@@ -266,6 +273,9 @@ export class StorageManager {
             const target = this.pendingState;
             this.pendingState = null;
             await this.saveStateNow(target, false);
+        }
+        while (this.inFlightSaves.size > 0) {
+            await Promise.allSettled(Array.from(this.inFlightSaves));
         }
     }
 
