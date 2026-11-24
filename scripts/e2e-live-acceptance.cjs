@@ -147,43 +147,103 @@ process.stdin.on("data", (d) => {
         bodyErr = err;
         throw err;
     } finally {
-        const isAlive = (pid) => {
+        await cleanupDummyChildSafely({sandbox, childProc: dummy, port, bodyErr});
+    }
+
+    await runNeg1ExitedChildPidReuseSubtest(sandbox);
+    const hostCheckFinal = sandbox.assertHostUnchanged(hostBefore);
+    assert.equal(hostCheckFinal.ok, true, "反例 1 全程结束后宿主配置哈希必须零变");
+}
+
+async function cleanupDummyChildSafely({sandbox, childProc, port, bodyErr = null}) {
+    const cleanupErrors = [];
+    let skippedExitedChild = false;
+    let killCalled = false;
+
+    try {
+        // 严禁对已退出 ChildProcess 的裸 PID 调 process.kill(pid,0) 或 terminatePidTree(pid)，防 OS PID 复用误杀！
+        if (!childProc || childProc.exitCode !== null || childProc.signalCode !== null) {
+            skippedExitedChild = true;
+        } else {
+            killCalled = true;
+            const exitWait = new Promise((resolve) => {
+                if (childProc.exitCode !== null || childProc.signalCode !== null) return resolve(true);
+                const t = setTimeout(() => resolve(false), 3000);
+                childProc.once("exit", () => {
+                    clearTimeout(t);
+                    resolve(true);
+                });
+            });
             try {
-                process.kill(pid, 0);
-                return true;
-            } catch {
-                return false;
+                childProc.kill();
+            } catch (err) {
+                if (childProc.exitCode === null && childProc.signalCode === null) {
+                    cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] childProc.kill() 失败: ${err.message}`));
+                }
             }
-        };
-        const cleanupErrors = [];
-        if (isAlive(dummyPid)) {
-            const killRes = await sandbox.terminatePidTree(dummyPid);
-            if (!killRes.ok && isAlive(dummyPid)) {
-                cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] 终止 dummyPid=${dummyPid} 失败: exitCode=${killRes.exitCode}`));
-            }
-            const deadline = Date.now() + 3000;
-            while (isAlive(dummyPid) && Date.now() < deadline) {
-                await sleep(100);
-            }
-            if (isAlive(dummyPid)) {
-                cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] dummyPid=${dummyPid} 在强杀后仍存活`));
+            const exited = await exitWait;
+            if (!exited && childProc.exitCode === null && childProc.signalCode === null) {
+                cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] dummy ChildProcess (pid=${childProc.pid}) 在 kill 后 3s 内未退出`));
             }
         }
-        let portFree = false;
-        try {
-            portFree = await sandbox.waitForPortFree(port, 5000);
-        } catch (err) {
-            cleanupErrors.push(err);
+    } catch (err) {
+        cleanupErrors.push(err);
+    }
+
+    let portFree = false;
+    try {
+        portFree = await sandbox.waitForPortFree(port, 5000);
+    } catch (err) {
+        cleanupErrors.push(err);
+    }
+    if (!portFree) {
+        cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] 清理后端口 ${port} 仍被占用`));
+    }
+    if (cleanupErrors.length > 0) {
+        if (bodyErr) {
+            throw new Error(`${bodyErr.message} | ${cleanupErrors[0].message}`);
         }
-        if (!portFree) {
-            cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] 清理后端口 ${port} 仍被占用`));
-        }
-        if (cleanupErrors.length > 0) {
-            if (bodyErr) {
-                throw new Error(`${bodyErr.message} | ${cleanupErrors[0].message}`);
-            }
-            throw cleanupErrors[0];
-        }
+        throw cleanupErrors[0];
+    }
+    return {skippedExitedChild, killCalled, portFree};
+}
+
+async function runNeg1ExitedChildPidReuseSubtest(sandbox) {
+    const port = 32796;
+    const terminateCalls = [];
+    sandbox.setTerminateObserverForTest((pid) => terminateCalls.push(pid));
+
+    // 1. 构造已退出的原 dummy ChildProcess
+    const exitedDummy = spawn(process.execPath, ["-e", "process.exit(0);"], {
+        stdio: "ignore",
+        windowsHide: true,
+    });
+    await new Promise((resolve) => exitedDummy.once("exit", resolve));
+    assert.equal(exitedDummy.exitCode, 0, "前提：原 dummy 进程已正常退出");
+
+    // 2. 启动一个无关常驻进程（模拟 PID 复用后的外部进程），确认清理绝对不会波及它或调 kill/terminatePidTree
+    const unrelatedProc = spawn(process.execPath, ["-e", "setInterval(() => {}, 1000);"], {
+        stdio: "ignore",
+        windowsHide: true,
+    });
+    const origKill = exitedDummy.kill.bind(exitedDummy);
+    let dummyKillHookCalls = 0;
+    exitedDummy.kill = (...a) => {
+        dummyKillHookCalls += 1;
+        return origKill(...a);
+    };
+
+    try {
+        const cleanRes = await cleanupDummyChildSafely({sandbox, childProc: exitedDummy, port});
+        assert.equal(cleanRes.skippedExitedChild, true, "已退出 ChildProcess 必须跳过终止");
+        assert.equal(cleanRes.killCalled, false, "已退出 ChildProcess 绝不得触发 kill");
+        assert.equal(dummyKillHookCalls, 0, "已退出 ChildProcess 绝不得调用 child.kill()");
+        assert.equal(terminateCalls.length, 0, "已退出 ChildProcess 绝不得触发裸 PID terminatePidTree");
+        assert.equal(unrelatedProc.exitCode, null, "外部进程必须保持存活零误杀");
+        console.log("  ✔ 反例 1B 通过：已退出 ChildProcess / PID 复用防护 -> 0 kill、0 terminatePidTree、外部进程零误杀！");
+    } finally {
+        sandbox.setTerminateObserverForTest(null);
+        await cleanupDummyChildSafely({sandbox, childProc: unrelatedProc, port});
     }
 }
 
