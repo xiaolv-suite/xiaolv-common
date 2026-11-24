@@ -178,15 +178,130 @@ process.stdin.on("data", (d) => {
         if (!portFree) {
             cleanupErrors.push(new Error(`[NEG1-CLEANUP-FAILED] 清理后端口 ${port} 仍被占用`));
         }
-        if (!bodyErr && cleanupErrors.length > 0) {
+        if (cleanupErrors.length > 0) {
+            if (bodyErr) {
+                throw new Error(`${bodyErr.message} | ${cleanupErrors[0].message}`);
+            }
             throw cleanupErrors[0];
         }
     }
 }
 
+async function verifyAndCleanNeg2RunDir({sandbox, port, runId, negRunsRoot, expectedRunDir, capturedPid, bodyErr = null}) {
+    const cleanupErrors = [];
+    let dirDeleted = false;
+    try {
+        const portFree = await sandbox.waitForPortFree(port, 5000);
+        if (!portFree) {
+            cleanupErrors.push(new Error(`[NEG2-CLEANUP-FAILED] 端口 ${port} 未释放，保留 ${expectedRunDir}`));
+        }
+        if (!Number.isInteger(capturedPid) || capturedPid < 1) {
+            cleanupErrors.push(new Error(`[NEG2-CLEANUP-FAILED] 未知或无效的 capturedPid=${String(capturedPid)}，禁止删目录并保留 ${expectedRunDir}`));
+        } else {
+            const stillAlive = sandbox.inspectProcessIdentity(capturedPid);
+            if (stillAlive !== null) {
+                cleanupErrors.push(new Error(`[NEG2-CLEANUP-FAILED] 负例内核 PID=${capturedPid} 仍存活，保留 ${expectedRunDir}`));
+            }
+        }
+        if (cleanupErrors.length === 0 && fs.existsSync(expectedRunDir)) {
+            sandbox.safeDeleteSandboxRun({runDir: expectedRunDir, runId});
+            if (fs.existsSync(negRunsRoot) && fs.readdirSync(negRunsRoot).length === 0) {
+                fs.rmdirSync(negRunsRoot);
+            }
+            dirDeleted = !fs.existsSync(expectedRunDir);
+        }
+    } catch (err) {
+        const msg = err?.message || String(err);
+        cleanupErrors.push(msg.includes("[NEG2-CLEANUP-FAILED]") ? err : new Error(`[NEG2-CLEANUP-FAILED] ${msg}`));
+    }
+    if (cleanupErrors.length > 0) {
+        if (bodyErr) {
+            throw new Error(`${bodyErr.message} | ${cleanupErrors[0].message}`);
+        }
+        throw cleanupErrors[0];
+    }
+    return {dirDeleted};
+}
+
+async function runNeg2MalformedAndProbeFailureSubtests(sandbox) {
+    const port = 32797;
+    // Subtest B: malformed/no NEG_RESULT (capturedPid = null) -> 必须保留目录并抛 [NEG2-CLEANUP-FAILED]
+    {
+        const runId = `xlc-neg2-malformed-${Date.now()}-${process.pid}`;
+        const negRunsRoot = sandbox.assertSafeSandboxPath(
+            path.join(os.tmpdir(), `xlc-neg2-malformed-root-${Date.now()}-${process.pid}`)
+        );
+        const run = sandbox.createSandboxRun({runsRoot: negRunsRoot, runId, port});
+        let errCaught = null;
+        try {
+            await verifyAndCleanNeg2RunDir({
+                sandbox,
+                port,
+                runId,
+                negRunsRoot,
+                expectedRunDir: run.runDir,
+                capturedPid: null,
+                bodyErr: new Error("missing NEG_RESULT"),
+            });
+        } catch (err) {
+            errCaught = err;
+        }
+        try {
+            assert.ok(errCaught && errCaught.message.includes("[NEG2-CLEANUP-FAILED]"), `malformed/no NEG_RESULT 必须抛 [NEG2-CLEANUP-FAILED]，实际: ${errCaught?.message}`);
+            assert.equal(fs.existsSync(run.runDir), true, "未知 PID 状态下严禁删除沙箱目录");
+            assert.equal(fs.existsSync(path.join(run.runDir, sandbox.SANDBOX_MARKER_FILE)), true, "未知 PID 状态下必须保留 .xiaolv-sandbox.json");
+        } finally {
+            sandbox.safeDeleteSandboxRun(run);
+            if (fs.existsSync(negRunsRoot) && fs.readdirSync(negRunsRoot).length === 0) {
+                fs.rmdirSync(negRunsRoot);
+            }
+        }
+        console.log("  ✔ 反例 2B 通过：malformed/no NEG_RESULT (capturedPid=null) -> 保留目录与标记并抛 [NEG2-CLEANUP-FAILED]");
+    }
+
+    // Subtest C: PID probe failure (inspectProcessIdentity 抛错) -> 必须保留目录并抛 [NEG2-CLEANUP-FAILED]
+    {
+        const runId = `xlc-neg2-probe-${Date.now()}-${process.pid}`;
+        const negRunsRoot = sandbox.assertSafeSandboxPath(
+            path.join(os.tmpdir(), `xlc-neg2-probe-root-${Date.now()}-${process.pid}`)
+        );
+        const run = sandbox.createSandboxRun({runsRoot: negRunsRoot, runId, port});
+        let errCaught = null;
+        sandbox.setProcessInspectorForTest(() => {
+            throw new Error("simulated inspectProcessIdentity failure");
+        });
+        try {
+            await verifyAndCleanNeg2RunDir({
+                sandbox,
+                port,
+                runId,
+                negRunsRoot,
+                expectedRunDir: run.runDir,
+                capturedPid: 999999,
+                bodyErr: null,
+            });
+        } catch (err) {
+            errCaught = err;
+        } finally {
+            sandbox.setProcessInspectorForTest(null);
+        }
+        try {
+            assert.ok(errCaught && errCaught.message.includes("[NEG2-CLEANUP-FAILED]"), `PID probe failure 必须抛 [NEG2-CLEANUP-FAILED]，实际: ${errCaught?.message}`);
+            assert.equal(fs.existsSync(run.runDir), true, "探针异常状态下严禁删除沙箱目录");
+            assert.equal(fs.existsSync(path.join(run.runDir, sandbox.SANDBOX_MARKER_FILE)), true, "探针异常状态下必须保留 .xiaolv-sandbox.json");
+        } finally {
+            sandbox.safeDeleteSandboxRun(run);
+            if (fs.existsSync(negRunsRoot) && fs.readdirSync(negRunsRoot).length === 0) {
+                fs.rmdirSync(negRunsRoot);
+            }
+        }
+        console.log("  ✔ 反例 2C 通过：PID probe failure -> 保留目录与标记并抛 [NEG2-CLEANUP-FAILED]");
+    }
+}
+
 async function runAlivePidFreePortNegative(sandbox) {
     console.log("══════════════════════════════════════════════════════════════════");
-    console.log(" 🛡️  反例门禁 2：PID 仍活但端口已空闲：不复用、不删目录、非零退出");
+    console.log(" 🛡️  反例门禁 2：PID 仍活但端口已空闲 / 未知 PID / 探针异常 Fail-Closed 验证");
     console.log("══════════════════════════════════════════════════════════════════");
     const port = 32798;
     const runId = `xlc-neg-alive-${Date.now()}-${process.pid}`;
@@ -267,37 +382,25 @@ process.exit(0);
 
         const hostCheck = sandbox.assertHostUnchanged(hostBefore);
         assert.equal(hostCheck.ok, true, "反例 2 期间宿主配置哈希必须零变");
-        console.log("  ✔ 反例 2 通过：PID 仍活但端口已空闲 -> 拒绝复用、保留沙箱目录与标记、非零退出、宿主哈希零变！");
+        console.log("  ✔ 反例 2A 通过：PID 仍活但端口已空闲 -> 拒绝复用、保留沙箱目录与标记、非零退出、宿主哈希零变！");
     } catch (err) {
         bodyErr = err;
         throw err;
     } finally {
-        // 仅在独立 negRunsRoot 范围回收本负例自身的目录（绝不宽扫 DEFAULT_SANDBOX_RUNS_ROOT！）
-        const cleanupErrors = [];
-        try {
-            const portFree = await sandbox.waitForPortFree(port, 5000);
-            if (!portFree) {
-                cleanupErrors.push(new Error(`[NEG2-CLEANUP-FAILED] 端口 ${port} 未释放`));
-            }
-            if (Number.isInteger(capturedPid) && capturedPid > 0) {
-                const stillAlive = sandbox.inspectProcessIdentity(capturedPid);
-                if (stillAlive !== null) {
-                    cleanupErrors.push(new Error(`[NEG2-CLEANUP-FAILED] 负例内核 PID=${capturedPid} 仍存活，保留 ${expectedRunDir}`));
-                }
-            }
-            if (cleanupErrors.length === 0 && fs.existsSync(expectedRunDir)) {
-                sandbox.safeDeleteSandboxRun({runDir: expectedRunDir, runId});
-                if (fs.existsSync(negRunsRoot) && fs.readdirSync(negRunsRoot).length === 0) {
-                    fs.rmdirSync(negRunsRoot);
-                }
-            }
-        } catch (err) {
-            cleanupErrors.push(err);
-        }
-        if (!bodyErr && cleanupErrors.length > 0) {
-            throw cleanupErrors[0];
-        }
+        await verifyAndCleanNeg2RunDir({
+            sandbox,
+            port,
+            runId,
+            negRunsRoot,
+            expectedRunDir,
+            capturedPid,
+            bodyErr,
+        });
     }
+
+    await runNeg2MalformedAndProbeFailureSubtests(sandbox);
+    const hostCheckFinal = sandbox.assertHostUnchanged(hostBefore);
+    assert.equal(hostCheckFinal.ok, true, "反例 2 全程结束后宿主配置哈希必须零变");
 }
 
 async function main() {
