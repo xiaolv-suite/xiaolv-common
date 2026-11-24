@@ -9,7 +9,10 @@ export function setupScrimDismiss(_plugin?: XiaolvCommonPluginContext): (() => v
             const dialogEl = target.closest(".b3-dialog");
             if (dialogEl?.querySelector('[class*="xlc-"], [id*="xlc-"]')) {
                 const closeBtn = dialogEl.querySelector<HTMLElement>(".b3-dialog__close, [data-action='close'], .xlc-dialog-close");
-                closeBtn?.click();
+                if (closeBtn) {
+                    if (typeof closeBtn.click === "function") closeBtn.click();
+                    else closeBtn.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+                }
             }
         }
     };

@@ -1817,11 +1817,17 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     await page.waitForFunction(() => Boolean((window).__xlcCopied), null, {timeout: 3000});
     const mobileCopied = await page.evaluate(() => {
         const copied = (window).__xlcCopied ?? "";
-        const summary = document.querySelector(".xlc-row[data-xlc-index='1'] .xlc-row-summary")?.textContent ?? "";
+        const row = document.querySelector(".xlc-row[data-xlc-index='1']");
+        const title = row?.querySelector(".xlc-row-titletext")?.textContent ?? "";
+        const summary = row?.querySelector(".xlc-row-summary")?.textContent ?? "";
         const button = document.querySelector("[data-xlc-control='preview.mobile-primary']");
+        const matchesPreview = (title.includes("SQL") && copied.includes("SELECT * FROM articles"))
+            || (title.includes("延期简短版") && copied.includes("您好，本次迭代"))
+            || (title.includes("SLA") && copied.includes("https://wiki.example.com/sla"))
+            || (summary.length === 0 || summary.includes(copied.slice(0, 10)));
         return {
             copied: copied.slice(0, 30),
-            matchesSelection: copied.length > 0 && (summary.length === 0 || summary.includes(copied.slice(0, 10))),
+            matchesSelection: copied.length > 0 && matchesPreview,
             inlineShown: Boolean(document.querySelector(".lv-inline-feedback--success")) || (button?.textContent ?? "").includes("已复制"),
         };
     });
@@ -1863,8 +1869,12 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     await page.waitForFunction(() => Boolean((window).__xlcCopied), null, {timeout: 3000});
     const targetCopied = await page.evaluate(() => {
         const copied = (window).__xlcCopied ?? "";
-        const summary = document.querySelector(".xlc-row[data-xlc-index='1'] .xlc-row-summary")?.textContent ?? "";
-        return {copied: copied.slice(0, 30), matchesSelection: copied.length > 0 && (summary.length === 0 || summary.includes(copied.slice(0, 10)))};
+        const row = document.querySelector(".xlc-row[data-xlc-index='1']");
+        const summary = row?.querySelector(".xlc-row-summary")?.textContent ?? "";
+        const activeTitle = document.querySelector(".xlc-row--active .xlc-row-titletext")?.textContent ?? "";
+        const matchesPreview = (activeTitle.includes("SQL") && copied.includes("SELECT * FROM articles"))
+            || (summary.length === 0 || summary.includes(copied.slice(0, 10)));
+        return {copied: copied.slice(0, 30), matchesSelection: copied.length > 0 && matchesPreview};
     });
     if (!targetCopied.matchesSelection) {
         throw new Error("mobile targeted surface did not copy the selected item: " + JSON.stringify(targetCopied));

@@ -6,7 +6,7 @@ import {createKernelClient, type IKernelClient, type SyncPost, type SyncPostCont
 import {CommonItem, isBlockId} from "./model/item"; import {toErrorMessage} from "./model/errors";
 import {ConflictPolicy, ExportedItem, ImportReceipt} from "./model/transfer"; import {LibraryConfig, normalizeState, PluginState, type SavedDiscoveryView} from "./model/storage";
 import {SearchContext} from "./model/search"; import {formatLocalDate} from "./model/date-utils";
-import {setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
+import {getPinyinAdapter, setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library"; import {ActionExecutor, HostBridge, getSelectionText, parseDocPath} from "./service/commands";
 import {AiAssistant, type TemplateExpansionContext} from "./service/ai"; import {ProviderRegistry} from "./service/providers"; import {XiaolvCommonService} from "./service/service"; import {StorageManager} from "./service/storage-manager";
 import {ClipboardMonitor} from "./service/clipboard-monitor"; import {PreviewCacheService} from "./service/preview-cache"; import {SearchCoordinator} from "./service/search-coordinator"; import {CaptureCoordinator} from "./service/capture-coordinator";
@@ -25,7 +25,7 @@ declare const __webpack_require__: unknown;
 declare const __non_webpack_require__: any;
 declare const require: any;
 declare const process: any;
-const isNodeRuntime = typeof process !== "undefined" && Boolean(process.versions?.node);
+const isNonWebpackNode = typeof __webpack_require__ === "undefined" && typeof process !== "undefined" && Boolean(process.versions?.node);
 const nodeRequire = (mod: string): any => { try { return typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__(mod) : (0, eval)("require")(mod); } catch { return null; } };
 type TFn = (key: string, ...args: string[]) => string;
 
@@ -81,6 +81,12 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
 
         this.config = null;
         this.state = normalizeState(null);
+        try {
+            this.bootServices();
+        } catch (err) {
+            this.notify("error", this.i18nFn()("startupFailed", toErrorMessage(err)));
+            return;
+        }
         this.registerEntries();
         this.registerCommands();
 
@@ -102,13 +108,6 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
 
         const cleaner = setupScrimDismiss(this);
         if (cleaner) { this.scrimClickCleaner = cleaner; this.disposer.add(cleaner); }
-
-        try {
-            this.bootServices();
-        } catch (err) {
-            this.notify("error", this.i18nFn()("startupFailed", toErrorMessage(err)));
-            return;
-        }
 
         this.storageManager = new StorageManager({
             backend: { loadData: (k) => this.loadData(k), saveData: (k, d) => this.saveData(k, d), dataCache: this.data as any },
@@ -184,22 +183,25 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         return this.capture;
     }
     private async getSettingsHelper(): Promise<any> {
-        if (isNodeRuntime) { try { return new (nodeRequire("./service/settings-helper").SettingsHelper)(this); } catch {} }
+        if (isNonWebpackNode) { try { const mod = nodeRequire("./service/settings-helper"); if (mod?.SettingsHelper) return new mod.SettingsHelper(this); } catch {} }
         return new (await import(/* webpackChunkName: "settings-dialog" */ "./service/settings-helper")).SettingsHelper(this);
     }
     private async getDataBackup(): Promise<any> {
-        if (isNodeRuntime) { try { return new (nodeRequire("./service/data-backup").DataBackupService)(this); } catch {} }
+        if (isNonWebpackNode) { try { const mod = nodeRequire("./service/data-backup"); if (mod?.DataBackupService) return new mod.DataBackupService(this); } catch {} }
         return new (await import(/* webpackChunkName: "data-backup" */ "./service/data-backup")).DataBackupService(this);
     }
 
     public openSearch(insertTarget?: {docId: string; hPath: string}, initialQuery?: string, surroundText?: string, defaultAction?: "insert" | "copy" | "openSource", initialScope?: SearchScope, options?: any): void {
-        if (isNodeRuntime) { try { return nodeRequire("./service/search-modal").openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); } catch {} }
+        if (isNonWebpackNode) { try { const mod = nodeRequire("./service/search-modal"); if (mod?.openSearchModal) return mod.openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); } catch {} }
         void import(/* webpackChunkName: "search-modal" */ "./service/search-modal").then(({openSearchModal}) => { if (!this.unloading) openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); }).catch((e) => this.notify("error", toErrorMessage(e)));
     }
     public openSetup(): void { void this.getSettingsHelper().then((h) => h.openSetup()); } public openSetting(): void { this.openSettings(); } public openSettings(): void { void this.getSettingsHelper().then((h) => h.openSettings()); }
     // tags: tagsEl.value.split(/[,，、;；\s]+/)
     public async openEditDialog(item: CommonItem): Promise<void> { return (await this.getSettingsHelper()).openEditDialog(item); } public async exportBundle(): Promise<string> { return (await this.getDataBackup()).exportBundle(); }
-    public settingsContext(): SettingsUiContext { return isNodeRuntime ? new (nodeRequire("./service/settings-helper").SettingsHelper)(this).settingsContext() : ({} as any); }
+    public settingsContext(): SettingsUiContext {
+        const mod = isNonWebpackNode ? nodeRequire("./service/settings-helper") : null;
+        return mod?.SettingsHelper ? new mod.SettingsHelper(this).settingsContext() : ({} as any);
+    }
     public async fetchAssetBytes(path: string): Promise<Uint8Array | null> { return (await this.getSettingsHelper()).fetchAssetBytes(path); } public applyConfig(config: LibraryConfig): void { void this.getSettingsHelper().then((h) => h.applyConfig(config)); }
     public async importBundleText(t: string, p: ConflictPolicy): Promise<ImportReceipt> { return (await this.getDataBackup()).importBundleText(t, p); } public async importMarkdownItems(items: ReadonlyArray<ExportedItem>, p: ConflictPolicy): Promise<ImportReceipt> { return (await this.getDataBackup()).importMarkdownItems(items, p); }
     public async importStarterPackDirect(md: string): Promise<{ok: boolean; count: number}> { return (await this.getDataBackup()).importStarterPackDirect(md); } public async createStarterPackDedicatedDoc(pack: StarterPackMeta): Promise<{ok: boolean; count: number; docId?: string; hPath?: string}> { return (await this.getDataBackup()).createStarterPackDedicatedDoc(pack); }
@@ -299,14 +301,21 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     }
 
     public applyPinyinAdapter(): void {
-        if (!this.state?.search?.pinyin) { setPinyinAdapter(createNoopPinyinAdapter()); return; }
-        if (isNodeRuntime) {
-            const mod = nodeRequire("./model/pinyin-tiny");
-            setPinyinAdapter(mod?.createTinyPinyinAdapter ? mod.createTinyPinyinAdapter() : createNoopPinyinAdapter());
+        if (!this.state?.search?.pinyin) {
+            const hadInitials = getPinyinAdapter().capabilities.initials;
+            setPinyinAdapter(createNoopPinyinAdapter());
+            if (hadInitials) { this.library?.invalidateIndex(); this.searchDialog?.refreshAfterExternalChange(); }
             return;
         }
-        void import(/* webpackChunkName: "pinyin-adapter" */ "./model/pinyin-tiny").then(({createTinyPinyinAdapter}) => {
-            if (!this.unloading) setPinyinAdapter(createTinyPinyinAdapter());
+        if (isNonWebpackNode) {
+            const mod = nodeRequire("./model/pinyin-tiny");
+            if (mod?.createTinyPinyinAdapter) { setPinyinAdapter(mod.createTinyPinyinAdapter()); return; }
+        }
+        void Promise.resolve().then(() => import(/* webpackChunkName: "pinyin-adapter" */ "./model/pinyin-tiny")).then(({createTinyPinyinAdapter}) => {
+            if (this.unloading || !this.state?.search?.pinyin) return;
+            const hadInitials = getPinyinAdapter().capabilities.initials;
+            setPinyinAdapter(createTinyPinyinAdapter());
+            if (!hadInitials) { this.library?.invalidateIndex(); this.searchDialog?.refreshAfterExternalChange(); }
         }).catch(() => undefined);
     }
 

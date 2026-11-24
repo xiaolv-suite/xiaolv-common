@@ -280,8 +280,8 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
         bind("ws-main", plugin.wsMainHandler);
     } catch {}
 
-    try {
-        if (!plugin.host.isMobile()) {
+    if (plugin.host && !plugin.host.isMobile() && typeof plugin.addDock === "function") {
+        try {
             plugin.addDock({
                 config: {
                     position: "RightTop",
@@ -299,8 +299,10 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
                     plugin.dockView = null;
                 },
             });
+        } catch (err) {
+            plugin.notify?.("error", toErrorMessage(err));
         }
-    } catch {}
+    }
 
     let cleaned = false;
     return () => {

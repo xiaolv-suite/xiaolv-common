@@ -1359,8 +1359,7 @@ export class CommonSearchDialog {
                 this.paintActive();
                 // 规范 5: 手机核心场景点击即复制 + 轻触感 haptic(12) + inline 打勾，坚决不弹窗
                 lvLaunchpad.haptic(12);
-                const text = entry.content || entry.summary || entry.title;
-                void this.deps.copyText(text).then((ok) => {
+                void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
                     if (ok) {
                         lvNotify.inline(row, "已复制");
                         this.trackCopyCombo(entry);
@@ -1557,8 +1556,7 @@ export class CommonSearchDialog {
                 const entry = this.results[this.activeIndex];
                 if (entry) {
                     lvLaunchpad.haptic(12);
-                    const text = entry.content || entry.summary || entry.title;
-                    void this.deps.copyText(text).then((ok) => {
+                    void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
                         if (ok) {
                             lvNotify.inline(insertBtn, "已复制");
                             this.trackCopyCombo(entry);
@@ -1892,8 +1890,10 @@ export class CommonSearchDialog {
             const entry = this.results[this.activeIndex];
             if (entry) {
                 if (entry.isOmni) {
-                    const textToCopy = kramdownToPlainText(entry.content || entry.summary || "");
-                    void this.deps.copyText(textToCopy).then((ok) => {
+                    void this.resolveEntryFullText(entry).then((raw) => {
+                        const textToCopy = kramdownToPlainText(raw);
+                        return this.deps.copyText(textToCopy);
+                    }).then((ok) => {
                         if (ok) {
                             lvNotify.inline(copy, "已复制");
                         } else {
@@ -2814,7 +2814,7 @@ export class CommonSearchDialog {
                 e.stopPropagation();
                 if (chipMoved) return;
                 lvLaunchpad.haptic(12);
-                const text = entry.content || entry.summary || entry.title;
+                const text = await this.resolveEntryFullText(entry);
                 const ok = await this.deps.copyText(text);
                 if (ok) {
                     iconSpan.textContent = "✓";
@@ -2869,7 +2869,7 @@ export class CommonSearchDialog {
             replaceBtn.textContent = "一键替换";
             replaceBtn.addEventListener("click", async () => {
                 lvLaunchpad.haptic(12);
-                const text = matched.content || matched.summary || matched.title;
+                const text = await this.resolveEntryFullText(matched);
                 const ok = await this.deps.copyText(text);
                 if (ok) {
                     bannerText.textContent = this.deps.t("clipboardSmartMatchDone");
@@ -3430,25 +3430,26 @@ export class CommonSearchDialog {
                 });
                 actionsWrap.appendChild(insertBtn);
 
-                const copyBtn = document.createElement("button");
-                copyBtn.type = "button";
-                copyBtn.className = "b3-button b3-button--small xlc-row-action xlc-row-action--pill";
-                copyBtn.dataset.xlcControl = "item.copy-omni";
-                copyBtn.textContent = "复制";
-                copyBtn.title = "复制此内容块纯文本到剪贴板 (Ctrl+Enter)";
-                copyBtn.setAttribute("aria-label", "复制内容块");
-                copyBtn.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    const text = entry.content || entry.summary || entry.title || "";
-                    void this.deps.copyText(text).then((ok) => {
-                        if (ok) {
-                            copyBtn.textContent = "✓ 已复制";
-                            lvNotify.inline(copyBtn, "已复制");
-                            setTimeout(() => { copyBtn.textContent = "复制"; }, 1400);
-                        }
+                if (!this.mobilePrimaryIsCopy()) {
+                    const copyBtn = document.createElement("button");
+                    copyBtn.type = "button";
+                    copyBtn.className = "b3-button b3-button--small xlc-row-action xlc-row-action--pill";
+                    copyBtn.dataset.xlcControl = "item.copy-omni";
+                    copyBtn.textContent = "复制";
+                    copyBtn.title = "复制此内容块纯文本到剪贴板 (Ctrl+Enter)";
+                    copyBtn.setAttribute("aria-label", "复制内容块");
+                    copyBtn.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
+                            if (ok) {
+                                copyBtn.textContent = "✓ 已复制";
+                                lvNotify.inline(copyBtn, "已复制");
+                                setTimeout(() => { copyBtn.textContent = "复制"; }, 1400);
+                            }
+                        });
                     });
-                });
-                actionsWrap.appendChild(copyBtn);
+                    actionsWrap.appendChild(copyBtn);
+                }
 
                 const isCaptured = this.capturedOmniIds.has(entry.id);
                 const saveBtn = document.createElement("button");
@@ -3536,24 +3537,25 @@ export class CommonSearchDialog {
                 });
                 actionsWrap.appendChild(insertBtn);
 
-                const copyBtn = document.createElement("button");
-                copyBtn.type = "button";
-                copyBtn.className = "b3-button b3-button--small xlc-row-action xlc-row-action--pill";
-                copyBtn.dataset.xlcControl = "item.copy-common";
-                copyBtn.textContent = "复制";
-                copyBtn.title = "复制此常用语到剪贴板 (Ctrl+Enter)";
-                copyBtn.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    const text = entry.content || entry.summary || entry.title || "";
-                    void this.deps.copyText(text).then((ok) => {
-                        if (ok) {
-                            copyBtn.textContent = "✓ 已复制";
-                            lvNotify.inline(copyBtn, "已复制");
-                            setTimeout(() => { copyBtn.textContent = "复制"; }, 1400);
-                        }
+                if (!this.mobilePrimaryIsCopy()) {
+                    const copyBtn = document.createElement("button");
+                    copyBtn.type = "button";
+                    copyBtn.className = "b3-button b3-button--small xlc-row-action xlc-row-action--pill";
+                    copyBtn.dataset.xlcControl = "item.copy-common";
+                    copyBtn.textContent = "复制";
+                    copyBtn.title = "复制此常用语到剪贴板 (Ctrl+Enter)";
+                    copyBtn.addEventListener("click", (e) => {
+                        e.stopPropagation();
+                        void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
+                            if (ok) {
+                                copyBtn.textContent = "✓ 已复制";
+                                lvNotify.inline(copyBtn, "已复制");
+                                setTimeout(() => { copyBtn.textContent = "复制"; }, 1400);
+                            }
+                        });
                     });
-                });
-                actionsWrap.appendChild(copyBtn);
+                    actionsWrap.appendChild(copyBtn);
+                }
             }
 
             const star = document.createElement("button");
@@ -5043,6 +5045,18 @@ export class CommonSearchDialog {
     private historyCursor = -1;
     private tempQueryBeforeHistory = "";
     private navigatingHistory = false;
+
+    private async resolveEntryFullText(entry: SearchEntry): Promise<string> {
+        if ((entry as any).isSample) return entry.content || entry.summary || entry.title || "";
+        if (entry.content) return entry.content;
+        if (typeof this.deps.preview === "function") {
+            try {
+                const full = await this.deps.preview(entry.id);
+                if (full) return full;
+            } catch {}
+        }
+        return entry.summary || entry.title || "";
+    }
 
     private async runPrimary(entry: SearchEntry): Promise<void> {
         const cleanQuery = this.lastQueryText.replace(/^\?+/, "").trim();
@@ -7241,11 +7255,12 @@ export class CommonSearchDialog {
                 }
                 // 加入连续取用队列（解决单条必须进多选的断点）
                 addSilent("📋", "加入连续取用队列 (⌥⇧Q)", async () => {
+                    const content = await this.resolveEntryFullText(entry);
                     const queue = getActivePasteQueue();
                     queue.add({
                         id: entry.id,
                         title: entry.title || entry.summary || "未命名",
-                        content: entry.content || entry.summary || "",
+                        content,
                         itemType: entry.itemType,
                     });
                     this.syncQueueChipRef?.();
@@ -7746,7 +7761,8 @@ export class CommonSearchDialog {
                 const entry = this.results[this.activeIndex];
                 if (entry) {
                     if (entry.isOmni) {
-                        await this.deps.copyProviderPayload(entry.content || entry.summary || "");
+                        const full = await this.resolveEntryFullText(entry);
+                        await this.deps.copyProviderPayload(full);
                     } else {
                         await this.deps.runAction(entry.id, "copy");
                     }
@@ -8713,6 +8729,12 @@ export class CommonSearchDialog {
                 title: entry.title,
                 content: entry.content || entry.summary || "",
             });
+            if (!entry.content && !(entry as any).isSample && typeof this.deps.preview === "function") {
+                void this.deps.preview(entry.id).then((kd) => {
+                    const target = this.pasteTrayItems.find((it) => it.id === entry.id);
+                    if (target && kd) target.content = kd;
+                }).catch(() => undefined);
+            }
             this.deps.notify?.("info", `已加入暂存托盘 (当前共 ${this.pasteTrayItems.length} 项)`);
         }
         this.updatePasteTray();
@@ -8829,12 +8851,25 @@ export class CommonSearchDialog {
         pinboardBtn.textContent = "⊞ 连环拼板";
         pinboardBtn.title = "将托盘中的常用语以连环拼板卡片形式展开（点击秒复并高亮变绿）";
         pinboardBtn.setAttribute("aria-label", pinboardBtn.title);
-        pinboardBtn.addEventListener("click", () => {
+        pinboardBtn.addEventListener("click", async () => {
+            const resolvedItems = await Promise.all(this.pasteTrayItems.map(async (it) => {
+                let content = it.content || "";
+                const matched = this.results.find((r) => r.id === it.id);
+                if (matched) {
+                    content = await this.resolveEntryFullText(matched);
+                } else if (typeof this.deps.preview === "function") {
+                    try {
+                        const kd = await this.deps.preview(it.id);
+                        if (kd) content = kd;
+                    } catch {}
+                }
+                return {...it, content};
+            }));
             openPinboardDialog({
                 t: this.deps.t,
                 copyText: (t) => this.deps.copyText(t),
                 notify: this.deps.notify,
-            }, "暂存常用语连环拼板", this.pasteTrayItems);
+            }, "暂存常用语连环拼板", resolvedItems);
         });
 
         btnWrap.append(insertBtn, copyBtn, pinboardBtn, clearBtn);
@@ -9273,11 +9308,12 @@ export class CommonSearchDialog {
         batchMergeBtn.dataset.xlcControl = "search.batch.merge-omni";
         batchMergeBtn.textContent = "⊞ 合并收录";
         batchMergeBtn.style.display = "none";
-        batchMergeBtn.addEventListener("click", () => {
+        batchMergeBtn.addEventListener("click", async () => {
             if (this.selectedIds.size < 2) return;
             const selectedItems = this.results.filter((r) => this.selectedIds.has(r.id));
             if (selectedItems.length === 0) return;
-            const mergedText = selectedItems.map((i) => i.content || i.summary || "").filter(Boolean).join("\n\n");
+            const texts = await Promise.all(selectedItems.map((i) => this.resolveEntryFullText(i)));
+            const mergedText = texts.map((t) => t.trim()).filter(Boolean).join("\n\n");
             if (!mergedText.trim()) return;
             const first = selectedItems[0]!;
             this.exitMultiSelectMode();
@@ -9296,16 +9332,17 @@ export class CommonSearchDialog {
         queueBtn.className = "b3-button";
         queueBtn.dataset.xlcControl = "search.batch.set-queue";
         queueBtn.textContent = this.deps.t("setPasteQueue");
-        queueBtn.addEventListener("click", () => {
+        queueBtn.addEventListener("click", async () => {
             if (this.selectedIds.size === 0) return;
             const selectedItems = this.results.filter((r) => this.selectedIds.has(r.id));
-            const queue = getActivePasteQueue();
-            queue.setQueue(selectedItems.map((i) => ({
+            const resolved = await Promise.all(selectedItems.map(async (i) => ({
                 id: i.id,
                 title: i.title || i.summary || "未命名",
-                content: i.content || i.summary || "",
+                content: await this.resolveEntryFullText(i),
                 itemType: i.itemType,
             })));
+            const queue = getActivePasteQueue();
+            queue.setQueue(resolved);
             this.syncQueueChipRef?.();
             this.exitMultiSelectMode();
             this.deps.notify?.("info", this.deps.t("setPasteQueueSuccess", String(selectedItems.length)));

@@ -10,6 +10,7 @@ import {buildMarkdownExport, ExportIntegrityError} from "../service/export-markd
 import {parseMarkdownPack} from "../service/import-markdown";
 import type {LibraryService} from "../service/library";
 import {CommonItem, newLogicalId} from "../model/item";
+import {writeRichClipboard} from "../model/clipboard";
 import {toErrorMessage} from "../model/errors";
 import {collectTags} from "../model/search";
 import {PROMPT_PACK_MD, REFORMULATION_PACK_MD, TASK_HORIZON_PACK_MD, CALLOUT_PACK_MD, ACADEMIC_CITATION_PACK_MD} from "../service/prompt-pack";
@@ -1034,9 +1035,10 @@ function buildInsertSection(ctx: SettingsUiContext, root: HTMLElement): void {
                         const got = await ctx.library.getItem(item.id);
                         if (got.ok) {
                             const kd = await ctx.library.getItemKramdown(got.data);
-                            if (kd.ok && navigator.clipboard) {
-                                await navigator.clipboard.writeText(kd.data);
-                                ctx.notify("info", `已复制高频资产「${item.title}」到剪贴板`);
+                            if (kd.ok) {
+                                const copied = await writeRichClipboard(kd.data);
+                                if (copied) ctx.notify("info", `已复制高频资产「${item.title}」到剪贴板`);
+                                else ctx.notify("error", t("copyFailed"));
                             }
                         }
                     } catch {
@@ -1791,17 +1793,14 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
                         copyBtn.textContent = t("setupIndependentCopyOrphanId");
                         const orphanId = result.notebookId;
                         copyBtn.addEventListener("click", () => {
-                            if (navigator.clipboard?.writeText) {
-                                void navigator.clipboard.writeText(orphanId).then(() => {
+                            void writeRichClipboard(orphanId).then((ok) => {
+                                if (ok) {
                                     copyBtn.textContent = t("setupIndependentOrphanCopied");
                                     ctx.notify("info", t("setupIndependentOrphanCopied"));
-                                }).catch(() => {
+                                } else {
                                     ctx.notify("error", t("copyFailed"));
-                                });
-                            } else {
-                                copyBtn.textContent = t("setupIndependentOrphanCopied");
-                                ctx.notify("info", t("setupIndependentOrphanCopied"));
-                            }
+                                }
+                            });
                         });
                         orphanBox.appendChild(copyBtn);
                         independentNotebookWrap.appendChild(orphanBox);
@@ -2452,18 +2451,37 @@ function buildHealthSection(ctx: SettingsUiContext, root: HTMLElement): void {
 
             const items: HealthDoctorItem[] = [];
             for (const entry of entries) {
-                const kdReceipt = await ctx.library.getItemKramdown({
+                const fullItem = index.items?.get(entry.id);
+                const targetItem: CommonItem = fullItem ?? ({
                     id: entry.id,
                     blockId: entry.blockId,
                     libraryDocId: entry.libraryDocId,
                     itemType: entry.itemType,
-                } as CommonItem);
+                    title: entry.title,
+                    alias: entry.alias ?? "",
+                    tags: entry.tags ?? [],
+                    category: entry.category ?? "",
+                    summary: entry.summary ?? "",
+                    varCount: entry.varCount ?? 0,
+                    source: {
+                        sourceDocId: entry.sourceDocId ?? "",
+                        sourceBlockId: entry.sourceBlockId ?? "",
+                        sourceType: "manual",
+                    },
+                    url: entry.url ?? "",
+                    targetBlockId: entry.targetBlockId ?? "",
+                    createdAt: entry.createdAt ?? 0,
+                    updatedAt: entry.updatedAt ?? 0,
+                    droppedFields: [],
+                });
+                const kdReceipt = await ctx.library.getItemKramdown(targetItem);
+                const resolvedUrl = (targetItem.url || entry.url || "").trim();
                 items.push({
                     id: entry.id,
                     title: entry.title,
                     content: kdReceipt.ok ? kdReceipt.data : (entry.summary || ""),
                     itemType: entry.itemType,
-                    url: entry.url,
+                    ...(resolvedUrl ? {url: resolvedUrl} : {}),
                 });
             }
 
@@ -2580,13 +2598,12 @@ function buildExternalIntegrationSection(ctx: SettingsUiContext, root: HTMLEleme
             quickerNote: "向思源内核 POST /api/command 发送上述指令，获取 recall/resolve 结果中的 plainText（微信/QQ专用）或 richHtml（Word专用），由 Quicker 写入剪贴板并模拟 Ctrl+V 喷射。"
         }, null, 2);
 
-        void navigator.clipboard.writeText(examplePayload).then(() => {
+        void writeRichClipboard(examplePayload).then((ok) => {
+            if (!ok) { ctx.notify("error", t("copyFailed")); return; }
             copyQuickerBtn.textContent = "✓ 已复制 Quicker 配置";
             setTimeout(() => {
                 copyQuickerBtn.textContent = "⧉ 复制 Quicker 动作配置";
             }, 3000);
-        }).catch(() => {
-            ctx.notify("error", t("copyFailed"));
         });
     });
 
@@ -2620,13 +2637,12 @@ function buildExternalIntegrationSection(ctx: SettingsUiContext, root: HTMLEleme
     }
 return`;
 
-        void navigator.clipboard.writeText(ahkScript).then(() => {
+        void writeRichClipboard(ahkScript).then((ok) => {
+            if (!ok) { ctx.notify("error", t("copyFailed")); return; }
             copyAhkBtn.textContent = "✓ 已复制 AHK 脚本";
             setTimeout(() => {
                 copyAhkBtn.textContent = "⚡ 复制 AutoHotkey (AHK) 全局直喷脚本";
             }, 3000);
-        }).catch(() => {
-            ctx.notify("error", t("copyFailed"));
         });
     });
 
@@ -2639,13 +2655,12 @@ return`;
   -H "Content-Type: application/json" \\
   -d '{"plugin":"xiaolv-common","action":"recall","data":{"alias":"cwbx"}}'`;
 
-        void navigator.clipboard.writeText(curlCmd).then(() => {
+        void writeRichClipboard(curlCmd).then((ok) => {
+            if (!ok) { ctx.notify("error", t("copyFailed")); return; }
             copyCurlBtn.textContent = "✓ 已复制 cURL 示例";
             setTimeout(() => {
                 copyCurlBtn.textContent = "⌨ 复制 cURL / REST API 示例";
             }, 3000);
-        }).catch(() => {
-            ctx.notify("error", t("copyFailed"));
         });
     });
 
@@ -2674,13 +2689,12 @@ else
   echo "未找到对应常用语"
 fi`;
 
-        void navigator.clipboard.writeText(raycastScript).then(() => {
+        void writeRichClipboard(raycastScript).then((ok) => {
+            if (!ok) { ctx.notify("error", t("copyFailed")); return; }
             copyRaycastBtn.textContent = "✓ 已复制 Raycast 脚本";
             setTimeout(() => {
                 copyRaycastBtn.textContent = "⌘ 复制 Raycast Script 脚本";
             }, 3000);
-        }).catch(() => {
-            ctx.notify("error", t("copyFailed"));
         });
     });
 
@@ -3415,11 +3429,10 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
     avCopyBtn.textContent = "📋 复制 AV 收集规则说明";
     avCopyBtn.addEventListener("click", () => {
         const guideText = `【思源属性视图 (AV 数据库) 常用资产自动化收集指引】\n1. 在思源笔记任意文档输入 /av 插入一个属性视图（数据库块）；\n2. 点击右上角视图设置 -> 自动收集规则 (Automations)；\n3. 添加块属性匹配条件：\n   - 属性名：custom-xlc-id\n   - 操作符：存在 (exists) 或 不为空\n4. （可选）按分类多维聚合：\n   - 属性名：custom-xlc-category\n   - 操作符：等于 (equals) 您指定的分类名\n5. 完成后，所有小驴常用资产将自动以思源官方原生表格、看板或列表形态全量汇聚，双向无缝读写！`;
-        if (navigator.clipboard) {
-            void navigator.clipboard.writeText(guideText).then(() => {
-                ctx.notify("info", "已复制思源属性视图 (AV 数据库) 收集规则说明到剪贴板");
-            }).catch(() => undefined);
-        }
+        void writeRichClipboard(guideText).then((ok) => {
+            if (ok) ctx.notify("info", "已复制思源属性视图 (AV 数据库) 收集规则说明到剪贴板");
+            else ctx.notify("error", t("copyFailed"));
+        });
     });
     avRow.appendChild(avCopyBtn);
     dataSec.appendChild(avRow);

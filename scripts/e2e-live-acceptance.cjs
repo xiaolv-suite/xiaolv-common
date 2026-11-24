@@ -445,27 +445,64 @@ async function main() {
         await desktopPage.keyboard.press("Escape");
         await sleep(300);
 
-        // 5. 离线动态分包验证：DockView (dock-view.js) 挂载与条目展示
-        console.log("  ✔ 测试 DockView 动态分包挂载与条目展示...");
-        const dockOk = await desktopPage.evaluate(async (expectedTitle) => {
+        // 4.5. 真实拼音检索验证（全拼 zhenji + 首字母 zjlxxjtm 命中「真机离线新建条目」）
+        console.log("  ✔ 测试真实拼音/首字母搜索命中...");
+        await desktopPage.evaluate(() => {
             const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
-            const host = document.createElement("div");
-            host.id = "e2e-live-dock-host";
-            host.style.cssText = "position:fixed;top:0;right:0;width:300px;height:500px;z-index:9999;";
-            document.body.appendChild(host);
-            const dock = await p.mountDockView(host);
-            if (dock && typeof dock.refresh === "function") {
-                await dock.refresh();
-            }
-            await new Promise((r) => setTimeout(r, 600));
-            const text = host.textContent || "";
-            const hasItem = text.includes(expectedTitle);
-            dock?.destroy();
-            host.remove();
-            return hasItem;
-        }, testTitle);
-        assert.ok(dockOk, "DockView 必须能在侧栏动态挂载并展示新落盘条目");
-        console.log("  ✔ DockView 动态挂载与条目展示成功");
+            if (!document.querySelector(".xlc-dialog")) p.openSearch();
+        });
+        const pinyinInput = desktopPage.locator(".xlc-dialog .xlc-search-input");
+        await pinyinInput.waitFor({state: "visible", timeout: 10000});
+        await pinyinInput.fill("zjlxxjtm");
+        await desktopPage.waitForFunction((expected) => {
+            const rows = Array.from(document.querySelectorAll(".xlc-dialog .xlc-row"));
+            return rows.some((r) => (r.textContent || "").includes(expected));
+        }, testTitle, {timeout: 10000});
+        await pinyinInput.fill("zhenji");
+        await desktopPage.waitForFunction((expected) => {
+            const rows = Array.from(document.querySelectorAll(".xlc-dialog .xlc-row"));
+            return rows.some((r) => (r.textContent || "").includes(expected));
+        }, testTitle, {timeout: 10000});
+        await pinyinInput.fill("");
+        await desktopPage.evaluate(() => {
+            const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
+            p?.searchDialog?.destroy();
+            document.querySelectorAll(".b3-dialog--open .b3-dialog__scrim").forEach((el) => {
+                el.dispatchEvent(new MouseEvent("click", {bubbles: true}));
+            });
+        });
+        await desktopPage.waitForFunction(() => !document.querySelector(".b3-dialog--open"), null, {timeout: 10000});
+        console.log("  ✔ 拼音首字母 (zjlxxjtm) 与全拼 (zhenji) 真实检索命中成功");
+
+        // 5. 真实宿主桌面 Dock 注册与点击展开验证（禁止仅构造临时 div）
+        console.log("  ✔ 测试真实桌面右侧 Dock 注册、点击展开与条目展示...");
+        const dockRegistration = await desktopPage.evaluate(() => {
+            const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
+            const dockKeys = Object.keys(p?.docks || {});
+            const dockBtns = Array.from(document.querySelectorAll("[data-type$='xiaolv-common-dock']"));
+            return {
+                dockKeys,
+                btnCount: dockBtns.length,
+                btnTypes: dockBtns.map((el) => el.getAttribute("data-type")),
+            };
+        });
+        assert.ok(
+            dockRegistration.dockKeys.some((k) => k.includes("xiaolv-common-dock")),
+            `插件 p.docks 必须已注册 xiaolv-common-dock，实际: ${JSON.stringify(dockRegistration)}`
+        );
+        assert.ok(
+            dockRegistration.btnCount > 0,
+            `桌面端 DOM 必须存在 [data-type$='xiaolv-common-dock'] 侧栏按钮，实际: ${JSON.stringify(dockRegistration)}`
+        );
+        const dockBtn = desktopPage.locator("[data-type$='xiaolv-common-dock']").first();
+        await dockBtn.waitFor({state: "visible", timeout: 10000});
+        await dockBtn.click();
+        await desktopPage.waitForSelector(".xlc-dock", {timeout: 10000});
+        await desktopPage.waitForFunction((expected) => {
+            const dockEl = document.querySelector(".xlc-dock");
+            return Boolean(dockEl && (dockEl.textContent || "").includes(expected));
+        }, testTitle, {timeout: 10000});
+        console.log(`  ✔ 真实桌面 Dock (${dockRegistration.btnTypes.join(",")}) 点击打开并展示「${testTitle}」`);
 
         // 检查桌面端全程错误
         const desktopUnhandled = await desktopPage.evaluate(() => window.__unhandledRejections || []);
