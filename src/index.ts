@@ -26,18 +26,10 @@ declare const __non_webpack_require__: any;
 declare const require: any;
 declare const process: any;
 const isNodeRuntime = typeof process !== "undefined" && Boolean(process.versions?.node);
-const nodeRequire = (mod: string): any => {
-    try {
-        if (typeof __non_webpack_require__ !== "undefined") return __non_webpack_require__(mod);
-        return (0, eval)("require")(mod);
-    } catch {}
-    return null;
-};
+const nodeRequire = (mod: string): any => { try { return typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__(mod) : (0, eval)("require")(mod); } catch { return null; } };
 type TFn = (key: string, ...args: string[]) => string;
 
-const setPluginChunkPath = (name: string): void => {
-    if (typeof __webpack_public_path__ !== "undefined") __webpack_public_path__ = `/plugins/${encodeURIComponent(name)}/`;
-};
+const setPluginChunkPath = (name: string): void => { if (typeof __webpack_public_path__ !== "undefined") __webpack_public_path__ = `/plugins/${encodeURIComponent(name)}/`; };
 const hostSyncPost: SyncPost = async (url, data, ctx) => (fetchSyncPost as unknown as (u: string, d: unknown, c?: SyncPostContext) => Promise<{ code?: number; msg?: string; data?: unknown }>)(url, data, ctx);
 
 export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPluginContext {
@@ -76,8 +68,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     public cachedWatchedIds: Set<string> | null = null; public cachedLibDocIds: Set<string> | null = null;
     public lastHealthPrefetch = 0; public providerFailureSeen = new Set<string>();
     public accessFailureNoticeAt: Record<"auth" | "permission", number> = {auth: 0, permission: 0};
-    private scrimClickCleaner?: (() => void);
-    private secondaryMenuCleaner?: (() => void);
+    private scrimClickCleaner?: (() => void); private secondaryMenuCleaner?: (() => void);
     public noticeHubCleaner?: (() => void); public backupCleaner?: (() => void); public launchpadCleaner?: (() => void);
     public exoskeletonCleaner?: (() => void); public mobileEntryCleaner?: (() => void); public searchCleaner?: (() => void); public dateCrossCleaner?: (() => void);
 
@@ -363,10 +354,8 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
 
     async onunload(): Promise<void> {
         this.idleWarmup.clear();
-        this.scrimClickCleaner?.();
-        this.scrimClickCleaner = undefined;
-        this.secondaryMenuCleaner?.();
-        this.secondaryMenuCleaner = undefined;
+        this.scrimClickCleaner?.(); this.scrimClickCleaner = undefined;
+        this.secondaryMenuCleaner?.(); this.secondaryMenuCleaner = undefined;
         this.disposer.dispose();
         const discoveryWaitBudgetMs = 4000;
         this.unloading = true;
@@ -394,7 +383,5 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         if (this.discoveryCoordinator) await this.discoveryCoordinator.shutdownWithCompensation(discoveryWaitBudgetMs);
     }
 
-    uninstall(): Promise<void> {
-        return Promise.resolve();
-    }
+    uninstall(): Promise<void> { return Promise.resolve(); }
 }
