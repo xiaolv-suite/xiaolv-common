@@ -20,7 +20,6 @@ import {
     parseDocPath,
     resolveTargetHPath,
     minimizeToBackground,
-    setWindowAlwaysOnTop,
     type SelectionInfo,
     type DocPathInfo,
 } from "../kernel/host-bridge";
@@ -32,7 +31,6 @@ export {
     parseDocPath,
     resolveTargetHPath,
     minimizeToBackground,
-    setWindowAlwaysOnTop,
     type SelectionInfo,
     type DocPathInfo,
 };
@@ -72,7 +70,6 @@ export interface IHostBridge {
     getSelectionText?(): string;
     minimizeToBackground?(): boolean;
     getSelectionSeq?(): number;
-    setAlwaysOnTop?(flag: boolean): boolean;
 }
 
 /** A search dialog keeps the editor and tracked range it was opened from. */
@@ -173,10 +170,6 @@ export class HostBridge implements IHostBridge {
 
     minimizeToBackground(): boolean {
         return minimizeToBackground();
-    }
-
-    setAlwaysOnTop(flag: boolean): boolean {
-        return setWindowAlwaysOnTop(flag);
     }
 
     getSelectionSeq(): number {

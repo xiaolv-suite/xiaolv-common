@@ -193,8 +193,6 @@ export interface DialogDeps {
     hasInsertTarget?: () => boolean;
     /** 页签切换或非模态编辑选区变更时通知宿主持久层刷新当前上下文 */
     onSyncEditorContext?: () => void;
-    /** Electron 桌面环境切换窗口独立置顶（不抢焦、非模态悬浮） */
-    setAlwaysOnTop?: (flag: boolean) => boolean;
     /** 插入前询问变量（F1；设置可关） */
     promptVariables: () => boolean;
     isSourceMissing: (entry: SearchEntry) => boolean;
@@ -228,9 +226,9 @@ export class CommonSearchDialog {
     private currentScope: SearchScope = "all";
     private autoSwitchedToAllNotes = false;
     private lastPreviewId: string | null = null;
-    /** 窗口固定模式（连续调用时不关闭弹窗，Alt+P 切换） */
+    /** 应用内固定模式（悬浮于思源编辑区之上，连续调用时不关闭弹窗，Alt+P 切换） */
     private pinWindow = false;
-    private alwaysOnTopApplied = false;
+    private hostTrapDetached = false;
     /** 空状态文案（refresh 计算后交 renderList 渲染大空态；瞬态/错误仍走 status 行） */
     private emptyMessage = "";
     /** 使用计数快照（refresh 时取自侧车；行 meta 与预览徽标展示用） */
@@ -760,14 +758,14 @@ export class CommonSearchDialog {
         }
 
         if (!isMobile) {
-            // 窗口固定按钮（连续取用时不自动关闭窗口，支持 Alt+P 快捷切换 · G50）
+            // 应用内固定按钮（悬浮于思源编辑区之上，连续取用时不自动关闭，支持 Alt+P 快捷切换 · G50）
             const pinBtn = document.createElement("button");
             pinBtn.type = "button";
             pinBtn.className = "xlc-search-pin" + (this.pinWindow ? " xlc-search-pin--active" : "");
             pinBtn.dataset.xlcControl = "search.pin";
             pinBtn.textContent = "📌";
-            pinBtn.title = "固定窗口（连续复制/插入不关闭，Alt+P 切换）";
-            pinBtn.setAttribute("aria-label", "固定窗口");
+            pinBtn.title = "应用内固定（悬浮于思源编辑区之上，连续复制/插入不关闭，Alt+P 切换）";
+            pinBtn.setAttribute("aria-label", "应用内固定");
             pinBtn.setAttribute("aria-pressed", String(this.pinWindow));
             pinBtn.addEventListener("click", () => {
                 this.togglePinWindow();
@@ -8012,13 +8010,31 @@ export class CommonSearchDialog {
                 }
             }
 
-            // 焦点陷阱（Focus Trap）：首尾循环，防止 Tab 逃逸出搜索模态弹窗
-            if (e.shiftKey && (active === first || active === root)) {
-                e.preventDefault();
-                last?.focus();
-            } else if (!e.shiftKey && active === last) {
-                e.preventDefault();
-                first?.focus();
+            if (this.isNonModalMode()) {
+                // 非模态（窄浮窗 / 应用内固定）关闭首尾强制回环陷阱，允许键盘 Tab 离开浮窗返回编辑区
+                if ((e.shiftKey && (active === first || active === root)) || (!e.shiftKey && active === last)) {
+                    const candidates = typeof document !== "undefined"
+                        ? Array.from(document.querySelectorAll<HTMLElement>(
+                            '.layout__wnd--active .protyle:not(.fn__none) .protyle-wysiwyg [contenteditable="true"], .protyle:not(.fn__none) .protyle-wysiwyg [contenteditable="true"]'
+                        ))
+                        : [];
+                    const fallbackEditor = candidates.find((el) => el.offsetParent !== null && !el.closest?.(".fn__none, [inert]")) ?? null;
+                    if (fallbackEditor && typeof fallbackEditor.focus === "function") {
+                        fallbackEditor.focus();
+                        if (document.activeElement && !root.contains(document.activeElement)) {
+                            e.preventDefault();
+                        }
+                    }
+                }
+            } else {
+                // 模态焦点陷阱（Focus Trap）：首尾循环，防止 Tab 逃逸出搜索模态弹窗
+                if (e.shiftKey && (active === first || active === root)) {
+                    e.preventDefault();
+                    last?.focus();
+                } else if (!e.shiftKey && active === last) {
+                    e.preventDefault();
+                    first?.focus();
+                }
             }
         } else if ((e.altKey || ((e.ctrlKey || e.metaKey) && e.shiftKey)) && (e.key === "s" || e.key === "S")) {
             // 一键收录快捷键（Alt+S / Ctrl+Shift+S）：如果是全域或剪贴板结果则快速收录/沉淀入库
@@ -8133,18 +8149,14 @@ export class CommonSearchDialog {
         if (pinBtn) {
             pinBtn.classList.toggle("xlc-search-pin--active", this.pinWindow);
             pinBtn.setAttribute("aria-pressed", String(this.pinWindow));
-            pinBtn.title = this.pinWindow ? "已固定窗口（底层页面可自由点击编辑，连续复制/插入不关闭，Alt+P 切换）" : "固定窗口（连续复制/插入不关闭，Alt+P 切换）";
+            pinBtn.title = this.pinWindow
+                ? "已开启应用内固定（悬浮于思源编辑区之上，底层笔记可自由点击编辑，连续复制/插入不关闭，Alt+P 切换）"
+                : "应用内固定（悬浮于思源编辑区之上，连续复制/插入不关闭，Alt+P 切换）";
         }
         this.syncPassthroughMask();
-        if (this.deps.setAlwaysOnTop) {
-            if (this.pinWindow) {
-                this.alwaysOnTopApplied = this.deps.setAlwaysOnTop(true);
-            } else if (this.alwaysOnTopApplied) {
-                this.deps.setAlwaysOnTop(false);
-                this.alwaysOnTopApplied = false;
-            }
-        }
-        this.deps.notify?.("info", this.pinWindow ? "已开启窗口固定：底层笔记可自由点击编辑，连续复制或插入保持窗口打开 (Alt+P 切换)" : "已关闭窗口固定");
+        this.deps.notify?.("info", this.pinWindow
+            ? "已开启应用内固定：悬浮于思源编辑区之上，底层笔记可自由点击编辑，连续复制或插入保持窗口打开 (Alt+P 切换)"
+            : "已关闭应用内固定");
         return this.pinWindow;
     }
 
@@ -8177,6 +8189,21 @@ export class CommonSearchDialog {
         if (containerEl) {
             containerEl.classList.toggle("xlc-dialog--pinned", this.pinWindow);
             containerEl.setAttribute?.("aria-modal", passthrough ? "false" : "true");
+        }
+        // 非模态下临时摘除宿主原生 Dialog.trapFocus，避免 Tab 在编辑器中被宿主拉回浮窗或被首尾锁死
+        try {
+            const hostTrap = (this.dialog as unknown as {trapFocus?: EventListener})?.trapFocus;
+            if (typeof hostTrap === "function" && typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+                if (passthrough && !this.hostTrapDetached) {
+                    document.removeEventListener("keydown", hostTrap, true);
+                    this.hostTrapDetached = true;
+                } else if (!passthrough && this.hostTrapDetached) {
+                    document.addEventListener("keydown", hostTrap, true);
+                    this.hostTrapDetached = false;
+                }
+            }
+        } catch {
+            // ignore
         }
     }
 
@@ -9475,10 +9502,7 @@ export class CommonSearchDialog {
         this.categoryTreeEl = null;
         this.categoryTreeBodyEl = null;
         const wasNonModal = this.isNonModalMode();
-        if (this.alwaysOnTopApplied) {
-            try { this.deps.setAlwaysOnTop?.(false); } catch {}
-            this.alwaysOnTopApplied = false;
-        }
+        this.hostTrapDetached = false;
         const dlg = this.dialog;
         this.dialog = null;
         dlg?.destroy();

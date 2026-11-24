@@ -875,7 +875,6 @@ export function openSearchModal(
                 return editorTarget ? plugin.host.canInsertAtTarget(editorTarget) : plugin.host.hasActiveEditor();
             },
             onSyncEditorContext: () => refreshLiveEditorTarget(),
-            setAlwaysOnTop: (flag: boolean) => plugin.host.setAlwaysOnTop?.(flag) ?? false,
             aiSemantic: async (desc: any, filters: any) => {
                 try {
                     const idx = await plugin.library.ensureIndex();

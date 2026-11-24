@@ -170,13 +170,16 @@ test("R441 / 非模态选区追踪: 持久记录 lastActiveProtyle/lastSelection
     }
 });
 
-test("R441 / 非模态弹窗类与 Electron 置顶生命周期契约", () => {
+test("R441 / 非模态弹窗类、应用内固定与 Tab 焦点可离开浮窗契约", async () => {
     const origDoc = global.document;
     const origWin = global.window;
     try {
-        const alwaysOnTopCalls = [];
+        const hostSetAlwaysOnTopCalls = [];
         const docClasses = new Set();
+        const innerDocClasses = new Set();
         const containerClasses = new Set();
+        const docListeners = new Map();
+        const notifyLogs = [];
 
         const makeClassList = (set) => ({
             add: (...cls) => cls.forEach((c) => set.add(c)),
@@ -190,25 +193,65 @@ test("R441 / 非模态弹窗类与 Electron 置顶生命周期契约", () => {
             contains: (c) => set.has(c),
         });
 
+        let focusedEl = null;
+        const makeFocusable = (name) => ({
+            name,
+            offsetParent: {},
+            focus() { focusedEl = this; },
+        });
+        const firstBtn = makeFocusable("first-btn");
+        const searchInput = {
+            ...makeFocusable("search-input"),
+            value: "",
+            matches: (s) => s.includes(".xlc-search-input"),
+            closest: () => null,
+        };
+        const lastBtn = makeFocusable("last-btn");
+        const editorEl = {
+            ...makeFocusable("editor-editable"),
+            closest: () => null,
+        };
+
+        const containerAttrs = new Map();
         const containerEl = {
             classList: makeClassList(containerClasses),
             style: {},
+            setAttribute: (k, v) => containerAttrs.set(k, v),
+            getAttribute: (k) => containerAttrs.get(k) ?? null,
+            querySelector: () => null,
+            querySelectorAll: () => [],
+        };
+        const innerB3Dialog = {
+            classList: makeClassList(innerDocClasses),
             querySelector: () => null,
             querySelectorAll: () => [],
         };
         const dialogWrap = {
             classList: makeClassList(docClasses),
             parentElement: {tagName: "BODY"},
-            querySelector: (sel) => (sel === ".b3-dialog__container" ? containerEl : null),
-            querySelectorAll: () => [],
+            contains: (node) => node === firstBtn || node === searchInput || node === lastBtn,
+            querySelector: (sel) => {
+                if (sel === ".b3-dialog__container") return containerEl;
+                if (sel === ".b3-dialog") return innerB3Dialog;
+                if (sel === ".xlc-search-input") return searchInput;
+                return null;
+            },
+            querySelectorAll: (sel) => (sel.includes("input") ? [firstBtn, searchInput, lastBtn] : []),
         };
 
         global.document = {
-            activeElement: null,
+            get activeElement() { return focusedEl; },
+            set activeElement(v) { focusedEl = v; },
             body: {classList: makeClassList(new Set())},
             documentElement: {classList: makeClassList(new Set())},
-            querySelector: () => null,
-            querySelectorAll: () => [],
+            addEventListener: (ev, fn, cap) => docListeners.set(`${ev}:${Boolean(cap)}`, fn),
+            removeEventListener: (ev, fn, cap) => {
+                if (docListeners.get(`${ev}:${Boolean(cap)}`) === fn) {
+                    docListeners.delete(`${ev}:${Boolean(cap)}`);
+                }
+            },
+            querySelector: (sel) => (sel.includes(".protyle-wysiwyg") ? editorEl : null),
+            querySelectorAll: (sel) => (sel.includes(".protyle-wysiwyg") ? [editorEl] : []),
             createElement: (tag) => ({
                 tagName: tag.toUpperCase(),
                 style: {},
@@ -227,10 +270,18 @@ test("R441 / 非模态弹窗类与 Electron 置顶生命周期契约", () => {
                 remove: () => {},
             }),
         };
-        global.window = {innerWidth: 1280, innerHeight: 800};
+        global.window = {
+            innerWidth: 1280,
+            innerHeight: 800,
+            require: (mod) => (mod === "electron"
+                ? {remote: {getCurrentWindow: () => ({setAlwaysOnTop: (f) => hostSetAlwaysOnTopCalls.push(f)})}}
+                : null),
+        };
 
+        const insertedActions = [];
         const dlg = new CommonSearchDialog({
             t: (k) => k,
+            notify: (_k, msg) => notifyLogs.push(msg),
             getFilters: () => ({type: "", tag: "", category: ""}),
             setFilters: () => {},
             getLastQuery: () => "",
@@ -246,7 +297,10 @@ test("R441 / 非模态弹窗类与 Electron 置顶生命周期契约", () => {
             duplicateItem: async () => {},
             saveTransformed: async () => {},
             preview: async () => "",
-            runAction: async () => ({ok: true, message: "ok"}),
+            runAction: async (id, mode) => {
+                insertedActions.push({id, mode});
+                return {ok: true, message: "ok"};
+            },
             runActionWithFills: async () => ({ok: true, message: "ok"}),
             openSource: async () => ({ok: true, message: "ok"}),
             editItem: async () => {},
@@ -269,30 +323,50 @@ test("R441 / 非模态弹窗类与 Electron 置顶生命周期契约", () => {
             isSourceMissing: () => false,
             close: () => {},
             isMobile: () => false,
-            setAlwaysOnTop: (flag) => {
-                alwaysOnTopCalls.push(flag);
-                return true;
-            },
         });
 
-        dlg["dialog"] = {element: dialogWrap, destroy: () => {}};
+        const hostTrap = () => {};
+        docListeners.set("keydown:true", hostTrap);
+        dlg["dialog"] = {element: dialogWrap, trapFocus: hostTrap, destroy: () => {}};
+        dlg["results"] = [{id: "sc-001", title: "简码直达项", shortcode: ":go", content: "hi", itemType: "text"}];
         assert.equal(dlg.isNonModalMode(), false);
 
-        // 开启窄模式：必须打通非模态穿透类
+        // 1. 模态模式下：Tab 仍应触发首尾循环焦点陷阱
+        focusedEl = lastBtn;
+        let modalTabPrevented = false;
+        await dlg["onKeydown"]({key: "Tab", shiftKey: false, target: lastBtn, preventDefault: () => { modalTabPrevented = true; }});
+        assert.equal(modalTabPrevented, true, "模态模式下尾元素 Tab 应首尾循环");
+        assert.equal(focusedEl, firstBtn);
+
+        // 2. 开启窄模式：必须打通非模态穿透类，摘除宿主 trapFocus，且关闭 Tab 首尾循环
         dlg.toggleMiniMode();
         assert.equal(dlg.isNonModalMode(), true);
         assert.equal(docClasses.has("xlc-dialog-mask--passthrough"), true);
-        assert.equal(docClasses.has("xlc-dialog--mini"), true);
+        assert.equal(innerDocClasses.has("xlc-dialog-mask--passthrough"), true);
+        assert.equal(innerDocClasses.has("xlc-dialog--mini"), true);
+        assert.equal(containerAttrs.get("aria-modal"), "false");
+        assert.equal(docListeners.has("keydown:true"), false, "非模态必须摘除宿主原生 Dialog.trapFocus");
 
-        // 开启独立置顶：必须调用 setAlwaysOnTop(true) 并标记 xlc-dialog--pinned
+        // 非模态尾元素 Tab：不得回环到 firstBtn，而是允许离开浮窗回到编辑区
+        focusedEl = lastBtn;
+        await dlg["onKeydown"]({key: "Tab", shiftKey: false, target: lastBtn, preventDefault: () => {}});
+        assert.equal(focusedEl, editorEl, "非模态尾元素按 Tab 必须离开浮窗进入编辑区而非回环到 firstBtn");
+
+        // 非模态下搜索框特有快捷键（简码精确匹配 Tab 直达）仍须保持可用
+        focusedEl = searchInput;
+        searchInput.value = ":go";
+        await dlg["onKeydown"]({key: "Tab", shiftKey: false, target: searchInput, preventDefault: () => {}});
+        assert.deepEqual(insertedActions, [{id: "sc-001", mode: "insert"}]);
+
+        // 3. 开启应用内固定：绝不修改宿主思源主窗口 Electron setAlwaysOnTop，且提示诚实标注为「应用内固定」
         dlg.togglePinWindow();
         assert.equal(docClasses.has("xlc-dialog--pinned"), true);
         assert.equal(containerClasses.has("xlc-dialog--pinned"), true);
-        assert.deepEqual(alwaysOnTopCalls, [true]);
+        assert.equal(hostSetAlwaysOnTopCalls.length, 0, "禁止篡改宿主思源主窗口 Electron setAlwaysOnTop 状态");
+        assert.ok(notifyLogs.some((m) => m.includes("应用内固定")), "必须诚实标注为「应用内固定」");
 
-        // 销毁弹窗时必须复位 alwaysOnTop(false)
         dlg.destroy();
-        assert.deepEqual(alwaysOnTopCalls, [true, false]);
+        assert.equal(hostSetAlwaysOnTopCalls.length, 0, "销毁弹窗亦绝不得强制改写宿主窗口置顶状态");
     } finally {
         global.document = origDoc;
         global.window = origWin;
