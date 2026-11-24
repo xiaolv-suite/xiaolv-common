@@ -173,17 +173,51 @@ export function openSearchModal(
         plugin.openSetup();
         return;
     }
-    const editorTarget = insertTarget ? null : plugin.host.captureInsertTarget();
+    let editorTarget = insertTarget ? null : plugin.host.captureInsertTarget();
+    let capturedSeq = plugin.host.getSelectionSeq?.() ?? 0;
+    let activeDialogInstance: import("../ui/dialog").CommonSearchDialog | null = null;
+    const retiredTargets: Array<NonNullable<typeof editorTarget>> = [];
     let targetRuns = 0;
     let dialogClosed = false;
     let targetReleased = false;
+    const flushRetiredTargets = (): void => {
+        if (targetRuns !== 0) return;
+        while (retiredTargets.length > 0) {
+            const old = retiredTargets.pop();
+            if (old) plugin.host.releaseInsertTarget(old);
+        }
+    };
+    const refreshLiveEditorTarget = (): void => {
+        if (insertTarget || dialogClosed) return;
+        if (!activeDialogInstance?.isNonModalMode?.()) return;
+        plugin.host.recordSelectionFromDOM?.();
+        const curSeq = plugin.host.getSelectionSeq?.() ?? 0;
+        const stale = curSeq !== capturedSeq
+            || !editorTarget?.editor
+            || !plugin.host.canInsertAtTarget(editorTarget);
+        if (!stale) return;
+        if (editorTarget) {
+            if (targetRuns === 0) {
+                plugin.host.releaseInsertTarget(editorTarget);
+            } else {
+                retiredTargets.push(editorTarget);
+            }
+        }
+        editorTarget = plugin.host.captureInsertTarget();
+        capturedSeq = plugin.host.getSelectionSeq?.() ?? curSeq;
+        targetReleased = false;
+    };
     const releaseTargetIfIdle = (): void => {
+        flushRetiredTargets();
         if (editorTarget && dialogClosed && targetRuns === 0 && !targetReleased) {
             targetReleased = true;
             plugin.host.releaseInsertTarget(editorTarget);
         }
     };
     const withEditorTarget = <T>(mode: string, action: () => Promise<T>): Promise<T> => {
+        if (mode.startsWith("insert")) {
+            refreshLiveEditorTarget();
+        }
         if (!editorTarget || !mode.startsWith("insert")) return action();
         targetRuns += 1;
         let result: Promise<T>;
@@ -200,7 +234,11 @@ export function openSearchModal(
         });
     };
     void import(/* webpackChunkName: "search-dialog" */ "../ui/dialog").then(({CommonSearchDialog}) => {
-        if (plugin.unloading) return;
+        if (plugin.unloading) {
+            dialogClosed = true;
+            releaseTargetIfIdle();
+            return;
+        }
         plugin.searchDialog?.destroy();
         const dialogInstance = new CommonSearchDialog({
             t: plugin.i18nFn(),
@@ -828,8 +866,16 @@ export function openSearchModal(
                 return ok;
             },
             aiEnabled: () => Boolean(plugin.state?.ai?.enabled),
-            hasActiveEditor: () => editorTarget ? !!editorTarget.editor : plugin.host.hasActiveEditor(),
-            hasInsertTarget: () => editorTarget ? plugin.host.canInsertAtTarget(editorTarget) : plugin.host.hasActiveEditor(),
+            hasActiveEditor: () => {
+                refreshLiveEditorTarget();
+                return editorTarget ? !!editorTarget.editor : plugin.host.hasActiveEditor();
+            },
+            hasInsertTarget: () => {
+                refreshLiveEditorTarget();
+                return editorTarget ? plugin.host.canInsertAtTarget(editorTarget) : plugin.host.hasActiveEditor();
+            },
+            onSyncEditorContext: () => refreshLiveEditorTarget(),
+            setAlwaysOnTop: (flag: boolean) => plugin.host.setAlwaysOnTop?.(flag) ?? false,
             aiSemantic: async (desc: any, filters: any) => {
                 try {
                     const idx = await plugin.library.ensureIndex();
@@ -930,6 +976,7 @@ export function openSearchModal(
                 plugin.persistSoon();
             },
         });
+        activeDialogInstance = dialogInstance;
         plugin.searchDialog = dialogInstance;
         plugin.searchDialog.insertTarget = insertTarget ? {docId: insertTarget.docId, hPath: insertTarget.hPath} : null;
         plugin.searchDialog.open();

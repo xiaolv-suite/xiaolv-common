@@ -191,6 +191,10 @@ export interface DialogDeps {
     hasActiveEditor?: () => boolean;
     /** 当前编辑器快照的位置仍有效；失效时不能改写到另一个活动编辑器。 */
     hasInsertTarget?: () => boolean;
+    /** 页签切换或非模态编辑选区变更时通知宿主持久层刷新当前上下文 */
+    onSyncEditorContext?: () => void;
+    /** Electron 桌面环境切换窗口独立置顶（不抢焦、非模态悬浮） */
+    setAlwaysOnTop?: (flag: boolean) => boolean;
     /** 插入前询问变量（F1；设置可关） */
     promptVariables: () => boolean;
     isSourceMissing: (entry: SearchEntry) => boolean;
@@ -226,6 +230,7 @@ export class CommonSearchDialog {
     private lastPreviewId: string | null = null;
     /** 窗口固定模式（连续调用时不关闭弹窗，Alt+P 切换） */
     private pinWindow = false;
+    private alwaysOnTopApplied = false;
     /** 空状态文案（refresh 计算后交 renderList 渲染大空态；瞬态/错误仍走 status 行） */
     private emptyMessage = "";
     /** 使用计数快照（refresh 时取自侧车；行 meta 与预览徽标展示用） */
@@ -554,8 +559,9 @@ export class CommonSearchDialog {
             this.toggleMiniCollapse();
         });
 
-        handleText.addEventListener("mousedown", (ev: MouseEvent) => {
+        miniDragBar.addEventListener("mousedown", (ev: MouseEvent) => {
             if (ev.button !== 0) return;
+            if ((ev.target as HTMLElement | null)?.closest?.("button")) return;
             const container = this.dialog?.element?.querySelector<HTMLElement>(".b3-dialog__container") ?? this.dialog?.element;
             if (!container) return;
             ev.preventDefault();
@@ -4443,6 +4449,7 @@ export class CommonSearchDialog {
 
     /** 思源文档页签切换后的上下文联动：同步插入目标横幅，若处于「当前文档」范围则自动刷新当前文档块列表。 */
     public syncActiveContextAfterTabSwitch(): void {
+        this.deps.onSyncEditorContext?.();
         this.syncPaneActions();
         if (this.currentScope === "current-doc" && !this.isComposing) {
             if (this.inputDebounce) {
@@ -8116,6 +8123,10 @@ export class CommonSearchDialog {
         return this.results[this.activeIndex] ?? null;
     }
 
+    public isNonModalMode(): boolean {
+        return Boolean((this.miniMode && !this.deps.isMobile()) || this.pinWindow);
+    }
+
     public togglePinWindow(): boolean {
         this.pinWindow = !this.pinWindow;
         const pinBtn = this.dialog?.element.querySelector<HTMLElement>(".xlc-search-pin");
@@ -8125,6 +8136,14 @@ export class CommonSearchDialog {
             pinBtn.title = this.pinWindow ? "已固定窗口（底层页面可自由点击编辑，连续复制/插入不关闭，Alt+P 切换）" : "固定窗口（连续复制/插入不关闭，Alt+P 切换）";
         }
         this.syncPassthroughMask();
+        if (this.deps.setAlwaysOnTop) {
+            if (this.pinWindow) {
+                this.alwaysOnTopApplied = this.deps.setAlwaysOnTop(true);
+            } else if (this.alwaysOnTopApplied) {
+                this.deps.setAlwaysOnTop(false);
+                this.alwaysOnTopApplied = false;
+            }
+        }
         this.deps.notify?.("info", this.pinWindow ? "已开启窗口固定：底层笔记可自由点击编辑，连续复制或插入保持窗口打开 (Alt+P 切换)" : "已关闭窗口固定");
         return this.pinWindow;
     }
@@ -8132,7 +8151,7 @@ export class CommonSearchDialog {
     private syncPassthroughMask(): void {
         const dialogWrap = this.dialog?.element;
         if (!dialogWrap) return;
-        const passthrough = Boolean(this.miniMode || this.pinWindow);
+        const passthrough = this.isNonModalMode();
         // 防御性清理：早期逻辑曾误将 xlc-dialog-mask--passthrough 加到 document.body，导致全页不可点
         try {
             if (typeof document !== "undefined") {
@@ -8143,6 +8162,13 @@ export class CommonSearchDialog {
             // ignore
         }
         dialogWrap.classList.toggle("xlc-dialog-mask--passthrough", passthrough);
+        dialogWrap.classList.toggle("xlc-dialog--pinned", this.pinWindow);
+        // 真实思源 3.8.x 中 dialog.element 为外层 .b3-dialog--open，内部才包含 .b3-dialog 与 .b3-dialog__scrim
+        const innerDialogEl = dialogWrap.querySelector<HTMLElement>(".b3-dialog");
+        if (innerDialogEl && innerDialogEl !== dialogWrap) {
+            innerDialogEl.classList.toggle("xlc-dialog-mask--passthrough", passthrough);
+            innerDialogEl.classList.toggle("xlc-dialog--pinned", this.pinWindow);
+        }
         const maskEl = dialogWrap.parentElement;
         if (maskEl && maskEl.tagName !== "BODY" && maskEl.tagName !== "HTML") {
             maskEl.classList.toggle("xlc-dialog-mask--passthrough", passthrough);
@@ -8150,6 +8176,7 @@ export class CommonSearchDialog {
         const containerEl = dialogWrap.querySelector<HTMLElement>(".b3-dialog__container");
         if (containerEl) {
             containerEl.classList.toggle("xlc-dialog--pinned", this.pinWindow);
+            containerEl.setAttribute?.("aria-modal", passthrough ? "false" : "true");
         }
     }
 
@@ -8194,10 +8221,14 @@ export class CommonSearchDialog {
         const isMobile = this.deps.isMobile();
         const effectiveMini = this.miniMode && !isMobile;
         const dialogWrap = this.dialog?.element;
+        const innerDialogEl = dialogWrap?.querySelector<HTMLElement>(".b3-dialog");
         const containerEl = dialogWrap?.querySelector<HTMLElement>(".b3-dialog__container") ?? dialogWrap;
         const rootEl = dialogWrap?.querySelector<HTMLElement>(".xlc-dialog");
         if (dialogWrap) {
             dialogWrap.classList.toggle("xlc-dialog--mini", effectiveMini);
+        }
+        if (innerDialogEl && innerDialogEl !== dialogWrap) {
+            innerDialogEl.classList.toggle("xlc-dialog--mini", effectiveMini);
         }
         if (containerEl && containerEl !== dialogWrap) {
             containerEl.classList.toggle("xlc-dialog--mini", effectiveMini);
@@ -9443,6 +9474,11 @@ export class CommonSearchDialog {
         this.surfaceUnregister = undefined;
         this.categoryTreeEl = null;
         this.categoryTreeBodyEl = null;
+        const wasNonModal = this.isNonModalMode();
+        if (this.alwaysOnTopApplied) {
+            try { this.deps.setAlwaysOnTop?.(false); } catch {}
+            this.alwaysOnTopApplied = false;
+        }
         const dlg = this.dialog;
         this.dialog = null;
         dlg?.destroy();
@@ -9450,7 +9486,9 @@ export class CommonSearchDialog {
             this.deps.onReturnToBackground?.();
         }
         try {
-            this.prevActiveElement?.focus();
+            if (!(wasNonModal && this.prevActiveElement?.closest?.(".protyle-wysiwyg"))) {
+                this.prevActiveElement?.focus();
+            }
         } catch {}
         this.prevActiveElement = null;
         this.isDestroying = false;

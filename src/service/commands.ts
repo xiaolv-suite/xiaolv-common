@@ -20,6 +20,7 @@ import {
     parseDocPath,
     resolveTargetHPath,
     minimizeToBackground,
+    setWindowAlwaysOnTop,
     type SelectionInfo,
     type DocPathInfo,
 } from "../kernel/host-bridge";
@@ -31,6 +32,7 @@ export {
     parseDocPath,
     resolveTargetHPath,
     minimizeToBackground,
+    setWindowAlwaysOnTop,
     type SelectionInfo,
     type DocPathInfo,
 };
@@ -69,6 +71,8 @@ export interface IHostBridge {
     getSelectionInfo?(): SelectionInfo;
     getSelectionText?(): string;
     minimizeToBackground?(): boolean;
+    getSelectionSeq?(): number;
+    setAlwaysOnTop?(flag: boolean): boolean;
 }
 
 /** A search dialog keeps the editor and tracked range it was opened from. */
@@ -143,8 +147,19 @@ export function setCaretAtOffset(container: Node, targetOffset: number): boolean
     return false;
 }
 
+function asElement(node: Node | null | undefined): Element | null {
+    if (!node) return null;
+    if (typeof Element !== "undefined" && node instanceof Element) return node;
+    if ((node as Node).nodeType === 1) return node as unknown as Element;
+    return (node as Node).parentElement ?? null;
+}
+
 export class HostBridge implements IHostBridge {
     private lastActiveEditor: Protyle | null = null;
+    private lastSelectionRange: Range | null = null;
+    private lastSelectionDocId: string | null = null;
+    private selectionSeq = 0;
+    private editorByElement = new WeakMap<HTMLElement, Protyle>();
 
     constructor(private readonly app: App, private readonly owner: Plugin) {}
 
@@ -160,20 +175,149 @@ export class HostBridge implements IHostBridge {
         return minimizeToBackground();
     }
 
+    setAlwaysOnTop(flag: boolean): boolean {
+        return setWindowAlwaysOnTop(flag);
+    }
+
+    getSelectionSeq(): number {
+        return this.selectionSeq;
+    }
+
+    getLastSelectionInfo(): {docId: string | null; hasRange: boolean} {
+        return {
+            docId: this.lastSelectionDocId,
+            hasRange: Boolean(this.lastSelectionRange),
+        };
+    }
+
     public recordActiveEditor(editor: any): void {
         const candidate = editor?.protyle ? editor : (editor?.block?.rootID ? {protyle: editor} : null);
         if (candidate?.protyle?.block?.rootID) {
+            const changed = this.lastActiveEditor !== candidate;
             this.lastActiveEditor = candidate as Protyle;
+            if (candidate.protyle.element) {
+                this.editorByElement.set(candidate.protyle.element, candidate as Protyle);
+            }
+            if (changed) this.selectionSeq += 1;
+        }
+    }
+
+    private findEditableRangeFromSelection(): {range: Range; protyleEl: HTMLElement | null; containerEl: Element} | null {
+        if (typeof window === "undefined" || typeof window.getSelection !== "function") return null;
+        try {
+            const selection = window.getSelection();
+            if (!selection || selection.rangeCount === 0) return null;
+            const candidate = selection.getRangeAt(0);
+            const el = asElement(candidate.commonAncestorContainer);
+            if (!el) return null;
+            if (el.closest?.(".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .b3-dialog")) return null;
+            const editable = el.closest?.('[data-node-id] [contenteditable="true"], .protyle-wysiwyg [contenteditable="true"]');
+            if (!editable) return null;
+            const protyleEl = el.closest?.(".protyle") as HTMLElement | null;
+            if (!protyleEl || protyleEl.closest?.(".fn__none, [inert]") || protyleEl.isConnected === false) return null;
+            return {range: candidate, protyleEl, containerEl: el};
+        } catch {
+            return null;
+        }
+    }
+
+    private matchEditorForProtyleElement(protyleEl: HTMLElement): Protyle | null {
+        const mapped = this.editorByElement.get(protyleEl);
+        if (mapped?.protyle?.block?.rootID) return mapped;
+        if (
+            this.lastActiveEditor?.protyle?.block?.rootID
+            && (this.lastActiveEditor.protyle.element === protyleEl || this.lastActiveEditor.protyle.element?.contains?.(protyleEl))
+        ) {
+            return this.lastActiveEditor;
+        }
+        try {
+            const active = getActiveEditor() ?? null;
+            if (
+                active?.protyle?.block?.rootID
+                && (active.protyle.element === protyleEl || active.protyle.element?.contains?.(protyleEl))
+            ) {
+                this.editorByElement.set(protyleEl, active);
+                return active;
+            }
+        } catch {
+            // ignore
+        }
+        try {
+            const getAll = (siyuan as unknown as {getAllEditor?: () => Protyle[]}).getAllEditor;
+            if (typeof getAll === "function") {
+                for (const ed of getAll() || []) {
+                    if (ed?.protyle?.block?.rootID && (ed.protyle.element === protyleEl || ed.protyle.element?.contains?.(protyleEl))) {
+                        this.editorByElement.set(protyleEl, ed);
+                        return ed;
+                    }
+                }
+            }
+        } catch {
+            // ignore
+        }
+        return null;
+    }
+
+    public recordSelectionFromDOM(): boolean {
+        const found = this.findEditableRangeFromSelection();
+        if (!found) return false;
+        const matched = found.protyleEl ? this.matchEditorForProtyleElement(found.protyleEl) : null;
+        const targetEditor = matched ?? (
+            this.lastActiveEditor?.protyle?.block?.rootID
+            && (!this.lastActiveEditor.protyle.element || this.lastActiveEditor.protyle.element.contains(found.containerEl))
+                ? this.lastActiveEditor
+                : null
+        );
+        if (!targetEditor?.protyle?.block?.rootID) return false;
+        this.lastActiveEditor = targetEditor;
+        if (targetEditor.protyle.element) {
+            this.editorByElement.set(targetEditor.protyle.element, targetEditor);
+        }
+        this.lastSelectionRange = typeof found.range.cloneRange === "function" ? found.range.cloneRange() : found.range;
+        this.lastSelectionDocId = targetEditor.protyle.block.rootID ?? null;
+        this.selectionSeq += 1;
+        return true;
+    }
+
+    public startSelectionTracking(): () => void {
+        if (typeof document === "undefined" || typeof document.addEventListener !== "function") {
+            return () => {};
+        }
+        const handler = () => {
+            this.recordSelectionFromDOM();
+        };
+        document.addEventListener("selectionchange", handler);
+        document.addEventListener("pointerup", handler, {capture: true, passive: true});
+        document.addEventListener("keyup", handler, {capture: true, passive: true});
+        document.addEventListener("focusin", handler, {capture: true, passive: true});
+        return () => {
+            document.removeEventListener("selectionchange", handler);
+            document.removeEventListener("pointerup", handler, true);
+            document.removeEventListener("keyup", handler, true);
+            document.removeEventListener("focusin", handler, true);
+        };
+    }
+
+    private getValidLastSelectionRange(editor: Protyle): Range | null {
+        if (!this.lastSelectionRange || !editor?.protyle?.block?.rootID) return null;
+        if (this.lastSelectionDocId !== editor.protyle.block.rootID) return null;
+        try {
+            const ancestor = this.lastSelectionRange.commonAncestorContainer;
+            if (!ancestor || (ancestor as Node & {isConnected?: boolean}).isConnected === false) return null;
+            if (!editor.protyle.element?.contains?.(ancestor)) return null;
+            const node = asElement(ancestor);
+            if (!node || !node.closest?.('[data-node-id] [contenteditable="true"], .protyle-wysiwyg [contenteditable="true"]')) {
+                return null;
+            }
+            return typeof this.lastSelectionRange.cloneRange === "function"
+                ? this.lastSelectionRange.cloneRange()
+                : this.lastSelectionRange;
+        } catch {
+            return null;
         }
     }
 
     private resolveActiveEditor(): Protyle | null {
-        if (this.lastActiveEditor?.protyle?.block?.rootID) {
-            const el = this.lastActiveEditor.protyle?.wysiwyg?.element;
-            if (!el || (el.isConnected && !el.closest?.(".fn__none, [inert]"))) {
-                return this.lastActiveEditor;
-            }
-        }
         try {
             const active = getActiveEditor() ?? null;
             if (active?.protyle?.block?.rootID) {
@@ -181,7 +325,32 @@ export class HostBridge implements IHostBridge {
                 const isVisible = !el || (el.isConnected && !el.closest?.(".fn__none, [inert]"));
                 if (isVisible) {
                     this.lastActiveEditor = active;
+                    if (active.protyle.element) {
+                        this.editorByElement.set(active.protyle.element, active);
+                    }
                     return active;
+                }
+            }
+        } catch {
+            // ignore
+        }
+        if (this.lastActiveEditor?.protyle?.block?.rootID) {
+            const el = this.lastActiveEditor.protyle?.wysiwyg?.element;
+            if (!el || (el.isConnected && !el.closest?.(".fn__none, [inert]"))) {
+                return this.lastActiveEditor;
+            }
+        }
+        try {
+            const getAll = (siyuan as unknown as {getAllEditor?: () => Protyle[]}).getAllEditor;
+            if (typeof getAll === "function") {
+                for (const ed of getAll() || []) {
+                    if (ed?.protyle?.block?.rootID) {
+                        const el = ed.protyle?.wysiwyg?.element;
+                        if (!el || (el.isConnected && !el.closest?.(".fn__none, [inert]"))) {
+                            this.lastActiveEditor = ed;
+                            return ed;
+                        }
+                    }
                 }
             }
         } catch {
@@ -202,6 +371,7 @@ export class HostBridge implements IHostBridge {
         let editor: Protyle | null = null;
         let docId: string | null = null;
         try {
+            this.recordSelectionFromDOM();
             editor = this.resolveActiveEditor();
             if (!editor) return {editor: null, handle: null, docId: null};
             docId = editor.protyle.block.rootID ?? null;
@@ -210,18 +380,20 @@ export class HostBridge implements IHostBridge {
             const selection = window.getSelection();
             if (selection && selection.rangeCount > 0) {
                 const candidate = selection.getRangeAt(0);
-                const container = candidate.commonAncestorContainer;
-                const node = container instanceof Element ? container : container.parentElement;
+                const node = asElement(candidate.commonAncestorContainer);
                 if (node && node.closest('[data-node-id] [contenteditable="true"]') && protyleEl.contains(candidate.commonAncestorContainer)) {
                     range = candidate;
                 }
             }
-            // 若用户点击了顶栏按钮或侧栏搜索框导致选区移出编辑器，优先回退 Protyle 自身记录的 toolbar.range
+            // 窄模式/置顶非模态下焦点可能在右侧浮窗中：优先恢复最近一次在编辑器内记录的选区/光标
+            if (!range) {
+                range = this.getValidLastSelectionRange(editor);
+            }
+            // 若用户点击了顶栏按钮或侧栏搜索框导致选区移出编辑器，回退 Protyle 自身记录的 toolbar.range
             if (!range) {
                 const toolbarRange = (editor.protyle as unknown as {toolbar?: {range?: Range}})?.toolbar?.range;
                 if (toolbarRange && protyleEl.contains(toolbarRange.commonAncestorContainer)) {
-                    const container = toolbarRange.commonAncestorContainer;
-                    const node = container instanceof Element ? container : container.parentElement;
+                    const node = asElement(toolbarRange.commonAncestorContainer);
                     if (node && node.closest('[data-node-id] [contenteditable="true"]')) {
                         range = toolbarRange;
                     }
@@ -335,6 +507,25 @@ export class HostBridge implements IHostBridge {
                 }
             }
 
+            const focusEditableForRange = (range: Range | null): void => {
+                if (typeof (editor as any).focus === "function") {
+                    (editor as any).focus();
+                } else if (typeof (editor as any).protyle?.getInstance === "function" && typeof (editor as any).protyle.getInstance()?.focus === "function") {
+                    (editor as any).protyle.getInstance().focus();
+                } else if (typeof (editor as any).protyle?.element?.focus === "function") {
+                    (editor as any).protyle.element.focus();
+                }
+                if (range) {
+                    try {
+                        const startEl = asElement(range.startContainer);
+                        const editableEl = startEl?.closest?.('[contenteditable="true"]') as HTMLElement | null;
+                        if (editableEl && typeof editableEl.focus === "function") {
+                            editableEl.focus({preventScroll: true});
+                        }
+                    } catch {}
+                }
+            };
+
             if (target !== undefined) {
                 if (!this.canInsertAtTarget(target) || !target?.handle) return false;
                 const fallbackRange = (target.handle as unknown as {__xlcFallbackRange?: Range}).__xlcFallbackRange;
@@ -346,19 +537,39 @@ export class HostBridge implements IHostBridge {
                 }
                 const selection = window.getSelection();
                 if (!selection) return false;
-                if (typeof (editor as any).focus === "function") {
-                    (editor as any).focus();
-                } else if (typeof (editor as any).protyle?.getInstance === "function" && typeof (editor as any).protyle.getInstance()?.focus === "function") {
-                    (editor as any).protyle.getInstance().focus();
-                } else if (typeof (editor as any).protyle?.element?.focus === "function") {
-                    (editor as any).protyle.element.focus();
-                }
+                focusEditableForRange(rangeToRestore);
                 try {
                     selection.removeAllRanges();
                     selection.addRange(rangeToRestore);
                 } catch {}
                 const protyleToolbar = (editor.protyle as unknown as {toolbar?: {range?: Range}})?.toolbar;
                 if (protyleToolbar) protyleToolbar.range = rangeToRestore;
+            } else {
+                const selection = typeof window !== "undefined" ? window.getSelection?.() : null;
+                const protyleEl = editor.protyle?.element;
+                let hasLiveEditorSel = false;
+                if (selection && selection.rangeCount > 0 && protyleEl) {
+                    const cur = selection.getRangeAt(0);
+                    const node = asElement(cur.commonAncestorContainer);
+                    if (node && node.closest?.('[data-node-id] [contenteditable="true"]') && protyleEl.contains(cur.commonAncestorContainer)) {
+                        hasLiveEditorSel = true;
+                    }
+                }
+                if (!hasLiveEditorSel) {
+                    const savedRange = this.getValidLastSelectionRange(editor)
+                        ?? ((editor.protyle as unknown as {toolbar?: {range?: Range}})?.toolbar?.range ?? null);
+                    if (savedRange) {
+                        focusEditableForRange(savedRange);
+                        try {
+                            if (selection) {
+                                selection.removeAllRanges();
+                                selection.addRange(savedRange);
+                            }
+                        } catch {}
+                        const protyleToolbar = (editor.protyle as unknown as {toolbar?: {range?: Range}})?.toolbar;
+                        if (protyleToolbar) protyleToolbar.range = savedRange;
+                    }
+                }
             }
 
             let inserted = false;
@@ -395,6 +606,9 @@ export class HostBridge implements IHostBridge {
 
             if (inserted && typeof cursorOffset === "number" && cursorOffset >= 0) {
                 this.positionCursorAtOffset(editor, cursorOffset);
+            }
+            if (inserted) {
+                this.recordSelectionFromDOM();
             }
 
             return inserted;

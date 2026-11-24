@@ -1526,11 +1526,12 @@
     .xlc-row-action-wrap {
       display: inline-flex;
       align-items: center;
+      justify-content: flex-end;
       gap: 3px;
       flex-shrink: 0;
-      flex-wrap: nowrap;
+      flex-wrap: wrap;
       margin-left: auto;
-      max-width: 140px;
+      max-width: 100%;
       opacity: 0;
       pointer-events: none;
       transition: opacity 0.15s ease;
@@ -4830,8 +4831,7 @@
   }
 }
 
-.xlc-dialog.xlc-dialog--mini,
-.xlc-dialog--mini {
+.xlc-dialog.xlc-dialog--mini {
   width: 100% !important;
   max-width: 100% !important;
   min-width: 0 !important;
@@ -4971,10 +4971,11 @@
     }
   }
 
-  // 列表行优化：上下双行流（上行标题享受整宽，下行次要操作与标签完全不重叠）
+  // 列表行优化：三段流式排版（1.标题整宽 + 2.标签/摘要整宽 + 3.操作栏独立成行，零重叠且右侧零裁切）
   .xlc-row {
     position: relative;
-    padding: 8px 10px !important;
+    flex: 0 0 auto !important;
+    padding: 8px 12px 8px 10px !important;
     gap: 4px !important;
     align-items: stretch !important;
     flex-direction: column !important;
@@ -4982,19 +4983,22 @@
     width: 100% !important;
     max-width: 100% !important;
     min-width: 0 !important;
+    height: auto !important;
     overflow: hidden !important;
 
     .xlc-row-main {
+      flex: 0 0 auto !important;
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
       display: flex !important;
       flex-direction: column !important;
-      gap: 3px !important;
-      overflow: hidden !important;
+      gap: 4px !important;
+      overflow: visible !important;
     }
 
     .xlc-row-title {
+      flex: 0 0 auto !important;
       width: 100% !important;
       min-width: 0 !important;
       display: flex !important;
@@ -5015,43 +5019,76 @@
     }
 
     .xlc-row-meta {
+      flex: 0 0 auto !important;
       width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
       font-size: 11px !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
       gap: 4px !important;
-      opacity: 0.85;
-      overflow: hidden !important;
-      text-overflow: ellipsis !important;
-      white-space: nowrap !important;
-      padding-right: 130px !important; // 为次行操作按钮预留空间，确保两者 bounding boxes 绝对不相交！
+      opacity: 0.88;
+      white-space: normal !important;
+      overflow: visible !important;
+      padding-right: 0 !important;
+
+      .xlc-row-tags {
+        display: inline-flex;
+        flex-wrap: wrap;
+        align-items: center;
+        gap: 4px;
+        max-width: 100%;
+      }
+
+      .xlc-row-summary {
+        flex: 1 1 100%;
+        min-width: 0;
+        max-width: 100%;
+        overflow: hidden;
+        text-overflow: ellipsis;
+        white-space: nowrap;
+      }
     }
 
     .xlc-row-action-wrap {
-      position: absolute !important;
-      right: 8px !important;
-      bottom: 6px !important;
+      flex: 0 0 auto !important;
+      position: static !important;
+      right: auto !important;
+      bottom: auto !important;
       top: auto !important;
       transform: none !important;
-      display: inline-flex !important;
+      display: flex !important;
+      flex-wrap: wrap !important;
       align-items: center !important;
-      gap: 3px !important;
-      padding: 1px 4px !important;
-      background: var(--b3-theme-surface) !important;
-      border: 1px solid var(--b3-border-color) !important;
-      border-radius: var(--b3-border-radius) !important;
-      box-shadow: var(--xlc-shadow-sm) !important;
-      opacity: 0 !important;
-      pointer-events: none !important;
-      z-index: 10 !important;
+      justify-content: flex-end !important;
+      width: 100% !important;
+      max-width: 100% !important;
+      min-width: 0 !important;
+      margin-left: 0 !important;
+      margin-top: 2px !important;
+      gap: 6px !important;
+      padding: 5px 0 0 !important;
+      background: transparent !important;
+      border: none !important;
+      border-top: 1px dashed color-mix(in srgb, var(--b3-border-color) 65%, transparent) !important;
+      border-radius: 0 !important;
+      box-shadow: none !important;
+      opacity: 0.88 !important;
+      pointer-events: auto !important;
+      z-index: 1 !important;
       transition: opacity var(--xlc-dur-fast) var(--xlc-ease) !important;
+      box-sizing: border-box !important;
 
       .b3-button {
         min-height: 24px !important;
         height: 24px !important;
-        min-width: 32px !important;
+        min-width: 28px !important;
         font-size: 11px !important;
-        padding: 0 6px !important;
+        padding: 0 7px !important;
         border-radius: 4px !important;
         position: relative;
+        flex-shrink: 0;
 
         // 鼠标点击靶区合规：确保可点击热区至少达到 32px 高度
         &::after {
@@ -5074,28 +5111,30 @@
     }
   }
 
-  // 触屏与粗指针无障碍支持：不需要 hover，操作按钮常驻可见，保证触控可达且与标题完全不重叠
+  // 触屏与粗指针无障碍支持：不需要 hover，操作按钮常驻可见，保证触控可达且与标签/标题完全不重叠
   @media (pointer: coarse), (hover: none) {
     .xlc-row {
       min-height: 88px !important;
-      padding: 8px 10px !important;
+      padding: 8px 12px 8px 10px !important;
       justify-content: flex-start !important;
 
       .xlc-row-title {
-        margin-bottom: 6px !important;
+        margin-bottom: 4px !important;
       }
 
       .xlc-row-meta {
-        padding-right: 205px !important; // 为触控 44px 大按钮预留空间
+        padding-right: 0 !important;
       }
 
       .xlc-row-action-wrap {
+        position: static !important;
         opacity: 1 !important;
         pointer-events: auto !important;
-        bottom: 6px !important;
-        right: 8px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        margin-left: 0 !important;
         gap: 6px !important;
-        padding: 2px 4px !important;
+        padding: 6px 0 0 !important;
 
         .b3-button {
           min-height: 44px !important;
@@ -5125,15 +5164,21 @@
 
 // 迷你模式与固定窗口背景无模态穿透协同（CAND-021 / TODO-FEAT-019）
 .b3-dialog.xlc-dialog-mask--passthrough,
+.b3-dialog.xlc-dialog--mini,
+.b3-dialog.xlc-dialog--pinned,
 .xlc-dialog-mask--passthrough {
   pointer-events: none !important;
   background: transparent !important;
   backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
 
   > .b3-dialog__scrim,
   .b3-dialog__scrim {
     display: none !important;
     pointer-events: none !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
   }
 
   .b3-dialog__container {
@@ -5180,7 +5225,7 @@
   }
 }
 
-.xlc-dialog--mini {
+.xlc-dialog.xlc-dialog--mini {
   .xlc-mini-drag-bar {
     display: flex;
   }
@@ -5192,7 +5237,7 @@
 }
 
 .b3-dialog__container.xlc-dialog-host.xlc-dialog--collapsed,
-.xlc-dialog--collapsed {
+.xlc-dialog.xlc-dialog--collapsed {
   width: auto !important;
   max-width: none !important;
   min-height: 0 !important;
@@ -6640,12 +6685,11 @@
     .xlc-row-meta {
       display: flex;
       align-items: center;
+      flex-wrap: wrap;
       gap: 4px;
       min-width: 0;
       max-width: 100%;
       overflow: hidden;
-      text-overflow: ellipsis;
-      white-space: nowrap;
       margin-top: 3px;
     }
 
@@ -6653,6 +6697,7 @@
       opacity: 1;
       pointer-events: auto;
       flex-wrap: wrap;
+      max-width: 100%;
     }
 
     // 移动端操作按钮保持紧凑可触控尺寸，避免两个 44px 按钮吞掉半行标题宽度

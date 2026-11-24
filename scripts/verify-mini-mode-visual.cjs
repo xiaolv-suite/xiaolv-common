@@ -206,18 +206,34 @@ fs.writeFileSync(path.join(OUT, "harness.html"), harnessHtml);
 
         const firstRow = document.querySelector(".xlc-row--active") || document.querySelector(".xlc-row");
         const titleText = firstRow ? firstRow.querySelector(".xlc-row-titletext") : null;
+        const metaEl = firstRow ? firstRow.querySelector(".xlc-row-meta") : null;
         const actionWrap = firstRow ? firstRow.querySelector(".xlc-row-action-wrap") : null;
+        const b3Dialog = document.querySelector(".b3-dialog");
+        const b3Style = b3Dialog ? window.getComputedStyle(b3Dialog) : null;
+        const containerStyle = container ? window.getComputedStyle(container) : null;
         const tRect = titleText ? titleText.getBoundingClientRect() : null;
+        const mRect = metaEl ? metaEl.getBoundingClientRect() : null;
         const aRect = actionWrap ? actionWrap.getBoundingClientRect() : null;
-        const isColliding = tRect && aRect ? !(
-            tRect.right <= aRect.left ||
-            tRect.left >= aRect.right ||
-            tRect.bottom <= aRect.top ||
-            tRect.top >= aRect.bottom
-        ) : false;
+        const rRect = firstRow ? firstRow.getBoundingClientRect() : null;
+        const rectCollides = (r1, r2) => Boolean(r1 && r2 && !(
+            r1.right <= r2.left + 0.5 ||
+            r1.left >= r2.right - 0.5 ||
+            r1.bottom <= r2.top + 0.5 ||
+            r1.top >= r2.bottom - 0.5
+        ));
+        const isColliding = rectCollides(tRect, aRect);
+        const isMetaColliding = rectCollides(mRect, aRect);
+        const tagColliding = firstRow ? Array.from(firstRow.querySelectorAll(".xlc-tag-pill")).some((tg) => rectCollides(tg.getBoundingClientRect(), aRect)) : false;
+        const buttonsClipped = actionWrap && rRect ? Array.from(actionWrap.querySelectorAll("button")).some((btn) => {
+            const br = btn.getBoundingClientRect();
+            return br.right > rRect.right + 0.5 || br.left < rRect.left - 0.5;
+        }) : false;
 
         return {
             hasMiniClass: dlg?.classList.contains("xlc-dialog--mini"),
+            passthroughPointerNone: b3Style ? b3Style.pointerEvents === "none" : false,
+            passthroughBackdropNone: b3Style ? (b3Style.backdropFilter === "none" || !b3Style.backdropFilter) : false,
+            containerPointerAuto: containerStyle ? containerStyle.pointerEvents === "auto" : false,
             containerWidth: cRect ? Math.round(cRect.width) : 0,
             isWidthCapped: cRect ? cRect.width <= 382 : false,
             heroCardVisible: heroCard && window.getComputedStyle(heroCard).display !== "none",
@@ -232,15 +248,23 @@ fs.writeFileSync(path.join(OUT, "harness.html"), harnessHtml);
             firstNumText: miniNums[0]?.textContent ?? "",
             firstRowTitle: titleText?.textContent ?? "",
             isColliding,
+            isMetaColliding,
+            tagColliding,
+            buttonsClipped,
         };
     });
     console.log("3. 桌面端迷你悬浮 Light 主题走查结果:", miniLightAudit);
+    if (!miniLightAudit.passthroughPointerNone) throw new Error("迷你模式 .b3-dialog 未设置 pointer-events: none！");
+    if (!miniLightAudit.passthroughBackdropNone) throw new Error("迷你模式 .b3-dialog 仍残留 backdrop-filter 虚化！");
+    if (!miniLightAudit.containerPointerAuto) throw new Error("迷你模式 .b3-dialog__container 未设置 pointer-events: auto！");
     if (!miniLightAudit.isWidthCapped) throw new Error("迷你浮窗宽度超出了 380px 限制！");
     if (!miniLightAudit.heroCardVisible) throw new Error("迷你首卡未正常展示！");
     if (!miniLightAudit.catChipsVisible) throw new Error("迷你场景胶囊横滑栏未正常展示！");
     if (!miniLightAudit.catTreeHidden) throw new Error("迷你模式下未隐藏臃肿左侧分类树！");
     if (!miniLightAudit.paneHidden) throw new Error("迷你模式下未隐藏右侧详情面板！");
     if (miniLightAudit.isColliding) throw new Error("首行标题与操作栏浮层发生像素重叠碰撞！");
+    if (miniLightAudit.isMetaColliding || miniLightAudit.tagColliding) throw new Error("首行元数据/#标签与操作栏发生像素重叠碰撞！");
+    if (miniLightAudit.buttonsClipped) throw new Error("首行操作栏按钮超出容器边界被裁切！");
 
     // 3.1 状态矩阵走查：active / hover / focus 三态下标题与浮动操作栏零碰撞断言
     // hover 态走查
@@ -328,16 +352,24 @@ fs.writeFileSync(path.join(OUT, "harness.html"), harnessHtml);
         const list = document.querySelector(".xlc-list");
         const firstRow = document.querySelector(".xlc-row--active") || document.querySelector(".xlc-row");
         const titleText = firstRow ? firstRow.querySelector(".xlc-row-titletext") : null;
+        const metaEl = firstRow ? firstRow.querySelector(".xlc-row-meta") : null;
         const actionWrap = firstRow ? firstRow.querySelector(".xlc-row-action-wrap") : null;
         const popovers = document.querySelectorAll(".xlc-mini-preview-popover");
         const tRect = titleText ? titleText.getBoundingClientRect() : null;
+        const mRect = metaEl ? metaEl.getBoundingClientRect() : null;
         const aRect = actionWrap ? actionWrap.getBoundingClientRect() : null;
-        const isColliding = tRect && aRect ? !(
-            tRect.right <= aRect.left ||
-            tRect.left >= aRect.right ||
-            tRect.bottom <= aRect.top ||
-            tRect.top >= aRect.bottom
-        ) : false;
+        const rRect = firstRow ? firstRow.getBoundingClientRect() : null;
+        const rectCollides = (r1, r2) => Boolean(r1 && r2 && !(
+            r1.right <= r2.left + 0.5 ||
+            r1.left >= r2.right - 0.5 ||
+            r1.bottom <= r2.top + 0.5 ||
+            r1.top >= r2.bottom - 0.5
+        ));
+        const isColliding = rectCollides(tRect, aRect) || rectCollides(mRect, aRect);
+        const buttonsClipped = actionWrap && rRect ? Array.from(actionWrap.querySelectorAll("button")).some((btn) => {
+            const br = btn.getBoundingClientRect();
+            return br.right > rRect.right + 0.5 || br.left < rRect.left - 0.5;
+        }) : false;
 
         return {
             containerWidth: container ? Math.round(container.getBoundingClientRect().width) : 0,
@@ -349,13 +381,15 @@ fs.writeFileSync(path.join(OUT, "harness.html"), harnessHtml);
             noListOverflow: (list?.scrollWidth ?? 0) <= (list?.clientWidth ?? 0),
             firstRowTitle: titleText?.textContent,
             isColliding,
+            buttonsClipped,
             popoverCount: popovers.length,
         };
     });
     console.log("4.5 桌面端 320px 极限极窄浮窗几何走查结果:", mini320Audit);
     if (!mini320Audit.noDialogOverflow) throw new Error("320px 极窄视口下 dialog 出现水平溢出！");
     if (!mini320Audit.noListOverflow) throw new Error("320px 极窄视口下 list 出现水平溢出！");
-    if (mini320Audit.isColliding) throw new Error("320px 下标题与操作栏浮层发生像素重叠碰撞！");
+    if (mini320Audit.isColliding) throw new Error("320px 下标题/标签与操作栏发生像素重叠碰撞！");
+    if (mini320Audit.buttonsClipped) throw new Error("320px 下操作按钮超出容器被裁切！");
     if (mini320Audit.popoverCount !== 0) throw new Error("320px 视口下残留了预览气泡浮层！");
     await page.screenshot({path: path.join(OUT, "verify-mini-float-320px.png")});
 

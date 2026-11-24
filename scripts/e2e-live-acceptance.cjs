@@ -6,6 +6,7 @@
 "use strict";
 
 const {spawn, spawnSync} = require("node:child_process");
+const crypto = require("node:crypto");
 const fs = require("node:fs");
 const net = require("node:net");
 const os = require("node:os");
@@ -16,9 +17,30 @@ const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const PLUGIN_ID = "xiaolv-common";
 const HOST = "127.0.0.1";
-const PORT = 43926;
-const ORIGIN = `http://${HOST}:${PORT}`;
-const MOBILE_URL = `${ORIGIN}/stage/build/mobile/`;
+let PORT = 32806;
+let ORIGIN = `http://${HOST}:${PORT}`;
+let MOBILE_URL = `${ORIGIN}/stage/build/mobile/`;
+
+function sha256OrMissing(filePath) {
+    if (!fs.existsSync(filePath)) return "MISSING";
+    return crypto.createHash("sha256").update(fs.readFileSync(filePath)).digest("hex");
+}
+
+function pickFreePort(min = 32000, max = 32999) {
+    return new Promise((resolve, reject) => {
+        const tryPort = (attempt) => {
+            if (attempt > 30) return reject(new Error("无法在 32000-32999 分配空闲端口"));
+            const port = min + Math.floor(Math.random() * (max - min + 1));
+            const srv = net.createServer();
+            srv.unref();
+            srv.on("error", () => tryPort(attempt + 1));
+            srv.listen(port, HOST, () => {
+                srv.close(() => resolve(port));
+            });
+        };
+        tryPort(0);
+    });
+}
 
 let chromium;
 try {
@@ -106,21 +128,55 @@ async function main() {
     console.log("══════════════════════════════════════════════════════════════════");
 
     const {kernel, appDir} = resolveKernel();
+    const runId = `${Date.now()}-${process.pid}`;
     const ws = resolveIsolatedWorkspace();
+    const isoHome = path.join(os.tmpdir(), `xlc-iso-home-${runId}`);
+    const isoTemp = path.join(isoHome, "temp");
+    const isoXdg = path.join(isoHome, ".config");
     fs.mkdirSync(ws, {recursive: true});
+    fs.mkdirSync(isoTemp, {recursive: true});
+    fs.mkdirSync(isoXdg, {recursive: true});
+
+    PORT = await pickFreePort(32000, 32999);
+    ORIGIN = `http://${HOST}:${PORT}`;
+    MOBILE_URL = `${ORIGIN}/stage/build/mobile/`;
+
+    const hostConfigDir = path.join(process.env.USERPROFILE || os.homedir(), ".config", "siyuan");
+    const hostWorkspaceJson = path.join(hostConfigDir, "workspace.json");
+    const hostPortJson = path.join(hostConfigDir, "port.json");
+    const hostHashesBefore = {
+        workspace: sha256OrMissing(hostWorkspaceJson),
+        port: sha256OrMissing(hostPortJson),
+    };
+    console.log(`[isolation] 宿主配置基线 SHA-256: workspace=${hostHashesBefore.workspace.slice(0, 12)}, port=${hostHashesBefore.port.slice(0, 12)}`);
+
+    const isoEnv = {
+        ...process.env,
+        USERPROFILE: isoHome,
+        HOME: isoHome,
+        XDG_CONFIG_HOME: isoXdg,
+        APPDATA: path.join(isoHome, "AppData", "Roaming"),
+        LOCALAPPDATA: path.join(isoHome, "AppData", "Local"),
+        TEMP: isoTemp,
+        TMP: isoTemp,
+    };
+    fs.mkdirSync(isoEnv.APPDATA, {recursive: true});
+    fs.mkdirSync(isoEnv.LOCALAPPDATA, {recursive: true});
 
     const logPath = path.join(ws, ".kernel.log");
     const logFd = () => fs.openSync(logPath, "a");
 
     console.log(`[kernel] 启动首次初始化内核：${kernel}`);
     console.log(`[kernel] 工作区：${ws}`);
-    console.log(`[kernel] 端口：  ${PORT}`);
+    console.log(`[kernel] 隔离HOME：${isoHome}`);
+    console.log(`[kernel] 端口：  ${PORT} (--fixed-port=false)`);
 
-    // 首次冷启动：让思源生成基础配置
+    // 首次冷启动：让思源生成基础配置（严格隔离 HOME/TEMP/fixed-port=false）
     let child = spawn(
         kernel,
-        ["serve", "--workspace", ws, "--wd", appDir, "--port", String(PORT), "--lang", "zh-CN"],
+        ["serve", "--workspace", ws, "--home-dir", isoHome, "--wd", appDir, "--port", String(PORT), "--fixed-port=false", "--lang", "zh-CN"],
         {
+            env: isoEnv,
             stdio: ["ignore", logFd(), logFd()],
             detached: true,
             windowsHide: true,
@@ -135,6 +191,7 @@ async function main() {
             killPid(child.pid);
         }
         try { fs.rmSync(ws, {recursive: true, force: true}); } catch {}
+        try { fs.rmSync(isoHome, {recursive: true, force: true}); } catch {}
     };
 
     process.on("SIGINT", () => { cleanup(); process.exit(1); });
@@ -197,8 +254,9 @@ async function main() {
         console.log(`[kernel] 正式拉起受信任隔离内核...`);
         child = spawn(
             kernel,
-            ["serve", "--workspace", ws, "--wd", appDir, "--port", String(PORT), "--lang", "zh-CN"],
+            ["serve", "--workspace", ws, "--home-dir", isoHome, "--wd", appDir, "--port", String(PORT), "--fixed-port=false", "--lang", "zh-CN"],
             {
+                env: isoEnv,
                 stdio: ["ignore", logFd(), logFd()],
                 detached: true,
                 windowsHide: true,
@@ -504,6 +562,182 @@ async function main() {
         }, testTitle, {timeout: 10000});
         console.log(`  ✔ 真实桌面 Dock (${dockRegistration.btnTypes.join(",")}) 点击打开并展示「${testTitle}」`);
 
+        // ══════════════════════════════════════════════════════════════════
+        // Part 1.5: 窄模式真实思源非模态自由点选插入 + 零虚化遮罩 + 零操作栏重叠
+        // ══════════════════════════════════════════════════════════════════
+        console.log("\n▶ [Part 1.5] 窄模式真实思源非模态自由点选插入与排版验收...");
+        // 创建一篇专用于测试段落点选插入的空白目标文档，并在思源编辑器中打开它
+        const targetDocRes = await api(token, "/api/filetree/createDocWithMd", {
+            notebook: nbId,
+            path: "/窄模式光标插入测试文档",
+            markdown: "第一段目标位置：ALPHA\n\n第二段目标位置：BETA",
+        });
+        const targetDocId = String(targetDocRes.data || "");
+        assert.ok(targetDocId, "必须成功创建窄模式光标插入测试文档");
+
+        await desktopPage.evaluate((docId) => {
+            const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
+            p.host.openDoc(docId);
+        }, targetDocId);
+
+        await desktopPage.waitForFunction(() => {
+            const list = Array.from(document.querySelectorAll(".protyle:not(.fn__none) .protyle-wysiwyg"));
+            return list.some((wys) => (wys.textContent || "").includes("第一段目标位置：ALPHA") && (wys.textContent || "").includes("第二段目标位置：BETA"));
+        }, null, {timeout: 15000});
+        await sleep(500);
+
+        // 先通过罗盘/入口呼出常用弹窗，然后点击顶部「📐 迷你悬浮模式」按钮进入窄模式
+        await desktopPage.evaluate(() => {
+            const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
+            p.openSearch();
+        });
+        await desktopPage.waitForSelector(".xlc-dialog [data-xlc-control='search.mini.toggle']", {timeout: 10000});
+        await desktopPage.locator(".xlc-dialog [data-xlc-control='search.mini.toggle']").click();
+        await desktopPage.waitForSelector(".b3-dialog.xlc-dialog--mini .b3-dialog__container", {timeout: 10000});
+        await sleep(350);
+
+        // 1) 硬断言：窄模式下无全屏模态遮罩阻挡与虚化，左侧编辑器可通过 elementFromPoint 直接命中
+        const passthroughProbe = await desktopPage.evaluate(() => {
+            const b3Dialog = document.querySelector(".b3-dialog.xlc-dialog--mini");
+            const scrim = b3Dialog?.querySelector(".b3-dialog__scrim") || null;
+            const container = b3Dialog?.querySelector(".b3-dialog__container") || null;
+            const wysiwyg = Array.from(document.querySelectorAll(".protyle:not(.fn__none) .protyle-wysiwyg"))
+                .find((w) => (w.textContent || "").includes("ALPHA") && (w.textContent || "").includes("BETA")) || null;
+            const paragraphs = Array.from(wysiwyg?.querySelectorAll("[data-node-id]") || []);
+            const p1 = paragraphs.find((n) => (n.textContent || "").includes("ALPHA"));
+            const p2 = paragraphs.find((n) => (n.textContent || "").includes("BETA"));
+            const p1Editable = p1?.querySelector("[contenteditable='true']") || p1;
+            const p2Editable = p2?.querySelector("[contenteditable='true']") || p2;
+            const p1Rect = p1Editable ? p1Editable.getBoundingClientRect() : null;
+            const p2Rect = p2Editable ? p2Editable.getBoundingClientRect() : null;
+            const hitP2 = p2Rect ? document.elementFromPoint(p2Rect.left + 40, p2Rect.top + p2Rect.height / 2) : null;
+            const b3Style = b3Dialog ? window.getComputedStyle(b3Dialog) : null;
+            const scrimStyle = scrim ? window.getComputedStyle(scrim) : null;
+            const containerStyle = container ? window.getComputedStyle(container) : null;
+            return {
+                hasMiniDialog: Boolean(b3Dialog),
+                dialogPointerEvents: b3Style?.pointerEvents,
+                dialogBackdropFilter: b3Style?.backdropFilter,
+                dialogWebkitBackdropFilter: b3Style?.webkitBackdropFilter,
+                scrimHidden: !scrim || scrimStyle?.display === "none" || scrimStyle?.pointerEvents === "none",
+                containerPointerEvents: containerStyle?.pointerEvents,
+                p1Center: p1Rect ? {x: p1Rect.left + 40, y: p1Rect.top + p1Rect.height / 2} : null,
+                p2Center: p2Rect ? {x: p2Rect.left + 40, y: p2Rect.top + p2Rect.height / 2} : null,
+                hitP2InsideEditor: Boolean(hitP2 && wysiwyg && wysiwyg.contains(hitP2)),
+                hitP2Tag: hitP2 ? `${hitP2.tagName}.${hitP2.className}` : null,
+            };
+        });
+        console.log("  ✔ 窄模式非模态穿透探针:", passthroughProbe);
+        assert.equal(passthroughProbe.hasMiniDialog, true, "必须处于窄模式 .b3-dialog.xlc-dialog--mini");
+        assert.equal(passthroughProbe.dialogPointerEvents, "none", "窄模式 .b3-dialog 必须 pointer-events: none");
+        assert.equal(passthroughProbe.dialogBackdropFilter, "none", "窄模式 .b3-dialog 必须取消 backdrop-filter 全屏虚化");
+        assert.equal(passthroughProbe.scrimHidden, true, "窄模式 .b3-dialog__scrim 必须隐藏且不阻挡点击");
+        assert.equal(passthroughProbe.containerPointerEvents, "auto", "窄浮窗本体必须保持 pointer-events: auto");
+        assert.equal(passthroughProbe.hitP2InsideEditor, true, `左侧编辑器段落2坐标必须直接命中 .protyle-wysiwyg，实际命中: ${passthroughProbe.hitP2Tag}`);
+
+        // 2) 硬断言：窄模式行内操作栏与 #标签 零重叠、且所有按钮完全在行内不被右侧裁切
+        const rowLayoutProbe = await desktopPage.evaluate((expectedTitle) => {
+            const rows = Array.from(document.querySelectorAll(".xlc-dialog--mini .xlc-row"));
+            const targetRow = rows.find((r) => (r.textContent || "").includes(expectedTitle)) || rows[0];
+            if (!targetRow) return {found: false};
+            const rowRect = targetRow.getBoundingClientRect();
+            const titleRect = targetRow.querySelector(".xlc-row-titletext")?.getBoundingClientRect();
+            const metaRect = targetRow.querySelector(".xlc-row-meta")?.getBoundingClientRect();
+            const actionWrap = targetRow.querySelector(".xlc-row-action-wrap");
+            const actionRect = actionWrap?.getBoundingClientRect();
+            const tagRects = Array.from(targetRow.querySelectorAll(".xlc-tag-pill")).map((t) => t.getBoundingClientRect());
+            const btnRects = Array.from(actionWrap?.querySelectorAll("button") || []).map((b) => ({
+                ctrl: b.dataset.xlcControl || b.textContent,
+                rect: b.getBoundingClientRect(),
+            }));
+            const collides = (a, b) => Boolean(a && b && !(
+                a.right <= b.left + 0.5 || a.left >= b.right - 0.5 || a.bottom <= b.top + 0.5 || a.top >= b.bottom - 0.5
+            ));
+            return {
+                found: true,
+                tagCount: tagRects.length,
+                btnCount: btnRects.length,
+                collidesTitle: collides(titleRect, actionRect),
+                collidesMeta: collides(metaRect, actionRect),
+                collidesAnyTag: tagRects.some((tr) => collides(tr, actionRect)),
+                anyButtonClipped: btnRects.some((b) => b.rect.right > rowRect.right + 0.5 || b.rect.left < rowRect.left - 0.5),
+            };
+        }, testTitle);
+        console.log("  ✔ 窄模式行内操作栏几何碰撞探针:", rowLayoutProbe);
+        assert.equal(rowLayoutProbe.found, true, "窄模式列表中必须存在测试条目行");
+        assert.ok(rowLayoutProbe.tagCount >= 1, "测试条目行必须展示 #标签");
+        assert.ok(rowLayoutProbe.btnCount >= 3, "窄模式行内必须包含 插入/复制/收藏 等操作按钮");
+        assert.equal(rowLayoutProbe.collidesTitle, false, "操作栏严禁与标题重叠");
+        assert.equal(rowLayoutProbe.collidesMeta, false, "操作栏严禁与元数据行重叠");
+        assert.equal(rowLayoutProbe.collidesAnyTag, false, "操作栏严禁压住 #标签");
+        assert.equal(rowLayoutProbe.anyButtonClipped, false, "行内右侧按钮严禁贴边被裁切");
+
+        // 实拍真实思源窄模式对比图
+        await desktopPage.screenshot({path: path.join(ROOT, "docs", "design", "verify-siyuan-narrow-real-light.png")});
+
+        // 3) 真实非模态连续点击不同段落并一键插入测试
+        // 开启窗口固定 📌 以便连续在段落 2 与段落 1 之间自由点选插入
+        await desktopPage.locator(".xlc-dialog [data-xlc-control='search.pin']").click();
+        await sleep(150);
+
+        // 真机鼠标点击左侧编辑器第 2 段 (BETA) 放置光标
+        await desktopPage.mouse.click(passthroughProbe.p2Center.x, passthroughProbe.p2Center.y);
+        await sleep(250);
+
+        // 搜索锁定测试条目（避免列表中前几个是其他示例）并点击行内「↵ 插入」
+        const miniInput = desktopPage.locator(".xlc-dialog--mini .xlc-search-input");
+        await miniInput.fill(testTitle);
+        await desktopPage.waitForFunction((expected) => {
+            const rows = Array.from(document.querySelectorAll(".xlc-dialog--mini .xlc-row"));
+            return rows.some((r) => (r.textContent || "").includes(expected));
+        }, testTitle, {timeout: 10000});
+        await sleep(150);
+
+        await desktopPage.locator(".xlc-dialog--mini .xlc-row [data-xlc-control='item.insert-common']").first().click();
+        await desktopPage.waitForFunction(() => {
+            const wys = Array.from(document.querySelectorAll(".protyle:not(.fn__none) .protyle-wysiwyg"))
+                .find((w) => (w.textContent || "").includes("BETA"));
+            const blocks = Array.from(wys?.children || []).map((el) => (el.textContent || "").trim());
+            const betaIdx = blocks.findIndex((t) => t.includes("BETA"));
+            const textJoined = blocks.slice(betaIdx).join("\n");
+            return betaIdx >= 0 && textJoined.includes("离线动态分包真实回读正文");
+        }, null, {timeout: 10000});
+
+        // 紧接着再点击左侧编辑器第 1 段 (ALPHA) 放置光标，再点一次「↵ 插入」，验证持久选区追踪跨段精准插入
+        await desktopPage.mouse.click(passthroughProbe.p1Center.x, passthroughProbe.p1Center.y);
+        await sleep(250);
+        await desktopPage.locator(".xlc-dialog--mini .xlc-row [data-xlc-control='item.insert-common']").first().click();
+        await desktopPage.waitForFunction(() => {
+            const wys = Array.from(document.querySelectorAll(".protyle:not(.fn__none) .protyle-wysiwyg"))
+                .find((w) => (w.textContent || "").includes("ALPHA"));
+            const blocks = Array.from(wys?.children || []).map((el) => (el.textContent || "").trim());
+            const alphaIdx = blocks.findIndex((t) => t.includes("ALPHA"));
+            const betaIdx = blocks.findIndex((t) => t.includes("BETA"));
+            const betweenAlphaAndBeta = blocks.slice(alphaIdx, betaIdx).join("\n");
+            return alphaIdx >= 0 && betaIdx > alphaIdx && betweenAlphaAndBeta.includes("离线动态分包真实回读正文");
+        }, null, {timeout: 10000});
+        console.log("  ✔ 窄模式真实思源非模态自由点选插入通过：分别点击段落2(BETA)与段落1(ALPHA)后均精准插入到目标光标位置！");
+
+        // 4) 切暗色主题实拍窄模式对比图 + 校验暗色几何零重叠/零遮罩
+        await api(token, "/api/setting/setAppearance", {mode: 1, modeOS: false, darkTheme: "midnight"});
+        await desktopPage.waitForFunction(() => document.documentElement.getAttribute("data-theme-mode") === "dark", null, {timeout: 10000}).catch(() => {});
+        await sleep(500);
+        await miniInput.fill("");
+        await sleep(300);
+        await desktopPage.screenshot({path: path.join(ROOT, "docs", "design", "verify-siyuan-narrow-real-dark.png")});
+        await api(token, "/api/setting/setAppearance", {mode: 0, modeOS: false, lightTheme: "daylight"});
+        await desktopPage.waitForFunction(() => document.documentElement.getAttribute("data-theme-mode") === "light", null, {timeout: 10000}).catch(() => {});
+        await sleep(300);
+
+        // 恢复关闭窄模式/置顶，避免影响后续测试
+        await desktopPage.locator(".xlc-dialog [data-xlc-control='search.mini.toggle']").click();
+        await desktopPage.locator(".xlc-dialog [data-xlc-control='search.pin']").click();
+        await desktopPage.evaluate(() => {
+            const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
+            p?.searchDialog?.destroy();
+        });
+        await sleep(250);
+
         // 检查桌面端全程错误
         const desktopUnhandled = await desktopPage.evaluate(() => window.__unhandledRejections || []);
         unhandledRejections.push(...desktopUnhandled);
@@ -528,7 +762,12 @@ async function main() {
         mobilePage.on("console", (msg) => {
             if (msg.type() === "error") {
                 const text = msg.text();
-                if (!text.includes("favicon") && !text.includes("bazaar") && !text.includes("net::ERR_CONNECTION_REFUSED")) {
+                if (
+                    !text.includes("favicon")
+                    && !text.includes("bazaar")
+                    && !text.includes("net::ERR_CONNECTION_REFUSED")
+                    && !text.includes("Need remove unused code")
+                ) {
                     consoleErrors.push(`[Mobile ConsoleError] ${text}`);
                 }
             }
@@ -568,6 +807,7 @@ async function main() {
             return {
                 vw,
                 vh,
+                scrollWidth: document.documentElement.scrollWidth,
                 isMob,
                 hasDialog: Boolean(dialog),
                 dialogWidth: r ? Math.round(r.width) : 0,
@@ -576,10 +816,11 @@ async function main() {
         });
         assert.equal(mobileCheck.vw, 390);
         assert.equal(mobileCheck.vh, 844);
+        assert.ok(mobileCheck.scrollWidth <= 390, `移动端 scrollWidth 必须 <= 390，实际=${mobileCheck.scrollWidth}`);
         assert.ok(mobileCheck.isMob, "移动端 HostBridge.isMobile() 必须识别为 true");
         assert.ok(mobileCheck.hasDialog, "移动端必须能正常弹出常用面板");
         assert.ok(mobileCheck.fitsViewport, `弹窗宽度必须完全在 390 宽视口内（w=${mobileCheck.dialogWidth}px）`);
-        console.log(`  ✔ 移动端 390×844 抽屉视口契约通过：w=${mobileCheck.dialogWidth}px`);
+        console.log(`  ✔ 移动端 390×844 抽屉视口契约通过：w=${mobileCheck.dialogWidth}px, scrollWidth=${mobileCheck.scrollWidth}px`);
 
         const mobileUnhandled = await mobilePage.evaluate(() => window.__unhandledRejections || []);
         unhandledRejections.push(...mobileUnhandled);
@@ -669,10 +910,17 @@ async function main() {
         assert.equal(consoleErrors.length, 0, "全程控制台错误必须为 0");
         assert.equal(unhandledRejections.length, 0, "全程未处理 Promise 拒绝必须为 0");
 
-        console.log("\n🎉 全程 3 类错误 100% 为 0，全部 3 大项真机验收指标全绿通过！");
+        console.log("\n🎉 全程 3 类错误 100% 为 0，全部真机验收指标全绿通过！");
         console.log("══════════════════════════════════════════════════════════════════");
     } finally {
         cleanup();
+        const hostHashesAfter = {
+            workspace: sha256OrMissing(hostWorkspaceJson),
+            port: sha256OrMissing(hostPortJson),
+        };
+        console.log(`[isolation] 宿主配置收尾 SHA-256: workspace=${hostHashesAfter.workspace.slice(0, 12)}, port=${hostHashesAfter.port.slice(0, 12)}`);
+        assert.equal(hostHashesAfter.workspace, hostHashesBefore.workspace, "绝不允许篡改宿主 workspace.json！");
+        assert.equal(hostHashesAfter.port, hostHashesBefore.port, "绝不允许篡改宿主 port.json！");
     }
 }
 

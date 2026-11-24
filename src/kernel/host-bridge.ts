@@ -127,3 +127,22 @@ export function minimizeToBackground(): boolean {
     }
     return false;
 }
+
+/**
+ * 独立置顶切换（Electron 桌面窗口可用时设置 BrowserWindow alwaysOnTop；浏览器/单测环境安全降级为 false）。
+ */
+export function setWindowAlwaysOnTop(flag: boolean): boolean {
+    try {
+        if (typeof window !== "undefined" && (window as any).require) {
+            const electron = (window as any).require("electron");
+            const win = electron?.remote?.getCurrentWindow?.();
+            if (win && typeof win.setAlwaysOnTop === "function") {
+                win.setAlwaysOnTop(Boolean(flag));
+                return true;
+            }
+        }
+    } catch {
+        // ignore
+    }
+    return false;
+}

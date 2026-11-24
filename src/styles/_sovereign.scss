@@ -1,7 +1,17 @@
 /* ══════════ 小驴常用主权弹窗外壳防护 (Sovereign Modal Shell Defense) ══════════ */
-.b3-dialog:has([class*="xlc-"], [id*="xlc-"]) {
+.b3-dialog:has([class*="xlc-"], [id*="xlc-"]):not(.xlc-dialog-mask--passthrough):not(.xlc-dialog--mini):not(.xlc-dialog--pinned):not(:has(.xlc-dialog--mini, .xlc-dialog--pinned)) {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
+  transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+
+  .b3-dialog__scrim {
+    background: rgba(18, 19, 28, 0.42);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+  }
+}
+
+.b3-dialog:has([class*="xlc-"], [id*="xlc-"]) {
   transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 
     .b3-dialog__container:not(.xlc-dialog--fullscreen) {
@@ -66,12 +76,6 @@
   .b3-dialog__action {
     background: transparent !important;
     border-top: 1px solid var(--b3-border-color, var(--lv-safe-border, rgba(0, 0, 0, 0.08))) !important;
-  }
-
-  .b3-dialog__scrim {
-    background: rgba(18, 19, 28, 0.42);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
   }
 }
 
@@ -179,4 +183,30 @@
     .xlc-breadcrumb-item:hover {
         background: color-mix(in srgb, var(--xlc-accent) 8%, transparent);
     }
+}
+
+/* ══════════ 窄模式与固定窗口非模态零遮罩穿透硬覆盖 ══════════ */
+.b3-dialog--open.xlc-dialog-mask--passthrough,
+.b3-dialog.xlc-dialog-mask--passthrough,
+.b3-dialog.xlc-dialog--mini,
+.b3-dialog.xlc-dialog--pinned,
+.b3-dialog:has(.xlc-dialog--mini, .xlc-dialog--pinned),
+.xlc-dialog-mask--passthrough > .b3-dialog {
+  pointer-events: none !important;
+  background: transparent !important;
+  backdrop-filter: none !important;
+  -webkit-backdrop-filter: none !important;
+
+  > .b3-dialog__scrim,
+  .b3-dialog__scrim {
+    display: none !important;
+    pointer-events: none !important;
+    background: transparent !important;
+    backdrop-filter: none !important;
+    -webkit-backdrop-filter: none !important;
+  }
+
+  .b3-dialog__container {
+    pointer-events: auto !important;
+  }
 }

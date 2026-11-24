@@ -633,7 +633,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   .xlc-row-meta { color: var(--xlc-muted); font-size: var(--xlc-font-sm); line-height: var(--xlc-line-control); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; display: flex; align-items: center; gap: 4px; flex-wrap: nowrap; }
   .xlc-row-ordinal { width: 20px; height: 20px; border: 0; border-radius: var(--xlc-radius-sm); background: var(--xlc-soft); color: var(--xlc-muted); flex-shrink: 0; }
   .xlc-row--active .xlc-row-ordinal { background: var(--b3-theme-primary); color: var(--b3-theme-on-primary, #ffffff); border: 0; }
-  .xlc-row-action-wrap { display: inline-flex; align-items: center; gap: 3px; flex-shrink: 1; min-width: 0; margin-left: auto; max-width: 140px; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
+  .xlc-row-action-wrap { display: inline-flex; align-items: center; justify-content: flex-end; flex-wrap: wrap; gap: 3px; flex-shrink: 1; min-width: 0; margin-left: auto; max-width: 100%; opacity: 0; pointer-events: none; transition: opacity 0.15s ease; }
   .xlc-row:hover .xlc-row-action-wrap,
   .xlc-row--active .xlc-row-action-wrap,
   .xlc-row:focus-within .xlc-row-action-wrap { opacity: 1; pointer-events: auto; }

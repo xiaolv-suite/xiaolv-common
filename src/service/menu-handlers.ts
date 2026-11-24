@@ -221,6 +221,7 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
             if (raw) {
                 const normalized = raw.protyle ? raw : (raw.block?.rootID ? {protyle: raw} : raw);
                 plugin.host?.recordActiveEditor(normalized);
+                plugin.host?.recordSelectionFromDOM?.();
             }
             plugin.searchDialog?.syncActiveContextAfterTabSwitch();
         };
@@ -304,10 +305,13 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
         }
     }
 
+    const stopSelectionTracking = plugin.host?.startSelectionTracking?.();
+
     let cleaned = false;
     return () => {
         if (cleaned) return;
         cleaned = true;
+        try { stopSelectionTracking?.(); } catch {}
         for (const [eventName, handler] of registered) {
             try {
                 plugin.eventBus?.off(eventName as any, handler as any);
