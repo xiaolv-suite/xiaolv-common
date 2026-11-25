@@ -51,6 +51,7 @@ export class StorageManager {
     private persistStateTimer: ReturnType<typeof setTimeout> | null = null;
     private pendingState: unknown = null;
     private readonly inFlightSaves = new Set<Promise<boolean>>();
+    private readonly saveQueues = new Map<string, Promise<boolean>>();
 
     constructor(options: StorageManagerOptions) {
         this.backend = options.backend;
@@ -174,6 +175,11 @@ export class StorageManager {
             }
             return false;
         }
+        if (this.persistStateTimer) {
+            clearTimeout(this.persistStateTimer);
+            this.persistStateTimer = null;
+        }
+        this.pendingState = null;
 
         return this.saveWithRetry(STORAGE_KEYS.state, state, notifyFailure);
     }
@@ -186,10 +192,11 @@ export class StorageManager {
     }
 
     /**
-     * 底层保存实现：带超时保护、状态码校验与锁冲突重试。
+     * 底层保存实现：按存储键串行排队（防旧快照并发回写覆盖新排序/状态）+ 超时保护 + 锁冲突重试。
      */
     private saveWithRetry(key: string, value: unknown, notifyFailure: boolean): Promise<boolean> {
-        const task = (async () => {
+        const existing = this.saveQueues.get(key);
+        const runSave = async (): Promise<boolean> => {
             let attempt = 0;
             while (attempt <= this.maxRetries) {
                 attempt++;
@@ -211,11 +218,17 @@ export class StorageManager {
                 }
             }
             return false;
-        })();
-        this.inFlightSaves.add(task);
-        return task.finally(() => {
-            this.inFlightSaves.delete(task);
+        };
+        const task = existing ? existing.catch(() => false).then(runSave) : runSave();
+        const tracked = task.finally(() => {
+            if (this.saveQueues.get(key) === tracked) {
+                this.saveQueues.delete(key);
+            }
+            this.inFlightSaves.delete(tracked);
         });
+        this.saveQueues.set(key, tracked);
+        this.inFlightSaves.add(tracked);
+        return tracked;
     }
 
     private executeSaveWithTimeout(key: string, value: unknown): Promise<void> {

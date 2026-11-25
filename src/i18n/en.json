@@ -20,6 +20,7 @@
   "discoveryInvalidResponse": "SiYuan returned an unrecognized response; discovery did not finish",
   "discoveryFailed": "Discovery failed; please try again",
   "searchPlaceholder": "Search titles, aliases, tags, categories, or content summaries",
+  "searchPlaceholderMobile": "Search snippets, tags, @all",
   "searchHint": "Type ? plus a description to search by meaning (enable AI in this plugin's settings)",
   "empty": "No matching content found",
   "setupTitle": "Choose your common content library",

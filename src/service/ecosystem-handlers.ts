@@ -1,8 +1,7 @@
 // 全生态协议与快捷操作服务（EcosystemHandlers · S10）
 import {CommonItem} from "../model/item";
 import {lvLaunchpad} from "../libs/lv-notice-kit";
-import {toErrorMessage} from "../model/errors";
-import type {TemplateExpansionContext} from "./ai";
+import {formatAiError, type TemplateExpansionContext} from "./ai";
 import {CapabilityDescriptor, ProviderDescriptor} from "../model/protocol";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
@@ -36,7 +35,7 @@ export class EcosystemHandlers {
                 try {
                     await this.generateVariantsForItem(targetId);
                 } catch (err) {
-                    this.plugin.notify("error", `生成变体失败: ${toErrorMessage(err)}`);
+                    this.plugin.notify("error", `生成变体失败: ${formatAiError(err, this.plugin.i18nFn())}`);
                 }
             } else {
                 this.plugin.notify("info", "暂无可生成变体的常用片段");
@@ -77,7 +76,7 @@ export class EcosystemHandlers {
         const kdRes = await this.plugin.library.getStoredItemKramdown(item);
         if (!kdRes.ok || !kdRes.data) throw new Error("无法读取条目内容");
         const {aiGenerateSnippetVariants} = await import(/* webpackChunkName: "ai-service" */ "./ai");
-        const variants = await aiGenerateSnippetVariants(item.title, kdRes.data);
+        const variants = await aiGenerateSnippetVariants(item.title, kdRes.data, this.plugin.state?.ai);
         const createdItems: CommonItem[] = [];
         for (const variant of variants) {
             const receipt = await this.plugin.library.createItem({
@@ -97,7 +96,7 @@ export class EcosystemHandlers {
 
     async smartExpandTemplate(templateText: string, context?: TemplateExpansionContext): Promise<string> {
         const {aiSmartExpandTemplate} = await import(/* webpackChunkName: "ai-service" */ "./ai");
-        return aiSmartExpandTemplate(templateText, context);
+        return aiSmartExpandTemplate(templateText, context, this.plugin.state?.ai);
     }
 
     async searchSnippets(keyword: string): Promise<Array<{ id: string; title: string; content: string }>> {

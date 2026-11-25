@@ -7,7 +7,7 @@
 //  - 空响应=失败（上游吞错为空串，model/ai.go L75-78），绝不拿假结果兜底
 //  - AI 结果永不回写来源块
 import {LIMITS} from "../constants";
-import {getErrorProperty} from "../model/errors";
+import {formatAiError as formatAiErrorBase, getErrorProperty} from "../model/errors";
 import {listAskFields} from "../model/variables";
 import {lvAi} from "../libs/lv-notice-kit";
 
@@ -29,6 +29,18 @@ export class AiUnavailableError extends Error {
     constructor(public readonly reason: "disabled" | "not-configured" | "empty-response" | "parse" | "timeout" | "content-not-allowed" | "content-too-long" | "transport") {
         super(`ai unavailable: ${reason}`);
         this.name = "AiUnavailableError";
+    }
+}
+
+export function formatAiError(err: unknown, t: (key: string, ...args: string[]) => string): string {
+    return formatAiErrorBase(err, t, AI_MAX_CONTENT_CHARS);
+}
+
+function assertAiContentAllowed(settings: AiSettings = DEFAULT_AI_SETTINGS, contentLength?: number): void {
+    if (!settings?.enabled) throw new AiUnavailableError("disabled");
+    if (!settings?.shareContent) throw new AiUnavailableError("content-not-allowed");
+    if (typeof contentLength === "number" && contentLength > AI_MAX_CONTENT_CHARS) {
+        throw new AiUnavailableError("content-too-long");
     }
 }
 
@@ -293,12 +305,12 @@ export class AiAssistant {
 
     /** AI 智能模板根据上下文展开 (Epoch 7 Phase 6) */
     async smartExpandTemplate(templateText: string, context?: TemplateExpansionContext): Promise<string> {
-        return aiSmartExpandTemplate(templateText, context);
+        return aiSmartExpandTemplate(templateText, context, this.settings);
     }
 
     /** AI 智能变体生成（中英双语、礼貌商务、极简要点） (Epoch 7 Phase 6) */
     async generateSnippetVariants(title: string, content: string): Promise<SnippetVariant[]> {
-        return aiGenerateSnippetVariants(title, content);
+        return aiGenerateSnippetVariants(title, content, this.settings);
     }
 }
 
@@ -318,7 +330,12 @@ export interface SnippetVariant {
 /**
  * 模版根据上下文智能展开与补全：展开复杂宏模版时，AI 根据当前光标前后文自动生成填充内容。
  */
-export async function aiSmartExpandTemplate(templateText: string, context?: TemplateExpansionContext): Promise<string> {
+export async function aiSmartExpandTemplate(
+    templateText: string,
+    context?: TemplateExpansionContext,
+    settings: AiSettings = DEFAULT_AI_SETTINGS,
+): Promise<string> {
+    assertAiContentAllowed(settings, templateText.length);
     const fields = listAskFields(templateText);
     const prompt = [
         `你是文档智能助手。用户正在笔记中应用一个模板，请根据当前文档的上下文，推断并生成最合适的变量填充值。`,
@@ -350,7 +367,12 @@ export async function aiSmartExpandTemplate(templateText: string, context?: Temp
 /**
  * 模版变量根据上下文智能推断键值对映射。
  */
-export async function aiSmartFillVariables(templateText: string, context?: TemplateExpansionContext): Promise<Record<string, string>> {
+export async function aiSmartFillVariables(
+    templateText: string,
+    context?: TemplateExpansionContext,
+    settings: AiSettings = DEFAULT_AI_SETTINGS,
+): Promise<Record<string, string>> {
+    assertAiContentAllowed(settings, templateText.length);
     const fields = listAskFields(templateText);
     if (fields.length === 0) return {};
     const prompt = [
@@ -384,7 +406,12 @@ export async function aiSmartFillVariables(templateText: string, context?: Templ
 /**
  * 常用片段智能变体生成：对某个常用片段，一键由 AI 生成中英双语版、礼貌商务版、极简要点版。
  */
-export async function aiGenerateSnippetVariants(title: string, content: string): Promise<SnippetVariant[]> {
+export async function aiGenerateSnippetVariants(
+    title: string,
+    content: string,
+    settings: AiSettings = DEFAULT_AI_SETTINGS,
+): Promise<SnippetVariant[]> {
+    assertAiContentAllowed(settings, content.length);
     const prompt = [
         `请为常用文本片段「${title}」生成 3 个不同语气的变体版本：`,
         `1. bilingual: 中英双语对照版（保留中文并在每段后附上优雅英文对照）`,

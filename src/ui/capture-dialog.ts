@@ -2,7 +2,7 @@
 import {Dialog, confirm} from "siyuan";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
 import {ItemType, cleanShortcode, extractKramdownNativeTags, inferTypeFromText, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
-import {toErrorMessage} from "../model/errors";
+import {formatAiError, toErrorMessage} from "../model/errors";
 import {LIMITS} from "../constants";
 import {deriveOmniItemMetadata} from "../service/omni-search";
 import {itemBodyRestriction} from "../model/kramdown";
@@ -591,7 +591,7 @@ export function openCaptureFormDialog(
                     tidyBtn.textContent = "✦ " + t("aiTidy");
                     tidyBusy = false;
                     syncTidyButton();
-                    showTidyFailure(toErrorMessage(err, t("aiTransport")));
+                    showTidyFailure(formatAiError(err, t));
                 });
             };
             tidyBtn.addEventListener("click", runTidy);
@@ -682,7 +682,7 @@ export function openCaptureFormDialog(
                 draftBtn.textContent = "✦ " + t("aiDraftDesc");
                 draftBusy = false;
                 syncDraftButton();
-                showDraftFailure(toErrorMessage(err, t("aiTransport")));
+                showDraftFailure(formatAiError(err, t));
             });
         };
         draftBtn.addEventListener("click", runDraft);

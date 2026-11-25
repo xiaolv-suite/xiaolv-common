@@ -30,7 +30,7 @@
 //   兼容冒号子命令形态：{{xlc:regex:extract|\d+|TEXT}} {{xlc:regex:replace|旧|新|TEXT}}
 
 import {evaluateMathExpression} from "./calculator";
-import {registerMacroPreviewPlaceholders} from "./variables";
+import {LiteralVault, registerMacroPreviewPlaceholders} from "./variables";
 import {encodeBase64, decodeBase64, encodeUrlText, decodeUrlText, escapeHtmlEntities, unescapeHtmlEntities, generateTextHash, numberLines, truncateText, maskSensitiveText, formatChineseCurrency, formatByteSize, reverseText, explainCronExpression, formatRelativeTime, extractExecutiveSummary, getChineseZodiacAndStemBranch, pickWeightedOption, numberToEnglishWords, convertColorFormat, calculateStats, convertRadix, extractKvValue, formatByRegexGroups, validateFormat, DataFormatType, parsePathParts, generateNanoId, renderSimpleTemplate, obfuscateText, ObfuscateMode, regexReplaceMultiline, scrambleText, formatNumberGrouping, calculateChecksum, padOrTruncate, generateNumericSequence, generateShortHash, generateRandomColor, ColorTone, truncateByBytes, extractChinesePinyinInitials, pluralizeText, escapeMacroPipe, repeatText, centerText, escapeBackslash, reverseWords, generateRandomName, evaluateTernaryCondition, maskTextRange, censorText, shuffleList, formatTaskProgressBar, queryJsonPath} from "./clipboard-cleaner";
 import {extractUrlComponent, prefixLines, suffixLines, csvToList, buildUrlQuery} from "../service/text-formatting";
 // 随机选择（R160）：{{xlc:random|a,b,c}} —— 每次替换随机取一项（每选项前后空白忽略）。
@@ -2572,29 +2572,41 @@ export function resolvePlaceholder(
 }
 
 /** 应用占位符替换（resolver 返回各 kind 的值）。enabled=false 时原文返回（一字不改）。 */
-export function applyPlaceholders(text: string, now: Date, enabled: boolean, doc?: {title: string; path: string; selection?: string} | null): string {
+export function applyPlaceholders(
+    text: string,
+    now: Date,
+    enabled: boolean,
+    doc?: {title: string; path: string; selection?: string} | null,
+    onLiteral?: (value: string) => string,
+): string {
     if (!enabled || !text) return text;
+    const localVault = onLiteral ? null : new LiteralVault(text);
+    const seal = onLiteral ?? ((v: string) => localVault!.seal(v));
+
     // 1. 标准 {{xlc:...}} 动态占位符替换
     let result = text.replace(PLACEHOLDER_PATTERN, (match, kind: string, arg?: string) => {
-        return resolvePlaceholder(kind, arg, now, doc) ?? match;
+        const resolved = resolvePlaceholder(kind, arg, now, doc);
+        return resolved === null ? match : seal(resolved);
     });
 
     // 2. 扩展 Templater / Espanso 相对日期偏移：{{date+Nd}} / {{date-Nd}} / {{date+1w}} / {{date+1m}} / {{date+1y}}
     result = result.replace(/\{\{date([+-]\d{1,4}[dwmy])\}\}/g, (_match, offset: string) => {
-        return resolveDateArg(now, offset) ?? _match;
+        const resolved = resolveDateArg(now, offset);
+        return resolved === null ? _match : seal(resolved);
     });
 
     // 3. 扩展自定义日期格式化：{{date:FORMAT}}
     result = result.replace(/\{\{date:([^}]+)\}\}/g, (_match, formatPattern: string) => {
         const trimmed = formatPattern.trim();
-        return resolveDateArg(now, trimmed) || formatDateTime(now, trimmed) || _match;
+        const resolved = resolveDateArg(now, trimmed) || formatDateTime(now, trimmed);
+        return resolved ? seal(resolved) : _match;
     });
 
     // 4. 扩展当前文档上下文：{{doc.title}} 与 {{doc.path}}（裸 {{date}} 留给思源原生模板，避免误伤，见 R6 契约）
-    result = result.replace(/\{\{doc\.title\}\}/g, () => doc?.title ?? "");
-    result = result.replace(/\{\{doc\.path\}\}/g, () => doc?.path ?? "");
+    result = result.replace(/\{\{doc\.title\}\}/g, () => seal(doc?.title ?? ""));
+    result = result.replace(/\{\{doc\.path\}\}/g, () => seal(doc?.path ?? ""));
 
-    return result;
+    return localVault ? localVault.unseal(result) : result;
 }
 
 /** 诊断：列出文本中出现的占位符种类（回执/提示/预取判定用） */

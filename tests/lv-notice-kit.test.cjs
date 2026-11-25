@@ -594,7 +594,7 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
             const expanded = await aiSmartExpandTemplate(template, {
                 docTitle: "项目进度管理",
                 before: "当前进入核心功能冲刺阶段",
-            });
+            }, { enabled: true, shareContent: true });
 
             assert.ok(expanded.includes("核心功能开发周报"));
             assert.ok(expanded.includes("2026-11-05"));
@@ -619,7 +619,7 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
                 }
             });
 
-            const fills = await aiSmartFillVariables(template, { docTitle: "研发周例会" });
+            const fills = await aiSmartFillVariables(template, { docTitle: "研发周例会" }, { enabled: true, shareContent: true });
             assert.equal(fills.team, "前端研发组");
             assert.equal(fills.deadline, "周五下班前");
             assert.equal(fills.reportName, "Sprint 42 进展");
@@ -656,7 +656,7 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
                 }
             });
 
-            const variants = await aiGenerateSnippetVariants("需求确认通知", "请确认需求");
+            const variants = await aiGenerateSnippetVariants("需求确认通知", "请确认需求", { enabled: true, shareContent: true });
             assert.equal(variants.length, 3);
             const [bilingual, business, concise] = variants;
 

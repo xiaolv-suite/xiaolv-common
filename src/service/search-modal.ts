@@ -7,7 +7,7 @@ import {escapeHtml, isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} fro
 import {isBlockId, isItemType, kramdownToPlainText, parseSnippetAnnotations, resolveBlockRefTarget} from "../model/item";
 import {buildBlockRef, buildEmbedBlock} from "../model/actions";
 import {collectDefaults, rememberValues} from "../model/variable-memory";
-import {toErrorMessage} from "../model/errors";
+import {formatAiError, toErrorMessage} from "../model/errors";
 import {getPinyinAdapter} from "../model/pinyin";
 import {deriveOmniItemMetadata} from "./omni-search";
 import {PromoteClipPayload} from "../ui/promote-clip";
@@ -214,15 +214,21 @@ export function openSearchModal(
             plugin.host.releaseInsertTarget(editorTarget);
         }
     };
-    const withEditorTarget = <T>(mode: string, action: () => Promise<T>): Promise<T> => {
-        if (mode.startsWith("insert")) {
-            refreshLiveEditorTarget();
-        }
-        if (!editorTarget || !mode.startsWith("insert")) return action();
+    const withEditorTarget = <T>(mode: string, action: (snapshot: typeof editorTarget) => Promise<T>): Promise<T> => {
+        if (!mode.startsWith("insert")) return action(null);
+        refreshLiveEditorTarget();
+        const snapshot = editorTarget
+            ? Object.freeze({
+                editor: editorTarget.editor,
+                handle: editorTarget.handle,
+                docId: editorTarget.docId,
+            })
+            : null;
+        if (!snapshot) return action(null);
         targetRuns += 1;
         let result: Promise<T>;
         try {
-            result = action();
+            result = action(snapshot);
         } catch (err) {
             targetRuns -= 1;
             releaseTargetIfIdle();
@@ -574,7 +580,7 @@ export function openSearchModal(
                 } catch {}
                 return buildProviderRows(rows);
             },
-            insertProviderPayload: (payload: any, target: any) => withEditorTarget("insert", async () => {
+            insertProviderPayload: (payload: any, target: any) => withEditorTarget("insert", async (snapshot) => {
                 const trimmed = (payload ?? "").trim();
                 if (!trimmed) return false;
                 const rendered = (await plugin.executor.renderProviderOutput(trimmed)) ?? trimmed;
@@ -589,23 +595,31 @@ export function openSearchModal(
                         return false;
                     }
                 }
-                const insertTargetAvailable = editorTarget
-                    ? plugin.host.canInsertAtTarget(editorTarget)
-                    : plugin.host.hasActiveEditor();
-                if (insertTargetAvailable && !plugin.host.isMobile()) {
-                    const targetDocId = editorTarget?.docId || plugin.host.currentDocId() || "";
+                const insertTargetAvailable = Boolean(snapshot && plugin.host.canInsertAtTarget(snapshot));
+                if (insertTargetAvailable && snapshot && !plugin.host.isMobile()) {
+                    const targetDocId = snapshot.docId || "";
+                    let rejectedByTargetSwitch = false;
                     const inserted = await withDocLock(targetDocId, async () => {
-                        return plugin.host.insertMarkdown(rendered, editorTarget ?? undefined);
+                        if (!plugin.host.canInsertAtTarget(snapshot)) {
+                            rejectedByTargetSwitch = true;
+                            return false;
+                        }
+                        return plugin.host.insertMarkdown(rendered, snapshot);
                     });
-                    if (inserted) plugin.notify("info", plugin.i18nFn()("providerInserted"));
-                    else plugin.notify("error", plugin.i18nFn()("insertFailed"));
-                    return inserted;
+                    if (inserted) {
+                        plugin.notify("info", plugin.i18nFn()("providerInserted"));
+                        return true;
+                    }
+                    if (!rejectedByTargetSwitch) {
+                        plugin.notify("error", plugin.i18nFn()("insertFailed"));
+                        return false;
+                    }
                 }
                 const html = isMarkdownFormattingPresent(rendered) ? renderSafeHtmlFromMarkdown(rendered) : undefined;
                 const copied = await plugin.host.writeClipboard(rendered, html);
                 const message = plugin.host.isMobile()
                     ? plugin.i18nFn()("insertPendingMobile")
-                    : editorTarget?.editor ? plugin.i18nFn()("insertTargetUnavailableCopied") : plugin.i18nFn()("insertNoEditor");
+                    : snapshot?.editor ? plugin.i18nFn()("insertTargetUnavailableCopied") : plugin.i18nFn()("insertNoEditor");
                 plugin.notify(copied ? "info" : "error", copied ? message : plugin.i18nFn()("copyFailed"));
                 return copied;
             }),
@@ -707,7 +721,7 @@ export function openSearchModal(
                 plugin.state.sort = sort;
                 plugin.persistSoon();
             },
-            runAction: (itemId: any, mode: any) => withEditorTarget(mode, async () => {
+            runAction: (itemId: any, mode: any) => withEditorTarget(mode, async (snapshot) => {
                 if (itemId.startsWith("xlc-omni-") || itemId.startsWith("xlc-clip-")) {
                     const active = plugin.searchDialog?.getActiveEntry();
                     const content = active?.content || active?.summary || "";
@@ -717,16 +731,26 @@ export function openSearchModal(
                         if (!ok) plugin.notify("error", msg);
                         return {ok, message: msg};
                     } else {
-                        const targetDocId = editorTarget?.docId || plugin.host.currentDocId() || "";
-                        let ok = await withDocLock(targetDocId, async () => {
-                            return plugin.host.insertMarkdown(content, editorTarget ?? undefined);
-                        });
+                        const targetDocId = snapshot?.docId || "";
+                        let ok = false;
+                        let targetUnavailable = !snapshot || !plugin.host.canInsertAtTarget(snapshot);
+                        if (!targetUnavailable && snapshot && !plugin.host.isMobile()) {
+                            ok = await withDocLock(targetDocId, async () => {
+                                if (!plugin.host.canInsertAtTarget(snapshot)) {
+                                    targetUnavailable = true;
+                                    return false;
+                                }
+                                return plugin.host.insertMarkdown(content, snapshot);
+                            });
+                        }
                         let msg = ok ? plugin.i18nFn()("inserted", shortTitle(active?.title || "条目")) : plugin.i18nFn()("insertFailed");
-                        if (!ok && plugin.host.isMobile()) {
+                        if (!ok && (plugin.host.isMobile() || targetUnavailable)) {
                             const copied = await plugin.host.writeClipboard(kramdownToPlainText(content));
                             if (copied) {
                                 ok = true;
-                                msg = plugin.i18nFn()("copied", shortTitle(active?.title || "条目"));
+                                msg = plugin.host.isMobile()
+                                    ? plugin.i18nFn()("copied", shortTitle(active?.title || "条目"))
+                                    : snapshot?.editor ? plugin.i18nFn()("insertTargetUnavailableCopied") : plugin.i18nFn()("insertNoEditor");
                             }
                         }
                         plugin.notify(ok ? "info" : "error", msg);
@@ -738,7 +762,11 @@ export function openSearchModal(
                     plugin.notify("error", got.message);
                     return {ok: false, message: got.message};
                 }
-                const receipt = await plugin.executor.run(got.data, mode, editorTarget ? {editorTarget} : undefined);
+                const receipt = await plugin.executor.run(
+                    got.data,
+                    mode,
+                    mode.startsWith("insert") ? {editorTarget: snapshot ?? null} : undefined,
+                );
                 const msg = receipt.ok
                     ? receiptText(plugin, receipt.message, got.data.title, receipt.pendingVerification)
                     : receiptText(plugin, receipt.message, got.data.title, receipt.pendingVerification) || plugin.i18nFn()("kernelError", receipt.message);
@@ -749,13 +777,17 @@ export function openSearchModal(
                 }
                 return {ok: receipt.ok, message: msg};
             }),
-            runActionWithFills: (itemId: any, mode: any, fills: any) => withEditorTarget(mode, async () => {
+            runActionWithFills: (itemId: any, mode: any, fills: any) => withEditorTarget(mode, async (snapshot) => {
                 const got = await plugin.library.getItem(itemId);
                 if (!got.ok) {
                     plugin.notify("error", got.message);
                     return {ok: false, message: got.message};
                 }
-                const receipt = await plugin.executor.run(got.data, mode, editorTarget ? {fills, editorTarget} : {fills});
+                const receipt = await plugin.executor.run(
+                    got.data,
+                    mode,
+                    mode.startsWith("insert") ? {fills, editorTarget: snapshot ?? null} : {fills},
+                );
                 const msg = receipt.ok
                     ? receiptText(plugin, receipt.message, got.data.title, receipt.pendingVerification)
                     : receiptText(plugin, receipt.message, got.data.title, receipt.pendingVerification) || plugin.i18nFn()("kernelError", receipt.message);
@@ -830,7 +862,7 @@ export function openSearchModal(
                 plugin.notify("info", "已将当前条目内容回写至思源来源块");
                 return true;
             },
-            insertRaw: (markdown: any, target: any) => withEditorTarget("insert", async () => {
+            insertRaw: (markdown: any, target: any) => withEditorTarget("insert", async (snapshot) => {
                 const trimmed = (markdown ?? "").trim();
                 if (!trimmed) return false;
                 if (target?.docId) {
@@ -840,22 +872,31 @@ export function openSearchModal(
                         : plugin.i18nFn()("insertToDocFailed"));
                     return inserted;
                 }
-                const insertTargetAvailable = editorTarget
-                    ? plugin.host.canInsertAtTarget(editorTarget)
-                    : plugin.host.hasActiveEditor();
-                if (insertTargetAvailable && !plugin.host.isMobile()) {
-                    const targetDocId = editorTarget?.docId || plugin.host.currentDocId() || "";
+                const insertTargetAvailable = Boolean(snapshot && plugin.host.canInsertAtTarget(snapshot));
+                if (insertTargetAvailable && snapshot && !plugin.host.isMobile()) {
+                    const targetDocId = snapshot.docId || "";
+                    let rejectedByTargetSwitch = false;
                     const inserted = await withDocLock(targetDocId, async () => {
-                        return plugin.host.insertMarkdown(trimmed, editorTarget ?? undefined);
+                        if (!plugin.host.canInsertAtTarget(snapshot)) {
+                            rejectedByTargetSwitch = true;
+                            return false;
+                        }
+                        return plugin.host.insertMarkdown(trimmed, snapshot);
                     });
-                    plugin.notify(inserted ? "info" : "error", inserted ? plugin.i18nFn()("aiOriginalPreserved") : plugin.i18nFn()("insertFailed"));
-                    return inserted;
+                    if (inserted) {
+                        plugin.notify("info", plugin.i18nFn()("aiOriginalPreserved"));
+                        return true;
+                    }
+                    if (!rejectedByTargetSwitch) {
+                        plugin.notify("error", plugin.i18nFn()("insertFailed"));
+                        return false;
+                    }
                 }
                 const html = isMarkdownFormattingPresent(trimmed) ? renderSafeHtmlFromMarkdown(trimmed) : undefined;
                 const copied = await plugin.host.writeClipboard(trimmed, html);
                 const message = plugin.host.isMobile()
                     ? plugin.i18nFn()("insertPendingMobile")
-                    : editorTarget?.editor ? plugin.i18nFn()("insertTargetUnavailableCopied") : plugin.i18nFn()("insertNoEditor");
+                    : snapshot?.editor ? plugin.i18nFn()("insertTargetUnavailableCopied") : plugin.i18nFn()("insertNoEditor");
                 plugin.notify(copied ? "info" : "error", copied ? message : plugin.i18nFn()("copyFailed"));
                 return copied;
             }),
@@ -887,7 +928,7 @@ export function openSearchModal(
                     const entryMap = new Map(scoped.map((e: any) => [e.id, e]));
                     return {ok: true as const, entries: picked.map((p: any) => entryMap.get(p.id)).filter((e: any): e is NonNullable<typeof e> => !!e)};
                 } catch (err) {
-                    return {ok: false as const, message: toErrorMessage(err)};
+                    return {ok: false as const, message: formatAiError(err, plugin.i18nFn())};
                 }
             },
             aiTransform: async (itemId: any, kind: TransformKind) => {
@@ -898,7 +939,7 @@ export function openSearchModal(
                     if (!kd.ok) return {ok: false as const, message: kd.message};
                     return {ok: true as const, text: await plugin.ai.transform(kind, kd.data)};
                 } catch (err) {
-                    return {ok: false as const, message: toErrorMessage(err)};
+                    return {ok: false as const, message: formatAiError(err, plugin.i18nFn())};
                 }
             },
             listCustomTransforms: () => (plugin.state?.ai?.customTransforms || [])
@@ -914,7 +955,7 @@ export function openSearchModal(
                     if (!kd.ok) return {ok: false as const, message: kd.message};
                     return {ok: true as const, text: await plugin.ai.transformCustom(ct.prompt, kd.data)};
                 } catch (err) {
-                    return {ok: false as const, message: toErrorMessage(err)};
+                    return {ok: false as const, message: formatAiError(err, plugin.i18nFn())};
                 }
             },
             isSourceMissing: (entry) => {

@@ -306,11 +306,32 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
     }
 
     const stopSelectionTracking = plugin.host?.startSelectionTracking?.();
+    let tabSyncTimer: ReturnType<typeof setTimeout> | null = null;
+    const onTabBarInteraction = (e: Event): void => {
+        if (plugin.unloading || !plugin.searchDialog?.isNonModalMode?.()) return;
+        const target = e.target as Element | null;
+        if (!target?.closest?.(".layout-tab-bar, [data-type='tab-header']")) return;
+        if (tabSyncTimer) clearTimeout(tabSyncTimer);
+        tabSyncTimer = setTimeout(() => {
+            tabSyncTimer = null;
+            if (!plugin.unloading) plugin.searchDialog?.syncActiveContextAfterTabSwitch();
+        }, 0);
+    };
+    if (typeof document !== "undefined" && typeof document.addEventListener === "function") {
+        document.addEventListener("click", onTabBarInteraction, {capture: true, passive: true});
+    }
 
     let cleaned = false;
     return () => {
         if (cleaned) return;
         cleaned = true;
+        if (tabSyncTimer) {
+            clearTimeout(tabSyncTimer);
+            tabSyncTimer = null;
+        }
+        if (typeof document !== "undefined" && typeof document.removeEventListener === "function") {
+            document.removeEventListener("click", onTabBarInteraction, true);
+        }
         try { stopSelectionTracking?.(); } catch {}
         for (const [eventName, handler] of registered) {
             try {

@@ -19,7 +19,7 @@ import {BatchTagCategoryPatch, BatchOperationReceipt} from "../model/batch-ops";
 import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
 import {TransformKind} from "../service/ai";
 import {ProviderRow} from "../model/provider-section";
-import {AskField, askFieldTag, hasCursorToken, listAskFields, listSnippetRefs, expandAsks, applyAskDefaults, stripCursorToken, stripAllVariables, hasDynamicMacros, expandMacroPreview} from "../model/variables";
+import {AskField, askFieldTag, hasCursorToken, listAskFields, listSnippetRefs, expandAsks, applyAskDefaults, LiteralVault, stripCursorToken, stripAllVariables, hasDynamicMacros, expandMacroPreview} from "../model/variables";
 import {openVariableFillCard} from "./variable-form";
 import {formatScopeFallbackQuery, shouldShowOmniSearchFallback, shouldShowScopeFallback, SearchScope} from "./empty-state";
 import {getPinyinAdapter} from "../model/pinyin";
@@ -640,7 +640,10 @@ export class CommonSearchDialog {
         const input = document.createElement("input");
         input.className = "b3-text-field xlc-search-input";
         input.dataset.xlcControl = "search.input";
-        input.placeholder = this.deps.t("searchPlaceholder");
+        const initialPh = isMobile
+            ? (this.deps.t("searchPlaceholderMobile") || "搜索常用语、标签或 @全库")
+            : this.deps.t("searchPlaceholder");
+        input.placeholder = initialPh;
         // 移动端软键盘细节：回车=搜索、关拉丁自动更正；关自动填充（自定义候选弹层之上不叠浏览器浮层）
         input.setAttribute("enterkeyhint", "search");
         input.setAttribute("autocomplete", "off");
@@ -649,7 +652,7 @@ export class CommonSearchDialog {
         input.setAttribute("spellcheck", "false");
         input.setAttribute("role", "combobox");
         input.setAttribute("aria-expanded", "true");
-        input.setAttribute("aria-label", this.deps.t("searchPlaceholder"));
+        input.setAttribute("aria-label", initialPh);
         // 输入以 ? 开头时，搜索前缀保留在文本中；左侧始终显示搜索图标。
         const syncQMark = (): void => {
             clearBtn.classList.toggle("xlc-search-clear--on", input.value.length > 0);
@@ -1866,12 +1869,16 @@ export class CommonSearchDialog {
             // 提供方行激活：插入的是 payload（与 Enter 键路径一致），不是库条目（R138 错位修复）
             if (this.activeProvider >= 0) {
                 const row = this.providerRows[this.activeProvider];
-                if (row) void this.deps.insertProviderPayload(row.payload, this.insertTarget ?? undefined);
+                if (row) void this.runProviderInsert(row);
                 return;
             }
             const entry = this.results[this.activeIndex];
             if (entry) void this.runPrimary(entry);
         });
+        const targetDocBadge = document.createElement("span");
+        targetDocBadge.className = "xlc-pane-target-doc";
+        targetDocBadge.dataset.xlcControl = "preview.target-doc";
+        targetDocBadge.hidden = true;
         const copy = document.createElement("button");
         copy.type = "button";
         copy.className = "b3-button";
@@ -2083,6 +2090,7 @@ export class CommonSearchDialog {
             }
         });
         foot.appendChild(insert);
+        foot.appendChild(targetDocBadge);
         foot.appendChild(copyWrap);
         foot.appendChild(embedBtn);
         foot.appendChild(refBtn);
@@ -2316,18 +2324,19 @@ export class CommonSearchDialog {
         }
         const input = this.dialog?.element.querySelector<HTMLInputElement>(".xlc-search-input");
         if (input) {
-            let ph = this.deps.t("searchPlaceholder");
+            const isMob = this.deps.isMobile();
+            let ph = isMob ? (this.deps.t("searchPlaceholderMobile") || "搜索常用语、标签或 @全库") : this.deps.t("searchPlaceholder");
             if (this.currentScope === "all-notes") {
-                ph = "🔍 " + (this.deps.t("scopeAllNotesPlaceholder") || "搜索思源全库内容块与文档...");
+                ph = isMob ? "🔍 搜全库块与文档..." : ("🔍 " + (this.deps.t("scopeAllNotesPlaceholder") || "搜索思源全库内容块与文档..."));
             } else if (this.currentScope === "clipboard") {
-                ph = "📋 " + (this.deps.t("scopeClipboardPlaceholder") || "搜索剪贴板历史暂存...");
+                ph = isMob ? "📋 搜剪贴板..." : ("📋 " + (this.deps.t("scopeClipboardPlaceholder") || "搜索剪贴板历史暂存..."));
             } else if (this.currentScope === "current-doc") {
-                ph = "☵ " + (this.deps.t("scopeCurrentDocPlaceholder") || "搜索当前打开文档中的内容块...");
+                ph = isMob ? "☵ 搜当前文档..." : ("☵ " + (this.deps.t("scopeCurrentDocPlaceholder") || "搜索当前打开文档中的内容块..."));
             } else if (this.currentScope === "favorites") {
                 ph = "★ " + (this.deps.t("filterFavorites") || "收藏常用语");
             } else if (this.currentScope === "recent") {
                 ph = "🕐 " + (this.deps.t("filterRecent") || "最近使用常用语");
-            } else {
+            } else if (!isMob) {
                 ph = this.deps.t("searchPlaceholder") + " (@ / 检索全库)";
             }
             input.placeholder = ph;
@@ -4348,10 +4357,51 @@ export class CommonSearchDialog {
                 if (act === "source" && entry && this.deps.isSourceMissing(entry)) btn.title = this.deps.t("sourceGone");
             });
         const insertBtn = scope.querySelector<HTMLButtonElement>('[data-xlc-pane-act="insert"]');
+        const copyBtn = scope.querySelector<HTMLButtonElement>('[data-xlc-pane-act="copy"]');
+        const copyFallback = this.activeProvider >= 0
+            ? !this.insertTarget && (this.deps.isMobile() || !(this.deps.hasInsertTarget?.() ?? this.deps.hasActiveEditor?.() ?? true))
+            : this.mobilePrimaryIsCopy() || (!this.insertTarget && !(this.deps.hasInsertTarget?.() ?? this.deps.hasActiveEditor?.() ?? true));
+        if (copyBtn) {
+            if (copyFallback) {
+                copyBtn.style.display = "none";
+                copyBtn.disabled = true;
+            } else {
+                copyBtn.style.display = "";
+            }
+        }
+        const targetDocEl = scope.querySelector<HTMLElement>('[data-xlc-control="preview.target-doc"]');
+        if (targetDocEl) {
+            if (this.pinWindow && !this.deps.isMobile()) {
+                const hasEditor = this.deps.hasActiveEditor?.() ?? true;
+                const hasTarget = this.deps.hasInsertTarget?.() ?? hasEditor;
+                let docTitle = "";
+                if (this.insertTarget) {
+                    docTitle = this.insertTarget.hPath?.split("/").filter(Boolean).pop() || this.insertTarget.hPath || this.insertTarget.docId || "";
+                } else if (hasTarget) {
+                    const docCtx = this.deps.getDocumentContext?.();
+                    docTitle = docCtx?.title || docCtx?.hPath?.split("/").filter(Boolean).pop() || docCtx?.hPath || docCtx?.docId || "";
+                }
+                targetDocEl.hidden = false;
+                targetDocEl.style.display = "";
+                if (docTitle) {
+                    const compactTitle = docTitle.length > 16 ? docTitle.slice(0, 16) + "…" : docTitle;
+                    targetDocEl.textContent = `→ ${compactTitle}`;
+                    targetDocEl.title = `当前插入目标文档：${docTitle}`;
+                    targetDocEl.setAttribute("aria-label", `当前插入目标文档：${docTitle}`);
+                } else {
+                    targetDocEl.textContent = "无目标文档";
+                    targetDocEl.title = this.deps.t("insertNoEditorBanner");
+                    targetDocEl.setAttribute("aria-label", this.deps.t("insertNoEditorBanner"));
+                }
+            } else {
+                targetDocEl.hidden = true;
+                targetDocEl.style.display = "none";
+                targetDocEl.textContent = "";
+                targetDocEl.removeAttribute("title");
+                targetDocEl.removeAttribute("aria-label");
+            }
+        }
         if (insertBtn) {
-            const copyFallback = this.activeProvider >= 0
-                ? !this.insertTarget && (this.deps.isMobile() || !(this.deps.hasInsertTarget?.() ?? this.deps.hasActiveEditor?.() ?? true))
-                : this.mobilePrimaryIsCopy() || (!this.insertTarget && !(this.deps.hasInsertTarget?.() ?? this.deps.hasActiveEditor?.() ?? true));
             insertBtn.textContent = copyFallback ? this.deps.t("copy") : this.deps.t("insert");
             const hint = this.deps.isMobile() && !this.insertTarget
                 ? this.deps.t("insertMobileActionHint")
@@ -5063,42 +5113,68 @@ export class CommonSearchDialog {
         return entry.summary || entry.title || "";
     }
 
+    private async runProviderInsert(row: ProviderRow): Promise<boolean> {
+        if (this.primaryBusy || this.varFormOpen) return false;
+        this.primaryBusy = true;
+        this.syncPaneActions();
+        try {
+            const ok = await this.deps.insertProviderPayload(row.payload, this.insertTarget ?? undefined);
+            if (ok) {
+                if (!this.pinWindow) this.destroy();
+                else this.deps.notify?.("info", "已插入（窗口已固定，可连续选择）");
+            }
+            return Boolean(ok);
+        } finally {
+            this.primaryBusy = false;
+            this.syncPaneActions();
+        }
+    }
+
     private async runPrimary(entry: SearchEntry): Promise<void> {
         const cleanQuery = this.lastQueryText.replace(/^\?+/, "").trim();
         if (cleanQuery) this.deps.addRecentQuery?.(cleanQuery);
         if (this.primaryBusy || this.varFormOpen) return;
         if ((entry as any)?.isSample) {
             this.primaryBusy = true;
+            this.syncPaneActions();
             try {
                 const txt = entry.content || entry.summary || entry.title || "";
-                await this.deps.copyProviderPayload(txt);
-                if (!this.pinWindow) this.destroy();
-                this.deps.notify?.("info", "已插入示例话术内容");
+                const ok = await this.deps.copyProviderPayload(txt);
+                if (ok) {
+                    if (!this.pinWindow) this.destroy();
+                    this.deps.notify?.("info", "已插入示例话术内容");
+                }
             } finally {
                 this.primaryBusy = false;
+                this.syncPaneActions();
             }
             return;
         }
         if (this.deps.defaultActionMode === "copy") {
             this.primaryBusy = true;
+            this.syncPaneActions();
             try {
                 const raw = entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id);
                 const plain = kramdownToPlainText(raw || entry.summary || "");
-                await this.deps.copyProviderPayload(plain);
-                if (this.deps.autoMinimizeOnDone) {
-                    this.destroy();
-                    this.deps.notify?.("info", this.deps.t("globalQuickMiniDone"));
-                } else {
-                    if (!this.pinWindow) this.destroy();
-                    this.deps.notify?.("info", "已复制条目内容到剪贴板");
+                const ok = await this.deps.copyProviderPayload(plain);
+                if (ok) {
+                    if (this.deps.autoMinimizeOnDone) {
+                        this.destroy();
+                        this.deps.notify?.("info", this.deps.t("globalQuickMiniDone"));
+                    } else {
+                        if (!this.pinWindow) this.destroy();
+                        this.deps.notify?.("info", "已复制条目内容到剪贴板");
+                    }
                 }
             } finally {
                 this.primaryBusy = false;
+                this.syncPaneActions();
             }
             return;
         }
         if (this.deps.defaultActionMode === "openSource") {
             this.primaryBusy = true;
+            this.syncPaneActions();
             try {
                 if (!this.pinWindow) this.destroy();
                 if (entry.isOmni && this.deps.openDocBlock) {
@@ -5108,6 +5184,7 @@ export class CommonSearchDialog {
                 }
             } finally {
                 this.primaryBusy = false;
+                this.syncPaneActions();
             }
             return;
         }
@@ -5140,10 +5217,11 @@ export class CommonSearchDialog {
                 return this.deps.insertProviderPayload(buildBlockRef(targetBlockId, anchor), this.insertTarget ?? undefined);
             }
             let finalContent = entry.content || entry.summary || "";
+            const vault = new LiteralVault(finalContent);
             if (fills) {
-                finalContent = expandAsks(finalContent, fills);
+                finalContent = expandAsks(finalContent, fills, (v) => vault.seal(v));
             }
-            finalContent = applyAskDefaults(stripCursorToken(finalContent));
+            finalContent = vault.unseal(applyAskDefaults(stripCursorToken(finalContent)));
             return this.deps.insertProviderPayload(finalContent, this.insertTarget ?? undefined);
         }
         // 定向插入模式（文档树入口）：插入到指定文档而非活动编辑器
@@ -5245,10 +5323,14 @@ export class CommonSearchDialog {
                 const execution = perform(fills);
                 if (options?.beforePerform) options.beforePerform();
                 else if (!this.pinWindow) this.destroy();
-                void execution.finally(() => {
+                void execution.then((res) => {
+                    const succeeded = typeof res === "boolean"
+                        ? res
+                        : (res && typeof res === "object" && "ok" in res ? Boolean((res as {ok?: unknown}).ok) : true);
+                    if (this.pinWindow && succeeded) this.deps.notify?.("info", "已插入（窗口已固定，可连续选择）");
+                }).finally(() => {
                     releaseBusy();
                 });
-                if (this.pinWindow) this.deps.notify?.("info", "已插入（窗口已固定，可连续选择）");
             },
             onCopy: async (fills) => {
                 this.varFormOpen = false;
@@ -5260,15 +5342,20 @@ export class CommonSearchDialog {
                 }
                 if (!this.pinWindow) this.destroy();
                 try {
+                    let ok = true;
                     if (entry.isOmni) {
                         let finalContent = entry.content || entry.summary || "";
-                        finalContent = expandAsks(finalContent, fills);
-                        finalContent = applyAskDefaults(stripCursorToken(finalContent));
-                        await this.deps.copyProviderPayload(finalContent);
+                        const vault = new LiteralVault(finalContent);
+                        finalContent = expandAsks(finalContent, fills, (v) => vault.seal(v));
+                        finalContent = vault.unseal(applyAskDefaults(stripCursorToken(finalContent)));
+                        ok = await this.deps.copyProviderPayload(finalContent);
                     } else {
-                        await this.deps.runActionWithFills(entry.id, "copy", fills);
+                        const res = await this.deps.runActionWithFills(entry.id, "copy", fills);
+                        ok = res.ok;
                     }
-                    this.deps.notify?.("info", this.pinWindow ? "已根据填入变量复制到剪贴板（窗口已固定，可连续取用）" : "已根据填入变量复制到剪贴板，可直接在外部窗口粘贴 (Ctrl+V)");
+                    if (ok) {
+                        this.deps.notify?.("info", this.pinWindow ? "已根据填入变量复制到剪贴板（窗口已固定，可连续取用）" : "已根据填入变量复制到剪贴板，可直接在外部窗口粘贴 (Ctrl+V)");
+                    }
                 } finally {
                     releaseBusy();
                 }
@@ -7686,17 +7773,19 @@ export class CommonSearchDialog {
             if (this.activeProvider >= 0) {
                 if (this.primaryBusy) return;
                 this.primaryBusy = true;
+                this.syncPaneActions();
                 try {
                     const row = this.providerRows[this.activeProvider];
                     if (row) {
-                        // 定向模式一致性（R50）：provider payload 同样插入目标文档
-                        const execution = this.deps.insertProviderPayload(row.payload, this.insertTarget ?? undefined);
-                        if (!this.pinWindow) this.destroy();
-                        await execution;
-                        if (this.pinWindow) this.deps.notify?.("info", "已插入（窗口已固定，可连续选择）");
+                        const ok = await this.deps.insertProviderPayload(row.payload, this.insertTarget ?? undefined);
+                        if (ok) {
+                            if (!this.pinWindow) this.destroy();
+                            else this.deps.notify?.("info", "已插入（窗口已固定，可连续选择）");
+                        }
                     }
                 } finally {
                     this.primaryBusy = false;
+                    this.syncPaneActions();
                 }
                 return;
             }
@@ -7736,11 +7825,13 @@ export class CommonSearchDialog {
                 if (entry) {
                     const raw = entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id);
                     const plain = kramdownToPlainText(raw || entry.summary || "");
-                    await this.deps.copyProviderPayload(plain);
-                    const copyBtn = this.dialog?.element.querySelector<HTMLElement>('[data-xlc-control="preview.copy"]');
-                    const targetEl = copyBtn || this.listEl?.querySelector<HTMLElement>(".xlc-row--active");
-                    lvNotify.inline(targetEl, "已复制");
-                    if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                    const copied = await this.deps.copyProviderPayload(plain);
+                    if (copied) {
+                        const copyBtn = this.dialog?.element.querySelector<HTMLElement>('[data-xlc-control="preview.copy"]');
+                        const targetEl = copyBtn || this.listEl?.querySelector<HTMLElement>(".xlc-row--active");
+                        lvNotify.inline(targetEl, "已复制");
+                        if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                    }
                 }
             } finally {
                 this.primaryBusy = false;
@@ -8154,6 +8245,7 @@ export class CommonSearchDialog {
                 : "应用内固定（悬浮于思源编辑区之上，连续复制/插入不关闭，Alt+P 切换）";
         }
         this.syncPassthroughMask();
+        this.syncPaneActions();
         this.deps.notify?.("info", this.pinWindow
             ? "已开启应用内固定：悬浮于思源编辑区之上，底层笔记可自由点击编辑，连续复制或插入保持窗口打开 (Alt+P 切换)"
             : "已关闭应用内固定");
@@ -8935,35 +9027,51 @@ export class CommonSearchDialog {
     }
 
     public async mergeInsertPasteTray(): Promise<void> {
-        if (this.pasteTrayItems.length === 0) return;
-        const contents: string[] = [];
-        for (const it of this.pasteTrayItems) {
-            let text = it.content || "";
-            if (typeof this.deps.preview === "function") {
-                try {
-                    const kd = await this.deps.preview(it.id);
-                    if (kd) text = kd;
-                } catch {}
-            }
-            if (text.trim()) contents.push(text.trim());
+        if (this.primaryBusy || this.pasteTrayItems.length === 0) return;
+        this.primaryBusy = true;
+        this.syncPaneActions();
+        const trayInsertBtn = this.pasteTrayEl?.querySelector<HTMLButtonElement>("[data-xlc-control='paste-tray.merge-insert']");
+        if (trayInsertBtn) {
+            trayInsertBtn.disabled = true;
+            trayInsertBtn.setAttribute("aria-busy", "true");
         }
-        const merged = mergeTrayContents(contents.map((c) => ({content: c})), this.traySeparator);
-        const ok = await this.deps.insertRaw(merged, this.insertTarget ?? undefined);
-        if (ok) {
-            this.deps.notify?.("info", `已合并插入 ${this.pasteTrayItems.length} 项常用语`);
-            this.clearPasteTray();
-            if (!this.pinWindow) this.destroy();
-        } else if (this.deps.isMobile?.()) {
-            const copied = await this.deps.copyText(merged);
-            if (copied) {
-                this.deps.notify?.("info", `已合并复制 ${this.pasteTrayItems.length} 项常用语`);
+        try {
+            const contents: string[] = [];
+            for (const it of this.pasteTrayItems) {
+                let text = it.content || "";
+                if (typeof this.deps.preview === "function") {
+                    try {
+                        const kd = await this.deps.preview(it.id);
+                        if (kd) text = kd;
+                    } catch {}
+                }
+                if (text.trim()) contents.push(text.trim());
+            }
+            const merged = mergeTrayContents(contents.map((c) => ({content: c})), this.traySeparator);
+            const ok = await this.deps.insertRaw(merged, this.insertTarget ?? undefined);
+            if (ok) {
+                this.deps.notify?.("info", `已合并插入 ${this.pasteTrayItems.length} 项常用语`);
                 this.clearPasteTray();
                 if (!this.pinWindow) this.destroy();
+            } else if (this.deps.isMobile?.()) {
+                const copied = await this.deps.copyText(merged);
+                if (copied) {
+                    this.deps.notify?.("info", `已合并复制 ${this.pasteTrayItems.length} 项常用语`);
+                    this.clearPasteTray();
+                    if (!this.pinWindow) this.destroy();
+                } else {
+                    this.deps.notify?.("error", "合并插入失败");
+                }
             } else {
                 this.deps.notify?.("error", "合并插入失败");
             }
-        } else {
-            this.deps.notify?.("error", "合并插入失败");
+        } finally {
+            this.primaryBusy = false;
+            if (trayInsertBtn) {
+                trayInsertBtn.disabled = false;
+                trayInsertBtn.setAttribute("aria-busy", "false");
+            }
+            this.syncPaneActions();
         }
     }
 

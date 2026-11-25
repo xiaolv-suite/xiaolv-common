@@ -111,11 +111,49 @@ function cleanFillValue(v: string): string {
 }
 
 /**
+ * 单遍不可重入保护容器：将用户填充值、剪贴板、选区等外部文本临时封装为安全哨兵令牌，
+ * 避免后续占位符/光标/正则展开对其进行二次求值或触发 $&/$$ 替换损坏。
+ */
+export class LiteralVault {
+    private readonly prefix: string;
+    private readonly entries: string[] = [];
+
+    constructor(seedText = "") {
+        let token = `\uE000XLC_${Math.random().toString(36).slice(2, 8)}_`;
+        while (seedText.includes(token)) {
+            token = `\uE000XLC_${Math.random().toString(36).slice(2, 8)}_`;
+        }
+        this.prefix = token;
+    }
+
+    seal(value: string): string {
+        const idx = this.entries.length;
+        this.entries.push(value);
+        return `${this.prefix}${idx}\uE001`;
+    }
+
+    unseal(text: string): string {
+        if (!text || this.entries.length === 0 || !text.includes(this.prefix)) return text;
+        const escapedPrefix = this.prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const re = new RegExp(`${escapedPrefix}(\\d+)\\uE001`, "g");
+        return text.replace(re, (match, idxStr: string) => {
+            const idx = Number(idxStr);
+            return Number.isInteger(idx) && idx >= 0 && idx < this.entries.length ? this.entries[idx]! : match;
+        });
+    }
+}
+
+/**
  * 用填充值展开 ask。未提供值的字段展开为 __名称__（SiYuan 模板占位惯例，可见可改，不静默丢）。
  * 填充值中若含占位符/ask 语法，不再二次展开（防注入式套娃）。
  */
-export function expandAsks(text: string, fills: Record<string, string>): string {
+export function expandAsks(
+    text: string,
+    fills: Record<string, string>,
+    transformValue?: (value: string) => string,
+): string {
     if (!text) return text;
+    const emit = transformValue ?? ((v: string) => v);
     return text.replace(ASK_PATTERN, (_match, rawName: string, rawOptions?: string) => {
         const field = parseAskField(rawName, rawOptions);
         if (!field) return _match;
@@ -125,13 +163,13 @@ export function expandAsks(text: string, fills: Record<string, string>): string 
                 if (filled === "" || filled === "false" || filled === "0" || filled === "否") {
                     return "";
                 }
-                return cleanFillValue(filled === "true" || filled === "是" ? (field.defaultValue || "是") : filled);
+                return emit(cleanFillValue(filled === "true" || filled === "是" ? (field.defaultValue || "是") : filled));
             }
             if (field.defaultValue) return cleanFillValue(field.defaultValue);
             return "";
         }
         const filled = Object.prototype.hasOwnProperty.call(fills, field.name) ? cleanFillValue(fills[field.name] ?? "") : "";
-        if (filled) return filled;
+        if (filled) return emit(filled);
         if (field.defaultValue) return cleanFillValue(field.defaultValue);
         return `__${field.name}__`;
     });

@@ -6,13 +6,13 @@ import {getActiveEditor, openTab} from "siyuan";
 import {EVENTS, PROTOCOL_VERSION} from "../constants";
 import {ActionContext, InsertMode, InsertPlan, OpenTarget, planAction, planOpenSource} from "../model/actions";
 import {formatLocalDate} from "../model/date-utils";
-import {applyAskDefaults, expandAsks, extractCursorPosition, stripCursorToken} from "../model/variables";
+import {applyAskDefaults, CURSOR_PATTERN, expandAsks, LiteralVault, stripCursorToken} from "../model/variables";
 import {CommonItem, extractCleanPayload} from "../model/item";
 import {LibraryService, SourceHealth} from "./library";
 import {isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown, writeRichClipboard} from "../model/clipboard";
 import {callBridge} from "../ecosystem-bridge-kit";
 import {lvActivity, withDocLock} from "../libs/lv-notice-kit";
-import {aiSmartExpandTemplate} from "./ai";
+import {aiSmartExpandTemplate, type AiSettings} from "./ai";
 import {
     detectMobileHost,
     getSelectionInfo,
@@ -312,10 +312,12 @@ export class HostBridge implements IHostBridge {
 
     private resolveActiveEditor(): Protyle | null {
         try {
-            const active = getActiveEditor() ?? null;
+            const active = (typeof getActiveEditor === "function" ? (getActiveEditor() ?? getActiveEditor(true)) : null) ?? null;
             if (active?.protyle?.block?.rootID) {
                 const el = active.protyle?.wysiwyg?.element;
-                const isVisible = !el || (el.isConnected && !el.closest?.(".fn__none, [inert]"));
+                const protyleEl = active.protyle?.element;
+                const isVisible = (!el || (el.isConnected && !el.closest?.(".fn__none, [inert]")))
+                    && !protyleEl?.closest?.(".fn__none, [inert]");
                 if (isVisible) {
                     this.lastActiveEditor = active;
                     if (active.protyle.element) {
@@ -329,7 +331,8 @@ export class HostBridge implements IHostBridge {
         }
         if (this.lastActiveEditor?.protyle?.block?.rootID) {
             const el = this.lastActiveEditor.protyle?.wysiwyg?.element;
-            if (!el || (el.isConnected && !el.closest?.(".fn__none, [inert]"))) {
+            const protyleEl = this.lastActiveEditor.protyle?.element;
+            if ((!el || (el.isConnected && !el.closest?.(".fn__none, [inert]"))) && !protyleEl?.closest?.(".fn__none, [inert]")) {
                 return this.lastActiveEditor;
             }
         }
@@ -339,7 +342,8 @@ export class HostBridge implements IHostBridge {
                 for (const ed of getAll() || []) {
                     if (ed?.protyle?.block?.rootID) {
                         const el = ed.protyle?.wysiwyg?.element;
-                        if (!el || (el.isConnected && !el.closest?.(".fn__none, [inert]"))) {
+                        const protyleEl = ed.protyle?.element;
+                        if ((!el || (el.isConnected && !el.closest?.(".fn__none, [inert]"))) && !protyleEl?.closest?.(".fn__none, [inert]")) {
                             this.lastActiveEditor = ed;
                             return ed;
                         }
@@ -385,7 +389,11 @@ export class HostBridge implements IHostBridge {
             // 若用户点击了顶栏按钮或侧栏搜索框导致选区移出编辑器，回退 Protyle 自身记录的 toolbar.range
             if (!range) {
                 const toolbarRange = (editor.protyle as unknown as {toolbar?: {range?: Range}})?.toolbar?.range;
-                if (toolbarRange && protyleEl.contains(toolbarRange.commonAncestorContainer)) {
+                if (
+                    toolbarRange
+                    && (toolbarRange.commonAncestorContainer as Node & {isConnected?: boolean})?.isConnected !== false
+                    && protyleEl.contains(toolbarRange.commonAncestorContainer)
+                ) {
                     const node = asElement(toolbarRange.commonAncestorContainer);
                     if (node && node.closest('[data-node-id] [contenteditable="true"]')) {
                         range = toolbarRange;
@@ -427,6 +435,11 @@ export class HostBridge implements IHostBridge {
             const protyle = target.editor.protyle;
             const rootId = protyle.block.rootID ?? null;
             if (!rootId || !target.docId || rootId !== target.docId || protyle.disabled) return false;
+            const wysiwygEl = protyle.wysiwyg?.element;
+            if (wysiwygEl && (wysiwygEl.isConnected === false || wysiwygEl.closest?.(".fn__none, [inert]"))) return false;
+            if (protyle.element?.closest?.(".fn__none, [inert]")) return false;
+            const activeEditor = this.resolveActiveEditor();
+            if (activeEditor && protyle !== activeEditor.protyle) return false;
             const fallbackRange = (target.handle as unknown as {__xlcFallbackRange?: Range}).__xlcFallbackRange;
             if (fallbackRange) {
                 return protyle.element.isConnected && protyle.element.contains(fallbackRange.commonAncestorContainer);
@@ -670,7 +683,9 @@ export class HostBridge implements IHostBridge {
             const editor = this.resolveActiveEditor();
             const rootID = editor?.protyle?.block?.rootID;
             if (typeof rootID === "string" && rootID.length > 0) {
-                const hPath = editor?.protyle?.title?.editElement?.textContent?.trim() || undefined;
+                const hPath = editor?.protyle?.title?.editElement?.textContent?.trim()
+                    || (editor?.protyle as {path?: string})?.path?.trim()
+                    || undefined;
                 return {docId: rootID, hPath};
             }
             return null;
@@ -699,6 +714,7 @@ export class ActionExecutor {
         notify: (kind: "info" | "error", message: string) => void,
         private readonly onItemUsed?: (item: CommonItem) => void,
         private readonly placeholders?: IPlaceholderHook,
+        private readonly getAiSettings?: () => AiSettings,
     ) {
         // notify 保留在签名中以维持调用方兼容（index.ts 注入）；当前执行器回执走 receipt 返回
         void notify;
@@ -720,20 +736,24 @@ export class ActionExecutor {
         let payload = text;
         if (item?.itemType !== "code") {
             payload = await this.library.expandSnippetRefs(payload);
+            const vault = new LiteralVault(payload);
             if (fills) {
-                payload = expandAsks(payload, fills);
+                payload = expandAsks(payload, fills, (v) => vault.seal(v));
             }
             payload = extractCleanPayload(applyAskDefaults(stripCursorToken(payload)));
+            const withOutput = (await this.applyOutput(payload, item, vault)) ?? payload;
+            return vault.unseal(withOutput);
         }
         return (await this.applyOutput(payload, item)) ?? payload;
     }
 
-    private async applyOutput(text: string | undefined, item?: CommonItem): Promise<string | undefined> {
+    private async applyOutput(text: string | undefined, item?: CommonItem, outerVault?: LiteralVault): Promise<string | undefined> {
         if (text === undefined) return undefined;
         if (item?.itemType === "code") return text;
         if (!this.placeholders) return text;
         try {
             if (!this.placeholders.enabled()) return text;
+            const vault = outerVault ?? new LiteralVault(text);
             const {applyPlaceholders, listPlaceholders} = await import(/* webpackChunkName: "placeholders-engine" */ "../model/placeholders");
             const needsDoc = listPlaceholders(text).some((k) => k === "title" || k === "path" || k === "doc" || k === "selection");
             const docInfo = needsDoc ? await this.placeholders.currentDoc() : null;
@@ -748,7 +768,7 @@ export class ActionExecutor {
             const doc = docInfo
                 ? {...docInfo, selection: selectionText.slice(0, 4000)}
                 : (selectionText ? {title: "", path: "", selection: selectionText.slice(0, 4000)} : null);
-            let output = applyPlaceholders(text, this.placeholders.now(), true, doc);
+            let output = applyPlaceholders(text, this.placeholders.now(), true, doc, (v) => vault.seal(v));
             if ((output.includes("{{xlc:clipboard}}") || output.includes("{{clipboard}}")) && this.placeholders.clipboard) {
                 let clipboardText = "";
                 try {
@@ -756,7 +776,10 @@ export class ActionExecutor {
                 } catch {
                     clipboardText = "";
                 }
-                output = output.replaceAll("{{xlc:clipboard}}", clipboardText.slice(0, 4000)).replaceAll("{{clipboard}}", clipboardText.slice(0, 4000));
+                const safeClip = clipboardText.slice(0, 4000);
+                output = output
+                    .replaceAll("{{xlc:clipboard}}", () => vault.seal(safeClip))
+                    .replaceAll("{{clipboard}}", () => vault.seal(safeClip));
             }
             if (output.includes("{{xlc:checkin:today}}")) {
                 const checkinSummaryText = await callBridge<any, string>(
@@ -775,7 +798,7 @@ export class ActionExecutor {
                     },
                     () => "（未检测到小驴打卡）"
                 );
-                output = output.replaceAll("{{xlc:checkin:today}}", checkinSummaryText);
+                output = output.replaceAll("{{xlc:checkin:today}}", () => vault.seal(checkinSummaryText));
             }
             if (output.includes("{{xlc:home:today}}") || output.includes("{{xlc:butler:today}}")) {
                 const homeSummaryText = await callBridge<any, string>(
@@ -800,8 +823,9 @@ export class ActionExecutor {
                     },
                     () => "（未检测到小驴管家）"
                 );
-                output = output.replaceAll("{{xlc:home:today}}", homeSummaryText)
-                               .replaceAll("{{xlc:butler:today}}", homeSummaryText);
+                output = output
+                    .replaceAll("{{xlc:home:today}}", () => vault.seal(homeSummaryText))
+                    .replaceAll("{{xlc:butler:today}}", () => vault.seal(homeSummaryText));
             }
             if (output.includes("{{xlc:task:today}}")) {
                 const taskSummaryText = await callBridge<any, string>(
@@ -824,7 +848,7 @@ export class ActionExecutor {
                     },
                     () => "（未检测到任务视界）"
                 );
-                output = output.replaceAll("{{xlc:task:today}}", taskSummaryText);
+                output = output.replaceAll("{{xlc:task:today}}", () => vault.seal(taskSummaryText));
             }
             if (output.includes("{{xlc:glean:recent}}")) {
                 const gleanSummaryText = await callBridge<any, string>(
@@ -845,7 +869,7 @@ export class ActionExecutor {
                     },
                     () => "（未检测到小驴拾遗）"
                 );
-                output = output.replaceAll("{{xlc:glean:recent}}", gleanSummaryText);
+                output = output.replaceAll("{{xlc:glean:recent}}", () => vault.seal(gleanSummaryText));
             }
             if (output.includes("{{xlc:contacts:recent}}")) {
                 const contactsSummaryText = await callBridge<any, string>(
@@ -867,7 +891,7 @@ export class ActionExecutor {
                     },
                     () => "（未检测到小驴人脉）"
                 );
-                output = output.replaceAll("{{xlc:contacts:recent}}", contactsSummaryText);
+                output = output.replaceAll("{{xlc:contacts:recent}}", () => vault.seal(contactsSummaryText));
             }
             if (output.includes("{{xlc:cards:today}}") || output.includes("{{xlc:flashcard:today}}")) {
                 const cardsSummaryText = await callBridge<any, string>(
@@ -893,8 +917,9 @@ export class ActionExecutor {
                     },
                     () => "（未检测到小驴闪卡）"
                 );
-                output = output.replaceAll("{{xlc:cards:today}}", cardsSummaryText)
-                               .replaceAll("{{xlc:flashcard:today}}", cardsSummaryText);
+                output = output
+                    .replaceAll("{{xlc:cards:today}}", () => vault.seal(cardsSummaryText))
+                    .replaceAll("{{xlc:flashcard:today}}", () => vault.seal(cardsSummaryText));
             }
             if (output.includes("{{xlc:exam:today}}") || output.includes("{{xlc:exam:stats}}")) {
                 const examSummaryText = await callBridge<any, string>(
@@ -918,8 +943,9 @@ export class ActionExecutor {
                     },
                     () => "（未检测到小驴考试）"
                 );
-                output = output.replaceAll("{{xlc:exam:today}}", examSummaryText)
-                               .replaceAll("{{xlc:exam:stats}}", examSummaryText);
+                output = output
+                    .replaceAll("{{xlc:exam:today}}", () => vault.seal(examSummaryText))
+                    .replaceAll("{{xlc:exam:stats}}", () => vault.seal(examSummaryText));
             }
             if (output.includes("{{xlc:raikiri:active}}") || output.includes("{{xlc:speedswitch:active}}")) {
                 const raikiriSummaryText = await callBridge<any, string>(
@@ -937,10 +963,11 @@ export class ActionExecutor {
                     },
                     () => "（未检测到小驴雷切）"
                 );
-                output = output.replaceAll("{{xlc:raikiri:active}}", raikiriSummaryText)
-                               .replaceAll("{{xlc:speedswitch:active}}", raikiriSummaryText);
+                output = output
+                    .replaceAll("{{xlc:raikiri:active}}", () => vault.seal(raikiriSummaryText))
+                    .replaceAll("{{xlc:speedswitch:active}}", () => vault.seal(raikiriSummaryText));
             }
-            return output;
+            return outerVault ? output : vault.unseal(output);
         } catch {
             return text;
         }
@@ -1018,16 +1045,21 @@ export class ActionExecutor {
         }
     }
 
-    private async resolveWithFills(item: CommonItem, fills?: Record<string, string>, context?: {before?: string; after?: string; docTitle?: string; smartExpand?: boolean}) {
+    private async resolveWithFills(
+        item: CommonItem,
+        fills?: Record<string, string>,
+        context?: {before?: string; after?: string; docTitle?: string; smartExpand?: boolean},
+        vault?: LiteralVault,
+    ) {
         const content = await this.resolveContent(item);
         if (!content) return null;
         if (item.itemType !== "code") {
             let kramdown = await this.library.expandSnippetRefs(content.kramdown);
             if (fills) {
-                kramdown = expandAsks(kramdown, fills);
+                kramdown = expandAsks(kramdown, fills, vault ? (v) => vault.seal(v) : undefined);
             } else if (context?.smartExpand) {
                 try {
-                    kramdown = await aiSmartExpandTemplate(kramdown, context);
+                    kramdown = await aiSmartExpandTemplate(kramdown, context, this.getAiSettings?.());
                 } catch {
                     // 降级使用普通展开
                 }
@@ -1057,7 +1089,8 @@ export class ActionExecutor {
     }
 
     private async runAtTarget(item: CommonItem, mode: InsertMode, fills: Record<string, string> | undefined, editorTarget: EditorInsertTargetSnapshot | null | undefined, context?: {before?: string; after?: string; docTitle?: string; smartExpand?: boolean}): Promise<ExecutionReceipt> {
-        const content = await this.resolveWithFills(item, fills, context);
+        const vault = new LiteralVault();
+        const content = await this.resolveWithFills(item, fills, context, vault);
         if (!content) {
             return {ok: false, mode, message: "kernel-error:content", downgraded: false, pendingVerification: []};
         }
@@ -1078,18 +1111,41 @@ export class ActionExecutor {
         if ((plan.mode === "copy" || plan.mode === "copy-content") && !plan.clipboardText) {
             return {ok: false, mode: plan.mode, message: "empty-plan", downgraded: plan.downgraded, pendingVerification: plan.pendingVerification};
         }
-        return this.execute(item, plan, editorTarget);
+        return this.execute(item, plan, editorTarget, vault);
     }
 
-    private async execute(item: CommonItem, plan: InsertPlan, editorTarget?: EditorInsertTargetSnapshot | null): Promise<ExecutionReceipt> {
+    private async execute(item: CommonItem, plan: InsertPlan, editorTarget?: EditorInsertTargetSnapshot | null, vault = new LiteralVault()): Promise<ExecutionReceipt> {
         // 插入语义输出：未填充 ask 兜底为 __名称__（可见可改），计算光标偏移并移除光标标记；复制路径保持模板原样
         const insertRenderWithCursor = async (text: string | undefined): Promise<{text: string | undefined; cursorOffset: number | null}> => {
             if (text === undefined) return {text: undefined, cursorOffset: null};
-            if (item.itemType === "code" || plan.mode === "insert-ref" || plan.mode === "insert-embed") return {text, cursorOffset: null};
+            if (item.itemType === "code" || plan.mode === "insert-ref" || plan.mode === "insert-embed") return {text: vault.unseal(text), cursorOffset: null};
             const withDefaults = applyAskDefaults(text);
-            const withOutput = (await this.applyOutput(withDefaults, item)) ?? withDefaults;
-            const extracted = extractCursorPosition(withOutput);
-            return {text: stripCursorToken(extracted.text), cursorOffset: extracted.cursorOffset};
+            const withOutput = (await this.applyOutput(withDefaults, item, vault)) ?? withDefaults;
+            let cursorSentinel = "";
+            let replacedFirstCursor = false;
+            const withCursorSentinel = withOutput.replace(CURSOR_PATTERN, () => {
+                if (!replacedFirstCursor) {
+                    replacedFirstCursor = true;
+                    let candidate = `\uE002XLC_CUR_${Math.random().toString(36).slice(2, 8)}\uE003`;
+                    while (withOutput.includes(candidate)) {
+                        candidate = `\uE002XLC_CUR_${Math.random().toString(36).slice(2, 8)}\uE003`;
+                    }
+                    cursorSentinel = candidate;
+                    return candidate;
+                }
+                return "";
+            });
+            const unsealed = vault.unseal(withCursorSentinel);
+            let cursorOffset: number | null = null;
+            let cleanFinal = unsealed;
+            if (cursorSentinel) {
+                const idx = unsealed.indexOf(cursorSentinel);
+                if (idx !== -1) {
+                    cursorOffset = idx;
+                    cleanFinal = unsealed.slice(0, idx) + unsealed.slice(idx + cursorSentinel.length);
+                }
+            }
+            return {text: cleanFinal, cursorOffset};
         };
         // 移动端插入未验证：诚实降级为复制（B-002 解除后复核）
         if ((plan.mode === "insert" || plan.mode === "insert-content" || plan.mode === "insert-ref" || plan.mode === "insert-embed") && this.host.isMobile()) {
@@ -1162,7 +1218,8 @@ export class ActionExecutor {
             });
         }
         if (plan.mode === "copy" || plan.mode === "copy-content") {
-            const text = (await this.applyOutput(plan.clipboardText, item)) ?? "";
+            const rawOut = (await this.applyOutput(plan.clipboardText, item, vault)) ?? "";
+            const text = vault.unseal(rawOut);
             let html: string | undefined;
             if (item.itemType === "markdown" || (item.itemType === "text" && isMarkdownFormattingPresent(text))) {
                 html = renderSafeHtmlFromMarkdown(text);

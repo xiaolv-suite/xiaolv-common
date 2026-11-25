@@ -421,7 +421,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
 
   .xlc-setting-row { padding: var(--xlc-space-2) var(--xlc-space-0); gap: var(--xlc-space-3); font-size: var(--xlc-font-md); line-height: var(--xlc-line-body); }
   .xlc-setting-text { font-size: var(--xlc-font-md); font-weight: var(--xlc-weight-medium); line-height: var(--xlc-line-control); color: var(--xlc-ink); }
-  .xlc-setting-sub { margin-top: var(--xlc-space-1); font-size: var(--xlc-font-xs); line-height: var(--xlc-line-control); color: var(--xlc-muted); }
+  .xlc-setting-sub { display: block; margin-top: var(--xlc-space-1); font-size: var(--xlc-font-xs); line-height: var(--xlc-line-control); color: var(--xlc-muted); }
   .xlc-switch { width: 40px; height: 24px; }
   .xlc-switch::after { width: 18px; height: 18px; top: 3px; left: 3px; }
   .xlc-switch:checked::after { transform: translateX(16px); }

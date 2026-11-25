@@ -4,6 +4,7 @@ import {findDuplicateByContent} from "../model/dedupe";
 import {collectCategories, collectTags} from "../model/search";
 import type {CaptureDeps} from "../ui/capture-types";
 import type {NewItemInput, WriteOptions} from "./library";
+import {formatAiError} from "./ai";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDeps {
@@ -38,12 +39,20 @@ export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDep
         },
         aiEnabled: () => Boolean(plugin.state?.ai?.enabled),
         aiTidy: async (content: string) => {
-            const r = await plugin.ai.tidy(content);
-            return r ? {ok: true, ...r} : {ok: false, message: "ai-error"};
+            try {
+                const r = await plugin.ai.tidy(content);
+                return r ? {ok: true, ...r} : {ok: false, message: plugin.i18nFn()("aiEmpty")};
+            } catch (err) {
+                return {ok: false, message: formatAiError(err, plugin.i18nFn())};
+            }
         },
         aiDraft: async (desc: string) => {
-            const r = await plugin.ai.draft(desc);
-            return {ok: true, text: r};
+            try {
+                const r = await plugin.ai.draft(desc);
+                return {ok: true, text: r};
+            } catch (err) {
+                return {ok: false, message: formatAiError(err, plugin.i18nFn())};
+            }
         },
         findDuplicate: async (content: string, options?: {excludeId?: string}) => {
             const idx = await plugin.library.ensureIndex();

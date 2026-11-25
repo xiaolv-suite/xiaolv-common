@@ -6,6 +6,7 @@ import {LibraryConfig} from "../model/storage";
 import {SettingsUiContext} from "../ui/settings-dialog";
 import {LIMITS, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
+import {formatAiError} from "./ai";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 function shortTitle(title: string): string {
@@ -30,7 +31,7 @@ export class SettingsHelper {
             importBundleText: (text: string, policy: any) => this.plugin.importBundleText(text, policy),
             importMarkdownItems: (items: any, policy: any) => this.plugin.importMarkdownItems(items, policy),
             fetchAssetBytes: (path: string) => this.fetchAssetBytes(path),
-            aiErrorText: (err: any) => toErrorMessage(err),
+            aiErrorText: (err: any) => formatAiError(err, this.plugin.i18nFn()),
             applyPinyinAdapter: () => this.plugin.applyPinyinAdapter(),
             refreshSearch: () => this.plugin.notifyExternalDataChange(),
             openLibraryDoc: () => {

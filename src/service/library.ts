@@ -118,6 +118,19 @@ function ok<T>(data: T): Receipt<T> {
 }
 
 /** 为两步编排派生有界幂等键，避免给基础键追加后超过客户端 128 字符上限。 */
+function asciiHash(input: string): string {
+    let h1 = 0x811c9dc5;
+    let h2 = 0x9e3779b9;
+    for (let i = 0; i < input.length; i++) {
+        const code = input.charCodeAt(i);
+        h1 ^= code;
+        h1 = Math.imul(h1, 0x01000193);
+        h2 ^= code + i;
+        h2 = Math.imul(h2, 0x85ebca6b);
+    }
+    return `${(h1 >>> 0).toString(16).padStart(8, "0")}${(h2 >>> 0).toString(16).padStart(8, "0")}`;
+}
+
 function scopedIdempotencyKey(base: string, suffix: string): string {
     const tail = `:${suffix}`;
     const room = Math.max(8, 128 - tail.length);
@@ -494,8 +507,9 @@ export class LibraryService {
         if (!normalizedName || normalizedName.length > LIMITS.title || !normalizedTitle || normalizedTitle.length > LIMITS.title) {
             return fail("invalid-input", "notebook/title required");
         }
-        const baseKey = typeof options.idempotencyKey === "string" && options.idempotencyKey.length >= 8
+        const rawBaseKey = typeof options.idempotencyKey === "string" && options.idempotencyKey.length >= 8
             && options.idempotencyKey.length <= 128 ? options.idempotencyKey : `independent:${normalizedName}:${normalizedTitle}`;
+        const baseKey = /^[\x21-\x7e]{8,128}$/.test(rawBaseKey) ? rawBaseKey : `independent:${asciiHash(rawBaseKey)}`;
         return this.withWriteLock(`independent-library:${baseKey}`, async () => {
             options.onProgress?.("creating-notebook");
             const notebook = await this.createNotebook(normalizedName, {idempotencyKey: scopedIdempotencyKey(baseKey, "nb")});

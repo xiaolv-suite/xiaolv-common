@@ -295,58 +295,7 @@ export class DockAndSlashService {
                 onClick: () => this.plugin.openCommonPanel(),
                 onAction: (action: string) => this.plugin.handleQuickAction(action),
             });
-
-            if (!this.plugin.host.isMobile()) {
-                this.plugin.exoskeletonCleaner = lvLaunchpad.register({
-                    id: "siyuan-exoskeleton",
-                    name: "外骨骼",
-                    fullName: "思源外骨骼",
-                    svgIcon: "iconLvExoskeleton",
-                    color: "#45e0a4",
-                    desc: "桌面穿透 · 全局速记与剪藏",
-                    digit: 9,
-                    badge: "桌面版",
-                    badgeType: "primary",
-                    badgeProvider: async () => {
-                        const {probeExoskeleton} = await import(/* webpackChunkName: "exoskeleton" */ "./exoskeleton-bridge");
-                        const status = await probeExoskeleton();
-                        return status.online ? "在线" : "未启动";
-                    },
-                    actions: ["速记", "划笔", "搜块", "待办"],
-                    onClick: () => {
-                        void this.openExoskeletonPanel();
-                    },
-                    onAction: (action: string) => {
-                        void this.handleExoskeletonAction(action);
-                    },
-                });
-                void import(/* webpackChunkName: "exoskeleton" */ "./exoskeleton-bridge").then(({maybeLaunchExoskeleton}) => {
-                    void maybeLaunchExoskeleton();
-                }).catch(() => undefined);
-            }
         } catch {}
-    }
-
-    async openExoskeletonPanel(): Promise<void> {
-        try {
-            lvLaunchpad.haptic(12);
-        } catch {}
-        const {openExoskeletonWorkbench} = await import(/* webpackChunkName: "exoskeleton" */ "./exoskeleton-bridge");
-        const ok = await openExoskeletonWorkbench();
-        if (!ok) this.plugin.notify("info", "未检测到思源外骨骼，请先安装并启动桌面助手");
-    }
-
-    async handleExoskeletonAction(action: string): Promise<void> {
-        const commands: Record<string, "SYS" | "SYPEN" | "SYF" | "SYTODO"> = {
-            速记: "SYS",
-            划笔: "SYPEN",
-            搜块: "SYF",
-            待办: "SYTODO",
-        };
-        const cmd = commands[action] ?? "SYS";
-        const {runExoskeletonAction} = await import(/* webpackChunkName: "exoskeleton" */ "./exoskeleton-bridge");
-        const ok = await runExoskeletonAction(cmd);
-        if (!ok) this.plugin.notify("info", "未检测到思源外骨骼，请先安装并启动桌面助手");
     }
 
     async updateProtyleSlash(allowBuild: boolean = false): Promise<void> {

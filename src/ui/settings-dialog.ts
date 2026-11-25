@@ -1260,7 +1260,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
     root.appendChild(quickStart);
     if (!showQuickStart) quickStart.style.display = "none";
 
-    // 🚀 最简一键快速建库卡片（直达极简无脑完成路径）
+    // 🚀 最简一键快速建库卡片（直达极简一键完成路径）
     const oneClickCard = document.createElement("section");
     oneClickCard.className = "xlc-setup-oneclick-card";
     oneClickCard.setAttribute("role", "region");
@@ -1269,7 +1269,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
 
     const oneClickHead = document.createElement("div");
     oneClickHead.style.cssText = "display: flex; align-items: center; justify-content: space-between; gap: 8px; flex-wrap: wrap;";
-    oneClickHead.innerHTML = `<strong>🚀 极速一键方案（最省心 · 推荐）</strong><span class="xlc-form-hint" style="font-size:12px;">自动建库与初始化，无脑点击即完成</span>`;
+    oneClickHead.innerHTML = `<strong>🚀 极速一键方案（最省心 · 推荐）</strong><span class="xlc-form-hint" style="font-size:12px;">自动建库与初始化，一键点击即完成</span>`;
     oneClickCard.appendChild(oneClickHead);
 
     const oneClickBtn = document.createElement("button");
@@ -2125,6 +2125,12 @@ function buildAiSection(ctx: SettingsUiContext, root: HTMLElement): void {
             aiShareBox.checked = false;
             ctx.state.ai.shareContent = false;
         }
+        const auditBtn = root.querySelector<HTMLButtonElement>('[data-xlc-control="settings.data.tagAudit"]');
+        if (auditBtn) {
+            auditBtn.hidden = !aiEnabledBox.checked;
+            auditBtn.style.display = aiEnabledBox.checked ? "" : "none";
+            auditBtn.disabled = !aiEnabledBox.checked;
+        }
     };
     const dirtyShare = !aiEnabledBox.checked && ctx.state.ai.shareContent; // 总开关关但正文开关仍开（R138）
     syncAiShare();
@@ -2904,13 +2910,14 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
         });
     });
     clearRecentsBtn.disabled = ctx.state.recents.length === 0;
-    if (ctx.state.ai.enabled) {
-        const auditBtn = mkBtn("✦ " + t("tagAuditBtn"), undefined, "settings.data.tagAudit");
-        withFlight(auditBtn, async () => {
-            const result = await runTagAudit(ctx);
-            return result === "empty" ? {status: "empty" as const, message: t("tagAuditTooFew")} : undefined;
-        }, {flightLabel: "✦ " + t("aiWorking"), loading: t("aiWorking"), formatError: (err) => toErrorMessage(err)});
-    }
+    const auditBtn = mkBtn("✦ " + t("tagAuditBtn"), undefined, "settings.data.tagAudit");
+    auditBtn.hidden = !ctx.state.ai.enabled;
+    auditBtn.style.display = ctx.state.ai.enabled ? "" : "none";
+    auditBtn.disabled = !ctx.state.ai.enabled;
+    withFlight(auditBtn, async () => {
+        const result = await runTagAudit(ctx);
+        return result === "empty" ? {status: "empty" as const, message: t("tagAuditTooFew")} : undefined;
+    }, {flightLabel: "✦ " + t("aiWorking"), loading: t("aiWorking"), formatError: (err) => ctx.aiErrorText(err)});
     const exportBtn = mkBtn(t("exportBtn"), undefined, "settings.data.export");
     withFlight(exportBtn, async () => {
         const json = await ctx.exportBundle();

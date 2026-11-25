@@ -2,7 +2,7 @@
 import {Plugin, fetchSyncPost, type IMenuItem} from "siyuan";
 import "@/styles/index.scss";
 import {PLUGIN_VERSION, STORAGE_KEYS} from "./constants";
-import {createKernelClient, type IKernelClient, type SyncPost, type SyncPostContext} from "./kernel/client";
+import {createKernelClient, type IKernelClient, type SyncPost} from "./kernel/client";
 import {CommonItem, isBlockId} from "./model/item"; import {toErrorMessage} from "./model/errors";
 import {ConflictPolicy, ExportedItem, ImportReceipt} from "./model/transfer"; import {LibraryConfig, normalizeState, PluginState, type SavedDiscoveryView} from "./model/storage";
 import {SearchContext} from "./model/search"; import {formatLocalDate} from "./model/date-utils";
@@ -30,7 +30,7 @@ const nodeRequire = (mod: string): any => { try { return typeof __non_webpack_re
 type TFn = (key: string, ...args: string[]) => string;
 
 const setPluginChunkPath = (name: string): void => { if (typeof __webpack_public_path__ !== "undefined") __webpack_public_path__ = `/plugins/${encodeURIComponent(name)}/`; };
-const hostSyncPost: SyncPost = async (url, data, ctx) => (fetchSyncPost as unknown as (u: string, d: unknown, c?: SyncPostContext) => Promise<{ code?: number; msg?: string; data?: unknown }>)(url, data, ctx);
+export const hostSyncPost: SyncPost = async (url, data, ctx) => fetchSyncPost(url, data, undefined, undefined, ctx?.signal) as Promise<{ code?: number; msg?: string; data?: unknown }>;
 
 export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPluginContext {
     static readonly safePerfMark = safePerfMark;
@@ -165,7 +165,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
                 return "";
             },
             selection: () => getSelectionText(),
-        });
+        }, () => this.state.ai);
         this.registry = new ProviderRegistry();
         this.ai = new AiAssistant({ request: (ep, p) => kernel.request(ep, p ?? {}) }, this.state?.ai);
         this.service = new XiaolvCommonService({ library: this.library, executor: this.executor, registry: this.registry, ai: this.ai, state: this.state, onStateChange: () => this.persistSoon(), onLibraryChange: () => this.notifyExternalDataChange() });

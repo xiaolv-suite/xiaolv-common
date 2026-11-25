@@ -2681,6 +2681,27 @@
           opacity: 1;
         }
       }
+
+      .b3-button[style*="display: none"] + .xlc-copy-format-toggle {
+        border-top-left-radius: var(--xlc-radius-sm);
+        border-bottom-left-radius: var(--xlc-radius-sm);
+      }
+    }
+
+    .xlc-pane-target-doc {
+      display: inline-flex;
+      align-items: center;
+      align-self: center;
+      max-width: 148px;
+      padding: var(--xlc-space-0-5) var(--xlc-space-2);
+      border-radius: var(--xlc-radius-pill);
+      background: var(--xlc-soft);
+      color: var(--xlc-muted);
+      font-size: var(--xlc-font-xs);
+      line-height: var(--xlc-line-control);
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
     }
 
     .xlc-foot-spacer { flex: 1; }
@@ -3768,10 +3789,11 @@
 
   // 开关行副文本（主文案 14px + 副文本 12.5px 两级规范）
   .xlc-setting-sub {
+    display: block;
     font-size: 12.5px;
     line-height: 1.5;
     color: var(--b3-theme-on-surface);
-    margin-top: 3px;
+    margin-top: var(--xlc-space-1);
   }
 
   .xlc-switch {
@@ -6235,9 +6257,12 @@
   display: flex;
   flex-direction: column;
   gap: 6px;
+  width: 100%;
+  max-width: 100%;
   height: 100%;
   max-height: 100%;
   min-height: 0;
+  overflow-x: hidden;
   box-sizing: border-box;
   padding-top: env(safe-area-inset-top, 0px);
   padding-right: max(var(--xlc-space-2), env(safe-area-inset-right, 0px));
@@ -6249,9 +6274,13 @@
     padding-top: 4px;
     gap: 4px;
     flex: 0 0 auto;
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
   }
-  .xlc-top-main { gap: 4px; width: 100%; }
-  .xlc-search-block { min-width: 0; width: 100%; }
+  .xlc-top-main { gap: 4px; width: 100%; max-width: 100%; min-width: 0; box-sizing: border-box; }
+  .xlc-search-block { min-width: 0; width: 100%; max-width: 100%; box-sizing: border-box; }
 
   // 手机端隐藏仅桌面功能入口及冗余静态提示，释放首屏列表纵向空间
   .xlc-kbdrow,
@@ -6275,6 +6304,10 @@
     display: flex;
     align-items: center;
     gap: var(--xlc-space-1);
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
     overflow-x: auto;
     overflow-y: hidden;
     padding: 4px var(--xlc-space-0) 0;
@@ -6333,10 +6366,21 @@
   }
 
   .xlc-search {
+    min-width: 0;
+    width: 100%;
+    max-width: 100%;
+    box-sizing: border-box;
     height: 46px;
     min-height: 46px;
     padding: 0 2px 0 var(--xlc-space-3);
     gap: 4px;
+
+    .xlc-search-input {
+      min-width: 0;
+      width: 100%;
+      flex: 1 1 0;
+      text-overflow: ellipsis;
+    }
 
     .xlc-mobile-new-btn,
     .xlc-mobile-close-btn {
@@ -6537,13 +6581,19 @@
     align-items: center;
     gap: 6px;
     flex: 0 0 auto;
-    flex-wrap: nowrap;
-    overflow: hidden;
+    flex-wrap: wrap;
+    width: 100%;
+    max-width: 100%;
+    min-width: 0;
+    box-sizing: border-box;
+    overflow: visible;
     padding: 0;
 
     .xlc-segmented-track {
-      flex: 1 1 auto;
+      flex: 1 1 0;
       min-width: 0;
+      max-width: 100%;
+      order: 1;
       height: 36px;
       min-height: 36px;
       overflow-x: auto;
@@ -6564,11 +6614,21 @@
 
     .xlc-mobile-filter-toggle {
       flex: 0 0 auto;
+      order: 2;
+      max-width: 100%;
       height: 36px;
       min-height: 36px;
       padding: 0 10px;
       font-size: var(--xlc-font-xs);
       touch-action: manipulation;
+    }
+
+    .xlc-clip-format-pills,
+    .xlc-queue-chip,
+    .xlc-ai-banner {
+      order: 3;
+      max-width: 100%;
+      overflow-x: auto;
     }
 
     .b3-select {
