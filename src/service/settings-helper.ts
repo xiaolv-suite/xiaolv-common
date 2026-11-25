@@ -14,7 +14,26 @@ function shortTitle(title: string): string {
 }
 
 export class SettingsHelper {
+    private readonly activeEditDialogs = new Set<Dialog>();
+    private closeSettingsDialogsFn: (() => void) | null = null;
+
     constructor(private readonly plugin: XiaolvCommonPluginContext) {}
+
+    public closeAllDialogs(): void {
+        try {
+            this.closeSettingsDialogsFn?.();
+        } catch {
+            // ignore
+        }
+        for (const dlg of Array.from(this.activeEditDialogs)) {
+            this.activeEditDialogs.delete(dlg);
+            try {
+                dlg.destroy();
+            } catch {
+                // ignore
+            }
+        }
+    }
 
     settingsContext(): SettingsUiContext {
         return {
@@ -45,7 +64,8 @@ export class SettingsHelper {
 
     openSetup(): void {
         const context = this.settingsContext();
-        void import(/* webpackChunkName: "settings-dialog" */ "../ui/settings-dialog").then(({openSetupDialog}) => {
+        void import(/* webpackChunkName: "settings-dialog" */ "../ui/settings-dialog").then(({openSetupDialog, closeAllSettingsDialogs}) => {
+            this.closeSettingsDialogsFn = closeAllSettingsDialogs;
             openSetupDialog(context, {
                 onConfigured: () => {
                     this.plugin.openSearch();
@@ -62,7 +82,8 @@ export class SettingsHelper {
 
     openSettings(): void {
         const context = this.settingsContext();
-        void import(/* webpackChunkName: "settings-dialog" */ "../ui/settings-dialog").then(({openSettingsDialog}) => {
+        void import(/* webpackChunkName: "settings-dialog" */ "../ui/settings-dialog").then(({openSettingsDialog, closeAllSettingsDialogs}) => {
+            this.closeSettingsDialogsFn = closeAllSettingsDialogs;
             openSettingsDialog(context);
         }).catch((err: unknown) => {
             this.plugin.notify("error", this.plugin.i18nFn()("startupFailed", toErrorMessage(err)));
@@ -109,10 +130,12 @@ export class SettingsHelper {
             width: isMobileModal ? "100vw" : "min(620px, 92vw)",
             height: isMobileModal ? "100dvh" : "min(860px, 92vh)",
             destroyCallback: () => {
+                this.activeEditDialogs.delete(dialog);
                 vvCleanup?.();
                 vvCleanup = undefined;
             },
         });
+        this.activeEditDialogs.add(dialog);
         dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host");
         if (isMobileModal && typeof window !== "undefined" && window.visualViewport) {
             const vv = window.visualViewport;

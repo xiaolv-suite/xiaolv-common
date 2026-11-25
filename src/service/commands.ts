@@ -768,7 +768,10 @@ export class ActionExecutor {
             const doc = docInfo
                 ? {...docInfo, selection: selectionText.slice(0, 4000)}
                 : (selectionText ? {title: "", path: "", selection: selectionText.slice(0, 4000)} : null);
-            let output = applyPlaceholders(text, this.placeholders.now(), true, doc, (v) => vault.seal(v));
+
+            // 先解析异步剪贴板与生态桥接占位符并封入 LiteralVault，
+            // 使 {{xlc:case|upper|{{xlc:clipboard}}}} 等嵌套宏能参与外层变换，同时继续阻断二次求值。
+            let output = text;
             if ((output.includes("{{xlc:clipboard}}") || output.includes("{{clipboard}}")) && this.placeholders.clipboard) {
                 let clipboardText = "";
                 try {
@@ -967,6 +970,15 @@ export class ActionExecutor {
                     .replaceAll("{{xlc:raikiri:active}}", () => vault.seal(raikiriSummaryText))
                     .replaceAll("{{xlc:speedswitch:active}}", () => vault.seal(raikiriSummaryText));
             }
+
+            output = applyPlaceholders(
+                output,
+                this.placeholders.now(),
+                true,
+                doc,
+                (v) => vault.seal(v),
+                (v) => vault.unseal(v),
+            );
             return outerVault ? output : vault.unseal(output);
         } catch {
             return text;

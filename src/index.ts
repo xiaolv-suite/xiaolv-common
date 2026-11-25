@@ -182,9 +182,13 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         }
         return this.capture;
     }
+    private settingsHelperInstance: any = null;
     private async getSettingsHelper(): Promise<any> {
-        if (isNonWebpackNode) { try { const mod = nodeRequire("./service/settings-helper"); if (mod?.SettingsHelper) return new mod.SettingsHelper(this); } catch {} }
-        return new (await import(/* webpackChunkName: "settings-dialog" */ "./service/settings-helper")).SettingsHelper(this);
+        if (this.settingsHelperInstance) return this.settingsHelperInstance;
+        if (isNonWebpackNode) { try { const mod = nodeRequire("./service/settings-helper"); if (mod?.SettingsHelper) { this.settingsHelperInstance = new mod.SettingsHelper(this); return this.settingsHelperInstance; } } catch {} }
+        const {SettingsHelper} = await import(/* webpackChunkName: "settings-dialog" */ "./service/settings-helper");
+        this.settingsHelperInstance ??= new SettingsHelper(this);
+        return this.settingsHelperInstance;
     }
     private async getDataBackup(): Promise<any> {
         if (isNonWebpackNode) { try { const mod = nodeRequire("./service/data-backup"); if (mod?.DataBackupService) return new mod.DataBackupService(this); } catch {} }
@@ -268,19 +272,20 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     public notifyExternalDataChange(): void {
         this.cachedWatchedIds = null; this.cachedLibDocIds = null;
         this.searchDialog?.refreshAfterExternalChange();
-        void this.dockView?.refresh(); void this.updateProtyleSlash();
+        void this.dockView?.refresh(); void this.updateProtyleSlash(true);
         this.syncLaunchpadRegistry();
     }
 
     public persistSoon(): void { this.storageManager.persistStateSoon(this.state); }
 
-    public persistSidecar(key: string, value: unknown, notifyFailure = true): void {
+    public persistSidecar(key: string, value: unknown, notifyFailure = true): Promise<boolean> {
         if (key === STORAGE_KEYS.state && (!this.storageManager || !this.storageManager.isStateWritable())) {
             if (notifyFailure) this.notify("error", this.i18nFn()("sidecarReadOnly"));
-            return;
+            return Promise.resolve(false);
         }
-        if (key === STORAGE_KEYS.state) void this.storageManager?.saveStateNow(value as PluginState, notifyFailure);
-        else if (key === STORAGE_KEYS.config) void this.storageManager?.saveConfig(value as LibraryConfig, notifyFailure);
+        if (key === STORAGE_KEYS.state) return this.storageManager?.saveStateNow(value as PluginState, notifyFailure) ?? Promise.resolve(false);
+        if (key === STORAGE_KEYS.config) return this.storageManager?.saveConfig(value as LibraryConfig, notifyFailure) ?? Promise.resolve(false);
+        return Promise.resolve(false);
     }
 
     public invalidatePreviewCache(itemIds?: readonly string[]): void { this.cachedWatchedIds = null; this.cachedLibDocIds = null; this.searchCoordinator?.invalidatePreview(itemIds); }
@@ -368,9 +373,13 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.disposer.dispose();
         const discoveryWaitBudgetMs = 4000;
         this.unloading = true;
-        try { this.noticeHubCleaner?.(); } catch {} try { this.backupCleaner?.(); } catch {}
-        try { this.launchpadCleaner?.(); } catch {} try { this.exoskeletonCleaner?.(); } catch {}
-        try { this.mobileEntryCleaner?.(); } catch {} try { this.searchCleaner?.(); } catch {} try { this.dateCrossCleaner?.(); } catch {}
+        try { this.noticeHubCleaner?.(); } catch {} this.noticeHubCleaner = undefined;
+        try { this.backupCleaner?.(); } catch {} this.backupCleaner = undefined;
+        try { this.launchpadCleaner?.(); } catch {} this.launchpadCleaner = undefined;
+        try { this.exoskeletonCleaner?.(); } catch {} this.exoskeletonCleaner = undefined;
+        try { this.mobileEntryCleaner?.(); } catch {} this.mobileEntryCleaner = undefined;
+        try { this.searchCleaner?.(); } catch {} this.searchCleaner = undefined;
+        try { this.dateCrossCleaner?.(); } catch {} this.dateCrossCleaner = undefined;
         if (this.clipboardTrackingTimer) {
             clearTimeout(this.clipboardTrackingTimer);
             this.clipboardTrackingTimer = null;
@@ -384,6 +393,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         }
         if (this.wsSyncTimer) { clearTimeout(this.wsSyncTimer); this.wsSyncTimer = null; }
         this.cachedWatchedIds = null; this.cachedLibDocIds = null; this.missingSources.clear();
+        try { this.settingsHelperInstance?.closeAllDialogs?.(); } catch {}
         this.searchDialog?.destroy(); this.searchDialog = null;
         this.dockView?.destroy(); this.dockView = null;
         this.capture?.destroy();
@@ -392,5 +402,13 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         if (this.discoveryCoordinator) await this.discoveryCoordinator.shutdownWithCompensation(discoveryWaitBudgetMs);
     }
 
-    uninstall(): Promise<void> { return Promise.resolve(); }
+    async uninstall(): Promise<void> {
+        await this.onunload();
+        if (typeof (this as any).removeData === "function") {
+            await Promise.allSettled([
+                (this as any).removeData(STORAGE_KEYS.config),
+                (this as any).removeData(STORAGE_KEYS.state),
+            ]);
+        }
+    }
 }

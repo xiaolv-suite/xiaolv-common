@@ -19,7 +19,7 @@ import {openCsvTsvImportWizard} from "./csv-tsv-wizard";
 import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doctor";
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
-import {lvEcosystem} from "../libs/lv-notice-kit";
+import {lvEcosystem, lvSurfaceStack} from "../libs/lv-notice-kit";
 // DL2 阶段0：生态统一「外观与动效」偏好分组（庆祝/吉祥物/光效可关）
 import {mountLvUiPrefsSection} from "../libs/lv-ui-prefs";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
@@ -37,6 +37,20 @@ export type {SettingsUiContext, SetupDialogOptions};
 // 复用已打开的实例可避免重复点击堆积多个遮罩层，并保持焦点与当前表单状态。
 let activeSetupDialog: Dialog | null = null;
 let activeSettingsDialog: Dialog | null = null;
+
+/** 卸载时统一关闭遗留的设置 / 首次引导弹窗 */
+export function closeAllSettingsDialogs(): void {
+    const setup = activeSetupDialog;
+    activeSetupDialog = null;
+    if (setup) {
+        try { setup.destroy(); } catch {}
+    }
+    const settings = activeSettingsDialog;
+    activeSettingsDialog = null;
+    if (settings) {
+        try { settings.destroy(); } catch {}
+    }
+}
 
 // Espanso 解析器连同 js-yaml 仅在用户打开导入窗口时需要；保持设置首屏不加载重型 YAML 依赖。
 let espansoParserPromise: Promise<typeof import("../service/espanso-import")> | null = null;
@@ -91,7 +105,12 @@ export function openSetupDialog(ctx: SettingsUiContext, opts?: SetupDialogOption
         content: "",
         width: isMobileModal ? "100vw" : "min(680px, 92vw)",
         height: isMobileModal ? "100dvh" : "min(820px, 92vh)", // 首次快速开始卡需要留出阅读空间，长屏仍保持视口内滚动（R175）
-    });
+        disableClose: false,
+        ...({closedOnEsc: true} as Record<string, unknown>),
+        destroyCallback: () => {
+            if (activeSetupDialog === dialog) activeSetupDialog = null;
+        },
+    } as any);
     activeSetupDialog = dialog;
     dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host", "xlc-settings-host", "xlc-setup-root-host");
     mountPlatformDialogTitleWrap(dialog.element, t("setupTitle"));
@@ -119,18 +138,57 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     const isMobileModal = isMobileDialogViewport();
     // 移动端软键盘视口守卫：键盘弹起时同步 --lv-vv-h 并标记 lv-keyboard-open（销毁时解绑）
     let vvCleanup: (() => void) | undefined;
+    let surfaceUnreg: (() => void) | undefined;
+    let escCleanup: (() => void) | undefined;
     const dialog = new Dialog({
         title: t("openSettings"),
         content: "",
         width: isMobileModal ? "100vw" : "min(720px, 92vw)",
         height: isMobileModal ? "100dvh" : "min(860px, 92vh)", // 固定高：展开/收起/提示行显隐不再顶跳弹窗（R146）
+        disableClose: false,
+        ...({closedOnEsc: true} as Record<string, unknown>),
         destroyCallback: () => {
+            surfaceUnreg?.();
+            surfaceUnreg = undefined;
+            escCleanup?.();
+            escCleanup = undefined;
             vvCleanup?.();
             vvCleanup = undefined;
             if (activeSettingsDialog === dialog) activeSettingsDialog = null;
         },
-    });
+    } as any);
     activeSettingsDialog = dialog;
+    const isTopmostDialog = (): boolean => {
+        if (!dialog.element || dialog.element.isConnected === false) return false;
+        if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+            const dialogs = Array.from(document.querySelectorAll(".b3-dialog"));
+            if (dialogs.length > 1 && dialogs[dialogs.length - 1] !== dialog.element) {
+                return false;
+            }
+        }
+        return true;
+    };
+    surfaceUnreg = lvSurfaceStack.push({
+        id: "xlc-settings-dialog",
+        type: "dialog",
+        dismiss: () => {
+            if (!isTopmostDialog()) return false;
+            dialog.destroy();
+            return true;
+        },
+    });
+    if (dialog.element && typeof dialog.element.addEventListener === "function") {
+        const onDialogKeydown = (e: KeyboardEvent) => {
+            if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+            if (e.key === "Escape" && isTopmostDialog()) {
+                e.preventDefault();
+                e.stopPropagation();
+                dialog.destroy();
+            }
+        };
+        dialog.element.addEventListener("keydown", onDialogKeydown);
+        escCleanup = () => dialog.element?.removeEventListener?.("keydown", onDialogKeydown);
+    }
     dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host", "xlc-settings-host", "xlc-settings-root-host");
     if (isMobileModal && typeof window !== "undefined" && window.visualViewport) {
         const vv = window.visualViewport;
@@ -1871,6 +1929,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
         syncCreateState();
     });
     nameInput.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === "Enter" && !e.shiftKey && !e.altKey && !createBtn.disabled) {
             e.preventDefault();
             createBtn.click();
@@ -1881,6 +1940,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
         syncCreateState();
     });
     independentNotebookInput.addEventListener("keydown", (e) => {
+        if (e.isComposing || e.keyCode === 229) return;
         if (e.key === "Enter" && !e.shiftKey && !e.altKey && !createBtn.disabled) {
             e.preventDefault();
             createBtn.click();
@@ -3418,26 +3478,26 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
     citationRow.appendChild(citationBtn);
     dataSec.appendChild(citationRow);
 
-    // 思源原生属性视图（AV 数据库）自动化联动指引（G51）
+    // 思源原生数据库（属性视图）自动化联动指引（G51）
     const avRow = document.createElement("div");
     avRow.className = "xlc-template-import-row";
     const avHint = document.createElement("div");
     avHint.className = "xlc-form-hint";
     const avStrong = document.createElement("strong");
-    avStrong.textContent = "思源属性视图（AV 数据库块）自动化联动：";
+    avStrong.textContent = "思源数据库（属性视图）自动化联动：";
     avHint.appendChild(avStrong);
     avHint.appendChild(document.createElement("br"));
-    avHint.appendChild(document.createTextNode("所有条目均锚定在真实思源块并携带 custom-xlc-* 属性。您可在笔记中输入 /av 插入原生属性视图，配置自动收集规则「custom-xlc-id 存在」，即可自动以原生表格、看板等形态管理全部常用资产。"));
+    avHint.appendChild(document.createTextNode("所有条目均锚定在真实思源块并携带 custom-xlc-* 属性。您可在笔记中输入 /av 插入原生数据库（属性视图），配置自动收集规则「custom-xlc-id 存在」，即可自动以原生表格、看板等形态管理全部常用资产。"));
     avRow.appendChild(avHint);
 
     const avCopyBtn = document.createElement("button");
     avCopyBtn.type = "button";
     avCopyBtn.className = "b3-button";
-    avCopyBtn.textContent = "📋 复制 AV 收集规则说明";
+    avCopyBtn.textContent = "📋 复制数据库收集规则说明";
     avCopyBtn.addEventListener("click", () => {
-        const guideText = `【思源属性视图 (AV 数据库) 常用资产自动化收集指引】\n1. 在思源笔记任意文档输入 /av 插入一个属性视图（数据库块）；\n2. 点击右上角视图设置 -> 自动收集规则 (Automations)；\n3. 添加块属性匹配条件：\n   - 属性名：custom-xlc-id\n   - 操作符：存在 (exists) 或 不为空\n4. （可选）按分类多维聚合：\n   - 属性名：custom-xlc-category\n   - 操作符：等于 (equals) 您指定的分类名\n5. 完成后，所有小驴常用资产将自动以思源官方原生表格、看板或列表形态全量汇聚，双向无缝读写！`;
+        const guideText = `【思源数据库（属性视图）常用资产自动化收集指引】\n1. 在思源笔记任意文档输入 /av 插入一个数据库（属性视图）；\n2. 点击右上角视图设置 -> 自动收集规则 (Automations)；\n3. 添加块属性匹配条件：\n   - 属性名：custom-xlc-id\n   - 操作符：存在 (exists) 或 不为空\n4. （可选）按分类多维聚合：\n   - 属性名：custom-xlc-category\n   - 操作符：等于 (equals) 您指定的分类名\n5. 完成后，所有小驴常用资产将自动以思源官方原生表格、看板或列表形态全量汇聚，双向无缝读写！`;
         void writeRichClipboard(guideText).then((ok) => {
-            if (ok) ctx.notify("info", "已复制思源属性视图 (AV 数据库) 收集规则说明到剪贴板");
+            if (ok) ctx.notify("info", "已复制思源数据库（属性视图）收集规则说明到剪贴板");
             else ctx.notify("error", t("copyFailed"));
         });
     });

@@ -9901,4 +9901,16 @@
   margin-left: 6px;
   user-select: none;
 }
+@media print {
+  .xlc-dock,
+  .xlc-dock-menu,
+  .xlc-quick-popover,
+  .xlc-dialog,
+  .xlc-dialog-host,
+  .xlc-mini-preview-popover,
+  .b3-dialog:has(.xlc-dialog, .xlc-dialog--mini, .xlc-dialog--pinned) {
+    display: none !important;
+  }
+}
+
 @import "./sovereign";

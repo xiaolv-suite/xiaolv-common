@@ -41,7 +41,8 @@ test("T-0696 · 模板分享包 CRC-32 防伪哈希签名与完整性校验", ()
 
     // 4. validateImport 拦截防伪签名不匹配
     const validation = transfer.validateImport(JSON.stringify(tamperedBundle));
-    assert.ok(validation.ok);
+    assert.equal(validation.ok, false);
+    assert.equal(validation.reason, "checksum-mismatch");
     const hasMismatch = validation.issues.some((issue) => issue.reason === "checksum-mismatch");
     assert.equal(hasMismatch, true, "应当检测出 checksum-mismatch 问题");
 });

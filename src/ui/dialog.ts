@@ -4447,12 +4447,28 @@ export class CommonSearchDialog {
         sec.className = "xlc-menu-sec";
         sec.appendChild(this.menuButton("＋", this.deps.t("providerInsert"), "xlc-menu-item", async () => {
             const execution = this.deps.insertProviderPayload(row.payload, this.insertTarget ?? undefined);
-            this.destroy();
-            await execution;
+            if (!this.pinWindow) {
+                this.destroy();
+            } else {
+                this.menuDismiss?.();
+                this.menuDismiss = null;
+            }
+            const ok = await execution;
+            if (this.pinWindow && ok) {
+                this.deps.notify?.("info", "已插入（窗口已固定，可连续选择）");
+            }
         }));
         sec.appendChild(this.menuButton("⧉", this.deps.t("providerCopy"), "xlc-menu-item", async () => {
-            this.destroy();
-            await this.deps.copyProviderPayload(row.payload);
+            if (!this.pinWindow) {
+                this.destroy();
+            } else {
+                this.menuDismiss?.();
+                this.menuDismiss = null;
+            }
+            const ok = await this.deps.copyProviderPayload(row.payload);
+            if (this.pinWindow && ok) {
+                this.deps.notify?.("info", "已复制（窗口已固定，可连续取用）");
+            }
         }));
         menu.appendChild(sec);
         // 菜单挂在 .xlc-dialog 内（样式作用域 + 相对弹窗定位）；无弹窗时兜底 anchor
@@ -5577,7 +5593,7 @@ export class CommonSearchDialog {
                         }
                     } else {
                         const execution = run();
-                        if (destroyBeforeRun) this.destroy();
+                        if (destroyBeforeRun && !this.pinWindow) this.destroy();
                         else {
                             this.menuDismiss?.();
                             this.menuDismiss = null;
@@ -5599,14 +5615,26 @@ export class CommonSearchDialog {
                     ? this.deps.insertToDoc(entry.id, this.insertTarget.docId, this.insertTarget.hPath, fills, "insert-content")
                     : fills
                         ? this.deps.runActionWithFills(entry.id, "insert-content", fills)
-                        : this.deps.runAction(entry.id, "insert-content"), {beforePerform: () => this.destroy()}), "xlc-menu-item", false);
+                        : this.deps.runAction(entry.id, "insert-content"), {
+                    beforePerform: () => {
+                        this.menuDismiss?.();
+                        this.menuDismiss = null;
+                        if (!this.pinWindow) this.destroy();
+                    },
+                }), "xlc-menu-item", false);
                 addAction("⊞", this.deps.t("insertEmbed"), () => this.insertTarget
                     ? this.deps.insertToDoc(entry.id, this.insertTarget.docId, this.insertTarget.hPath, undefined, "insert-embed")
                     : this.deps.runAction(entry.id, "insert-embed"));
                 addAction("⧉", this.deps.t("insertCopy"), () => this.deps.runAction(entry.id, "copy-content"));
             } else {
                 // 插入含变量条目同样先弹填充卡（F1）；复制保持模板原样
-                addAction("＋", this.deps.t("insert"), () => this.insertEntryWithVars(entry, (fills) => this.runActionFor(entry, fills), {beforePerform: () => this.destroy()}), "xlc-menu-item", false);
+                addAction("＋", this.deps.t("insert"), () => this.insertEntryWithVars(entry, (fills) => this.runActionFor(entry, fills), {
+                    beforePerform: () => {
+                        this.menuDismiss?.();
+                        this.menuDismiss = null;
+                        if (!this.pinWindow) this.destroy();
+                    },
+                }), "xlc-menu-item", false);
                 addAction("⧉", this.deps.t("copy"), () => this.deps.runAction(entry.id, "copy"));
                 if ((entry.varCount ?? 0) > 0) {
                     addAction("📄", this.deps.t("copyRawTemplate"), async () => {
@@ -8153,7 +8181,7 @@ export class CommonSearchDialog {
                 }
                 return;
             }
-        } else if ((e.ctrlKey || e.metaKey || e.altKey) && (e.key === "e" || e.key === "E")) {
+        } else if ((e.ctrlKey || e.metaKey || e.altKey) && !e.shiftKey && (e.key === "e" || e.key === "E")) {
             if (e.repeat) return;
             if (this.activeProvider >= 0) return;
             const entry = this.results[this.activeIndex];

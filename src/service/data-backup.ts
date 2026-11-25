@@ -142,26 +142,48 @@ export class DataBackupService {
     async restoreData(data: Record<string, unknown>): Promise<boolean> {
         if (!data || typeof data !== "object") return false;
         const library = this.plugin.library;
+        const storageManager = this.plugin.storageManager;
         try {
+            let restoreFailed = false;
+            let configRestored = false;
             if (data.config && typeof data.config === "object") {
                 const normalizedConfig = normalizeLibraryConfig(data.config);
                 if (normalizedConfig) {
                     this.plugin.config = normalizedConfig;
-                    this.plugin.persistSidecar(STORAGE_KEYS.config, normalizedConfig);
                     library?.setConfig(normalizedConfig);
+                    configRestored = true;
+                    const cfgSaved = storageManager
+                        ? await storageManager.saveConfig(normalizedConfig, true)
+                        : await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.config, normalizedConfig));
+                    if (cfgSaved === false) {
+                        restoreFailed = true;
+                    }
                 }
             }
             if (data.state && typeof data.state === "object") {
                 const normalizedState = normalizeState(data.state);
                 if (normalizedState) {
                     this.plugin.state = normalizedState;
-                    this.plugin.persistSidecar(STORAGE_KEYS.state, normalizedState);
+                    const stateSaved = storageManager
+                        ? await storageManager.saveStateNow(normalizedState, true)
+                        : await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.state, normalizedState));
+                    if (stateSaved === false) {
+                        restoreFailed = true;
+                    }
+                    try {
+                        this.plugin.ai?.updateSettings?.(normalizedState.ai);
+                        this.plugin.registry?.restore?.(normalizedState.providers);
+                        this.plugin.applyPinyinAdapter?.();
+                    } catch {
+                        // 侧栏/子系统同步失败不阻断数据落盘
+                    }
                 }
             }
-            let restoreFailed = false;
+            let itemsRestored = false;
             if (data.itemsBundle && typeof data.itemsBundle === "object") {
                 try {
                     await this.importBundleText(JSON.stringify(data.itemsBundle), "overwrite");
+                    itemsRestored = true;
                 } catch (err) {
                     console.warn("[xiaolv-common] restoreData importBundle error:", err);
                     restoreFailed = true;
@@ -176,12 +198,22 @@ export class DataBackupService {
                         items: data.items,
                     };
                     await this.importBundleText(JSON.stringify(fallbackBundle), "overwrite");
+                    itemsRestored = true;
                 } catch (err) {
                     console.warn("[xiaolv-common] restoreData items array error:", err);
                     restoreFailed = true;
                     pushDiagError({ source: "小驴常用", message: `灾备恢复条目数组失败：${toErrorMessage(err)}` });
                 }
             }
+            if (storageManager && typeof storageManager.flush === "function") {
+                await storageManager.flush();
+            }
+            if (library && (configRestored || itemsRestored)) {
+                library.invalidateIndex();
+                await library.ensureIndex(0);
+            }
+            this.plugin.invalidatePreviewCache?.();
+            this.plugin.notifyExternalDataChange?.();
             return !restoreFailed;
         } catch (err) {
             console.error("[xiaolv-common] restoreData failed:", err);

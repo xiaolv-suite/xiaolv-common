@@ -224,6 +224,7 @@ export function validateImport(jsonText: string): ImportValidation {
         const computed = computeBundleChecksum(items);
         if (computed !== record.checksum) {
             issues.push({index: -1, reason: "checksum-mismatch"});
+            return {ok: false, reason: "checksum-mismatch", issues};
         }
     }
 

@@ -436,6 +436,7 @@ export class LibraryService {
                     markdown: initialMd,
                 }, {idempotencyKey: idempotencyKey || undefined, maxRetries: 0}));
                 if (!docId) return fail("kernel-error", "createDocWithMd returned no id");
+                this.writeDocCache = null;
                 const receipt = ok({docId});
                 if (receiptKey) this.libraryDocReceipts.set(receiptKey, receipt);
                 return receipt;
@@ -491,6 +492,11 @@ export class LibraryService {
                     maxRetries: 0,
                 });
                 if (!parseVoid(data)) return fail("kernel-error", "removeNotebook returned an invalid response");
+                for (const [nbKey, nbReceipt] of this.notebookReceipts.entries()) {
+                    if (nbReceipt.ok && nbReceipt.data.notebookId === notebookId) {
+                        this.notebookReceipts.delete(nbKey);
+                    }
+                }
                 const receipt = ok({notebookId});
                 this.rememberReceipt(this.removeNotebookReceipts, receiptKey, receipt);
                 return receipt;
@@ -524,8 +530,12 @@ export class LibraryService {
             if (doc.ok) return ok({notebookId: createdNotebookId, docId: doc.data.docId});
 
             options.onProgress?.("rolling-back");
-            const compensation = await this.removeNotebook(createdNotebookId, {idempotencyKey: scopedIdempotencyKey(baseKey, "rollback")});
+            const nbReceiptKey = scopedIdempotencyKey(baseKey, "nb");
+            const rollbackReceiptKey = scopedIdempotencyKey(baseKey, "rollback");
+            const compensation = await this.removeNotebook(createdNotebookId, {idempotencyKey: rollbackReceiptKey});
             if (compensation.ok) {
+                this.notebookReceipts.delete(nbReceiptKey);
+                this.removeNotebookReceipts.delete(rollbackReceiptKey);
                 return {
                     ok: false,
                     reason: doc.reason,
@@ -1183,7 +1193,7 @@ export class LibraryService {
         const config = this.config;
         if (!config) return undefined;
         if (config.mode !== "notebook") return config.containerDocIds[0];
-        if (this.writeDocCache && this.writeDocCache.gen === this.indexGen) return this.writeDocCache.docId;
+        if (this.writeDocCache && this.writeDocCache.gen === this.indexGen && this.writeDocCache.docId) return this.writeDocCache.docId;
         let resolved: string | undefined;
         for (const notebookId of config.notebookIds.slice(0, 16)) {
             try {
@@ -1195,7 +1205,11 @@ export class LibraryService {
                 // 尝试下一个配置的笔记本；最终返回明确 invalid-input 回执。
             }
         }
-        this.writeDocCache = {gen: this.indexGen, docId: resolved};
+        if (resolved) {
+            this.writeDocCache = {gen: this.indexGen, docId: resolved};
+        } else {
+            this.writeDocCache = null;
+        }
         return resolved;
     }
 

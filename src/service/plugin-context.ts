@@ -150,7 +150,7 @@ export interface XiaolvCommonPluginContext {
     notify: (kind: "info" | "error", message: string) => void;
     notifyExternalDataChange(): void;
     persistSoon(): void;
-    persistSidecar(key: string, value: unknown, notifyFailure?: boolean): void;
+    persistSidecar(key: string, value: unknown, notifyFailure?: boolean): Promise<boolean> | void;
     invalidatePreviewCache(itemIds?: readonly string[]): void;
     recordUsage(itemId: string): void;
     recordClipboard(text: string): void;

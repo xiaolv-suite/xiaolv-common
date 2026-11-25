@@ -764,7 +764,7 @@ test("Audit P1-2 & P1-3 · 设置页非 HTTPS 局域网无 navigator.clipboard �
         const allButtons = dialogEl.querySelectorAll("button");
         const targetCopyBtns = allButtons.filter((b) => {
             const txt = b.textContent || "";
-            return txt.includes("Quicker") || txt.includes("AutoHotkey") || txt.includes("Raycast") || txt.includes("cURL") || txt.includes("复制 AV 收集规则说明");
+            return txt.includes("Quicker") || txt.includes("AutoHotkey") || txt.includes("Raycast") || txt.includes("cURL") || txt.includes("复制数据库收集规则说明");
         });
         assert.equal(targetCopyBtns.length, 5, "必须找到 5 个外联/AV 复制按钮");
         for (const btn of targetCopyBtns) {

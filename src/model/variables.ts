@@ -9,7 +9,14 @@
 
 import {LIMITS} from "../constants";
 
-let _applyPlaceholders: ((text: string, now: Date, enabled: boolean, doc?: {title: string; path: string; selection?: string} | null) => string) | null = null;
+let _applyPlaceholders: ((
+    text: string,
+    now: Date,
+    enabled: boolean,
+    doc?: {title: string; path: string; selection?: string} | null,
+    onLiteral?: (value: string) => string,
+    unsealLiteral?: (text: string) => string,
+) => string) | null = null;
 export function registerMacroPreviewPlaceholders(fn: typeof _applyPlaceholders): void {
     _applyPlaceholders = fn;
 }
@@ -136,10 +143,16 @@ export class LiteralVault {
         if (!text || this.entries.length === 0 || !text.includes(this.prefix)) return text;
         const escapedPrefix = this.prefix.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
         const re = new RegExp(`${escapedPrefix}(\\d+)\\uE001`, "g");
-        return text.replace(re, (match, idxStr: string) => {
-            const idx = Number(idxStr);
-            return Number.isInteger(idx) && idx >= 0 && idx < this.entries.length ? this.entries[idx]! : match;
-        });
+        let current = text;
+        for (let pass = 0; pass < 8 && current.includes(this.prefix); pass++) {
+            const next = current.replace(re, (match, idxStr: string) => {
+                const idx = Number(idxStr);
+                return Number.isInteger(idx) && idx >= 0 && idx < this.entries.length ? this.entries[idx]! : match;
+            });
+            if (next === current) break;
+            current = next;
+        }
+        return current;
     }
 }
 

@@ -141,46 +141,55 @@ export class DockAndSlashService {
             return false;
         }
         const item = got.data;
-        const kd = await this.plugin.library.getItemKramdown(item);
-        if (!kd.ok) {
-            this.plugin.notify("error", kd.message);
-            return false;
-        }
-        const fields = listAskFields(kd.data);
-        if (fields.length > 0) {
-            void this.promptVariableFill({
-                t: this.plugin.i18nFn(),
-                itemType: item.itemType,
-                title: item.title,
-                itemId: item.id,
-                templateText: kd.data,
-                fields,
-                defaults: collectDefaults(this.plugin.state.variableMemory, fields.map((f: any) => f.name)),
-                onConfirm: async (fills: Record<string, string>) => {
-                    this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, fills, Date.now());
-                    this.plugin.persistSoon();
-                    const receipt = await this.plugin.executor.run(item, "insert", {fills});
-                    if (receipt.ok) {
-                        this.plugin.recordUsage(item.id);
-                        this.plugin.service.touchRecent(item.id);
-                        this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
-                        this.plugin.notifyExternalDataChange();
-                    } else {
-                        this.plugin.notify("error", receipt.message);
-                    }
-                },
-                onCopy: async (fills: Record<string, string>) => {
-                    const receipt = await this.plugin.executor.run(item, "copy", {fills});
-                    if (receipt.ok) {
-                        this.plugin.recordUsage(item.id);
-                        this.plugin.service.touchRecent(item.id);
-                        this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
-                    } else {
-                        this.plugin.notify("error", receipt.message);
-                    }
-                },
-            });
-            return true;
+        if (this.plugin.state?.insert?.promptVariables && item.itemType !== "code") {
+            const kd = await this.plugin.library.getItemKramdown(item);
+            if (!kd.ok) {
+                this.plugin.notify("error", kd.message);
+                return false;
+            }
+            const expanded = await this.plugin.library.expandSnippetRefs(kd.data);
+            const fields = listAskFields(expanded);
+            if (fields.length > 0) {
+                void this.promptVariableFill({
+                    t: this.plugin.i18nFn(),
+                    itemType: item.itemType,
+                    title: item.title,
+                    itemId: item.id,
+                    templateText: expanded,
+                    fields,
+                    defaults: collectDefaults(this.plugin.state.variableMemory, fields.map((f: any) => f.name)),
+                    onConfirm: async (fills: Record<string, string>) => {
+                        try {
+                            this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, fills, Date.now());
+                            this.plugin.persistSoon();
+                        } catch {}
+                        const receipt = await this.plugin.executor.run(item, "insert", {fills});
+                        if (receipt.ok) {
+                            this.plugin.recordUsage(item.id);
+                            this.plugin.service.touchRecent(item.id);
+                            this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
+                            this.plugin.notifyExternalDataChange();
+                        } else {
+                            this.plugin.notify("error", receipt.message);
+                        }
+                    },
+                    onCopy: async (fills: Record<string, string>) => {
+                        try {
+                            this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, fills, Date.now());
+                            this.plugin.persistSoon();
+                        } catch {}
+                        const receipt = await this.plugin.executor.run(item, "copy", {fills});
+                        if (receipt.ok) {
+                            this.plugin.recordUsage(item.id);
+                            this.plugin.service.touchRecent(item.id);
+                            this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
+                        } else {
+                            this.plugin.notify("error", receipt.message);
+                        }
+                    },
+                });
+                return true;
+            }
         }
 
         const receipt = await this.plugin.executor.run(item, "insert");
@@ -346,7 +355,9 @@ export class DockAndSlashService {
         try {
             const idx = this.plugin.library.getIndex() ?? (allowBuild ? await this.plugin.library.ensureIndex(60_000) : null);
             if (!idx) {
-                this.plugin.protyleSlash = baseSlash;
+                if (!Array.isArray(this.plugin.protyleSlash) || this.plugin.protyleSlash.length === 0) {
+                    this.plugin.protyleSlash = baseSlash;
+                }
                 return;
             }
             const dynamicSlash: typeof baseSlash = [];
@@ -388,7 +399,9 @@ export class DockAndSlashService {
 
             this.plugin.protyleSlash = [...baseSlash, ...dynamicSlash];
         } catch {
-            this.plugin.protyleSlash = baseSlash;
+            if (!Array.isArray(this.plugin.protyleSlash) || this.plugin.protyleSlash.length === 0) {
+                this.plugin.protyleSlash = baseSlash;
+            }
         }
     }
 }
