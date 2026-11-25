@@ -4,8 +4,19 @@
 
 const path = require("node:path");
 const fs = require("node:fs");
+const os = require("node:os");
+const {
+    DEFAULT_FORBIDDEN_PORTS,
+    assertLoopbackHttpOrigin,
+    assertManagedSandboxWorkspace,
+    verifyOwnedKernelProcess,
+    verifyOwnerMarker,
+} = require("./lib/isolated-sandbox-guard.cjs");
+
 const ROOT = path.resolve(__dirname, "..");
 const OUT = path.join(ROOT, "docs", "design");
+const XLC_PREP_OWNER = "xiaolv-common-real-acceptance-prep";
+const ACCEPTANCE_SANDBOX_ROOT = path.join(os.tmpdir(), "xlc-acceptance-sandboxes");
 
 let chromium;
 try {
@@ -14,12 +25,10 @@ try {
     ({chromium} = require("playwright"));
 }
 
-const ORIGIN = process.env.IT_ORIGIN || "http://127.0.0.1:6808";
-const WS = process.env.IT_WS ? path.resolve(process.env.IT_WS) : "";
-function resolveAcceptanceToken() {
-    if (process.env.IT_TOKEN) return process.env.IT_TOKEN;
-    if (!WS) return "";
-    for (const confPath of [path.join(WS, "conf", "conf.json"), path.join(WS, "conf.json")]) {
+function resolveAcceptanceToken(ws, env = process.env) {
+    if (env.IT_TOKEN) return env.IT_TOKEN;
+    if (!ws) return "";
+    for (const confPath of [path.join(ws, "conf", "conf.json"), path.join(ws, "conf.json")]) {
         if (!fs.existsSync(confPath)) continue;
         try {
             const conf = JSON.parse(fs.readFileSync(confPath, "utf8"));
@@ -28,12 +37,85 @@ function resolveAcceptanceToken() {
     }
     return "";
 }
-const TOKEN = resolveAcceptanceToken();
-if (!TOKEN) {
-    console.error("[real-acceptance] 缺少 IT_TOKEN 或有效 IT_WS 隔离工作区令牌，拒绝盲连未知实例");
-    process.exit(1);
+
+function verifyAcceptanceTarget({
+    origin,
+    workspace,
+    token,
+    managedRoots = [ACCEPTANCE_SANDBOX_ROOT],
+    platform = process.platform,
+    portProbeFn = null,
+    processInspectorFn = null,
+    fsOps = fs,
+} = {}) {
+    if (!origin || !workspace) {
+        throw new Error("[real-acceptance] 必须同时提供受管隔离 IT_ORIGIN 与 IT_WS（禁止硬编码回退或仅凭 token 盲写）");
+    }
+    if (!token) {
+        throw new Error("[real-acceptance] 缺少有效隔离工作区令牌");
+    }
+    const {origin: safeOrigin, port} = assertLoopbackHttpOrigin(origin, DEFAULT_FORBIDDEN_PORTS);
+    const {canonical} = assertManagedSandboxWorkspace(workspace, {
+        managedRoots,
+        allowExactManagedRoot: false,
+        fsOps,
+    });
+    const {marker} = verifyOwnerMarker(canonical, {
+        expectedOwner: XLC_PREP_OWNER,
+        managedRoots,
+        allowExactManagedRoot: false,
+        fsOps,
+    });
+    const ownership = verifyOwnedKernelProcess({
+        pid: Number(marker.kernelPid),
+        expectedPort: port,
+        expectedWorkspace: canonical,
+        expectedKernelPath: marker.kernelPath || "",
+        expectedCreatedAtMs: marker.kernelCreatedAtMs,
+        expectedProcessCreationDate: marker.processCreationDate || "",
+        managedRoots,
+        allowExactManagedRoot: false,
+        platform,
+        portProbeFn,
+        processInspectorFn,
+        fsOps,
+    });
+    if (!ownership.owned) {
+        throw new Error(`[real-acceptance] 目标实例未通过隔离归属校验 (${ownership.reason})，拒绝写入或退出`);
+    }
+    return {origin: safeOrigin, port, workspace: canonical, marker, ownership};
 }
-const DOC = process.env.IT_DOC || "";
+
+async function safeGracefulExit({
+    origin,
+    workspace,
+    token,
+    managedRoots = [ACCEPTANCE_SANDBOX_ROOT],
+    platform = process.platform,
+    portProbeFn = null,
+    processInspectorFn = null,
+    fetchImpl = globalThis.fetch,
+    fsOps = fs,
+} = {}) {
+    const verified = verifyAcceptanceTarget({
+        origin,
+        workspace,
+        token,
+        managedRoots,
+        platform,
+        portProbeFn,
+        processInspectorFn,
+        fsOps,
+    });
+    await fetchImpl(`${verified.origin}/api/system/exit`, {
+        method: "POST",
+        headers: {"Content-Type": "application/json", Authorization: `Token ${token}`},
+        body: "{}",
+        signal: AbortSignal.timeout(2000),
+    });
+    return {exited: true, verified};
+}
+
 const results = [];
 const check = (name, ok, detail = "") => {
     results.push({name, ok: Boolean(ok)});
@@ -41,16 +123,23 @@ const check = (name, ok, detail = "") => {
 };
 const shot = (page, name) => page.screenshot({path: path.join(OUT, `real-${name}.png`)}).then(() => console.log(`  📷 real-${name}.png`));
 
-async function api(endpoint, payload = {}) {
-    const r = await fetch(ORIGIN + endpoint, {
-        method: "POST",
-        headers: {"Content-Type": "application/json", Authorization: `Token ${TOKEN}`},
-        body: JSON.stringify(payload),
-    });
-    return r.json();
-}
+async function main() {
+    const rawOrigin = process.env.IT_ORIGIN || "";
+    const rawWs = process.env.IT_WS || "";
+    const TOKEN = resolveAcceptanceToken(rawWs, process.env);
+    const DOC = process.env.IT_DOC || "";
+    const verified = verifyAcceptanceTarget({origin: rawOrigin, workspace: rawWs, token: TOKEN});
+    const ORIGIN = verified.origin;
+    const WS = verified.workspace;
 
-(async () => {
+    async function api(endpoint, payload = {}) {
+        const r = await fetch(ORIGIN + endpoint, {
+            method: "POST",
+            headers: {"Content-Type": "application/json", Authorization: `Token ${TOKEN}`},
+            body: JSON.stringify(payload),
+        });
+        return r.json();
+    }
     // 运行前清库：保证空态与新建路径确定性（R142）
     {
         const kids = (await api("/api/block/getChildBlocks", {id: DOC})).data ?? [];
@@ -381,17 +470,30 @@ async function api(endpoint, payload = {}) {
         coreUnknown.slice(0, 2).join(' | ') + (hostStress.length ? ` [宿主帧示例] ${hostStress[0].slice(0, 150)}` : ''));
 
     await browser.close();
-    // 优雅退出：内核先落盘再退出（强杀会损伤 searchDocs 索引，R142 教训）
+    // 优雅退出：退出前再次核验进程与端口归属
     try {
-        await fetch(ORIGIN + '/api/system/exit', {method: 'POST', headers: {'Content-Type': 'application/json', Authorization: `Token ${TOKEN}`}, body: '{}'});
-        console.log('  [graceful] 内核退出指令已发');
-    } catch {}
+        await safeGracefulExit({origin: ORIGIN, workspace: WS, token: TOKEN});
+        console.log('  [graceful] 已核验归属并发送内核退出指令');
+    } catch (err) {
+        console.warn(`  [graceful] 拒绝或未能退出内核: ${err.message}`);
+    }
 
     const pass = results.filter((r) => r.ok).length;
     const fail = results.length - pass;
     console.log(`\n真机前端验收：${pass}/${results.length} 通过${fail ? "，存在失败" : " —— B-001 前端部分验收通过"}`);
     process.exit(fail ? 1 : 0);
-})().catch((err) => {
-    console.error(`真机验收异常：${err.message}`);
-    process.exit(1);
-});
+}
+
+module.exports = {
+    XLC_PREP_OWNER,
+    ACCEPTANCE_SANDBOX_ROOT,
+    verifyAcceptanceTarget,
+    safeGracefulExit,
+};
+
+if (require.main === module) {
+    main().catch((err) => {
+        console.error(`真机验收异常：${err.message}`);
+        process.exit(1);
+    });
+}

@@ -7,34 +7,61 @@ const fs = require("fs");
 const os = require("os");
 const path = require("path");
 const esbuild = require("esbuild");
+const {
+    DEFAULT_FORBIDDEN_PORTS,
+    assertManagedSandboxWorkspace,
+    getListeningPids,
+    inspectProcessIdentity,
+    isSiYuanKernelExecutablePath,
+    resolveVerifiedSiYuanKernel,
+    safeRemoveManagedWorkspace,
+    stopVerifiedKernel,
+    writeOwnerMarker,
+} = require("./lib/isolated-sandbox-guard.cjs");
 
-const args = process.argv.slice(2);
-const flag = (name, def) => {
-    const i = args.indexOf(name);
-    return i >= 0 && args[i + 1] && !args[i + 1].startsWith("--") ? args[i + 1] : def;
-};
-const PORT = String(flag("--port", 6816));
-const ORIGIN = `http://127.0.0.1:${PORT}`;
-const N_ITEMS = String(flag("--n", 2000));
-const ROOT = path.resolve(__dirname, "..");
-const DIST_DIR = path.join(ROOT, "dist");
-const WS = path.resolve(flag("--ws", path.join(os.tmpdir(), `xlc-scale-${PORT}`)));
+const XLC_SCALE_OWNER = "xiaolv-common-scale-test";
+const SCALE_SANDBOX_ROOT = path.join(os.tmpdir(), "xlc-scale-sandboxes");
 
-function resolveKernel() {
-    const candidates = [
-        process.env.SIYUAN_KERNEL || "",
-        path.join(os.homedir(), "AppData", "Local", "Programs", "SiYuan", "resources", "kernel", "siyuan.exe"),
-        "C:/Program Files/SiYuan/resources/kernel/siyuan.exe",
-        "D:/RJ/SiYuan/resources/kernel/siyuan.exe",
-    ].filter(Boolean);
-    for (const c of candidates) {
-        try { fs.accessSync(c, fs.constants.X_OK); return c; } catch {}
+function parseScaleArgs(argv = process.argv.slice(2)) {
+    const flag = (name, def) => {
+        const i = argv.indexOf(name);
+        return i >= 0 && argv[i + 1] && !argv[i + 1].startsWith("--") ? argv[i + 1] : def;
+    };
+    const port = Number(flag("--port", 6816));
+    if (!Number.isInteger(port) || port < 1024 || port > 65535 || DEFAULT_FORBIDDEN_PORTS.has(port)) {
+        throw new Error(`[scale] 非法或禁止使用的端口: ${port}`);
     }
-    console.error("[scale] 未找到思源内核，请设 SIYUAN_KERNEL");
-    process.exit(1);
+    const root = path.resolve(__dirname, "..");
+    return {
+        port,
+        portStr: String(port),
+        origin: `http://127.0.0.1:${port}`,
+        nItems: String(flag("--n", 2000)),
+        root,
+        distDir: path.join(root, "dist"),
+        rawWs: flag("--ws", path.join(SCALE_SANDBOX_ROOT, `scale-${port}`)),
+    };
 }
-const KERNEL = resolveKernel();
 
+function prepareScaleWorkspace(rawWs, {managedRoots = [SCALE_SANDBOX_ROOT], fsOps = fs} = {}) {
+    const {canonical} = assertManagedSandboxWorkspace(rawWs, {
+        managedRoots,
+        allowExactManagedRoot: false,
+        fsOps,
+    });
+    if (fsOps.existsSync(canonical)) {
+        const entries = fsOps.readdirSync(canonical);
+        if (entries.length > 0) {
+            safeRemoveManagedWorkspace(canonical, {
+                expectedOwner: XLC_SCALE_OWNER,
+                managedRoots,
+                allowExactManagedRoot: false,
+                fsOps,
+            });
+        }
+    }
+    return canonical;
+}
 
 async function probe(origin) {
     try {
@@ -56,51 +83,88 @@ function readToken(ws) {
     }
     return "";
 }
-const OWNED_ISOLATED_PIDS = new Set();
 
-function trackOwnedPid(child) {
-    if (Number.isInteger(child?.pid) && child.pid > 4) OWNED_ISOLATED_PIDS.add(child.pid);
-    return child;
-}
+async function main(argv = process.argv.slice(2)) {
+    const opts = parseScaleArgs(argv);
+    const {kernel} = resolveVerifiedSiYuanKernel();
+    const WS = prepareScaleWorkspace(opts.rawWs);
 
-function killTree(pid) {
-    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid || !OWNED_ISOLATED_PIDS.has(pid)) {
-        return;
+    const preListeners = getListeningPids(opts.port);
+    if (preListeners.size > 0 || (await probe(opts.origin))) {
+        throw new Error(`[scale] 端口 ${opts.port} 已被占用 (PIDs=[${[...preListeners].join(",")}])，拒绝启动或复用`);
     }
-    try {
-        if (process.platform === "win32") spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
-        else process.kill(pid, "SIGTERM");
-    } catch {}
-    OWNED_ISOLATED_PIDS.delete(pid);
-}
 
-(async () => {
-    const kernel = resolveKernel();
-    fs.rmSync(WS, {recursive: true, force: true});
     fs.mkdirSync(path.join(WS, "data", "plugins", "xiaolv-common"), {recursive: true});
-    fs.cpSync(DIST_DIR, path.join(WS, "data", "plugins", "xiaolv-common"), {recursive: true});
+    writeOwnerMarker(WS, {
+        owner: XLC_SCALE_OWNER,
+        workspace: WS,
+        port: opts.port,
+        pid: process.pid,
+        kernelPid: null,
+        kernelCreatedAtMs: null,
+        processCreationDate: "",
+        startedAt: new Date().toISOString(),
+        kernelPath: kernel,
+    }, {managedRoots: [SCALE_SANDBOX_ROOT], allowExactManagedRoot: false});
+    fs.cpSync(opts.distDir, path.join(WS, "data", "plugins", "xiaolv-common"), {recursive: true});
     console.log(`[scale] 工作区 ${WS}，插件已安装（dist）`);
 
-    let up = await probe(ORIGIN);
-    let child = null;
     const bootLog = () => fs.openSync(path.join(WS, ".kernel.log"), "a");
-    if (!up) {
-        child = trackOwnedPid(spawn(KERNEL, ["serve", "-w", WS, "--port", PORT], {stdio: ["ignore", bootLog(), bootLog()]}));
-        const deadline = Date.now() + 30_000;
-        while (Date.now() < deadline && !up) {
-            await new Promise((r) => setTimeout(r, 800));
-            up = await probe(ORIGIN);
-        }
-        if (!up) { console.error("[scale] 内核 30s 未就绪"); killTree(child.pid); process.exit(1); }
+    const child = spawn(kernel, ["serve", "-w", WS, "--port", opts.portStr], {stdio: ["ignore", bootLog(), bootLog()]});
+    const procInfo = inspectProcessIdentity(child.pid);
+    if (!procInfo || !isSiYuanKernelExecutablePath(procInfo.executablePath, kernel)) {
+        throw new Error(`[scale] 启动 PID=${child.pid} 未通过 SiYuan-Kernel.exe 身份校验`);
     }
-    let token = readToken(WS);
-    if (!token) { console.error("[scale] 令牌读取失败"); if (child?.pid) killTree(child.pid); process.exit(1); }
+    writeOwnerMarker(WS, {
+        owner: XLC_SCALE_OWNER,
+        workspace: WS,
+        port: opts.port,
+        pid: process.pid,
+        kernelPid: child.pid,
+        kernelCreatedAtMs: procInfo.creationTimeMs,
+        processCreationDate: procInfo.processCreationDate || "",
+        startedAt: new Date().toISOString(),
+        kernelPath: procInfo.executablePath || kernel,
+    }, {managedRoots: [SCALE_SANDBOX_ROOT], allowExactManagedRoot: false});
 
-    const nb = await api(ORIGIN, token, "/api/notebook/createNotebook", {name: "XLC规模"});
+    let up = null;
+    const deadline = Date.now() + 30_000;
+    while (Date.now() < deadline && !up) {
+        await new Promise((r) => setTimeout(r, 800));
+        up = await probe(opts.origin);
+    }
+    if (!up) {
+        await stopVerifiedKernel({
+            pid: child.pid,
+            port: opts.port,
+            workspace: WS,
+            expectedOwner: XLC_SCALE_OWNER,
+            kernelPath: kernel,
+            createdAtMs: procInfo.creationTimeMs,
+            managedRoots: [SCALE_SANDBOX_ROOT],
+        });
+        throw new Error("[scale] 内核 30s 未就绪");
+    }
+
+    const token = readToken(WS);
+    if (!token) {
+        await stopVerifiedKernel({
+            pid: child.pid,
+            port: opts.port,
+            workspace: WS,
+            expectedOwner: XLC_SCALE_OWNER,
+            kernelPath: kernel,
+            createdAtMs: procInfo.creationTimeMs,
+            managedRoots: [SCALE_SANDBOX_ROOT],
+        });
+        throw new Error("[scale] 令牌读取失败");
+    }
+
+    const nb = await api(opts.origin, token, "/api/notebook/createNotebook", {name: "XLC规模"});
     const nbId = nb.data?.notebook?.id || nb.data?.id || "";
-    await api(ORIGIN, token, "/api/notebook/openNotebook", {notebook: nbId});
+    await api(opts.origin, token, "/api/notebook/openNotebook", {notebook: nbId});
     await new Promise((r) => setTimeout(r, 600));
-    const doc = await api(ORIGIN, token, "/api/filetree/createDocWithMd", {notebook: nbId, path: "/常用内容库", markdown: "欢迎页"});
+    const doc = await api(opts.origin, token, "/api/filetree/createDocWithMd", {notebook: nbId, path: "/常用内容库", markdown: "欢迎页"});
     const docId = String(doc.data);
     const petalDir = path.join(WS, "data", "storage", "petal", "xiaolv-common");
     fs.mkdirSync(petalDir, {recursive: true});
@@ -112,13 +176,37 @@ function killTree(pid) {
     esbuild.buildSync({entryPoints: [entry], outfile, bundle: true, format: "cjs", platform: "node", target: "node18", logLevel: "silent"});
     let exitCode = 1;
     await new Promise((resolve) => {
-        const proc = spawn(process.execPath, [outfile], {stdio: "inherit", env: {...process.env, IT_ORIGIN: ORIGIN, IT_TOKEN: token, IT_DOC: docId, IT_N: N_ITEMS}});
+        const proc = spawn(process.execPath, [outfile], {stdio: "inherit", env: {...process.env, IT_ORIGIN: opts.origin, IT_TOKEN: token, IT_DOC: docId, IT_N: opts.nItems}});
         proc.on("exit", (code) => {
             exitCode = code ?? 0;
             resolve(exitCode);
         });
     });
 
-    if (child?.pid) { console.log("[scale] 关闭隔离内核"); killTree(child.pid); }
+    console.log("[scale] 关闭隔离内核");
+    await stopVerifiedKernel({
+        pid: child.pid,
+        port: opts.port,
+        workspace: WS,
+        expectedOwner: XLC_SCALE_OWNER,
+        kernelPath: procInfo.executablePath || kernel,
+        createdAtMs: procInfo.creationTimeMs,
+        token,
+        managedRoots: [SCALE_SANDBOX_ROOT],
+    });
     process.exit(exitCode);
-})();
+}
+
+module.exports = {
+    XLC_SCALE_OWNER,
+    SCALE_SANDBOX_ROOT,
+    parseScaleArgs,
+    prepareScaleWorkspace,
+};
+
+if (require.main === module) {
+    main().catch((err) => {
+        console.error(err.message);
+        process.exit(1);
+    });
+}

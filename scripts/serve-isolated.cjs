@@ -16,34 +16,48 @@ const fs = require("node:fs");
 const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
+const {
+    assertManagedSandboxWorkspace,
+    getListeningPids,
+    inspectProcessIdentity,
+    isSiYuanKernelExecutablePath,
+    resolveVerifiedSiYuanKernel,
+    safeRemoveManagedWorkspace,
+    stopVerifiedKernel,
+    verifyOwnedKernelProcess,
+    verifyOwnerMarker,
+    writeOwnerMarker,
+} = require("./lib/isolated-sandbox-guard.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const PLUGIN_ID = "xiaolv-common";
 const HOST = "127.0.0.1";
+const XLC_SERVE_OWNER = "xiaolv-common-serve-isolated";
 // 专属独立测试端口：43925（避开日常思源 6806、小驴管家 43919、小驴人脉 43920、小驴考试 43921 与小驴拾遗 46919）
 const PREFERRED_PORT = 43925;
-const FORBIDDEN_PORTS = new Set([6806, 14680, 43919, 43920, 43921, 43929, 46919]);
+const FORBIDDEN_PORTS = new Set([2727, 3727, 6806, 6807, 6808, 14680, 43919, 43920, 43921, 43928, 43929, 43930, 43939, 46919]);
 const INSTANCE_RECORD = path.join(ROOT, "scripts", ".last-live-instance.json");
+const DEFAULT_PREVIEW_DIR = path.join("D:\\思源插件配套", "测试工作区", "小驴常用-isolated-preview");
+const DEFAULT_TMP_PREVIEW_DIR = path.join(os.tmpdir(), "xiaolv-common-live-workspace");
+const DEFAULT_TMP_SANDBOX_ROOT = path.join(os.tmpdir(), "xiaolv-common-live-sandboxes");
+const DEFAULT_MANAGED_ROOTS = [DEFAULT_PREVIEW_DIR, DEFAULT_TMP_PREVIEW_DIR, DEFAULT_TMP_SANDBOX_ROOT];
 
 function resolveWorkspace() {
-    if (process.env.SIYUAN_LIVE_WS) return path.resolve(process.env.SIYUAN_LIVE_WS);
-    // 默认测试数据与源码分开存放；其他环境沿用仓库旁目录与临时目录回退。
+    if (process.env.SIYUAN_LIVE_WS) {
+        return assertManagedSandboxWorkspace(process.env.SIYUAN_LIVE_WS, {
+            managedRoots: DEFAULT_MANAGED_ROOTS,
+            allowExactManagedRoot: true,
+        }).canonical;
+    }
     if (process.platform === "win32" && fs.existsSync("D:\\")) {
-        return path.join("D:\\思源插件配套", "测试工作区", "小驴常用-isolated-preview");
+        return DEFAULT_PREVIEW_DIR;
     }
-    const parentDir = path.dirname(ROOT);
-    const dPreview = path.join(parentDir, "小驴常用-isolated-preview");
-    if (fs.existsSync(parentDir)) {
-        return dPreview;
-    }
-    const dTemp = "D:\\Temp";
-    if (fs.existsSync(dTemp) || fs.existsSync("D:\\")) {
-        return path.join(dTemp, "xiaolv-common-live-workspace");
-    }
-    return path.join(os.tmpdir(), "xiaolv-common-live-workspace");
+    return DEFAULT_TMP_PREVIEW_DIR;
 }
-const WORKSPACE = resolveWorkspace();
+const WORKSPACE = process.env.SIYUAN_LIVE_WS
+    ? path.resolve(process.env.SIYUAN_LIVE_WS)
+    : ((process.platform === "win32" && fs.existsSync("D:\\")) ? DEFAULT_PREVIEW_DIR : DEFAULT_TMP_PREVIEW_DIR);
 
 const args = process.argv.slice(2);
 const IS_STOP = args.includes("--stop");
@@ -59,26 +73,24 @@ function checkPortFree(port) {
 }
 
 async function findAvailablePort(startPort = PREFERRED_PORT) {
-    if (!FORBIDDEN_PORTS.has(startPort) && (await checkPortFree(startPort))) return startPort;
+    const portBusy = (p) => {
+        try {
+            if (process.platform === "win32" && getListeningPids(p).size > 0) return true;
+        } catch {
+            return true;
+        }
+        return false;
+    };
+    if (!FORBIDDEN_PORTS.has(startPort) && !portBusy(startPort) && (await checkPortFree(startPort))) return startPort;
     for (let p = startPort + 1; p < startPort + 50; p++) {
         if (FORBIDDEN_PORTS.has(p)) continue;
-        if (await checkPortFree(p)) return p;
+        if (!portBusy(p) && (await checkPortFree(p))) return p;
     }
     throw new Error("未找到可用的回环测试端口");
 }
 
 function resolveKernel() {
-    const candidates = [
-        process.env.SIYUAN_KERNEL,
-        "D:\\RJ\\SiYuan\\resources\\kernel\\SiYuan-Kernel.exe",
-        "D:\\RJ\\SiYuan\\resources\\kernel\\siyuan.exe",
-        path.join(process.env.ProgramFiles || "C:\\Program Files", "SiYuan", "resources", "kernel", "SiYuan-Kernel.exe"),
-        path.join(os.homedir(), "AppData", "Local", "Programs", "SiYuan", "resources", "kernel", "SiYuan-Kernel.exe"),
-    ].filter(Boolean);
-    const kernel = candidates.find((c) => fs.existsSync(c));
-    if (!kernel) throw new Error("未找到 SiYuan-Kernel.exe，可通过环境变量 SIYUAN_KERNEL 指定");
-    const appDir = path.resolve(path.dirname(kernel), "..");
-    return {kernel, appDir};
+    return resolveVerifiedSiYuanKernel();
 }
 
 async function probe(url) {
@@ -95,77 +107,105 @@ async function probe(url) {
     }
 }
 
-const OWNED_ISOLATED_PIDS = new Set();
-
-function isSafeIsolatedTargetPid(pid, expectedWorkspace = WORKSPACE, expectedPort = PREFERRED_PORT) {
-    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid) return false;
-    if (OWNED_ISOLATED_PIDS.has(pid)) return true;
-    if (process.platform !== "win32") return false;
-    try {
-        const res = spawnSync(
-            "powershell.exe",
-            ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`],
-            {encoding: "utf8", timeout: 2500, windowsHide: true},
-        );
-        if (res.status !== 0) return false;
-        const cmdLine = String(res.stdout || "").trim().toLowerCase();
-        if (!cmdLine) return false;
-        const wsNorm = path.resolve(String(expectedWorkspace || WORKSPACE)).toLowerCase();
-        const hasKernel = cmdLine.includes("siyuan-kernel") || cmdLine.includes("siyuan.exe");
-        const hasWorkspace = cmdLine.includes(wsNorm);
-        const hasPort = Number.isInteger(expectedPort) && cmdLine.includes(`--port ${expectedPort}`);
-        return hasKernel && hasWorkspace && (expectedPort ? hasPort : true);
-    } catch {
-        return false;
-    }
-}
-
-function killPid(pid, {expectedWorkspace = WORKSPACE, expectedPort} = {}) {
-    if (!isSafeIsolatedTargetPid(pid, expectedWorkspace, expectedPort)) {
-        if (pid) console.warn(`[serve-isolated] 拒绝强杀非本脚本隔离内核进程 PID=${pid}`);
-        return false;
+function verifyLiveInstanceRecord(info, deps = {}) {
+    const managedRoots = deps.managedRoots || DEFAULT_MANAGED_ROOTS;
+    const allowExactManagedRoot = deps.allowExactManagedRoot ?? true;
+    const fsOps = deps.fsOps || fs;
+    if (!info || typeof info !== "object") {
+        return {owned: false, reason: "invalid_instance_record"};
     }
     try {
-        if (process.platform === "win32") {
-            spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
-        } else {
-            process.kill(pid, "SIGTERM");
-        }
-        OWNED_ISOLATED_PIDS.delete(pid);
-        return true;
-    } catch {
-        return false;
+        verifyOwnerMarker(info.workspace, {
+            expectedOwner: XLC_SERVE_OWNER,
+            managedRoots,
+            allowExactManagedRoot,
+            fsOps,
+        });
+    } catch (err) {
+        return {owned: false, reason: err.message};
     }
+    return verifyOwnedKernelProcess({
+        pid: Number(info.pid),
+        expectedPort: Number(info.port),
+        expectedWorkspace: info.workspace,
+        expectedKernelPath: info.kernelPath || "",
+        expectedCreatedAtMs: info.kernelCreatedAtMs,
+        expectedProcessCreationDate: info.processCreationDate || "",
+        managedRoots,
+        allowExactManagedRoot,
+        platform: deps.platform ?? process.platform,
+        portProbeFn: deps.portProbeFn || null,
+        processInspectorFn: deps.processInspectorFn || null,
+        fsOps,
+    });
 }
 
-async function stopLiveInstance() {
-    let stopped = false;
-    if (fs.existsSync(INSTANCE_RECORD)) {
-        try {
-            const info = JSON.parse(fs.readFileSync(INSTANCE_RECORD, "utf8"));
-            if (info?.pid) {
-                console.log(`[serve-isolated] 正在停止后台隔离内核（PID=${info.pid}，端口=${info.port}）…`);
-                try {
-                    await fetch(`http://${HOST}:${info.port}/api/system/exit`, {
-                        method: "POST",
-                        headers: {"Content-Type": "application/json", ...(info.token ? {Authorization: `Token ${info.token}`} : {})},
-                        body: JSON.stringify({force: true}),
-                        signal: AbortSignal.timeout(2000),
-                    });
-                } catch {}
-                stopped = killPid(Number(info.pid), {
-                    expectedWorkspace: info.workspace || WORKSPACE,
-                    expectedPort: Number(info.port) || undefined,
-                });
-            }
-        } catch {}
-        try { fs.unlinkSync(INSTANCE_RECORD); } catch {}
-    }
-    if (stopped) {
-        console.log("✔ 已成功停止隔离网页测试服务！");
-    } else {
+async function stopLiveInstance(deps = {}) {
+    const fsOps = deps.fsOps || fs;
+    const recordPath = deps.instanceRecordPath || INSTANCE_RECORD;
+    if (!fsOps.existsSync(recordPath)) {
         console.log("ℹ 未发现运行中的隔离测试实例。");
+        return {stopped: false, refused: false, reason: "no_instance_record"};
     }
+    let info;
+    try {
+        info = JSON.parse(fsOps.readFileSync(recordPath, "utf8"));
+    } catch (err) {
+        return {stopped: false, refused: true, reason: `invalid_record:${err.message}`};
+    }
+    const res = await stopVerifiedKernel({
+        pid: Number(info.pid),
+        port: Number(info.port),
+        workspace: info.workspace,
+        expectedOwner: XLC_SERVE_OWNER,
+        kernelPath: info.kernelPath || "",
+        createdAtMs: info.kernelCreatedAtMs,
+        processCreationDate: info.processCreationDate || "",
+        token: info.token || "",
+        managedRoots: deps.managedRoots || DEFAULT_MANAGED_ROOTS,
+        allowExactManagedRoot: deps.allowExactManagedRoot ?? true,
+        platform: deps.platform ?? process.platform,
+        portProbeFn: deps.portProbeFn || null,
+        processInspectorFn: deps.processInspectorFn || null,
+        fetchImpl: deps.fetchImpl || globalThis.fetch,
+        killFn: deps.killFn || null,
+        fsOps,
+    });
+    if (res.refused) {
+        console.warn(`[serve-isolated] 实例归属校验失败 (${res.reason})，拒绝发送 /api/system/exit 或终止 PID=${info?.pid}`);
+        return res;
+    }
+    try { fsOps.unlinkSync(recordPath); } catch {}
+    console.log("✔ 已成功停止隔离网页测试服务！");
+    return res;
+}
+
+function prepareFreshWorkspace(targetWs, {isFresh = false, managedRoots = DEFAULT_MANAGED_ROOTS, allowExactManagedRoot = true, fsOps = fs} = {}) {
+    const {canonical} = assertManagedSandboxWorkspace(targetWs, {
+        managedRoots,
+        allowExactManagedRoot,
+        fsOps,
+    });
+    if (isFresh && fsOps.existsSync(canonical)) {
+        safeRemoveManagedWorkspace(canonical, {
+            expectedOwner: XLC_SERVE_OWNER,
+            managedRoots,
+            allowExactManagedRoot,
+            fsOps,
+        });
+    } else if (fsOps.existsSync(canonical)) {
+        const entries = fsOps.readdirSync(canonical);
+        if (entries.length > 0) {
+            verifyOwnerMarker(canonical, {
+                expectedOwner: XLC_SERVE_OWNER,
+                managedRoots,
+                allowExactManagedRoot,
+                fsOps,
+            });
+        }
+    }
+    fsOps.mkdirSync(canonical, {recursive: true});
+    return canonical;
 }
 
 function copyDistToWorkspace(workspace) {
@@ -222,45 +262,87 @@ async function api(base, token, route, body = {}) {
     return res.json();
 }
 
+async function tryReuseLiveInstance(deps = {}) {
+    const fsOps = deps.fsOps || fs;
+    const recordPath = deps.instanceRecordPath || INSTANCE_RECORD;
+    if (!fsOps.existsSync(recordPath)) return {reused: false};
+    let info;
+    try {
+        info = JSON.parse(fsOps.readFileSync(recordPath, "utf8"));
+    } catch (err) {
+        return {reused: false, refused: true, reason: `invalid_record:${err.message}`};
+    }
+    const ownership = verifyLiveInstanceRecord(info, deps);
+    if (!ownership.owned) {
+        return {reused: false, refused: true, reason: ownership.reason, info};
+    }
+    const probeFn = deps.probeFn || probe;
+    const alive = await probeFn(`http://${HOST}:${info.port}`);
+    if (!alive) {
+        return {reused: false, reason: "kernel_http_unresponsive", info};
+    }
+    return {reused: true, info};
+}
+
 async function main() {
     if (IS_STOP) {
-        await stopLiveInstance();
+        const res = await stopLiveInstance();
+        if (res.refused) process.exitCode = 1;
         return;
     }
 
     if (!IS_RESTART && fs.existsSync(INSTANCE_RECORD)) {
-        try {
-            const info = JSON.parse(fs.readFileSync(INSTANCE_RECORD, "utf8"));
-            const alive = await probe(`http://${HOST}:${info.port}`);
-            if (alive) {
-                console.log("\n======================================================================");
-                console.log(" 🐴 小驴常用 · 隔离环境独立网页服务已在后台运行中：");
-                console.log(` 🌐 浏览器直达链接: ${info.url}`);
-                console.log(` 📡 隔离内核地址:   http://${HOST}:${info.port}`);
-                console.log(` 📂 隔离工作区:     ${info.workspace}`);
-                console.log(` 🛑 停止服务命令:   pnpm run serve:isolated --stop`);
-                console.log("======================================================================\n");
-                return;
-            }
-        } catch {}
+        const reuse = await tryReuseLiveInstance();
+        if (reuse.reused) {
+            const info = reuse.info;
+            console.log("\n======================================================================");
+            console.log(" 🐴 小驴常用 · 隔离环境独立网页服务已在后台运行中（已通过归属核验）：");
+            console.log(` 🌐 浏览器直达链接: ${info.url}`);
+            console.log(` 📡 隔离内核地址:   http://${HOST}:${info.port}`);
+            console.log(` 📂 隔离工作区:     ${info.workspace}`);
+            console.log(` 🛑 停止服务命令:   pnpm run serve:isolated --stop`);
+            console.log("======================================================================\n");
+            return;
+        }
+        if (reuse.refused) {
+            throw new Error(`[serve-isolated] 拒绝复用未通过归属校验的实例: ${reuse.reason}`);
+        }
     }
 
     if (IS_RESTART) {
-        await stopLiveInstance();
+        const stopRes = await stopLiveInstance();
+        if (stopRes.refused) {
+            throw new Error(`[serve-isolated] 无法重启：现有实例未通过归属校验 (${stopRes.reason})`);
+        }
     }
 
+    const activeWorkspace = resolveWorkspace();
     const {kernel, appDir} = resolveKernel();
     const port = await findAvailablePort(PREFERRED_PORT);
+    const preListeners = getListeningPids(port);
+    if (preListeners.size > 0) {
+        throw new Error(`[serve-isolated] 端口 ${port} 已被未知 PID [${[...preListeners].join(", ")}] 占用，拒绝启动`);
+    }
     const base = `http://${HOST}:${port}`;
     const appUrl = `${base}/stage/build/desktop/`;
 
-    if (IS_FRESH && fs.existsSync(WORKSPACE)) {
-        try { fs.rmSync(WORKSPACE, {recursive: true, force: true}); } catch {}
-    }
-    fs.mkdirSync(WORKSPACE, {recursive: true});
+    const canonicalWs = prepareFreshWorkspace(activeWorkspace, {isFresh: IS_FRESH});
+    const startedAt = new Date().toISOString();
+
+    writeOwnerMarker(canonicalWs, {
+        owner: XLC_SERVE_OWNER,
+        workspace: canonicalWs,
+        port,
+        pid: process.pid,
+        kernelPid: null,
+        kernelCreatedAtMs: null,
+        processCreationDate: "",
+        startedAt,
+        kernelPath: kernel,
+    }, {managedRoots: DEFAULT_MANAGED_ROOTS, allowExactManagedRoot: true});
 
     // 预写入 conf.json（保证初次冷启动即信任集市插件）
-    const confPath = path.join(WORKSPACE, "conf", "conf.json");
+    const confPath = path.join(canonicalWs, "conf", "conf.json");
     let conf = {};
     if (fs.existsSync(confPath)) {
         try { conf = JSON.parse(fs.readFileSync(confPath, "utf8")); } catch {}
@@ -272,17 +354,17 @@ async function main() {
     fs.mkdirSync(path.dirname(confPath), {recursive: true});
     fs.writeFileSync(confPath, JSON.stringify(conf, null, 2), "utf8");
 
-    copyDistToWorkspace(WORKSPACE);
-    writePetalsConfig(WORKSPACE);
+    copyDistToWorkspace(canonicalWs);
+    writePetalsConfig(canonicalWs);
 
-    console.log(`[serve-isolated] 准备启动独立思源实例（端口=${port}，工作区=${WORKSPACE}）…`);
+    console.log(`[serve-isolated] 准备启动独立思源实例（端口=${port}，工作区=${canonicalWs}）…`);
 
-    const logPath = path.join(WORKSPACE, "kernel.log");
+    const logPath = path.join(canonicalWs, "kernel.log");
     const logFd = fs.openSync(logPath, "a");
 
     const child = spawn(
         kernel,
-        ["serve", "--workspace", WORKSPACE, "--wd", appDir, "--port", String(port), "--lang", "zh-CN"],
+        ["serve", "--workspace", canonicalWs, "--wd", appDir, "--port", String(port), "--lang", "zh-CN"],
         {
             stdio: ["ignore", logFd, logFd],
             detached: true,
@@ -291,7 +373,10 @@ async function main() {
     );
     child.unref();
     const pid = child.pid;
-    if (Number.isInteger(pid) && pid > 4) OWNED_ISOLATED_PIDS.add(pid);
+    const spawnedProc = inspectProcessIdentity(pid);
+    if (!spawnedProc || !isSiYuanKernelExecutablePath(spawnedProc.executablePath, kernel)) {
+        throw new Error(`[serve-isolated] 启动后的 PID=${pid} 未通过 SiYuan-Kernel.exe 身份核验`);
+    }
 
     let isReady = false;
     for (let i = 0; i < 40; i++) {
@@ -299,11 +384,20 @@ async function main() {
         if (await probe(base)) { isReady = true; break; }
     }
     if (!isReady) {
-        if (pid) killPid(pid, {expectedWorkspace: WORKSPACE, expectedPort: port});
+        await stopVerifiedKernel({
+            pid,
+            port,
+            workspace: canonicalWs,
+            expectedOwner: XLC_SERVE_OWNER,
+            kernelPath: kernel,
+            createdAtMs: spawnedProc.creationTimeMs,
+            managedRoots: DEFAULT_MANAGED_ROOTS,
+            allowExactManagedRoot: true,
+        });
         throw new Error(`隔离思源内核启动超时 (${base})，请查看日志：${logPath}`);
     }
 
-    const token = readWorkspaceToken(WORKSPACE);
+    const token = readWorkspaceToken(canonicalWs);
     // 确保插件已在桌面端与桌面浏览器前端挂载
     for (const frontend of ["desktop", "browser-desktop"]) {
         try {
@@ -331,7 +425,6 @@ async function main() {
     } catch {}
 
     if (nbId) {
-        // 创建 /体验与测试笔记.sy
         let sampleDocId = "";
         try {
             const docRes = await api(base, token, "/api/filetree/createDocWithMd", {
@@ -342,7 +435,6 @@ async function main() {
             sampleDocId = docRes.data || "";
         } catch {}
 
-        // 创建 /常用内容库.sy 并导入预设条目
         let libDocId = "";
         try {
             const libRes = await api(base, token, "/api/filetree/createDocWithMd", {
@@ -354,8 +446,7 @@ async function main() {
         } catch {}
 
         if (libDocId) {
-            // 初始化插件配置，直接绑定常用内容库
-            const cfgDir = path.join(WORKSPACE, "data", "storage", "petal", "xiaolv-common");
+            const cfgDir = path.join(canonicalWs, "data", "storage", "petal", "xiaolv-common");
             fs.mkdirSync(cfgDir, {recursive: true});
             const cfg = {
                 configVersion: 1,
@@ -366,10 +457,7 @@ async function main() {
                 configuredAt: Date.now(),
             };
             fs.writeFileSync(path.join(cfgDir, "config.json"), JSON.stringify(cfg, null, 2), "utf8");
-
-            // 预写入 3 条典型模板（致歉信/变量展开、SQL查询代码块、常用收件地址）
             try {
-                // 1. 带变量的超级块致歉信
                 const apologyMd = `{{{row\n尊敬的{{xlc:ask:王总:客户名称}}：\n\n非常抱歉，由于近期系统机房升级，您反馈的问题预计将于{{xlc:ask:明天下午:预计解决时间}}恢复正常。\n\n感谢您的理解与支持！\n}}}`;
                 const appendRes = await api(base, token, "/api/block/appendBlock", {
                     parentID: libDocId,
@@ -394,7 +482,6 @@ async function main() {
                     });
                 }
 
-                // 2. SQL 查询代码块
                 const sqlMd = "```sql\nSELECT id, name, created_at\nFROM users\nWHERE status = 'active'\nORDER BY created_at DESC\nLIMIT 20;\n```";
                 const appendSql = await api(base, token, "/api/block/appendBlock", {
                     parentID: libDocId,
@@ -417,7 +504,6 @@ async function main() {
                     });
                 }
 
-                // 3. 常用收件地址文本（带思源原生 #标签#）
                 const addrMd = "北京市海淀区中关村南大街 1 号创新大厦 8 层行政部 #快递# #常用地址#";
                 const appendAddr = await api(base, token, "/api/block/appendBlock", {
                     parentID: libDocId,
@@ -440,7 +526,6 @@ async function main() {
                     });
                 }
 
-                // 4. 常用手机号（@注解剥离示范）
                 const phone1Res = await api(base, token, "/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
@@ -462,7 +547,6 @@ async function main() {
                     });
                 }
 
-                // 5. 备用手机号
                 const phone2Res = await api(base, token, "/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
@@ -484,7 +568,6 @@ async function main() {
                     });
                 }
 
-                // 6. 官方客服邮箱
                 const email1Res = await api(base, token, "/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
@@ -506,7 +589,6 @@ async function main() {
                     });
                 }
 
-                // 7. 个人工作对接邮箱
                 const email2Res = await api(base, token, "/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
@@ -528,7 +610,6 @@ async function main() {
                     });
                 }
 
-                // 8. 公司发票税号
                 const taxRes = await api(base, token, "/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
@@ -553,14 +634,30 @@ async function main() {
         }
     }
 
+    writeOwnerMarker(canonicalWs, {
+        owner: XLC_SERVE_OWNER,
+        workspace: canonicalWs,
+        port,
+        pid: process.pid,
+        kernelPid: pid,
+        kernelCreatedAtMs: spawnedProc.creationTimeMs,
+        processCreationDate: spawnedProc.processCreationDate || "",
+        startedAt,
+        kernelPath: spawnedProc.executablePath || kernel,
+    }, {managedRoots: DEFAULT_MANAGED_ROOTS, allowExactManagedRoot: true});
+
     const record = {
+        owner: XLC_SERVE_OWNER,
         pid,
         port,
         url: appUrl,
         base,
-        workspace: WORKSPACE,
+        workspace: canonicalWs,
+        kernelPath: spawnedProc.executablePath || kernel,
+        kernelCreatedAtMs: spawnedProc.creationTimeMs,
+        processCreationDate: spawnedProc.processCreationDate || "",
         token,
-        startedAt: new Date().toISOString(),
+        startedAt,
     };
     fs.writeFileSync(INSTANCE_RECORD, JSON.stringify(record, null, 2), "utf8");
 
@@ -569,7 +666,7 @@ async function main() {
     console.log("----------------------------------------------------------------------");
     console.log(` 🌐 浏览器直达网页: ${appUrl}`);
     console.log(` 📡 隔离内核地址:   ${base}`);
-    console.log(` 📂 独立工作区:     ${WORKSPACE}`);
+    console.log(` 📂 独立工作区:     ${canonicalWs}`);
     console.log(` 🔑 API 访问令牌:   ${token}`);
     console.log(` ⚙️ 守护进程 PID:   ${pid}`);
     console.log("----------------------------------------------------------------------");
@@ -582,7 +679,24 @@ async function main() {
     console.log("======================================================================\n");
 }
 
-main().catch((err) => {
-    console.error(`[serve-isolated] 启动失败：${err.stack || err.message}`);
-    process.exit(1);
-});
+module.exports = {
+    XLC_SERVE_OWNER,
+    DEFAULT_MANAGED_ROOTS,
+    PREFERRED_PORT,
+    FORBIDDEN_PORTS,
+    WORKSPACE,
+    resolveWorkspace,
+    findAvailablePort,
+    resolveKernel,
+    stopLiveInstance,
+    tryReuseLiveInstance,
+    verifyLiveInstanceRecord,
+    prepareFreshWorkspace,
+};
+
+if (require.main === module) {
+    main().catch((err) => {
+        console.error(`[serve-isolated] 启动失败：${err.stack || err.message}`);
+        process.exit(1);
+    });
+}

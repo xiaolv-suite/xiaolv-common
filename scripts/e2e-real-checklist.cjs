@@ -4,25 +4,68 @@
 // 全程不触碰本机正在运行的日常思源实例。支持 --keep 保留隔离实例供浏览器手动查看。
 "use strict";
 
-const {spawn, spawnSync} = require("node:child_process");
+const {spawn} = require("node:child_process");
 const fs = require("node:fs");
 const os = require("node:os");
 const path = require("node:path");
+const {
+    DEFAULT_FORBIDDEN_PORTS,
+    assertManagedSandboxWorkspace,
+    getListeningPids,
+    inspectProcessIdentity,
+    isSiYuanKernelExecutablePath,
+    resolveVerifiedSiYuanKernel,
+    safeRemoveManagedWorkspace,
+    stopVerifiedKernel,
+    writeOwnerMarker,
+} = require("./lib/isolated-sandbox-guard.cjs");
 
 const ROOT = path.resolve(__dirname, "..");
 const DIST = path.join(ROOT, "dist");
 const KEEP = process.argv.includes("--keep");
-const PORT = String(process.env.SIYUAN_REAL_PORT || 16825);
+const PORT = Number(process.env.SIYUAN_REAL_PORT || 16825);
+if (!Number.isInteger(PORT) || PORT < 1024 || PORT > 65535 || DEFAULT_FORBIDDEN_PORTS.has(PORT)) {
+    throw new Error(`[real-e2e] 非法或禁止使用的端口: ${PORT}`);
+}
+const PORT_STR = String(PORT);
 const ORIGIN = `http://127.0.0.1:${PORT}`;
+const XLC_CHECKLIST_OWNER = "xiaolv-common-real-checklist";
+const CHECKLIST_SANDBOX_ROOTS = [
+    path.join("D:\\Temp", "xlc-real-checklist-sandboxes"),
+    path.join(os.tmpdir(), "xlc-real-checklist-sandboxes"),
+];
 function resolveRealWs(prefix) {
-    if (process.env.SIYUAN_REAL_WS) return path.resolve(process.env.SIYUAN_REAL_WS);
+    if (process.env.SIYUAN_REAL_WS) {
+        return assertManagedSandboxWorkspace(process.env.SIYUAN_REAL_WS, {
+            managedRoots: CHECKLIST_SANDBOX_ROOTS,
+            allowExactManagedRoot: false,
+        }).canonical;
+    }
     const dTemp = "D:\\Temp";
     if (fs.existsSync(dTemp) || fs.existsSync("D:\\")) {
-        return path.join(dTemp, prefix);
+        return path.join(CHECKLIST_SANDBOX_ROOTS[0], prefix);
     }
-    return path.join(os.tmpdir(), prefix);
+    return path.join(CHECKLIST_SANDBOX_ROOTS[1], prefix);
 }
-const WS = resolveRealWs(`xlc-real-checklist-${PORT}`);
+function prepareChecklistWorkspace(rawWs, {managedRoots = CHECKLIST_SANDBOX_ROOTS, fsOps = fs} = {}) {
+    const {canonical} = assertManagedSandboxWorkspace(rawWs, {
+        managedRoots,
+        allowExactManagedRoot: false,
+        fsOps,
+    });
+    if (fsOps.existsSync(canonical)) {
+        const entries = fsOps.readdirSync(canonical);
+        if (entries.length > 0) {
+            safeRemoveManagedWorkspace(canonical, {
+                expectedOwner: XLC_CHECKLIST_OWNER,
+                managedRoots,
+                allowExactManagedRoot: false,
+                fsOps,
+            });
+        }
+    }
+    return canonical;
+}
 
 let chromium;
 try {
@@ -32,19 +75,7 @@ try {
 }
 
 function resolveKernel() {
-    const candidates = [
-        process.env.SIYUAN_KERNEL || "",
-        path.join(os.homedir(), "AppData", "Local", "Programs", "SiYuan", "resources", "kernel", "siyuan.exe"),
-        "C:/Program Files/SiYuan/resources/kernel/siyuan.exe",
-        "D:/RJ/SiYuan/resources/kernel/siyuan.exe",
-    ].filter(Boolean);
-    for (const c of candidates) {
-        try {
-            fs.accessSync(c, fs.constants.X_OK);
-            return c;
-        } catch {}
-    }
-    throw new Error("未找到思源内核 siyuan.exe");
+    return resolveVerifiedSiYuanKernel().kernel;
 }
 
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms));
@@ -91,27 +122,6 @@ function extractFirstBlockId(resp) {
     return ops.find((op) => /^\d{14}-[0-9a-z]{7}$/.test(op?.id ?? ""))?.id ?? "";
 }
 
-const OWNED_ISOLATED_PIDS = new Set();
-
-function trackOwnedPid(child) {
-    if (Number.isInteger(child?.pid) && child.pid > 4) OWNED_ISOLATED_PIDS.add(child.pid);
-    return child;
-}
-
-function killPid(pid) {
-    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid || !OWNED_ISOLATED_PIDS.has(pid)) {
-        return;
-    }
-    try {
-        if (process.platform === "win32") {
-            spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
-        } else {
-            process.kill(pid, "SIGTERM");
-        }
-    } catch {}
-    OWNED_ISOLATED_PIDS.delete(pid);
-}
-
 async function waitKernel(deadlineMs = 30000) {
     const end = Date.now() + deadlineMs;
     while (Date.now() < end) {
@@ -128,35 +138,70 @@ function check(name, ok, detail = "") {
     console.log(`${ok ? "✔" : "✖"} ${name}${detail ? ` — ${detail}` : ""}`);
 }
 
-(async () => {
-    for (let i = 0; i < 5; i++) {
-        if (!await probe()) break;
-        await sleep(600);
-    }
-    if (await probe()) {
-        console.error(`[real-e2e] 端口 ${PORT} 已被占用，请更换 SIYUAN_REAL_PORT`);
+async function main() {
+    const rawWs = process.env.SIYUAN_REAL_WS || resolveRealWs(`xlc-real-checklist-${PORT_STR}`);
+    const WS = prepareChecklistWorkspace(rawWs);
+
+    const preListeners = getListeningPids(PORT);
+    if (preListeners.size > 0 || (await probe())) {
+        console.error(`[real-e2e] 端口 ${PORT} 已被占用 (PIDs=[${[...preListeners].join(",")}])，请更换 SIYUAN_REAL_PORT`);
         process.exit(1);
     }
     const kernelExe = resolveKernel();
     const resourcesDir = path.resolve(path.dirname(kernelExe), "..");
-    fs.rmSync(WS, {recursive: true, force: true});
     const pluginDest = path.join(WS, "data", "plugins", "xiaolv-common");
     fs.mkdirSync(pluginDest, {recursive: true});
+    writeOwnerMarker(WS, {
+        owner: XLC_CHECKLIST_OWNER,
+        workspace: WS,
+        port: PORT,
+        pid: process.pid,
+        kernelPid: null,
+        kernelCreatedAtMs: null,
+        processCreationDate: "",
+        startedAt: new Date().toISOString(),
+        kernelPath: kernelExe,
+    }, {managedRoots: CHECKLIST_SANDBOX_ROOTS, allowExactManagedRoot: false});
     fs.cpSync(DIST, pluginDest, {recursive: true});
     console.log(`[real-e2e] 已准备隔离工作区 ${WS} 并安装插件产物`);
 
     const logFd = () => fs.openSync(path.join(WS, ".kernel.log"), "a");
-    let child = trackOwnedPid(spawn(kernelExe, ["serve", "-w", WS, "--port", PORT], {
+    let child = spawn(kernelExe, ["serve", "-w", WS, "--port", PORT_STR], {
         cwd: resourcesDir,
         stdio: ["ignore", logFd(), logFd()],
-    }));
+    });
+    let procInfo = inspectProcessIdentity(child.pid);
+    if (!procInfo || !isSiYuanKernelExecutablePath(procInfo.executablePath, kernelExe)) {
+        throw new Error(`[real-e2e] 首次启动 PID=${child.pid} 未通过 SiYuan-Kernel.exe 身份校验`);
+    }
+    writeOwnerMarker(WS, {
+        owner: XLC_CHECKLIST_OWNER,
+        workspace: WS,
+        port: PORT,
+        pid: process.pid,
+        kernelPid: child.pid,
+        kernelCreatedAtMs: procInfo.creationTimeMs,
+        processCreationDate: procInfo.processCreationDate || "",
+        startedAt: new Date().toISOString(),
+        kernelPath: procInfo.executablePath || kernelExe,
+    }, {managedRoots: CHECKLIST_SANDBOX_ROOTS, allowExactManagedRoot: false});
 
     let browser = null;
-    const cleanup = () => {
-        if (browser) browser.close().catch(() => {});
+    let activeToken = "";
+    const cleanup = async () => {
+        if (browser) await browser.close().catch(() => {});
         if (child?.pid && !KEEP) {
-            console.log("[real-e2e] 关闭隔离内核进程 " + child.pid);
-            killPid(child.pid);
+            console.log("[real-e2e] 经核验关闭隔离内核进程 " + child.pid);
+            await stopVerifiedKernel({
+                pid: child.pid,
+                port: PORT,
+                workspace: WS,
+                expectedOwner: XLC_CHECKLIST_OWNER,
+                kernelPath: procInfo?.executablePath || kernelExe,
+                createdAtMs: procInfo?.creationTimeMs,
+                token: activeToken,
+                managedRoots: CHECKLIST_SANDBOX_ROOTS,
+            });
         } else if (KEEP) {
             console.log(`[real-e2e] --keep：保留隔离实例 ${ORIGIN}（PID=${child?.pid}，工作区=${WS}）`);
         }
@@ -166,9 +211,21 @@ function check(name, ok, detail = "") {
         let ver = await waitKernel(30000);
         if (!ver) throw new Error("隔离内核首次启动超时");
 
-        // 先停止首次初始化内核，再在静态磁盘上写入 bazaar.trust = true，防止运行期内核覆写 conf.json
-        killPid(child.pid);
-        await sleep(1500);
+        // 经核验停止首次初始化内核，再在静态磁盘上写入 bazaar.trust = true，防止运行期内核覆写 conf.json
+        await stopVerifiedKernel({
+            pid: child.pid,
+            port: PORT,
+            workspace: WS,
+            expectedOwner: XLC_CHECKLIST_OWNER,
+            kernelPath: procInfo.executablePath || kernelExe,
+            createdAtMs: procInfo.creationTimeMs,
+            token: readToken(WS),
+            managedRoots: CHECKLIST_SANDBOX_ROOTS,
+        });
+        for (let i = 0; i < 30; i += 1) {
+            if (getListeningPids(PORT).size === 0) break;
+            await sleep(200);
+        }
         const confPath = path.join(WS, "conf", "conf.json");
         const conf = JSON.parse(fs.readFileSync(confPath, "utf8"));
         conf.bazaar = conf.bazaar || {};
@@ -176,13 +233,29 @@ function check(name, ok, detail = "") {
         conf.lang = "zh_CN";
         fs.writeFileSync(confPath, JSON.stringify(conf, null, 2));
 
-        child = trackOwnedPid(spawn(kernelExe, ["serve", "-w", WS, "--port", PORT], {
+        child = spawn(kernelExe, ["serve", "-w", WS, "--port", PORT_STR], {
             cwd: resourcesDir,
             stdio: ["ignore", logFd(), logFd()],
-        }));
+        });
+        procInfo = inspectProcessIdentity(child.pid);
+        if (!procInfo || !isSiYuanKernelExecutablePath(procInfo.executablePath, kernelExe)) {
+            throw new Error(`[real-e2e] 重启后 PID=${child.pid} 未通过 SiYuan-Kernel.exe 身份校验`);
+        }
+        writeOwnerMarker(WS, {
+            owner: XLC_CHECKLIST_OWNER,
+            workspace: WS,
+            port: PORT,
+            pid: process.pid,
+            kernelPid: child.pid,
+            kernelCreatedAtMs: procInfo.creationTimeMs,
+            processCreationDate: procInfo.processCreationDate || "",
+            startedAt: new Date().toISOString(),
+            kernelPath: procInfo.executablePath || kernelExe,
+        }, {managedRoots: CHECKLIST_SANDBOX_ROOTS, allowExactManagedRoot: false});
         ver = await waitKernel(30000);
         if (!ver) throw new Error("隔离内核重启超时");
         const token = readToken(WS);
+        activeToken = token;
         console.log(`[real-e2e] 隔离内核就绪 v${ver.data}，正在初始化测试笔记本与启用插件…`);
 
         // 确保有一个就绪的测试笔记本
@@ -1891,14 +1964,28 @@ function check(name, ok, detail = "") {
             cycleState.residualDialogs === 0 && nodeGrowth < 300 && pageErrors.length === 0,
             JSON.stringify({residualDialogs: cycleState.residualDialogs, nodeGrowth, domBefore, domAfter, pageErrors: pageErrors.slice(0, 3)}));
 
-        cleanup();
+        await cleanup();
         const pass = results.filter((r) => r.ok).length;
         const fail = results.length - pass;
         console.log(`\n真实思源宿主 24 步回归汇总：${pass}/${results.length} 通过${fail ? `，${fail} 项失败` : " —— 全部通过"}`);
         process.exit(fail ? 1 : 0);
     } catch (err) {
         console.error(`[real-e2e] 异常：${err.stack || err.message}`);
-        cleanup();
+        await cleanup();
         process.exit(1);
     }
-})();
+}
+
+module.exports = {
+    XLC_CHECKLIST_OWNER,
+    CHECKLIST_SANDBOX_ROOTS,
+    resolveRealWs,
+    prepareChecklistWorkspace,
+};
+
+if (require.main === module) {
+    main().catch((err) => {
+        console.error(`[real-e2e] 异常：${err.stack || err.message}`);
+        process.exit(1);
+    });
+}
