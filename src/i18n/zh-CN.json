@@ -492,6 +492,7 @@
   "aiDraftOverwrite": "内容框已有内容，用 AI 草稿覆盖吗？",
   "aiParseFailed": "AI 返回内容无法解析，请重试",
   "aiContentTooLong": "内容超过 %s 字，请缩短后重试",
+  "aiCancelled": "已取消本次 AI 生成",
   "varParseFailed": "变量解析失败，本次将按原文插入",
   "pickNotebookFirst": "请先在上方选择笔记本",
   "pickDocFirst": "请先在上方选择库文档",

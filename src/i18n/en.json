@@ -492,6 +492,7 @@
   "aiDraftOverwrite": "Content box already has text. Overwrite with AI draft?",
   "aiParseFailed": "AI response could not be parsed; please retry",
   "aiContentTooLong": "Content exceeds %s chars; please shorten and retry",
+  "aiCancelled": "AI generation cancelled",
   "varParseFailed": "Variable parsing failed; inserting as-is this time",
   "pickNotebookFirst": "Pick a notebook above first",
   "pickDocFirst": "Pick a library document above first",

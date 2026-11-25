@@ -1,6 +1,7 @@
 // 全生态协议与快捷操作服务（EcosystemHandlers · S10）
 import {CommonItem} from "../model/item";
-import {lvLaunchpad} from "../libs/lv-notice-kit";
+import {lvLaunchpad, withLvAiWait} from "../libs/lv-notice-kit";
+import {getErrorProperty} from "../model/errors";
 import {formatAiError, type TemplateExpansionContext} from "./ai";
 import {CapabilityDescriptor, ProviderDescriptor} from "../model/protocol";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
@@ -35,7 +36,12 @@ export class EcosystemHandlers {
                 try {
                     await this.generateVariantsForItem(targetId);
                 } catch (err) {
-                    this.plugin.notify("error", `生成变体失败: ${formatAiError(err, this.plugin.i18nFn())}`);
+                    const isCancelled = getErrorProperty(err, "reason") === "cancelled" || getErrorProperty(err, "name") === "AbortError";
+                    if (isCancelled) {
+                        this.plugin.notify("info", this.plugin.i18nFn()("aiCancelled"));
+                    } else {
+                        this.plugin.notify("error", `生成变体失败: ${formatAiError(err, this.plugin.i18nFn())}`);
+                    }
                 }
             } else {
                 this.plugin.notify("info", "暂无可生成变体的常用片段");
@@ -76,7 +82,14 @@ export class EcosystemHandlers {
         const kdRes = await this.plugin.library.getStoredItemKramdown(item);
         if (!kdRes.ok || !kdRes.data) throw new Error("无法读取条目内容");
         const {aiGenerateSnippetVariants} = await import(/* webpackChunkName: "ai-service" */ "./ai");
-        const variants = await aiGenerateSnippetVariants(item.title, kdRes.data, this.plugin.state?.ai);
+        const variants = await withLvAiWait({
+            scenario: "general",
+            title: `AI 智能变体生成 · ${item.title}`,
+            subtitle: "正在生成中英双语、礼貌商务与极简要点三个版本",
+            cancelLabel: "⏹ 取消生成",
+        }, async (signal) => {
+            return aiGenerateSnippetVariants(item.title, kdRes.data, this.plugin.state?.ai, signal);
+        });
         const createdItems: CommonItem[] = [];
         for (const variant of variants) {
             const receipt = await this.plugin.library.createItem({
@@ -96,7 +109,14 @@ export class EcosystemHandlers {
 
     async smartExpandTemplate(templateText: string, context?: TemplateExpansionContext): Promise<string> {
         const {aiSmartExpandTemplate} = await import(/* webpackChunkName: "ai-service" */ "./ai");
-        return aiSmartExpandTemplate(templateText, context, this.plugin.state?.ai);
+        return withLvAiWait({
+            scenario: "transform",
+            title: "AI 模板智能展开",
+            subtitle: context?.docTitle ? `上下文：${context.docTitle}` : "正在结合上下文智能填充变量",
+            cancelLabel: "⏹ 取消生成",
+        }, async (signal) => {
+            return aiSmartExpandTemplate(templateText, context, this.plugin.state?.ai, signal);
+        });
     }
 
     async searchSnippets(keyword: string): Promise<Array<{ id: string; title: string; content: string }>> {

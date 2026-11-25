@@ -38,17 +38,17 @@ export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDep
             return res.ok ? res.data : null;
         },
         aiEnabled: () => Boolean(plugin.state?.ai?.enabled),
-        aiTidy: async (content: string) => {
+        aiTidy: async (content: string, opts?: {signal?: AbortSignal}) => {
             try {
-                const r = await plugin.ai.tidy(content);
+                const r = await plugin.ai.tidy(content, opts?.signal);
                 return r ? {ok: true, ...r} : {ok: false, message: plugin.i18nFn()("aiEmpty")};
             } catch (err) {
                 return {ok: false, message: formatAiError(err, plugin.i18nFn())};
             }
         },
-        aiDraft: async (desc: string) => {
+        aiDraft: async (desc: string, opts?: {signal?: AbortSignal}) => {
             try {
-                const r = await plugin.ai.draft(desc);
+                const r = await plugin.ai.draft(desc, opts?.signal);
                 return {ok: true, text: r};
             } catch (err) {
                 return {ok: false, message: formatAiError(err, plugin.i18nFn())};

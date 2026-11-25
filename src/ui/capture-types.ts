@@ -11,8 +11,8 @@ export interface CaptureDeps {
     getBlockKramdown(blockId: string): Promise<string | null>;
     exportDocContent(docId: string): Promise<{hPath: string; content: string} | null>;
     aiEnabled(): boolean;
-    aiTidy(content: string): Promise<{ok: true; title?: string; alias?: string; tags?: string[]; category?: string} | {ok: false; message: string}>;
-    aiDraft(description: string): Promise<{ok: true; text: string} | {ok: false; message: string}>;
+    aiTidy(content: string, opts?: {signal?: AbortSignal}): Promise<{ok: true; title?: string; alias?: string; tags?: string[]; category?: string} | {ok: false; message: string}>;
+    aiDraft(description: string, opts?: {signal?: AbortSignal}): Promise<{ok: true; text: string} | {ok: false; message: string}>;
     findDuplicate(content: string, options?: {excludeId?: string}): Promise<{id: string; title: string} | null>;
     getLibraryName?: () => Promise<string | null>;
     isConfigured?: () => boolean;

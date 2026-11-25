@@ -2887,6 +2887,7 @@
 
       // 占位（暂无预览 / AI 处理中）降调，真结果恢复主文字色（R109）
       &--muted { color: var(--b3-theme-on-surface); }
+      &--thinking { max-height: none; padding: var(--xlc-space-1); white-space: normal; word-break: normal; }
 
       &:focus-visible {
         outline: 2px solid var(--xlc-accent);

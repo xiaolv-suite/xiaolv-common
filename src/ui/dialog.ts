@@ -5,7 +5,7 @@
 // 触控：44px 命中区、长按 550ms（移动 <10px 判定）弹动作菜单；不依赖 hover、不做坐标猜测。
 // AI：? 前缀语义找条目（默认仅元数据出域）；动作菜单 AI 变换（预览后选插入，原文永不被改写）。
 import {Dialog, Menu, confirm} from "siyuan";
-import {createLvAiProgressTracker, lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack} from "../libs/lv-notice-kit";
+import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openTextPromptDialog} from "./dialog-dom";
 import {ITEM_TYPES, ItemType, getCategoryColorVariant, deriveSmartSummary, isBlockId, kramdownToPlainText, parseSnippetAnnotations, extractCleanPayload} from "../model/item";
 import {ItemSortMode, ColumnWidths} from "../model/storage";
@@ -181,12 +181,12 @@ export interface DialogDeps {
     /** 从文本快速创建草稿（拖拽放置 / 面板非输入区快捷粘贴，ADR 0034 / T-0061） */
     newWithContent?: (content: string, options?: {title?: string}) => void;
     /** AI 语义找（? 前缀触发；仅元数据出域；候选先按当前筛选过滤） */
-    aiSemantic: (desc: string, filters: {itemType: string; tag: string; category: string; scope: "all" | "favorites" | "recent"}) => Promise<{ok: true; entries: SearchEntry[]} | {ok: false; message: string}>;
+    aiSemantic: (desc: string, filters: {itemType: string; tag: string; category: string; scope: "all" | "favorites" | "recent"}, opts?: {signal?: AbortSignal}) => Promise<{ok: true; entries: SearchEntry[]} | {ok: false; message: string}>;
     /** AI 变换（需正文出域权限） */
-    aiTransform: (itemId: string, kind: TransformKind) => Promise<{ok: true; text: string} | {ok: false; message: string}>;
+    aiTransform: (itemId: string, kind: TransformKind, opts?: {signal?: AbortSignal}) => Promise<{ok: true; text: string} | {ok: false; message: string}>;
     /** 自定义 AI 变换（F7）：与内置并列出现在菜单 ✦ 区 */
     listCustomTransforms: () => Array<{id: string; name: string}>;
-    aiTransformCustom: (itemId: string, customId: string) => Promise<{ok: true; text: string} | {ok: false; message: string}>;
+    aiTransformCustom: (itemId: string, customId: string, opts?: {signal?: AbortSignal}) => Promise<{ok: true; text: string} | {ok: false; message: string}>;
     aiEnabled: () => boolean;
     /** 当前是否存在可直接写入的活动编辑器；没有时主动作会降级为复制。 */
     hasActiveEditor?: () => boolean;
@@ -221,6 +221,11 @@ export class CommonSearchDialog {
     private activeIndex = 0;
     private searchSeq = 0;
     private previewSeq = 0;
+    private semanticAbort: AbortController | null = null;
+    private semanticThinkingHandle: ReturnType<typeof mountLvAiThinkingCard> | null = null;
+    private semanticWaitHost: HTMLElement | null = null;
+    private transformAbort: AbortController | null = null;
+    private transformThinkingHandle: ReturnType<typeof mountLvAiThinkingCard> | null = null;
     private quickLookOpen = false;
     private quickLookSeq = 0;
     private quickLookReturnFocus: HTMLElement | null = null;
@@ -2579,6 +2584,7 @@ export class CommonSearchDialog {
 
     private async refresh(): Promise<void> {
         const seq = ++this.searchSeq;
+        this.cleanupSemanticThinking();
         this.accessIssueMessage = null;
         this.syncMobileFilterToggleRef?.();
         const query = this.buildQuery();
@@ -2629,9 +2635,61 @@ export class CommonSearchDialog {
                 }
             } else if (text.startsWith("?") && text.length > 1) {
                 // AI 语义找（仅元数据出域；未启用/失败诚实提示）
+                list.classList.remove("xlc-list--loading");
                 const aiScope: "all" | "favorites" | "recent" = this.currentScope === "favorites" || this.currentScope === "recent" ? this.currentScope : "all";
-                const aiResult = await this.deps.aiSemantic(text.slice(1), {itemType: query.itemType ?? "", tag: query.tag ?? "", category: query.category ?? "", scope: aiScope});
-                if (seq !== this.searchSeq) return;
+                const controller = new AbortController();
+                this.semanticAbort = controller;
+                const waitHost = document.createElement("div");
+                waitHost.className = "xlc-ai-semantic-wait";
+                this.semanticWaitHost = waitHost;
+                list.innerHTML = "";
+                list.appendChild(waitHost);
+                const thinkingHandle = mountLvAiThinkingCard(waitHost, {
+                    scenario: "general",
+                    compact: true,
+                    title: this.deps.t("aiFound"),
+                    subtitle: text.slice(1).trim(),
+                    cancelLabel: `⏹ ${this.deps.t("cancel")}`,
+                    signal: controller.signal,
+                    onCancel: () => {
+                        controller.abort();
+                        if (seq !== this.searchSeq) return;
+                        ++this.searchSeq;
+                        this.cleanupSemanticThinking();
+                        this.finishSearchLoad(list);
+                        this.results = [];
+                        this.aiResults = false;
+                        this.emptyMessage = this.deps.t("aiCancelled");
+                        if (status) {
+                            status.textContent = this.deps.t("aiCancelled");
+                            status.classList.remove("xlc-status--error");
+                        }
+                        if (aiBanner) aiBanner.style.display = "none";
+                        this.renderList(list);
+                    },
+                });
+                this.semanticThinkingHandle = thinkingHandle;
+                let aiResult: {ok: true; entries: SearchEntry[]} | {ok: false; message: string};
+                try {
+                    aiResult = await this.deps.aiSemantic(
+                        text.slice(1),
+                        {itemType: query.itemType ?? "", tag: query.tag ?? "", category: query.category ?? "", scope: aiScope},
+                        {signal: controller.signal},
+                    );
+                } finally {
+                    if (this.semanticThinkingHandle === thinkingHandle) {
+                        thinkingHandle.done();
+                        this.semanticThinkingHandle = null;
+                    }
+                    if (this.semanticAbort === controller) {
+                        this.semanticAbort = null;
+                    }
+                    if (this.semanticWaitHost === waitHost) {
+                        this.semanticWaitHost = null;
+                    }
+                    waitHost.remove();
+                }
+                if (seq !== this.searchSeq || controller.signal.aborted) return;
                 if (aiResult.ok) {
                     this.results = aiResult.entries;
                     this.aiResults = true;
@@ -3250,6 +3308,32 @@ export class CommonSearchDialog {
     private finishSearchLoad(list: HTMLElement): void {
         list.classList.remove("xlc-list--loading");
         list.removeAttribute("aria-busy");
+    }
+
+    private cleanupSemanticThinking(): void {
+        if (this.semanticAbort) {
+            this.semanticAbort.abort();
+            this.semanticAbort = null;
+        }
+        if (this.semanticThinkingHandle) {
+            this.semanticThinkingHandle.destroy();
+            this.semanticThinkingHandle = null;
+        }
+        if (this.semanticWaitHost) {
+            this.semanticWaitHost.remove();
+            this.semanticWaitHost = null;
+        }
+    }
+
+    private cleanupTransformThinking(): void {
+        if (this.transformAbort) {
+            this.transformAbort.abort();
+            this.transformAbort = null;
+        }
+        if (this.transformThinkingHandle) {
+            this.transformThinkingHandle.destroy();
+            this.transformThinkingHandle = null;
+        }
     }
 
     /** 菜单关闭后把焦点还给搜索框（键盘连续性；弹窗已销毁则静默忽略）。 */
@@ -5910,19 +5994,19 @@ export class CommonSearchDialog {
                     secAi.setAttribute("role", "group");
                     secAi.setAttribute("aria-label", "AI智能变换");
                 }
-                const openTransform = (transformLabel: string, run: () => Promise<{ok: true; text: string} | {ok: false; message: string}>): void => {
+                const openTransform = (transformLabel: string, run: (signal: AbortSignal) => Promise<{ok: true; text: string} | {ok: false; message: string}>): void => {
                     const gen = ++this.transformSeq; // 代次守卫：慢的旧变换不得覆盖新视图（R138）
                     rebuild(() => buildTransformView(entry.title + " · " + transformLabel, transformLabel));
                     void runTransformView(run, gen, transformLabel);
                 };
                 for (const kind of TRANSFORM_KINDS) {
                     secAi.appendChild(this.menuButton("✦", this.deps.t(`tf.${kind}`), "xlc-menu-item xlc-menu-item--ai", () => {
-                        openTransform(this.deps.t(`tf.${kind}`), async () => this.deps.aiTransform(entry.id, kind));
+                        openTransform(this.deps.t(`tf.${kind}`), async (signal) => this.deps.aiTransform(entry.id, kind, {signal}));
                     }));
                 }
                 for (const ct of this.deps.listCustomTransforms()) {
                     secAi.appendChild(this.menuButton("✦", ct.name, "xlc-menu-item xlc-menu-item--ai", () => {
-                        openTransform(ct.name, async () => this.deps.aiTransformCustom(entry.id, ct.id));
+                        openTransform(ct.name, async (signal) => this.deps.aiTransformCustom(entry.id, ct.id, {signal}));
                     }));
                 }
                 menu.appendChild(secAi);
@@ -7787,6 +7871,8 @@ export class CommonSearchDialog {
             const secBack = document.createElement("div");
             secBack.className = "xlc-menu-sec";
             secBack.appendChild(this.menuButton("←", this.deps.t("more"), "xlc-menu-item", () => {
+                ++this.transformSeq;
+                this.cleanupTransformThinking();
                 rebuild(buildDefault);
             }));
             menu.appendChild(secBack);
@@ -7794,40 +7880,60 @@ export class CommonSearchDialog {
             (menu as HTMLElement & {applyTransform?: (text: string) => void}).applyTransform = (text: string): void => {
                 box.dataset.transformed = text;
                 box.textContent = text.slice(0, 800);
-                box.classList.remove("xlc-menu-preview--muted");
+                box.classList.remove("xlc-menu-preview--muted", "xlc-menu-preview--thinking");
                 (menu as HTMLElement & {syncTransformReady?: () => void}).syncTransformReady?.();
             };
         };
 
-        const runTransformView = async (run: () => Promise<{ok: true; text: string} | {ok: false; message: string}>, gen: number, label = "AI智能变换"): Promise<void> => {
+        const runTransformView = async (run: (signal: AbortSignal) => Promise<{ok: true; text: string} | {ok: false; message: string}>, gen: number, label = "AI智能变换"): Promise<void> => {
             const box = menu.querySelector<HTMLElement>(".xlc-menu-preview");
-            const tracker = createLvAiProgressTracker({
-                scenario: "transform",
-                onUpdate: () => {
-                    if (box && gen === this.transformSeq && !box.dataset.transformed) {
-                        box.innerHTML = tracker.renderThinkingCardHtml({ title: label });
-                    }
-                },
-            });
+            this.cleanupTransformThinking();
+            const controller = new AbortController();
+            this.transformAbort = controller;
+            let thinkingHandle: ReturnType<typeof mountLvAiThinkingCard> | null = null;
             if (box) {
-                box.innerHTML = tracker.renderThinkingCardHtml({ title: label });
+                box.classList.add("xlc-menu-preview--thinking");
+                box.classList.remove("xlc-status--error");
+                thinkingHandle = mountLvAiThinkingCard(box, {
+                    scenario: "transform",
+                    compact: true,
+                    title: label,
+                    cancelLabel: `⏹ ${this.deps.t("cancel")}`,
+                    signal: controller.signal,
+                    onCancel: () => {
+                        controller.abort();
+                    },
+                });
+                this.transformThinkingHandle = thinkingHandle;
             }
             let result: {ok: true; text: string} | {ok: false; message: string};
             try {
-                result = await run();
+                result = await run(controller.signal);
             } catch (err) {
-                result = {ok: false, message: this.deps.t("kernelError", toErrorMessage(err))};
+                result = controller.signal.aborted
+                    ? {ok: false, message: this.deps.t("aiCancelled")}
+                    : {ok: false, message: this.deps.t("kernelError", toErrorMessage(err))};
             } finally {
-                tracker.dispose();
+                if (this.transformThinkingHandle === thinkingHandle) {
+                    thinkingHandle?.done();
+                    this.transformThinkingHandle = null;
+                } else {
+                    thinkingHandle?.destroy();
+                }
+                if (this.transformAbort === controller) {
+                    this.transformAbort = null;
+                }
+                box?.classList.remove("xlc-menu-preview--thinking");
             }
             if (gen !== this.transformSeq) return; // 连点两个变换：先返回的旧结果直接丢弃（R138）
             const apply = (menu as HTMLElement & {applyTransform?: (text: string) => void}).applyTransform;
-            if (result.ok) {
+            if (!controller.signal.aborted && result.ok) {
                 apply?.(result.text);
             } else {
                 if (box) {
-                    box.textContent = result.message;
-                    box.classList.add("xlc-status--error");
+                    const isCancelled = controller.signal.aborted;
+                    box.textContent = isCancelled ? this.deps.t("aiCancelled") : (!result.ok ? result.message : this.deps.t("aiCancelled"));
+                    box.classList.toggle("xlc-status--error", !isCancelled);
                     const retry = document.createElement("button");
                     retry.type = "button";
                     retry.className = "b3-button xlc-btn-ghost xlc-transform-retry";
@@ -7894,6 +8000,8 @@ export class CommonSearchDialog {
         });
         const dismiss = (e: Event) => {
             if (!menu.contains(e.target as Node)) {
+                ++this.transformSeq;
+                this.cleanupTransformThinking();
                 menu.remove();
                 this.menuDismiss = null;
                 document.removeEventListener("pointerdown", dismiss, true);
@@ -7902,6 +8010,8 @@ export class CommonSearchDialog {
         };
         // destroy() 时兜底清理（弹窗经键盘关闭而菜单未点掉的场景）
         this.menuDismiss = () => {
+            ++this.transformSeq;
+            this.cleanupTransformThinking();
             menu.remove();
             document.removeEventListener("pointerdown", dismiss, true);
         };
@@ -10019,6 +10129,8 @@ export class CommonSearchDialog {
     destroy(): void {
         if (this.isDestroying) return;
         this.isDestroying = true;
+        this.cleanupSemanticThinking();
+        this.cleanupTransformThinking();
         this.hideMiniPreviewPopover();
         this.miniPreviewCache.clear();
         if (this.inputDebounce) {

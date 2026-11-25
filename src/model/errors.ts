@@ -55,6 +55,7 @@ export function formatAiError(
             case "content-not-allowed": return t("aiContentNotAllowed");
             case "content-too-long": return t("aiContentTooLong", String(maxContentChars));
             case "transport": return t("aiTransport");
+            case "cancelled": return t("aiCancelled");
         }
     }
     return toErrorMessage(error, t("aiTransport"));

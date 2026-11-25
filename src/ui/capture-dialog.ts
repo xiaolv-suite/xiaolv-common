@@ -8,6 +8,7 @@ import {deriveOmniItemMetadata} from "../service/omni-search";
 import {itemBodyRestriction} from "../model/kramdown";
 import {newWriteKey, type CaptureDeps, type ICaptureDialogHost} from "./capture-types";
 import {getSessionDraft, setSessionDraft} from "../model/capture-draft";
+import {mountLvAiThinkingCard} from "../libs/lv-notice-kit";
 
 export function openCaptureFormDialog(
     hostInstance: ICaptureDialogHost,
@@ -41,6 +42,28 @@ export function openCaptureFormDialog(
     const formWriteKey = newWriteKey("form");
     let tidySeq = 0;
     let draftSeq = 0;
+    let tidyAbort: AbortController | null = null;
+    let draftAbort: AbortController | null = null;
+    let tidyThinkingHandle: ReturnType<typeof mountLvAiThinkingCard> | null = null;
+    let draftThinkingHandle: ReturnType<typeof mountLvAiThinkingCard> | null = null;
+    const cleanupAiWaiters = (): void => {
+        if (tidyAbort) {
+            tidyAbort.abort();
+            tidyAbort = null;
+        }
+        if (draftAbort) {
+            draftAbort.abort();
+            draftAbort = null;
+        }
+        if (tidyThinkingHandle) {
+            tidyThinkingHandle.destroy();
+            tidyThinkingHandle = null;
+        }
+        if (draftThinkingHandle) {
+            draftThinkingHandle.destroy();
+            draftThinkingHandle = null;
+        }
+    };
     const isMobileModal = isMobileDialogViewport();
     const dialog = new Dialog({
         title: t("newItem"),
@@ -71,6 +94,7 @@ export function openCaptureFormDialog(
             }
             ++tidySeq;
             ++draftSeq;
+            cleanupAiWaiters();
         },
     });
     hostInstance.currentDialog = dialog;
@@ -513,6 +537,11 @@ export function openCaptureFormDialog(
             tidyBtn.type = "button";
             tidyBtn.dataset.xlcControl = "capture.ai.tidy";
             tidyBtn.textContent = "✦ " + t("aiTidy");
+            const tidyThinkingHost = document.createElement("div");
+            tidyThinkingHost.className = "xlc-ai-thinking-host";
+            tidyThinkingHost.dataset.xlcControl = "capture.ai.tidy.thinking";
+            tidyThinkingHost.hidden = true;
+            (contentEl.parentElement as HTMLElement).appendChild(tidyThinkingHost);
             const tidyFailure = document.createElement("div");
             tidyFailure.className = "xlc-ai-failure";
             tidyFailure.hidden = true;
@@ -541,6 +570,18 @@ export function openCaptureFormDialog(
                 tidyFailureMessage.textContent = message || t("aiTransport");
                 tidyFailure.hidden = false;
             };
+            const finishTidyThinking = (handle: ReturnType<typeof mountLvAiThinkingCard> | null, ctrl: AbortController): void => {
+                if (tidyThinkingHandle === handle) {
+                    handle?.done();
+                    tidyThinkingHandle = null;
+                } else {
+                    handle?.destroy();
+                }
+                if (tidyAbort === ctrl) {
+                    tidyAbort = null;
+                }
+                tidyThinkingHost.hidden = true;
+            };
             const runTidy = (): void => {
                 if (closed || tidyBusy) return;
                 const value = (contentEl as HTMLTextAreaElement).value.trim();
@@ -556,8 +597,34 @@ export function openCaptureFormDialog(
                 tidyBusy = true;
                 syncTidyButton();
                 tidyBtn.textContent = t("aiWorking");
-                void deps.aiTidy(value).then((result) => {
-                    if (closed || request !== tidySeq) return;
+                tidyAbort?.abort();
+                const ctrl = new AbortController();
+                tidyAbort = ctrl;
+                tidyThinkingHost.hidden = false;
+                const handle = mountLvAiThinkingCard(tidyThinkingHost, {
+                    scenario: "transform",
+                    compact: true,
+                    title: `✦ ${t("aiTidy")}`,
+                    cancelLabel: `⏹ ${t("cancel")}`,
+                    signal: ctrl.signal,
+                    onCancel: () => {
+                        ctrl.abort();
+                        if (closed || request !== tidySeq) return;
+                        ++tidySeq;
+                        finishTidyThinking(handle, ctrl);
+                        tidyBtn.textContent = "✦ " + t("aiTidy");
+                        tidyBusy = false;
+                        syncTidyButton();
+                        deps.notify("info", t("aiCancelled"));
+                    },
+                });
+                tidyThinkingHandle = handle;
+                void deps.aiTidy(value, {signal: ctrl.signal}).then((result) => {
+                    if (closed || request !== tidySeq || ctrl.signal.aborted) {
+                        finishTidyThinking(handle, ctrl);
+                        return;
+                    }
+                    finishTidyThinking(handle, ctrl);
                     tidyBtn.textContent = "✦ " + t("aiTidy");
                     tidyBusy = false;
                     syncTidyButton();
@@ -587,7 +654,8 @@ export function openCaptureFormDialog(
                     }
                     sugrow.style.display = "";
                 }).catch((err: unknown) => {
-                    if (closed || request !== tidySeq) return;
+                    finishTidyThinking(handle, ctrl);
+                    if (closed || request !== tidySeq || ctrl.signal.aborted) return;
                     tidyBtn.textContent = "✦ " + t("aiTidy");
                     tidyBusy = false;
                     syncTidyButton();
@@ -616,6 +684,11 @@ export function openCaptureFormDialog(
         draftInput.dataset.xlcControl = "capture.ai.draft.description";
         draftInput.placeholder = t("aiDraftDesc");
         draftWrap.appendChild(draftInput);
+        const draftThinkingHost = document.createElement("div");
+        draftThinkingHost.className = "xlc-ai-thinking-host";
+        draftThinkingHost.dataset.xlcControl = "capture.ai.draft.thinking";
+        draftThinkingHost.hidden = true;
+        draftWrap.appendChild(draftThinkingHost);
         const draftFailure = document.createElement("div");
         draftFailure.className = "xlc-ai-failure";
         draftFailure.hidden = true;
@@ -644,6 +717,18 @@ export function openCaptureFormDialog(
             draftFailureMessage.textContent = message || t("aiTransport");
             draftFailure.hidden = false;
         };
+        const finishDraftThinking = (handle: ReturnType<typeof mountLvAiThinkingCard> | null, ctrl: AbortController): void => {
+            if (draftThinkingHandle === handle) {
+                handle?.done();
+                draftThinkingHandle = null;
+            } else {
+                handle?.destroy();
+            }
+            if (draftAbort === ctrl) {
+                draftAbort = null;
+            }
+            draftThinkingHost.hidden = true;
+        };
         const runDraft = (): void => {
             if (closed || draftBusy) return;
             const desc = draftInput.value.trim();
@@ -658,8 +743,34 @@ export function openCaptureFormDialog(
             syncDraftButton();
             const request = ++draftSeq;
             draftBtn.textContent = t("aiWorking");
-            void deps.aiDraft(desc).then((result) => {
-                if (closed || request !== draftSeq) return;
+            draftAbort?.abort();
+            const ctrl = new AbortController();
+            draftAbort = ctrl;
+            draftThinkingHost.hidden = false;
+            const handle = mountLvAiThinkingCard(draftThinkingHost, {
+                scenario: "transform",
+                compact: true,
+                title: `✦ ${t("aiDraft")}`,
+                cancelLabel: `⏹ ${t("cancel")}`,
+                signal: ctrl.signal,
+                onCancel: () => {
+                    ctrl.abort();
+                    if (closed || request !== draftSeq) return;
+                    ++draftSeq;
+                    finishDraftThinking(handle, ctrl);
+                    draftBtn.textContent = "✦ " + t("aiDraftDesc");
+                    draftBusy = false;
+                    syncDraftButton();
+                    deps.notify("info", t("aiCancelled"));
+                },
+            });
+            draftThinkingHandle = handle;
+            void deps.aiDraft(desc, {signal: ctrl.signal}).then((result) => {
+                if (closed || request !== draftSeq || ctrl.signal.aborted) {
+                    finishDraftThinking(handle, ctrl);
+                    return;
+                }
+                finishDraftThinking(handle, ctrl);
                 draftBtn.textContent = "✦ " + t("aiDraftDesc");
                 draftBusy = false;
                 syncDraftButton();
@@ -678,7 +789,8 @@ export function openCaptureFormDialog(
                 contentBox.value = result.text;
                 contentBox.dispatchEvent(new Event("input", {bubbles: true}));
             }).catch((err: unknown) => {
-                if (closed || request !== draftSeq) return;
+                finishDraftThinking(handle, ctrl);
+                if (closed || request !== draftSeq || ctrl.signal.aborted) return;
                 draftBtn.textContent = "✦ " + t("aiDraftDesc");
                 draftBusy = false;
                 syncDraftButton();
@@ -708,6 +820,7 @@ export function openCaptureFormDialog(
         closed = true;
         ++tidySeq;
         ++draftSeq;
+        cleanupAiWaiters();
         dialog.destroy();
     });
     const saveBtn = document.createElement("button");

@@ -19,7 +19,7 @@ import {openCsvTsvImportWizard} from "./csv-tsv-wizard";
 import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doctor";
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
-import {lvEcosystem, lvSurfaceStack} from "../libs/lv-notice-kit";
+import {lvEcosystem, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
 import type {SanitizerOptions} from "../model/export-sanitizer";
 import {openSyncDiffModal} from "./sync-diff-modal";
@@ -3654,7 +3654,7 @@ function openEspansoImportDialog(ctx: SettingsUiContext, onClose?: () => void): 
 }
 
 /** AI 标签体检：仅标签清单出域；结果只展示，不自动修改任何条目 */
-async function runTagAudit(ctx: SettingsUiContext): Promise<"empty" | "shown"> {
+async function runTagAudit(ctx: SettingsUiContext): Promise<"empty" | "shown" | "cancelled"> {
     const t = ctx.t;
     let idx: Awaited<ReturnType<LibraryService["ensureIndex"]>>;
     try {
@@ -3667,61 +3667,141 @@ async function runTagAudit(ctx: SettingsUiContext): Promise<"empty" | "shown"> {
         ctx.notify("info", t("tagAuditTooFew"));
         return "empty";
     }
-    let suggestions;
-    try {
-        suggestions = await ctx.ai.tagAudit(tags);
-    } catch (err) {
-        throw new Error(ctx.aiErrorText(err));
-    }
+    let controller = new AbortController();
+    let closed = false;
+    let thinkingHandle: ReturnType<typeof mountLvAiThinkingCard> | null = null;
     const isMobileModal = isMobileDialogViewport();
     const dialog = new Dialog({
         title: t("tagAuditTitle"),
         content: "",
         width: isMobileModal ? "100vw" : "min(620px, 92vw)",
         height: isMobileModal ? "100dvh" : "min(600px, 84vh)", // 固定高：建议清单增长不顶跳（R146）
+        destroyCallback: () => {
+            closed = true;
+            controller.abort();
+            thinkingHandle?.destroy();
+            thinkingHandle = null;
+        },
     });
     dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host", "xlc-settings-host");
     mountPlatformDialogTitleWrap(dialog.element, t("tagAuditTitle"));
     adaptSecondaryDialogForMobile(dialog, t("close"));
     const body = getDialogBody(dialog.element);
-    if (!body) throw new Error(t("kernelError", "无法打开体检结果"));
-    body.innerHTML = "";
-    const wrap = document.createElement("div");
-    wrap.className = "xlc-form";
-    if (suggestions.length === 0) {
-        const empty = document.createElement("p");
-        empty.className = "xlc-form-hint";
-        empty.textContent = t("tagAuditEmpty");
-        wrap.appendChild(empty);
-    } else {
-        for (const s of suggestions) {
-            const row = document.createElement("div");
-            row.className = "xlc-sugrow";
-            const label = document.createElement("span");
-            label.textContent = `✦ ${t(s.type === "merge" ? "tagAuditMerge" : "tagAuditRename")}：${s.tags.join(" + ")} → ${s.suggestion}${s.reason ? `（${s.reason}）` : ""}`;
-            row.appendChild(label);
-            wrap.appendChild(row);
-        }
-        const hint = document.createElement("span");
-        hint.className = "xlc-form-hint";
-        hint.textContent = t("aiOriginalPreserved");
-        wrap.appendChild(hint);
+    if (!body) {
+        dialog.destroy();
+        throw new Error(t("kernelError", "无法打开体检结果"));
     }
-    const actions = document.createElement("div");
-    actions.className = "xlc-form-actions";
-    actions.setAttribute("role", "toolbar");
-    actions.setAttribute("aria-label", "标签体检操作栏");
-    const close = document.createElement("button");
-    close.type = "button";
-    close.className = "b3-button";
-    close.dataset.xlcControl = "settings.tag-audit.close";
-    close.textContent = t("close");
-    close.setAttribute("aria-label", t("close"));
-    close.addEventListener("click", () => dialog.destroy());
-    actions.appendChild(close);
-    wrap.appendChild(actions);
-    body.appendChild(wrap);
-    return suggestions.length === 0 ? "empty" : "shown";
+
+    const executeAudit = async (): Promise<"empty" | "shown" | "cancelled"> => {
+        if (closed) return "cancelled";
+        controller.abort();
+        controller = new AbortController();
+        const activeCtrl = controller;
+        body.innerHTML = "";
+        const waitHost = document.createElement("div");
+        waitHost.className = "xlc-ai-thinking-host";
+        body.appendChild(waitHost);
+        thinkingHandle = mountLvAiThinkingCard(waitHost, {
+            scenario: "doc-judge",
+            title: t("tagAuditTitle"),
+            subtitle: t("aiWorking"),
+            cancelLabel: `⏹ ${t("cancel")}`,
+            signal: activeCtrl.signal,
+            onCancel: () => {
+                activeCtrl.abort();
+                if (!closed) {
+                    dialog.destroy();
+                }
+            },
+        });
+        let suggestions;
+        try {
+            suggestions = await ctx.ai.tagAudit(tags, activeCtrl.signal);
+        } catch (err) {
+            thinkingHandle?.done();
+            thinkingHandle = null;
+            if (closed || activeCtrl.signal.aborted) {
+                if (!closed) dialog.destroy();
+                return "cancelled";
+            }
+            const errMsg = ctx.aiErrorText(err);
+            body.innerHTML = "";
+            const wrap = document.createElement("div");
+            wrap.className = "xlc-form";
+            const errP = document.createElement("p");
+            errP.className = "xlc-form-error";
+            errP.setAttribute("role", "alert");
+            errP.textContent = errMsg;
+            wrap.appendChild(errP);
+            const actions = document.createElement("div");
+            actions.className = "xlc-form-actions";
+            actions.setAttribute("role", "toolbar");
+            actions.setAttribute("aria-label", "标签体检操作栏");
+            const retryBtn = document.createElement("button");
+            retryBtn.type = "button";
+            retryBtn.className = "b3-button xlc-btn-primary";
+            retryBtn.dataset.xlcControl = "settings.tag-audit.retry";
+            retryBtn.textContent = t("retry");
+            retryBtn.addEventListener("click", () => {
+                void executeAudit();
+            });
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = "b3-button";
+            closeBtn.dataset.xlcControl = "settings.tag-audit.close";
+            closeBtn.textContent = t("close");
+            closeBtn.addEventListener("click", () => dialog.destroy());
+            actions.append(retryBtn, closeBtn);
+            wrap.appendChild(actions);
+            body.appendChild(wrap);
+            return "shown";
+        }
+        thinkingHandle?.done();
+        thinkingHandle = null;
+        if (closed || activeCtrl.signal.aborted) {
+            if (!closed) dialog.destroy();
+            return "cancelled";
+        }
+        body.innerHTML = "";
+        const wrap = document.createElement("div");
+        wrap.className = "xlc-form";
+        if (suggestions.length === 0) {
+            const empty = document.createElement("p");
+            empty.className = "xlc-form-hint";
+            empty.textContent = t("tagAuditEmpty");
+            wrap.appendChild(empty);
+        } else {
+            for (const s of suggestions) {
+                const row = document.createElement("div");
+                row.className = "xlc-sugrow";
+                const label = document.createElement("span");
+                label.textContent = `✦ ${t(s.type === "merge" ? "tagAuditMerge" : "tagAuditRename")}：${s.tags.join(" + ")} → ${s.suggestion}${s.reason ? `（${s.reason}）` : ""}`;
+                row.appendChild(label);
+                wrap.appendChild(row);
+            }
+            const hint = document.createElement("span");
+            hint.className = "xlc-form-hint";
+            hint.textContent = t("aiOriginalPreserved");
+            wrap.appendChild(hint);
+        }
+        const actions = document.createElement("div");
+        actions.className = "xlc-form-actions";
+        actions.setAttribute("role", "toolbar");
+        actions.setAttribute("aria-label", "标签体检操作栏");
+        const close = document.createElement("button");
+        close.type = "button";
+        close.className = "b3-button";
+        close.dataset.xlcControl = "settings.tag-audit.close";
+        close.textContent = t("close");
+        close.setAttribute("aria-label", t("close"));
+        close.addEventListener("click", () => dialog.destroy());
+        actions.appendChild(close);
+        wrap.appendChild(actions);
+        body.appendChild(wrap);
+        return "shown";
+    };
+
+    return executeAudit();
 }
 
 /** 导入策略确认（导入前校验已过；策略三选 → importBundleText → 汇总回执）。导出供渲染 harness 取证。 */

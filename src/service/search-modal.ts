@@ -916,7 +916,7 @@ export function openSearchModal(
                 return editorTarget ? plugin.host.canInsertAtTarget(editorTarget) : plugin.host.hasActiveEditor();
             },
             onSyncEditorContext: () => refreshLiveEditorTarget(),
-            aiSemantic: async (desc: any, filters: any) => {
+            aiSemantic: async (desc: any, filters: any, opts?: {signal?: AbortSignal}) => {
                 try {
                     const idx = await plugin.library.ensureIndex();
                     const safeItemType = filters.itemType && isItemType(filters.itemType) ? filters.itemType : "";
@@ -924,20 +924,20 @@ export function openSearchModal(
                     const meta: SearchMetaEntry[] = scoped.map((e: any) => ({
                         id: e.id, title: e.title, alias: e.alias, tags: e.tags, category: e.category, summary: e.summary, itemType: e.itemType,
                     }));
-                    const picked = await plugin.ai.semanticPick(desc, meta);
+                    const picked = await plugin.ai.semanticPick(desc, meta, opts?.signal);
                     const entryMap = new Map(scoped.map((e: any) => [e.id, e]));
                     return {ok: true as const, entries: picked.map((p: any) => entryMap.get(p.id)).filter((e: any): e is NonNullable<typeof e> => !!e)};
                 } catch (err) {
                     return {ok: false as const, message: formatAiError(err, plugin.i18nFn())};
                 }
             },
-            aiTransform: async (itemId: any, kind: TransformKind) => {
+            aiTransform: async (itemId: any, kind: TransformKind, opts?: {signal?: AbortSignal}) => {
                 try {
                     const got = await plugin.library.getItem(itemId);
                     if (!got.ok) return {ok: false as const, message: got.message};
                     const kd = await plugin.library.getItemKramdown(got.data);
                     if (!kd.ok) return {ok: false as const, message: kd.message};
-                    return {ok: true as const, text: await plugin.ai.transform(kind, kd.data)};
+                    return {ok: true as const, text: await plugin.ai.transform(kind, kd.data, opts?.signal)};
                 } catch (err) {
                     return {ok: false as const, message: formatAiError(err, plugin.i18nFn())};
                 }
@@ -945,7 +945,7 @@ export function openSearchModal(
             listCustomTransforms: () => (plugin.state?.ai?.customTransforms || [])
                 .filter((ct: any) => ct.name.trim() && ct.prompt.trim())
                 .map((ct: any) => ({id: ct.id, name: ct.name})),
-            aiTransformCustom: async (itemId: any, customId: any) => {
+            aiTransformCustom: async (itemId: any, customId: any, opts?: {signal?: AbortSignal}) => {
                 try {
                     const ct = (plugin.state?.ai?.customTransforms || []).find((c: any) => c.id === customId);
                     if (!ct) return {ok: false as const, message: "custom-xlc-transform-not-found"};
@@ -953,7 +953,7 @@ export function openSearchModal(
                     if (!got.ok) return {ok: false as const, message: got.message};
                     const kd = await plugin.library.getItemKramdown(got.data);
                     if (!kd.ok) return {ok: false as const, message: kd.message};
-                    return {ok: true as const, text: await plugin.ai.transformCustom(ct.prompt, kd.data)};
+                    return {ok: true as const, text: await plugin.ai.transformCustom(ct.prompt, kd.data, opts?.signal)};
                 } catch (err) {
                     return {ok: false as const, message: formatAiError(err, plugin.i18nFn())};
                 }

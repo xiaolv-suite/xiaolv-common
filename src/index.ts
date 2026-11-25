@@ -168,7 +168,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
             selection: () => getSelectionText(),
         }, () => this.state.ai);
         this.registry = new ProviderRegistry();
-        this.ai = new AiAssistant({ request: (ep, p) => kernel.request(ep, p ?? {}) }, this.state?.ai);
+        this.ai = new AiAssistant({ request: (ep, p, opts) => kernel.request(ep, p ?? {}, opts) }, this.state?.ai);
         this.service = new XiaolvCommonService({ library: this.library, executor: this.executor, registry: this.registry, ai: this.ai, state: this.state, onStateChange: () => this.persistSoon(), onLibraryChange: () => this.notifyExternalDataChange() });
         this.bridgeRegistry = new BridgeRegistry({ service: this.service, host: this.host, version: PLUGIN_VERSION, library: this.library, discovery: this.discovery, addAgentCapability: (cap) => this.addAgentCapability(cap), openSearch: (target, query) => this.openSearch(target, query), saveSelection: async () => { await this.captureCoordinator.saveSelection(); }, discoverCurrentDocument: async () => this.discoverCurrentDocument(), discoverCurrentNotebook: async () => this.discoverCurrentNotebook(), notifyExternalDataChange: () => this.notifyExternalDataChange(), invalidatePreviewCache: (itemIds) => this.invalidatePreviewCache(itemIds) });
         this.bridgeRegistry.mount();
