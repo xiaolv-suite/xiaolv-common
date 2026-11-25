@@ -75,7 +75,7 @@ export function openCaptureFormDialog(
     });
     hostInstance.currentDialog = dialog;
     const container = dialog.element.querySelector(".b3-dialog__container") as HTMLElement | null;
-    container?.classList.add("xlc-form-host");
+    container?.classList.add("xlc-form-host", "xlc-capture-host");
     mountPlatformDialogTitleWrap(dialog.element, t("newItem"));
     adaptSecondaryDialogForMobile(dialog, t("close"));
 

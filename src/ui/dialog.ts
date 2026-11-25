@@ -11059,34 +11059,53 @@ export class CommonSearchDialog {
             list: { min: 240, max: 800 },
         };
 
-        const applyAndSave = (kind: "clip" | "cat" | "list", width: number) => {
+        const resizerByKind: Partial<Record<"clip" | "cat" | "list", HTMLElement>> = {};
+        const targetByKind: Partial<Record<"clip" | "cat" | "list", HTMLElement>> = {};
+        const getTargetPanel = (kind: "clip" | "cat" | "list"): HTMLElement | null => {
+            if (kind === "list") return this.listEl ?? null;
+            let cached = targetByKind[kind];
+            if (!cached) {
+                cached = bodyWrap.querySelector<HTMLElement>(kind === "clip" ? ".xlc-clip-panel" : ".xlc-cat-tree") ?? undefined;
+                if (cached) targetByKind[kind] = cached;
+            }
+            return cached ?? null;
+        };
+
+        const applyVisualWidth = (kind: "clip" | "cat" | "list", width: number) => {
             this.columnWidths[kind] = width;
             bodyWrap.style.setProperty(`--xlc-${kind}-w`, `${width}px`);
 
-            const resizer = bodyWrap.querySelector<HTMLElement>(`.xlc-col-resizer[data-resizer="${kind}"]`);
+            let resizer = resizerByKind[kind];
+            if (!resizer) {
+                resizer = bodyWrap.querySelector<HTMLElement>(`.xlc-col-resizer[data-resizer="${kind}"]`) ?? undefined;
+                if (resizer) resizerByKind[kind] = resizer;
+            }
             if (resizer) {
                 resizer.setAttribute("aria-valuenow", String(width));
             }
 
             if (kind === "clip") {
-                const el = bodyWrap.querySelector<HTMLElement>(".xlc-clip-panel");
+                const el = getTargetPanel("clip");
                 if (el && !this.clipPanelCollapsed) {
                     el.style.width = `${width}px`;
                     el.style.flex = `0 0 ${width}px`;
                 }
             } else if (kind === "cat") {
-                const el = bodyWrap.querySelector<HTMLElement>(".xlc-cat-tree");
+                const el = getTargetPanel("cat");
                 if (el) {
                     el.style.width = `${width}px`;
                     el.style.flex = `0 0 ${width}px`;
                 }
             } else if (kind === "list") {
-                if (this.listEl) {
-                    this.listEl.style.width = `${width}px`;
-                    this.listEl.style.flex = `0 0 ${width}px`;
+                const el = getTargetPanel("list");
+                if (el) {
+                    el.style.width = `${width}px`;
+                    el.style.flex = `0 0 ${width}px`;
                 }
             }
+        };
 
+        const persistColumnWidths = () => {
             try {
                 if (typeof localStorage !== "undefined") {
                     localStorage.setItem("xlc_column_widths_v1", JSON.stringify(this.columnWidths));
@@ -11095,10 +11114,15 @@ export class CommonSearchDialog {
             this.deps.onColumnWidthsChange?.({ ...this.columnWidths });
         };
 
-        // 初始注入记忆宽度
-        applyAndSave("clip", this.columnWidths.clip);
-        applyAndSave("cat", this.columnWidths.cat);
-        applyAndSave("list", this.columnWidths.list);
+        const applyAndSave = (kind: "clip" | "cat" | "list", width: number) => {
+            applyVisualWidth(kind, width);
+            persistColumnWidths();
+        };
+
+        // 初始注入记忆宽度（仅视觉赋值，不重复触发落盘）
+        applyVisualWidth("clip", this.columnWidths.clip);
+        applyVisualWidth("cat", this.columnWidths.cat);
+        applyVisualWidth("list", this.columnWidths.list);
 
         bodyWrap.querySelectorAll<HTMLElement>(".xlc-col-resizer").forEach((resizer) => {
             const kind = resizer.dataset.resizer as "clip" | "cat" | "list";
@@ -11124,7 +11148,7 @@ export class CommonSearchDialog {
                 }
             });
 
-            // 鼠标指针拖拽
+            // 鼠标指针拖拽：pointermove 期间仅 rAF 节流更新视觉样式，pointerup/pointercancel 时统一落盘 1 次
             resizer.addEventListener("pointerdown", (e) => {
                 if (e.button !== 0) return;
                 e.preventDefault();
@@ -11133,18 +11157,43 @@ export class CommonSearchDialog {
                 const startX = e.clientX;
                 const startWidth = this.columnWidths[kind] || defaultWidths[kind];
                 const bounds = minMaxBounds[kind];
+                let rafId: number | null = null;
+                let pendingWidth: number | null = null;
+                let dragged = false;
 
                 resizer.classList.add("xlc-col-resizer--dragging");
                 bodyWrap.classList.add("xlc-body--resizing");
                 resizer.setPointerCapture(e.pointerId);
 
+                const flushVisualWidth = () => {
+                    rafId = null;
+                    if (pendingWidth !== null) {
+                        applyVisualWidth(kind, pendingWidth);
+                    }
+                };
+
                 const onPointerMove = (ev: PointerEvent) => {
                     const deltaX = ev.clientX - startX;
-                    const nextWidth = Math.max(bounds.min, Math.min(bounds.max, Math.round(startWidth + deltaX)));
-                    applyAndSave(kind, nextWidth);
+                    pendingWidth = Math.max(bounds.min, Math.min(bounds.max, Math.round(startWidth + deltaX)));
+                    dragged = true;
+                    if (typeof requestAnimationFrame === "function") {
+                        if (rafId === null) {
+                            rafId = requestAnimationFrame(flushVisualWidth);
+                        }
+                    } else {
+                        flushVisualWidth();
+                    }
                 };
 
                 const onPointerUp = (ev: PointerEvent) => {
+                    if (rafId !== null && typeof cancelAnimationFrame === "function") {
+                        cancelAnimationFrame(rafId);
+                        rafId = null;
+                    }
+                    if (pendingWidth !== null) {
+                        applyVisualWidth(kind, pendingWidth);
+                        pendingWidth = null;
+                    }
                     resizer.classList.remove("xlc-col-resizer--dragging");
                     bodyWrap.classList.remove("xlc-body--resizing");
                     try {
@@ -11153,6 +11202,9 @@ export class CommonSearchDialog {
                     resizer.removeEventListener("pointermove", onPointerMove);
                     resizer.removeEventListener("pointerup", onPointerUp);
                     resizer.removeEventListener("pointercancel", onPointerUp);
+                    if (dragged) {
+                        persistColumnWidths();
+                    }
                 };
 
                 resizer.addEventListener("pointermove", onPointerMove);

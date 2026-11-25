@@ -4616,10 +4616,8 @@
 }
 
 // ---------- 表单弹窗宿主（R172：稳定内边距与滚动边界） ----------
-// 普通表单必须显式挂 xlc-form-host；:has() 只保留作旧结构兜底，不能依赖宿主的 DOM 层级推断。
-.b3-dialog__container.xlc-form-host,
-.b3-dialog__container:has(> .b3-dialog__body > .xlc-form),
-.b3-dialog__container:has(> .b3-dialog__content > .xlc-form) {
+// 普通表单必须显式挂 xlc-form-host，严禁使用 :has() 推断 DOM 层级。
+.b3-dialog__container.xlc-form-host {
   display: flex;
   flex-direction: column;
   min-height: 0;
@@ -4645,16 +4643,14 @@
 // R431 截图实证：设置面板 sticky 导航条被滚动容器顶部 padding 顶离滚动口顶边，
 // 上方缝隙里被滚出的行半行悬空（像被标题裁切）。这里以同等选择器强度、靠后源序
 // 压掉上方 form-host 的 padding-top（顶部间距已由 .xlc-settings 根自带）。
-.b3-dialog__container.xlc-form-host.xlc-settings-root-host .b3-dialog__body,
-.b3-dialog__container:has(> .b3-dialog__body > .xlc-settings) .b3-dialog__body {
+.b3-dialog__container.xlc-form-host.xlc-settings-root-host .b3-dialog__body {
   padding-top: 0;
 }
 
 // ══ 移动端软键盘弹起（守卫：settings-dialog.ts / openItemEditDialog 标记 lv-keyboard-open）：
 //    设置与长表单弹窗随 visualViewport 收缩，焦点输入框不再被键盘遮挡 ══
 .b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-settings-root-host,
-.b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-form-host,
-.b3-dialog.lv-keyboard-open:has(> .b3-dialog__body > .xlc-settings) .b3-dialog__container {
+.b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-form-host {
   height: var(--lv-vv-h, 100dvh) !important;
   max-height: var(--lv-vv-h, 100dvh) !important;
 
@@ -5980,7 +5976,7 @@
   }
 }
 
-.b3-dialog__header:has(.xlc-dialog-close-btn) {
+.b3-dialog__header.xlc-dialog-header--has-close {
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -6241,7 +6237,7 @@
       padding: var(--xlc-space-3) var(--xlc-space-3);
     }
 
-    .xlc-setting-row:not(.xlc-template-import-row):has(.b3-button, .b3-select, .xlc-setting-actions, .xlc-lib-btn-wrap, .xlc-clip-limit-controls) {
+    .xlc-setting-row.xlc-setting-row--with-control:not(.xlc-template-import-row) {
       flex-wrap: wrap;
       align-items: flex-start;
       gap: var(--xlc-space-2);
@@ -10120,7 +10116,9 @@
   .xlc-dialog,
   .xlc-dialog-host,
   .xlc-mini-preview-popover,
-  .b3-dialog:has(.xlc-dialog, .xlc-dialog--mini, .xlc-dialog--pinned) {
+  .b3-dialog.xlc-sovereign-dialog,
+  .b3-dialog.xlc-dialog--mini,
+  .b3-dialog.xlc-dialog--pinned {
     display: none !important;
   }
 }

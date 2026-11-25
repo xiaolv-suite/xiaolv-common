@@ -1,5 +1,5 @@
 /* ══════════ 小驴常用主权弹窗外壳防护 (Sovereign Modal Shell Defense) ══════════ */
-.b3-dialog:has([class*="xlc-"], [id*="xlc-"]):not(.xlc-dialog-mask--passthrough):not(.xlc-dialog--mini):not(.xlc-dialog--pinned):not(:has(.xlc-dialog--mini, .xlc-dialog--pinned)) {
+.b3-dialog.xlc-sovereign-dialog:not(.xlc-dialog-mask--passthrough):not(.xlc-dialog--mini):not(.xlc-dialog--pinned) {
   backdrop-filter: blur(5px);
   -webkit-backdrop-filter: blur(5px);
   transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
@@ -11,7 +11,7 @@
   }
 }
 
-.b3-dialog:has([class*="xlc-"], [id*="xlc-"]) {
+.b3-dialog.xlc-sovereign-dialog {
   transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 
     .b3-dialog__container:not(.xlc-dialog--fullscreen) {
@@ -91,7 +91,7 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .b3-dialog:has([class*="xlc-"], [id*="xlc-"]) .b3-dialog__container {
+  .b3-dialog.xlc-sovereign-dialog .b3-dialog__container {
     animation: none !important;
     transform: none !important;
   }
@@ -195,7 +195,6 @@
 .b3-dialog.xlc-dialog-mask--passthrough,
 .b3-dialog.xlc-dialog--mini,
 .b3-dialog.xlc-dialog--pinned,
-.b3-dialog:has(.xlc-dialog--mini, .xlc-dialog--pinned),
 .xlc-dialog-mask--passthrough > .b3-dialog {
   pointer-events: none !important;
   background: transparent !important;

@@ -20,8 +20,6 @@ import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doct
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
 import {lvEcosystem, lvSurfaceStack} from "../libs/lv-notice-kit";
-// DL2 阶段0：生态统一「外观与动效」偏好分组（庆祝/吉祥物/光效可关）
-import {mountLvUiPrefsSection} from "../libs/lv-ui-prefs";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
 import type {SanitizerOptions} from "../model/export-sanitizer";
 import {openSyncDiffModal} from "./sync-diff-modal";
@@ -236,7 +234,6 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
         {id: "xlc-settings-search", label: "🔍 搜索配置"},
         {id: "xlc-settings-health", label: "🏥 健康体检"},
         {id: "xlc-settings-ext", label: "⚡ 外部联动"},
-        {id: "xlc-settings-appearance", label: "🎨 外观与动效"},
         {id: "xlc-settings-data", label: "💾 数据导入导出"},
     ];
     // 激活态统一入口：点击导航与滚动感知（scroll-spy）共用，避免两处口径漂移。
@@ -319,7 +316,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     changeBtn.setAttribute("aria-expanded", "false");
     // 原型屏 5：状态与按钮同行（状态左、按钮右贴）
     const libRow = document.createElement("div");
-    libRow.className = "xlc-setting-row";
+    libRow.className = "xlc-setting-row xlc-setting-row--with-control";
     const statusText = document.createElement("span");
     statusText.className = "xlc-setting-text";
     statusText.textContent = libStatus.textContent;
@@ -400,7 +397,6 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     buildHealthSection(ctx, root);
     buildExternalIntegrationSection(ctx, root);
     buildProviderSection(ctx, root);
-    buildAppearancePrefsSection(ctx, root);
     buildDataSection(ctx, root);
     const ecoOverviewBadge = document.createElement("div");
     ecoOverviewBadge.className = "xlc-settings-eco-badge";
@@ -782,7 +778,7 @@ function buildInsertSection(ctx: SettingsUiContext, root: HTMLElement): void {
 
     // 剪贴板历史容量设置行（默认 30 条，支持 30/50/80/100 或自定义，最大 100 条）
     const clipLimitRow = document.createElement("div");
-    clipLimitRow.className = "xlc-setting-row";
+    clipLimitRow.className = "xlc-setting-row xlc-setting-row--with-control";
     clipLimitRow.dataset.xlcControl = "settings.prefs.clipboardLimitRow";
 
     const clipLimitCol = document.createElement("div");
@@ -905,7 +901,7 @@ function buildInsertSection(ctx: SettingsUiContext, root: HTMLElement): void {
     };
     syncClipLimitUi();
     const foot = document.createElement("div");
-    foot.className = "xlc-setting-row";
+    foot.className = "xlc-setting-row xlc-setting-row--with-control";
     const hint = document.createElement("span");
     hint.className = "xlc-setting-text";
     hint.textContent = t("usageStatsHint");
@@ -939,7 +935,7 @@ function buildInsertSection(ctx: SettingsUiContext, root: HTMLElement): void {
 
     // 变量填写历史记忆管理（G22 / TD-006：提供侧车变量记忆项数可视化与一键清空入口）
     const memRow = document.createElement("div");
-    memRow.className = "xlc-setting-row";
+    memRow.className = "xlc-setting-row xlc-setting-row--with-control";
     const memHint = document.createElement("span");
     memHint.className = "xlc-setting-text";
     memHint.textContent = t("variableMemoryHint") || "变量填写历史记忆保存在本机侧车，插入填写时自动预填上次输入值。";
@@ -2384,7 +2380,7 @@ function buildSavedViewsSection(ctx: SettingsUiContext, root: HTMLElement, befor
             if (view.pathLabel) pieces.push(view.pathLabel);
 
             const row = document.createElement("div");
-            row.className = "xlc-setting-row xlc-saved-view-row";
+            row.className = "xlc-setting-row xlc-saved-view-row xlc-setting-row--with-control";
             row.dataset.xlcSavedViewId = view.id;
             row.setAttribute("role", "listitem");
             row.setAttribute("aria-label", `${view.name} · ${pieces.join(" · ")}`);
@@ -2809,20 +2805,6 @@ fi`;
     ecoBadge.textContent = lvEcosystem.getStatusBadgeText();
     sec.appendChild(ecoBadge);
 
-    root.appendChild(sec);
-}
-
-/** DL2 阶段0：生态统一「外观与动效」偏好分组（庆祝/吉祥物/光效，生态键唯一写入方） */
-function buildAppearancePrefsSection(_ctx: SettingsUiContext, root: HTMLElement): void {
-    const sec = document.createElement("div");
-    sec.className = "xlc-form-field xlc-card";
-    sec.id = "xlc-settings-appearance";
-    sec.dataset.xlcControl = "settings.appearance";
-    const label = document.createElement("span");
-    label.className = "xlc-form-label";
-    label.textContent = "🎨 外观与动效";
-    sec.appendChild(label);
-    mountLvUiPrefsSection(sec);
     root.appendChild(sec);
 }
 

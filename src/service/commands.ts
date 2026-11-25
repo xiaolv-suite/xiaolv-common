@@ -272,22 +272,66 @@ export class HostBridge implements IHostBridge {
         return true;
     }
 
+    private isFloatingSurfaceOpen(): boolean {
+        const owner = this.owner as unknown as {
+            searchDialog?: unknown;
+            quickAccessPopoverDismiss?: unknown;
+            dockView?: {container?: HTMLElement | null} | null;
+        } | null;
+        if (owner?.searchDialog || owner?.quickAccessPopoverDismiss) return true;
+        const dockEl = owner?.dockView?.container;
+        if (dockEl && dockEl.isConnected !== false && !dockEl.classList?.contains?.("fn__none") && !dockEl.closest?.(".fn__none")) {
+            return true;
+        }
+        if (typeof document !== "undefined" && typeof document.querySelector === "function") {
+            if (document.querySelector(".xlc-dialog, .xlc-quick-popover, .xlc-desktop-float-window")) {
+                return true;
+            }
+        }
+        return false;
+    }
+
     public startSelectionTracking(): () => void {
         if (typeof document === "undefined" || typeof document.addEventListener !== "function") {
             return () => {};
         }
-        const handler = () => {
+        let debounceTimer: ReturnType<typeof setTimeout> | null = null;
+        const clearDebounce = () => {
+            if (debounceTimer) {
+                clearTimeout(debounceTimer);
+                debounceTimer = null;
+            }
+        };
+        const debouncedHandler = () => {
+            if (!this.isFloatingSurfaceOpen()) {
+                clearDebounce();
+                return;
+            }
+            clearDebounce();
+            debounceTimer = setTimeout(() => {
+                debounceTimer = null;
+                if (!this.isFloatingSurfaceOpen()) return;
+                this.recordSelectionFromDOM();
+            }, 150);
+        };
+        const immediateHandler = () => {
+            if (!this.isFloatingSurfaceOpen()) {
+                clearDebounce();
+                return;
+            }
+            clearDebounce();
             this.recordSelectionFromDOM();
         };
-        document.addEventListener("selectionchange", handler);
-        document.addEventListener("pointerup", handler, {capture: true, passive: true});
-        document.addEventListener("keyup", handler, {capture: true, passive: true});
-        document.addEventListener("focusin", handler, {capture: true, passive: true});
+        document.addEventListener("selectionchange", debouncedHandler);
+        document.addEventListener("pointerup", immediateHandler, {capture: true, passive: true});
+        document.addEventListener("keyup", debouncedHandler, {capture: true, passive: true});
+        document.addEventListener("focusin", immediateHandler, {capture: true, passive: true});
         return () => {
-            document.removeEventListener("selectionchange", handler);
-            document.removeEventListener("pointerup", handler, true);
-            document.removeEventListener("keyup", handler, true);
-            document.removeEventListener("focusin", handler, true);
+            clearDebounce();
+            document.removeEventListener("selectionchange", debouncedHandler);
+            document.removeEventListener("pointerup", immediateHandler, true);
+            document.removeEventListener("keyup", debouncedHandler, true);
+            document.removeEventListener("focusin", immediateHandler, true);
         };
     }
 
