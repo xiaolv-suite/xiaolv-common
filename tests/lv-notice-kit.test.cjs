@@ -410,8 +410,11 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
 
         const cfg = lvAi.getConfig();
         assert.notEqual(cfg, null);
-        assert.equal(cfg.apiKey, "sk-test-shared-key-123456");
+        assert.equal(cfg.apiKey, undefined);
+        assert.equal(cfg.hasSecret, true);
+        assert.equal(cfg.secretSlot, "lv_ai_secret_tier2_apikey");
         assert.equal(cfg.model, "deepseek-chat");
+        assert.equal((localStorage.getItem("lv_ai_shared_config") || "").includes("sk-test-shared-key-123456"), false);
     });
 
     await t.test("lvBackup · 全家桶一键联合灾备切面：注册、全量导出与一键联合恢复", async () => {
