@@ -44,6 +44,7 @@ import {getClipboardTimeGroup, MiniPosition, calculateMagneticSnap} from "../mod
 import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, DEFAULT_PRESET_CATEGORIES, getDefaultPresetEntries} from "../service/prompt-pack";
 import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
 import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee} from "../model/mini-mode";
+import {DesktopFloatHandle, isElectronFloatAvailable, openDesktopFloatWindow} from "./desktop-float-window";
 
 /**
  * 提取条目关联的真实 22 位思源物理块 ID（T-0757 / FN-02）：
@@ -280,13 +281,21 @@ export class CommonSearchDialog {
     private listEl: HTMLElement | null = null;
     /** 极窄悬浮迷你模式（CAND-018 / TODO-FEAT-017） */
     private miniMode = false;
+    private desktopFloating = false;
     private miniModeBtn: HTMLButtonElement | null = null;
+    private miniPinBtn: HTMLButtonElement | null = null;
     /** 迷你悬浮条停留坐标与折叠状态（CAND-022 / CAND-023） */
     private miniPosition?: MiniPosition;
     private miniCollapsed = false;
+    private miniViewTab: "home" | "common" | "clipboard" | "favorites" = "home";
+    private miniViewTabsEl: HTMLElement | null = null;
     private collapsedPillEl: HTMLElement | null = null;
     private miniHeroCardEl: HTMLElement | null = null;
     private miniCategoryChipsEl: HTMLElement | null = null;
+    private miniCategoryChipsWrapEl: HTMLElement | null = null;
+    private miniChipsExpandBtn: HTMLButtonElement | null = null;
+    private miniChipsExpanded = false;
+    private desktopFloatHandle: DesktopFloatHandle | null = null;
     private miniPreviewPopoverEl: HTMLElement | null = null;
     private miniPreviewTimer: any = null;
     private miniPreviewActiveEntryId: string | null = null;
@@ -350,6 +359,12 @@ export class CommonSearchDialog {
         if (this.deps.initialScope) {
             this.currentScope = this.deps.initialScope;
         }
+        this.desktopFloating = !isMobile;
+        this.miniViewTab = this.currentScope === "clipboard"
+            ? "clipboard"
+            : this.currentScope === "favorites"
+                ? "favorites"
+                : "home";
         this.activeCategoryPath = this.deps.getFilters().category || "";
         this.clipboardFormatFilter = "all";
         this.prevActiveElement = (document.activeElement as HTMLElement | null);
@@ -418,9 +433,38 @@ export class CommonSearchDialog {
         mountPlatformDialogTitleWrap(this.dialog.element, this.deps.t("pluginName"));
         if (!isMobile) {
             adaptSecondaryDialogForMobile(this.dialog, this.deps.t("close") || "关闭");
+            const headerEl = this.dialog.element.querySelector<HTMLElement>(".b3-dialog__header");
+            if (headerEl && container && typeof headerEl.addEventListener === "function") {
+                headerEl.classList?.add?.("xlc-dialog-header-draggable");
+                headerEl.addEventListener("mousedown", (ev: MouseEvent) => {
+                    if (ev.button !== 0) return;
+                    if ((ev.target as HTMLElement | null)?.closest?.("button, .b3-dialog__close, .xlc-dialog-close-btn")) return;
+                    ev.preventDefault();
+                    const rect = container.getBoundingClientRect();
+                    const shiftX = ev.clientX - rect.left;
+                    const shiftY = ev.clientY - rect.top;
+                    const onMove = (moveEv: MouseEvent) => {
+                        const newX = Math.max(0, Math.min(window.innerWidth - 120, moveEv.clientX - shiftX));
+                        const newY = Math.max(0, Math.min(window.innerHeight - 48, moveEv.clientY - shiftY));
+                        container.style.position = "fixed";
+                        container.style.left = `${newX}px`;
+                        container.style.top = `${newY}px`;
+                        container.style.right = "auto";
+                        container.style.margin = "0";
+                        container.style.transform = "none";
+                    };
+                    const onUp = () => {
+                        document.removeEventListener("mousemove", onMove);
+                        document.removeEventListener("mouseup", onUp);
+                    };
+                    document.addEventListener("mousemove", onMove);
+                    document.addEventListener("mouseup", onUp);
+                });
+            }
         }
         this.applyMiniMode();
         this.syncScopeChips();
+        this.syncMiniViewTabs();
         const input = this.dialog.element.querySelector<HTMLInputElement>(".xlc-search-input");
         if (input) {
             const initial = this.deps.initialQuery?.trim();
@@ -544,15 +588,15 @@ export class CommonSearchDialog {
         const top = document.createElement("div");
         top.className = "xlc-top";
 
-        // 极窄迷你悬浮条拖拽把手与折叠按钮（CAND-020 / CAND-022 / CAND-023）
+        // 极窄迷你悬浮条统一紧凑顶栏（合并标题 + 钉住 + 独立悬浮窗 + 切完整版 + 折叠 + 关闭为单行 ~36px）
         const miniDragBar = document.createElement("div");
         miniDragBar.className = "xlc-mini-drag-bar";
         miniDragBar.dataset.xlcControl = "search.mini.drag-bar";
 
         const handleText = document.createElement("span");
         handleText.className = "xlc-mini-drag-handle";
-        handleText.textContent = "⠿ 常用语";
-        handleText.title = "按住拖拽移动悬浮条位置，双击折叠/展开";
+        handleText.textContent = "⠿ " + (this.deps.t("pluginName") || "小驴常用");
+        handleText.title = "按住拖拽移动悬浮窗位置，双击折叠/展开";
         handleText.addEventListener("dblclick", () => {
             this.toggleMiniCollapse();
         });
@@ -609,16 +653,84 @@ export class CommonSearchDialog {
             document.addEventListener("mouseup", onMouseUp);
         });
 
+        const miniBarActions = document.createElement("div");
+        miniBarActions.className = "xlc-mini-bar-actions";
+
+        const miniPinBtn = document.createElement("button");
+        miniPinBtn.type = "button";
+        miniPinBtn.className = "xlc-mini-bar-btn" + (this.pinWindow ? " xlc-mini-bar-btn--active" : "");
+        miniPinBtn.dataset.xlcControl = "search.mini.pin";
+        miniPinBtn.textContent = "📌";
+        miniPinBtn.title = "应用内固定（插入后保持打开，Alt+P 切换）";
+        miniPinBtn.setAttribute("aria-label", "应用内固定");
+        miniPinBtn.setAttribute("aria-pressed", String(this.pinWindow));
+        miniPinBtn.addEventListener("click", () => this.togglePinWindow());
+        this.miniPinBtn = miniPinBtn;
+
+        const buildFloatPopoutIcon = (btn: HTMLButtonElement): void => {
+            if (typeof document.createElementNS === "function") {
+                const ns = "http://www.w3.org/2000/svg";
+                const svg = document.createElementNS(ns, "svg");
+                svg.setAttribute("width", "13");
+                svg.setAttribute("height", "13");
+                svg.setAttribute("viewBox", "0 0 16 16");
+                svg.setAttribute("fill", "none");
+                svg.setAttribute("stroke", "currentColor");
+                svg.setAttribute("stroke-width", "1.4");
+                svg.setAttribute("aria-hidden", "true");
+                const rect = document.createElementNS(ns, "rect");
+                rect.setAttribute("x", "2");
+                rect.setAttribute("y", "2.5");
+                rect.setAttribute("width", "12");
+                rect.setAttribute("height", "11");
+                rect.setAttribute("rx", "2");
+                const bar = document.createElementNS(ns, "path");
+                bar.setAttribute("d", "M2 6h12M9.5 8.5l2.5-2m0 0h-2m2 0v2");
+                svg.append(rect, bar);
+                btn.appendChild(svg);
+            } else {
+                btn.textContent = "◰";
+            }
+        };
+
+        const miniFloatBtn = document.createElement("button");
+        miniFloatBtn.type = "button";
+        miniFloatBtn.className = "xlc-mini-bar-btn";
+        miniFloatBtn.dataset.xlcControl = "search.desktop-float";
+        buildFloatPopoutIcon(miniFloatBtn);
+        miniFloatBtn.title = "独立系统置顶悬浮窗（思源最小化后仍浮在微信等外部软件之上）";
+        miniFloatBtn.setAttribute("aria-label", "独立系统置顶悬浮窗");
+        miniFloatBtn.addEventListener("click", () => this.openDesktopFloatPalette());
+
+        const miniExpandBtn = document.createElement("button");
+        miniExpandBtn.type = "button";
+        miniExpandBtn.className = "xlc-mini-bar-btn";
+        miniExpandBtn.dataset.xlcControl = "search.mini.expand";
+        miniExpandBtn.textContent = "⛶";
+        miniExpandBtn.title = "切换为完整版悬浮窗 (Alt+M)";
+        miniExpandBtn.setAttribute("aria-label", "切换为完整版悬浮窗");
+        miniExpandBtn.addEventListener("click", () => this.toggleMiniMode());
+
         const collapseBtn = document.createElement("button");
         collapseBtn.type = "button";
         collapseBtn.className = "xlc-mini-bar-btn";
         collapseBtn.dataset.xlcControl = "search.mini.collapse";
         collapseBtn.textContent = "─";
-        collapseBtn.title = "折叠为贴边微型灵动胶囊";
-        collapseBtn.setAttribute("aria-label", "折叠为贴边微型灵动胶囊");
+        collapseBtn.title = "折叠为贴边微型胶囊";
+        collapseBtn.setAttribute("aria-label", "折叠为贴边微型胶囊");
         collapseBtn.addEventListener("click", () => this.toggleMiniCollapse());
 
-        miniDragBar.append(handleText, collapseBtn);
+        const miniCloseBtn = document.createElement("button");
+        miniCloseBtn.type = "button";
+        miniCloseBtn.className = "xlc-mini-bar-btn xlc-mini-bar-btn--close";
+        miniCloseBtn.dataset.xlcControl = "search.mini.close";
+        miniCloseBtn.textContent = "×";
+        miniCloseBtn.title = this.deps.t("close") || "关闭 (Esc)";
+        miniCloseBtn.setAttribute("aria-label", this.deps.t("close") || "关闭");
+        miniCloseBtn.addEventListener("click", () => this.destroy());
+
+        miniBarActions.append(miniPinBtn, miniFloatBtn, miniExpandBtn, collapseBtn, miniCloseBtn);
+        miniDragBar.append(handleText, miniBarActions);
         top.appendChild(miniDragBar);
 
         if (this.deps.surroundText) {
@@ -790,6 +902,19 @@ export class CommonSearchDialog {
             this.densityBtn = densityBtn;
             search.appendChild(densityBtn);
 
+            // 独立系统置顶悬浮窗按钮（Electron 下脱离思源独立置顶，思源最小化仍浮在外部应用上）
+            const desktopFloatBtn = document.createElement("button");
+            desktopFloatBtn.type = "button";
+            desktopFloatBtn.className = "xlc-search-float-btn";
+            desktopFloatBtn.dataset.xlcControl = "search.desktop-float.full";
+            buildFloatPopoutIcon(desktopFloatBtn);
+            desktopFloatBtn.title = "独立系统置顶悬浮窗（思源最小化后仍浮在微信等外部窗口之上）";
+            desktopFloatBtn.setAttribute("aria-label", "打开独立系统置顶悬浮窗");
+            desktopFloatBtn.addEventListener("click", () => {
+                this.openDesktopFloatPalette();
+            });
+            search.appendChild(desktopFloatBtn);
+
             // 极窄迷你悬浮模式切换按钮（📐，Alt+M · CAND-018 / TODO-FEAT-017）
             const miniModeBtn = document.createElement("button");
             miniModeBtn.type = "button";
@@ -808,21 +933,100 @@ export class CommonSearchDialog {
 
         searchBlock.appendChild(search);
 
-        // 迷你悬浮最新剪贴板首卡 (Live Clipboard Hero Card · 20261121-01)
+        // 迷你悬浮顶层视图页签栏：清晰分离「首页 / 常用语 / 剪贴板 / 星标」
+        const miniViewTabs = document.createElement("div");
+        miniViewTabs.className = "xlc-mini-view-tabs";
+        miniViewTabs.dataset.xlcControl = "search.mini.view-tabs";
+        miniViewTabs.setAttribute("role", "tablist");
+        miniViewTabs.setAttribute("aria-label", "迷你视图切换");
+        const tabDefs: Array<{key: "home" | "common" | "clipboard" | "favorites"; label: string}> = [
+            {key: "home", label: "🏠 首页"},
+            {key: "common", label: "💬 常用语"},
+            {key: "clipboard", label: "📋 剪贴板"},
+            {key: "favorites", label: "⭐ 星标"},
+        ];
+        for (const tabDef of tabDefs) {
+            const tabBtn = document.createElement("button");
+            tabBtn.type = "button";
+            tabBtn.className = "xlc-mini-view-tab";
+            tabBtn.dataset.xlcControl = `search.mini.tab.${tabDef.key}`;
+            tabBtn.dataset.miniTab = tabDef.key;
+            tabBtn.setAttribute("role", "tab");
+            tabBtn.textContent = tabDef.label;
+            tabBtn.addEventListener("click", () => {
+                this.switchMiniViewTab(tabDef.key);
+            });
+            miniViewTabs.appendChild(tabBtn);
+        }
+        this.miniViewTabsEl = miniViewTabs;
+        searchBlock.appendChild(miniViewTabs);
+
+        // 迷你悬浮最新剪贴板多条紧凑卡 (Live Clipboard Hero Card · 20261121-01)
         const miniHeroCard = document.createElement("div");
         miniHeroCard.className = "xlc-mini-hero-card";
         miniHeroCard.dataset.xlcControl = "search.mini.hero-card";
         this.miniHeroCardEl = miniHeroCard;
         searchBlock.appendChild(miniHeroCard);
 
-        // 迷你悬浮场景分组胶囊横滑栏 (Category Chips · 20261121-01)
+        // 迷你悬浮分类筛选栏（含左右翻页箭头、滚轮横滑、全部分类展开切换）
+        const miniChipsWrap = document.createElement("div");
+        miniChipsWrap.className = "xlc-mini-category-chips-wrap";
+        miniChipsWrap.dataset.xlcControl = "search.mini.category-chips-wrap";
+
+        const chipsPrevBtn = document.createElement("button");
+        chipsPrevBtn.type = "button";
+        chipsPrevBtn.className = "xlc-mini-chips-arrow xlc-mini-chips-arrow--prev";
+        chipsPrevBtn.dataset.xlcControl = "search.mini.chips-prev";
+        chipsPrevBtn.textContent = "‹";
+        chipsPrevBtn.title = "向左查看更多分类";
+        chipsPrevBtn.setAttribute("aria-label", "向左查看更多分类");
+
         const miniChips = document.createElement("div");
         miniChips.className = "xlc-mini-category-chips";
         miniChips.dataset.xlcControl = "search.mini.category-chips";
-        miniChips.style.maskImage = "linear-gradient(to right, black 0%, black calc(100% - 24px), transparent 100%)";
-        (miniChips.style as any).webkitMaskImage = "linear-gradient(to right, black 0%, black calc(100% - 24px), transparent 100%)";
+        miniChips.addEventListener("wheel", (ev: WheelEvent) => {
+            if (!this.miniChipsExpanded && Math.abs(ev.deltaY) > 0) {
+                ev.preventDefault();
+                miniChips.scrollLeft += ev.deltaY;
+            }
+        }, {passive: false});
         this.miniCategoryChipsEl = miniChips;
-        searchBlock.appendChild(miniChips);
+
+        chipsPrevBtn.addEventListener("click", () => {
+            miniChips.scrollLeft = Math.max(0, miniChips.scrollLeft - 140);
+        });
+
+        const chipsNextBtn = document.createElement("button");
+        chipsNextBtn.type = "button";
+        chipsNextBtn.className = "xlc-mini-chips-arrow xlc-mini-chips-arrow--next";
+        chipsNextBtn.dataset.xlcControl = "search.mini.chips-next";
+        chipsNextBtn.textContent = "›";
+        chipsNextBtn.title = "向右查看更多分类";
+        chipsNextBtn.setAttribute("aria-label", "向右查看更多分类");
+        chipsNextBtn.addEventListener("click", () => {
+            miniChips.scrollLeft += 140;
+        });
+
+        const chipsExpandBtn = document.createElement("button");
+        chipsExpandBtn.type = "button";
+        chipsExpandBtn.className = "xlc-mini-chips-expand";
+        chipsExpandBtn.dataset.xlcControl = "search.mini.chips-expand";
+        chipsExpandBtn.textContent = "▾";
+        chipsExpandBtn.title = "展开/收起全部分类";
+        chipsExpandBtn.setAttribute("aria-label", "展开或收起全部分类");
+        chipsExpandBtn.setAttribute("aria-expanded", "false");
+        chipsExpandBtn.addEventListener("click", () => {
+            this.miniChipsExpanded = !this.miniChipsExpanded;
+            miniChips.classList.toggle("xlc-mini-category-chips--expanded", this.miniChipsExpanded);
+            miniChipsWrap.classList.toggle("xlc-mini-category-chips-wrap--expanded", this.miniChipsExpanded);
+            chipsExpandBtn.setAttribute("aria-expanded", String(this.miniChipsExpanded));
+            this.syncMiniChipsExpandButton();
+        });
+        this.miniChipsExpandBtn = chipsExpandBtn;
+        this.miniCategoryChipsWrapEl = miniChipsWrap;
+
+        miniChipsWrap.append(chipsPrevBtn, miniChips, chipsNextBtn, chipsExpandBtn);
+        searchBlock.appendChild(miniChipsWrap);
 
         // 剪贴板智能匹配横幅 (Mobile Spec v2: 默认关闭，设置内 opt-in)
         const smartBanner = document.createElement("div");
@@ -2209,6 +2413,9 @@ export class CommonSearchDialog {
         if (changed) {
             this.deps.setFilters({type: current.type, tag: nextTag, category: nextCategory});
         }
+        if (this.miniMode) {
+            this.renderMiniCategoryChips();
+        }
         this.syncMobileFilterToggleRef?.();
 
         // 渲染热门标签快捷筛选胶囊
@@ -2351,7 +2558,8 @@ export class CommonSearchDialog {
         const rawText = el?.querySelector<HTMLInputElement>(".xlc-search-input")?.value ?? "";
         const itemType = (el?.querySelector<HTMLSelectElement>(".xlc-type-select")?.value ?? "") as "" | ItemType;
         const tag = el?.querySelector<HTMLSelectElement>(".xlc-tag-select")?.value ?? "";
-        const category = el?.querySelector<HTMLSelectElement>(".xlc-category-select")?.value ?? "";
+        const domCategory = el?.querySelector<HTMLSelectElement>(".xlc-category-select")?.value ?? "";
+        const category = domCategory || this.activeCategoryPath || this.deps.getFilters().category || "";
 
         // 解析符号快捷前缀（#标签 / @分类 / type:类型 / scope:范围 · CAND-015 / TODO-FEAT-014）
         const parsed = parseSearchPrefix(rawText);
@@ -2712,8 +2920,35 @@ export class CommonSearchDialog {
         this.finishSearchLoad(list);
         this.renderList(list);
         if (this.miniMode) {
+            this.syncMiniViewTabs();
             this.renderMiniHeroCard();
             this.renderMiniCategoryChips();
+        }
+        if (this.desktopFloatHandle?.isOpen()) {
+            const isDark = typeof document !== "undefined" && (
+                document.documentElement?.dataset?.themeMode === "dark"
+                || document.body?.classList?.contains?.("body--dark") === true
+            );
+            const clips = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
+            const floatEntries = this.results
+                .filter((e) => !e.isOmni)
+                .map((e) => ({
+                    id: e.id,
+                    title: e.title,
+                    summary: e.summary,
+                    content: e.content,
+                    category: e.category,
+                    tags: e.tags,
+                    itemType: e.itemType,
+                    shortcode: e.shortcode,
+                    varCount: e.varCount,
+                }));
+            this.desktopFloatHandle.update({
+                entries: floatEntries,
+                clips,
+                categories: this.cachedCategories,
+                isDark,
+            });
         }
         this.renderTopChips();
         this.renderMobileBreadcrumbs();
@@ -8259,18 +8494,24 @@ export class CommonSearchDialog {
     }
 
     public isNonModalMode(): boolean {
-        return Boolean((this.miniMode && !this.deps.isMobile()) || this.pinWindow);
+        return Boolean((!this.deps.isMobile() && (this.miniMode || this.pinWindow || this.desktopFloating)) || (this.miniMode && !this.deps.isMobile()) || this.pinWindow);
     }
 
     public togglePinWindow(): boolean {
         this.pinWindow = !this.pinWindow;
+        const pinTitle = this.pinWindow
+            ? "已开启应用内固定（悬浮于思源编辑区之上，底层笔记可自由点击编辑，连续复制/插入不关闭，Alt+P 切换）"
+            : "应用内固定（悬浮于思源编辑区之上，连续复制/插入不关闭，Alt+P 切换）";
         const pinBtn = this.dialog?.element.querySelector<HTMLElement>(".xlc-search-pin");
         if (pinBtn) {
             pinBtn.classList.toggle("xlc-search-pin--active", this.pinWindow);
             pinBtn.setAttribute("aria-pressed", String(this.pinWindow));
-            pinBtn.title = this.pinWindow
-                ? "已开启应用内固定（悬浮于思源编辑区之上，底层笔记可自由点击编辑，连续复制/插入不关闭，Alt+P 切换）"
-                : "应用内固定（悬浮于思源编辑区之上，连续复制/插入不关闭，Alt+P 切换）";
+            pinBtn.title = pinTitle;
+        }
+        if (this.miniPinBtn) {
+            this.miniPinBtn.classList.toggle("xlc-mini-bar-btn--active", this.pinWindow);
+            this.miniPinBtn.setAttribute("aria-pressed", String(this.pinWindow));
+            this.miniPinBtn.title = pinTitle;
         }
         this.syncPassthroughMask();
         this.syncPaneActions();
@@ -8484,18 +8725,121 @@ export class CommonSearchDialog {
     }
 
     /**
-     * 渲染最新剪贴板动态首卡 (Live Clipboard Hero Card · 20261121-01)
+     * 切换迷你顶层视图页签：首页(剪贴板多条+常用语) / 常用语 / 剪贴板 / 星标
+     */
+    private switchMiniViewTab(tab: "home" | "common" | "clipboard" | "favorites"): void {
+        this.miniViewTab = tab;
+        const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+        if (tab === "clipboard") {
+            this.currentScope = "clipboard";
+            this.activeCategoryPath = "";
+            if (categorySelect) categorySelect.value = "";
+            this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+        } else if (tab === "favorites") {
+            this.currentScope = "favorites";
+            this.activeCategoryPath = "";
+            if (categorySelect) categorySelect.value = "";
+            this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+        } else {
+            this.currentScope = "all";
+        }
+        this.syncScopeChips();
+        this.syncMiniViewTabs();
+        this.renderMiniHeroCard();
+        this.renderMiniCategoryChips();
+        void this.refresh().then(() => {
+            if (this.listEl) this.listEl.scrollTop = 0;
+        });
+    }
+
+    private syncMiniViewTabs(): void {
+        if (!this.miniViewTabsEl) return;
+        if (this.currentScope === "clipboard") this.miniViewTab = "clipboard";
+        else if (this.currentScope === "favorites") this.miniViewTab = "favorites";
+        else if (this.miniViewTab === "clipboard" || this.miniViewTab === "favorites") this.miniViewTab = "home";
+
+        this.miniViewTabsEl.querySelectorAll<HTMLButtonElement>(".xlc-mini-view-tab").forEach((btn) => {
+            const active = btn.dataset.miniTab === this.miniViewTab;
+            btn.classList.toggle("xlc-mini-view-tab--active", active);
+            btn.setAttribute("aria-selected", String(active));
+        });
+    }
+
+    /**
+     * 打开桌面端独立系统置顶悬浮窗（脱离思源窗口，思源最小化后依然稳浮在微信等外部应用上方）
+     */
+    public openDesktopFloatPalette(): void {
+        if (this.deps.isMobile()) return;
+        const isDark = typeof document !== "undefined" && (
+            document.documentElement?.dataset?.themeMode === "dark"
+            || document.body?.classList?.contains?.("body--dark") === true
+        );
+        const clips = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
+        const entries = this.results
+            .filter((e) => !e.isOmni)
+            .map((e) => ({
+                id: e.id,
+                title: e.title,
+                summary: e.summary,
+                content: e.content,
+                category: e.category,
+                tags: e.tags,
+                itemType: e.itemType,
+                shortcode: e.shortcode,
+                varCount: e.varCount,
+            }));
+        const categories = Array.from(new Set(entries.map((e) => (e.category || "").split("/")[0]?.trim()).filter((c): c is string => Boolean(c))));
+
+        if (!isElectronFloatAvailable()) {
+            // 非 Electron 环境（浏览器端）平滑降级为思源内无遮罩置顶悬浮窗
+            if (!this.miniMode) this.toggleMiniMode();
+            if (!this.pinWindow) this.togglePinWindow();
+            this.deps.notify?.("info", "当前为网页端，已自动切换为思源内无遮罩悬浮窗");
+            return;
+        }
+
+        const handle = openDesktopFloatWindow({
+            entries,
+            clips,
+            categories: categories.length > 0 ? categories : this.cachedCategories,
+            isDark,
+            resolveAndCopyItem: async (itemId) => {
+                const target = this.results.find((r) => r.id === itemId);
+                if (target) {
+                    const text = await this.resolveEntryFullText(target);
+                    const ok = await this.deps.copyText(text);
+                    return {ok, text};
+                }
+                const res = await this.deps.runAction(itemId, "copy");
+                return {ok: res.ok};
+            },
+            copyPlainText: (text) => this.deps.copyText(text),
+            onClosed: () => {
+                this.desktopFloatHandle = null;
+            },
+        });
+        if (handle) {
+            this.desktopFloatHandle = handle;
+            this.deps.notify?.("info", "已打开桌面独立置顶悬浮窗：最小化思源后依然浮在外部窗口之上");
+        }
+    }
+
+    /**
+     * 渲染首页多条紧凑最近剪贴板卡 (Live Clipboard Multi-Row Card)
      */
     private renderMiniHeroCard(): void {
         if (!this.miniHeroCardEl) return;
         this.miniHeroCardEl.replaceChildren();
 
+        const showHero = this.miniMode && !this.deps.isMobile() && this.miniViewTab === "home" && !this.lastQueryText.trim() && !this.activeCategoryPath;
+        this.miniHeroCardEl.style.display = showHero ? "" : "none";
+        if (!showHero) return;
+
         const clips = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
-        const latest = clips[0];
-        if (!latest || !latest.text) {
+        if (clips.length === 0 || !clips[0]?.text) {
             const emptyTip = document.createElement("div");
             emptyTip.className = "xlc-mini-hero-empty";
-            emptyTip.textContent = "📋 暂无剪贴板历史（复制文本后置顶呈现）";
+            emptyTip.textContent = "📋 暂无剪贴板历史（复制文本后自动呈现在此）";
             this.miniHeroCardEl.appendChild(emptyTip);
             return;
         }
@@ -8505,68 +8849,126 @@ export class CommonSearchDialog {
 
         const badge = document.createElement("span");
         badge.className = "xlc-mini-hero-badge";
-        badge.textContent = "⚡ 最新剪贴板";
+        badge.textContent = "⚡ 最近剪贴板";
 
-        const timeSpan = document.createElement("span");
-        timeSpan.className = "xlc-mini-hero-time";
-        timeSpan.textContent = formatRelativeTime(latest.copiedAt);
-
-        headRow.append(badge, timeSpan);
-        this.miniHeroCardEl.appendChild(headRow);
-
-        const textPreview = document.createElement("div");
-        textPreview.className = "xlc-mini-hero-text";
-        textPreview.textContent = formatMiniHeroSnippet(latest.text, 160);
-        textPreview.title = latest.text;
-        this.miniHeroCardEl.appendChild(textPreview);
-
-        const actionsRow = document.createElement("div");
-        actionsRow.className = "xlc-mini-hero-actions";
-
-        const insertBtn = document.createElement("button");
-        insertBtn.type = "button";
-        insertBtn.className = "b3-button xlc-btn-primary xlc-mini-hero-btn";
-        insertBtn.dataset.xlcControl = "search.mini.hero-insert";
-        insertBtn.textContent = "↵ 插入";
-        insertBtn.title = "直接插入当前光标处 (Enter)";
-        insertBtn.setAttribute("aria-label", "插入最新剪贴板内容");
-        insertBtn.addEventListener("click", () => void this.insertClipDirect(latest.text));
-
-        const copyBtn = document.createElement("button");
-        copyBtn.type = "button";
-        copyBtn.className = "b3-button xlc-mini-hero-btn";
-        copyBtn.dataset.xlcControl = "search.mini.hero-copy";
-        copyBtn.textContent = "📋 复制";
-        copyBtn.title = "复制到剪贴板";
-        copyBtn.setAttribute("aria-label", "复制最新剪贴板内容");
-        copyBtn.addEventListener("click", () => {
-            void this.deps.copyText(latest.text).then((ok) => {
-                if (ok) lvNotify.inline(copyBtn, "已复制");
-            });
+        const allClipsBtn = document.createElement("button");
+        allClipsBtn.type = "button";
+        allClipsBtn.className = "xlc-mini-hero-all-btn";
+        allClipsBtn.dataset.xlcControl = "search.mini.hero-all-clips";
+        allClipsBtn.textContent = `全部 ${clips.length} 条 →`;
+        allClipsBtn.title = "进入完整剪贴板历史专页";
+        allClipsBtn.setAttribute("aria-label", `查看全部 ${clips.length} 条剪贴板历史`);
+        allClipsBtn.addEventListener("click", () => {
+            this.switchMiniViewTab("clipboard");
         });
 
-        const promoteBtn = document.createElement("button");
-        promoteBtn.type = "button";
-        promoteBtn.className = "b3-button b3-button--text xlc-mini-hero-btn xlc-mini-hero-promote";
-        promoteBtn.dataset.xlcControl = "search.mini.hero-promote";
-        promoteBtn.textContent = "+ 存为常用语";
-        promoteBtn.title = "一键将此剪贴板内容沉淀为常用语";
-        promoteBtn.setAttribute("aria-label", "将最新剪贴板内容存为常用语");
-        promoteBtn.addEventListener("click", () => this.promoteClipToCommon(latest.text));
+        headRow.append(badge, allClipsBtn);
+        this.miniHeroCardEl.appendChild(headRow);
 
-        actionsRow.append(insertBtn, copyBtn, promoteBtn);
-        this.miniHeroCardEl.appendChild(actionsRow);
+        const listBox = document.createElement("div");
+        listBox.className = "xlc-mini-hero-list";
+
+        const topClips = clips.slice(0, 3);
+        topClips.forEach((clip, idx) => {
+            const itemRow = document.createElement("div");
+            itemRow.className = "xlc-mini-hero-item";
+            itemRow.title = clip.text;
+
+            const snippetSpan = document.createElement("span");
+            snippetSpan.className = "xlc-mini-hero-text";
+            snippetSpan.textContent = formatMiniHeroSnippet(clip.text, 80).replace(/\n+/g, " ");
+
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "xlc-mini-hero-time";
+            timeSpan.textContent = formatRelativeTime(clip.copiedAt);
+
+            const actionsRow = document.createElement("div");
+            actionsRow.className = "xlc-mini-hero-actions";
+
+            const insertBtn = document.createElement("button");
+            insertBtn.type = "button";
+            insertBtn.className = "b3-button xlc-btn-primary xlc-mini-hero-btn";
+            insertBtn.dataset.xlcControl = "search.mini.hero-insert";
+            if (idx > 0) insertBtn.dataset.xlcControl = `search.mini.hero-insert-${idx}`;
+            insertBtn.textContent = "↵";
+            insertBtn.title = "插入到当前光标处";
+            insertBtn.setAttribute("aria-label", "插入剪贴板条目");
+            insertBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                void this.insertClipDirect(clip.text);
+            });
+
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "b3-button xlc-mini-hero-btn";
+            copyBtn.dataset.xlcControl = "search.mini.hero-copy";
+            if (idx > 0) copyBtn.dataset.xlcControl = `search.mini.hero-copy-${idx}`;
+            copyBtn.textContent = "📋";
+            copyBtn.title = "复制到剪贴板";
+            copyBtn.setAttribute("aria-label", "复制剪贴板条目");
+            copyBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                void this.deps.copyText(clip.text).then((ok) => {
+                    if (ok) lvNotify.inline(copyBtn, "已复制");
+                });
+            });
+
+            const promoteBtn = document.createElement("button");
+            promoteBtn.type = "button";
+            promoteBtn.className = "b3-button b3-button--text xlc-mini-hero-btn xlc-mini-hero-promote";
+            promoteBtn.dataset.xlcControl = "search.mini.hero-promote";
+            if (idx > 0) promoteBtn.dataset.xlcControl = `search.mini.hero-promote-${idx}`;
+            promoteBtn.textContent = "＋";
+            promoteBtn.title = "存为常用语";
+            promoteBtn.setAttribute("aria-label", "将此剪贴板条目存为常用语");
+            promoteBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.promoteClipToCommon(clip.text);
+            });
+
+            itemRow.addEventListener("click", () => {
+                void this.insertClipDirect(clip.text);
+            });
+
+            actionsRow.append(insertBtn, copyBtn, promoteBtn);
+            itemRow.append(snippetSpan, timeSpan, actionsRow);
+            listBox.appendChild(itemRow);
+        });
+
+        this.miniHeroCardEl.appendChild(listBox);
+    }
+
+    private syncMiniChipsExpandButton(catCount?: number): void {
+        if (!this.miniChipsExpandBtn) return;
+        const count = catCount ?? (this.miniCategoryChipsEl?.querySelectorAll('[data-xlc-control^="search.mini.chip.cat-"]').length ?? 0);
+        if (count === 0) {
+            this.miniChipsExpandBtn.style.display = "none";
+            return;
+        }
+        this.miniChipsExpandBtn.style.display = "";
+        this.miniChipsExpandBtn.textContent = this.miniChipsExpanded ? "收起 ▴" : `全部 ${count} 类 ▾`;
     }
 
     /**
-     * 渲染迷你状态下的场景胶囊分组横滑栏 (Category Chips · 20261121-01)
+     * 渲染迷你状态下的分类筛选条（与顶层视图页签分离，含左右翻页箭头与一键展开，点击立即跳转筛选）
      */
     private renderMiniCategoryChips(): void {
         if (!this.miniCategoryChipsEl) return;
         this.miniCategoryChipsEl.replaceChildren();
 
-        const chips = buildMiniCategoryChips(this.cachedCategories);
-        const currentCatFilter = this.deps.getFilters().category;
+        const showCats = this.miniMode && !this.deps.isMobile() && (this.miniViewTab === "home" || this.miniViewTab === "common");
+        if (this.miniCategoryChipsWrapEl) {
+            this.miniCategoryChipsWrapEl.style.display = showCats ? "flex" : "none";
+        }
+        if (!showCats) return;
+
+        const chips = buildMiniCategoryChips(
+            this.cachedCategories,
+            this.cachedCategories.length > 0 ? [] : undefined
+        ).filter((c) => c.type === "category" || c.key === "all");
+        const currentCatFilter = this.activeCategoryPath || this.deps.getFilters().category;
+        const catCount = chips.filter((c) => c.type === "category").length;
+        this.syncMiniChipsExpandButton(catCount);
 
         for (const chip of chips) {
             const btn = document.createElement("button");
@@ -8574,8 +8976,8 @@ export class CommonSearchDialog {
             btn.className = "xlc-mini-chip";
             btn.dataset.xlcControl = `search.mini.chip.${chip.key}`;
             btn.textContent = chip.label;
-            btn.title = `按「${chip.label}」过滤`;
-            btn.setAttribute("aria-label", `按${chip.label}过滤`);
+            btn.title = chip.key === "all" ? "查看全部分类" : `立刻筛选并跳转到「${chip.label}」`;
+            btn.setAttribute("aria-label", chip.key === "all" ? "查看全部分类" : `按${chip.label}过滤`);
 
             let isActive = false;
             if (chip.type === "scope") {
@@ -8592,27 +8994,35 @@ export class CommonSearchDialog {
             }
 
             btn.addEventListener("focus", () => {
-                btn.scrollIntoView({ behavior: "smooth", block: "nearest", inline: "nearest" });
+                btn.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "nearest" });
             });
 
             btn.addEventListener("click", () => {
+                const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
                 if (chip.type === "scope") {
                     this.currentScope = (chip.scopeVal as any) || "all";
                     this.activeCategoryPath = "";
+                    if (categorySelect) categorySelect.value = "";
                     this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
                 } else if (chip.type === "category") {
-                    if (currentCatFilter === chip.catVal) {
-                        this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
-                        this.activeCategoryPath = "";
-                    } else {
-                        this.currentScope = "all";
-                        this.deps.setFilters({ ...this.deps.getFilters(), category: chip.catVal || "" });
-                        this.activeCategoryPath = chip.catVal || "";
+                    const nextCat = currentCatFilter === chip.catVal ? "" : (chip.catVal || "");
+                    this.currentScope = "all";
+                    if (this.miniViewTab === "clipboard" || this.miniViewTab === "favorites") {
+                        this.miniViewTab = "common";
                     }
+                    this.activeCategoryPath = nextCat;
+                    if (categorySelect) categorySelect.value = nextCat;
+                    this.deps.setFilters({ ...this.deps.getFilters(), category: nextCat });
                 }
                 this.syncScopeChips();
+                this.syncMiniViewTabs();
+                this.renderMiniHeroCard();
                 this.renderMiniCategoryChips();
-                void this.refresh();
+                void this.refresh().then(() => {
+                    if (this.listEl) this.listEl.scrollTop = 0;
+                    const activeChip = this.miniCategoryChipsEl?.querySelector<HTMLElement>(".xlc-mini-chip--active");
+                    activeChip?.scrollIntoView?.({ behavior: "smooth", block: "nearest", inline: "center" });
+                });
             });
 
             this.miniCategoryChipsEl.appendChild(btn);

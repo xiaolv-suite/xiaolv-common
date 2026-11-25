@@ -65,7 +65,7 @@ let savedDiscoveryViews: SavedDiscoveryView[] = [];
 
 const T = (key: string, ...args: string[]): string => {
     const map: Record<string, string> = {
-        pluginName: "小驴常用（内测版）",
+        pluginName: "小驴常用",
         setupCreateIndependentNotebook: "新建独立笔记本与库文档", setupIndependentNotebookName: "新笔记本名称", setupIndependentNotebookNamePlaceholder: "例如：工作常用语", setupIndependentNotebookHint: "会先新建一个笔记本，再在其中创建库文档；两步都成功后才保存配置。", setupIndependentConfirmCreate: "将新建笔记本「%s」和库文档「%s」，确定吗？", setupIndependentCreateFailed: "创建独立笔记本失败：%s",
         setupIndependentStepNotebook: "第 1/2 步：正在新建笔记本…", setupIndependentStepDoc: "第 2/2 步：正在新建库文档…", setupIndependentStepRollback: "正在回滚清理未完成的笔记本…", setupIndependentOrphanWarning: "注意：笔记本已创建但未成功清理（ID：%s）。请在思源左侧笔记本列表手动确认或删除。", setupIndependentCopyOrphanId: "复制笔记本 ID", setupIndependentOrphanCopied: "已复制笔记本 ID",
         paneSnippetsLabel: "嵌套 %s 个片段：",

@@ -185,6 +185,11 @@
     }
 }
 
+.b3-dialog__container.xlc-dialog-host.xlc-dialog--mini > .b3-dialog__header,
+.b3-dialog.xlc-dialog--mini .b3-dialog__header {
+  display: none !important;
+}
+
 /* ══════════ 窄模式与固定窗口非模态零遮罩穿透硬覆盖 ══════════ */
 .b3-dialog--open.xlc-dialog-mask--passthrough,
 .b3-dialog.xlc-dialog-mask--passthrough,

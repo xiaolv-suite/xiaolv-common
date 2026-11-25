@@ -19,6 +19,7 @@ import {setupPluginCommands} from "./service/commands-setup"; import {setupSecon
 import {DockAndSlashService} from "./service/dock-and-slash"; import {createCaptureDeps} from "./service/capture-deps"; import {handleKernelAccessFailure, prefetchSourceHealth} from "./service/kernel-health";
 import {setupScrimDismiss} from "./service/scrim-dismiss"; import {IdleWarmupManager} from "./service/idle-warmup";
 import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode} from "./model/actions"; import type {XiaolvCommonPluginContext} from "./service/plugin-context";
+import {closeAllDesktopFloatWindows} from "./ui/desktop-float-window";
 
 declare let __webpack_public_path__: string;
 declare const __webpack_require__: unknown;
@@ -394,6 +395,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         if (this.wsSyncTimer) { clearTimeout(this.wsSyncTimer); this.wsSyncTimer = null; }
         this.cachedWatchedIds = null; this.cachedLibDocIds = null; this.missingSources.clear();
         try { this.settingsHelperInstance?.closeAllDialogs?.(); } catch {}
+        try { closeAllDesktopFloatWindows(); } catch {}
         this.searchDialog?.destroy(); this.searchDialog = null;
         this.dockView?.destroy(); this.dockView = null;
         this.capture?.destroy();
