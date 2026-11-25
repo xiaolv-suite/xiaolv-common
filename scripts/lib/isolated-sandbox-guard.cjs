@@ -84,6 +84,113 @@ function resolveCanonicalPath(targetPath, fsOps = fs) {
     return trailing.length > 0 ? path.join(realBase, ...trailing) : realBase;
 }
 
+function pathExistsIncludingBrokenLink(targetPath, fsOps = fs) {
+    if (fsOps.existsSync(targetPath)) return true;
+    if (typeof fsOps.lstatSync === "function") {
+        try {
+            fsOps.lstatSync(targetPath);
+            return true;
+        } catch {
+            return false;
+        }
+    }
+    return false;
+}
+
+function assertSafeExistingTree(dirPath, realWorkspace, fsOps = fs) {
+    if (typeof fsOps.readdirSync !== "function") return;
+    let entries;
+    try {
+        entries = fsOps.readdirSync(dirPath);
+    } catch (err) {
+        if (err && err.code === "ENOENT") return;
+        throw err;
+    }
+    for (const entry of entries) {
+        const name = typeof entry === "string" ? entry : entry?.name;
+        if (!name) continue;
+        const child = path.join(dirPath, name);
+        const st = fsOps.lstatSync(child);
+        if (st.isSymbolicLink()) {
+            throw new Error(`[SANDBOX-SECURITY] Existing tree contains symlink/reparse point: ${child}`);
+        }
+        const realChild = fsOps.realpathSync(child);
+        if (normalizePath(realChild) !== normalizePath(child) || !isStrictlyInside(realWorkspace, realChild)) {
+            throw new Error(`[SANDBOX-SECURITY] Existing tree realpath escapes or redirects (${child} -> ${realChild})`);
+        }
+        if (st.isDirectory()) {
+            assertSafeExistingTree(child, realWorkspace, fsOps);
+        }
+    }
+}
+
+function assertSafeManagedTargetPath(
+    targetPath,
+    canonicalWorkspace,
+    {
+        fsOps = fs,
+        checkExistingTree = true,
+    } = {},
+) {
+    if (!canonicalWorkspace || typeof canonicalWorkspace !== "string" || !canonicalWorkspace.trim() || canonicalWorkspace.includes("\0")) {
+        throw new Error("[SANDBOX-SECURITY] Invalid canonical sandbox workspace path");
+    }
+    if (!targetPath || typeof targetPath !== "string" || !targetPath.trim() || targetPath.includes("\0")) {
+        throw new Error("[SANDBOX-SECURITY] Invalid managed target path");
+    }
+
+    const resolvedWs = path.resolve(canonicalWorkspace);
+    if (!pathExistsIncludingBrokenLink(resolvedWs, fsOps)) {
+        throw new Error(`[SANDBOX-SECURITY] Managed workspace does not exist: ${resolvedWs}`);
+    }
+    const wsStat = fsOps.lstatSync(resolvedWs);
+    if (wsStat.isSymbolicLink() || !wsStat.isDirectory()) {
+        throw new Error(`[SANDBOX-SECURITY] Managed workspace is symlink/reparse or not a directory: ${resolvedWs}`);
+    }
+    const realWs = fsOps.realpathSync(resolvedWs);
+    if (normalizePath(realWs) !== normalizePath(resolvedWs)) {
+        throw new Error(`[SANDBOX-SECURITY] Managed workspace is not canonical (${realWs} !== ${resolvedWs})`);
+    }
+
+    const resolvedTarget = path.resolve(targetPath);
+    if (!isStrictlyInside(realWs, resolvedTarget)) {
+        throw new Error(`[SANDBOX-SECURITY] Target path escapes or equals managed workspace (${realWs}): ${resolvedTarget}`);
+    }
+
+    const rel = path.relative(realWs, resolvedTarget);
+    const segments = rel.split(/[\\/]+/).filter(Boolean);
+    if (segments.length === 0) {
+        throw new Error(`[SANDBOX-SECURITY] Target path cannot be managed workspace root: ${resolvedTarget}`);
+    }
+
+    let cur = realWs;
+    for (const seg of segments) {
+        if (seg === "." || seg === "..") {
+            throw new Error(`[SANDBOX-SECURITY] Illegal path segment in managed target: ${targetPath}`);
+        }
+        cur = path.join(cur, seg);
+        if (pathExistsIncludingBrokenLink(cur, fsOps)) {
+            const st = fsOps.lstatSync(cur);
+            if (st.isSymbolicLink()) {
+                throw new Error(`[SANDBOX-SECURITY] Managed target path contains symlink/reparse point: ${cur}`);
+            }
+            const realCur = fsOps.realpathSync(cur);
+            if (normalizePath(realCur) !== normalizePath(cur) || !isStrictlyInside(realWs, realCur)) {
+                throw new Error(`[SANDBOX-SECURITY] Managed target segment realpath escapes or redirects (${cur} -> ${realCur})`);
+            }
+        }
+    }
+
+    if (checkExistingTree && pathExistsIncludingBrokenLink(resolvedTarget, fsOps)) {
+        const targetStat = fsOps.lstatSync(resolvedTarget);
+        if (targetStat.isDirectory()) {
+            assertSafeExistingTree(resolvedTarget, realWs, fsOps);
+        }
+    }
+
+    return resolvedTarget;
+}
+
 function assertManagedSandboxWorkspace(
     targetPath,
     {
@@ -350,10 +457,11 @@ function writeOwnerMarker(
         extraForbiddenRoots,
         fsOps,
     });
-    const markerPath = path.join(canonical, OWNER_MARKER_FILE);
-    if (fsOps.existsSync(markerPath) && fsOps.lstatSync(markerPath).isSymbolicLink()) {
-        throw new Error(`[SANDBOX-SECURITY] Owner marker is a symlink: ${markerPath}`);
-    }
+    const markerPath = assertSafeManagedTargetPath(
+        path.join(canonical, OWNER_MARKER_FILE),
+        canonical,
+        { fsOps, checkExistingTree: false },
+    );
     const record = {
         ...payload,
         workspace: canonical,
@@ -378,10 +486,14 @@ function verifyOwnerMarker(
         extraForbiddenRoots,
         fsOps,
     });
-    const markerPath = path.join(canonical, OWNER_MARKER_FILE);
-    if (!fsOps.existsSync(markerPath)) {
-        throw new Error(`[SANDBOX-MARKER] Missing owner marker file: ${markerPath}`);
+    const rawMarkerPath = path.join(canonical, OWNER_MARKER_FILE);
+    if (!pathExistsIncludingBrokenLink(rawMarkerPath, fsOps)) {
+        throw new Error(`[SANDBOX-MARKER] Missing owner marker file: ${rawMarkerPath}`);
     }
+    const markerPath = assertSafeManagedTargetPath(rawMarkerPath, canonical, {
+        fsOps,
+        checkExistingTree: false,
+    });
     if (fsOps.lstatSync(markerPath).isSymbolicLink()) {
         throw new Error(`[SANDBOX-MARKER] Owner marker is a symlink: ${markerPath}`);
     }
@@ -417,6 +529,7 @@ function safeRemoveManagedWorkspace(
     if (st.isSymbolicLink()) {
         throw new Error(`[SANDBOX-SECURITY] Refusing to remove symlink workspace: ${canonical}`);
     }
+    assertSafeExistingTree(canonical, canonical, fsOps);
     fsOps.rmSync(canonical, { recursive: true, force: true });
     return true;
 }
@@ -660,6 +773,8 @@ module.exports = {
     isPathInsideOrEqual,
     assertNoReparsePointAncestors,
     resolveCanonicalPath,
+    assertSafeExistingTree,
+    assertSafeManagedTargetPath,
     assertManagedSandboxWorkspace,
     assertLoopbackHttpOrigin,
     tokenizeCommandLine,

@@ -17,7 +17,9 @@ const net = require("node:net");
 const os = require("node:os");
 const path = require("node:path");
 const {
+    OWNER_MARKER_FILE,
     assertManagedSandboxWorkspace,
+    assertSafeManagedTargetPath,
     getListeningPids,
     inspectProcessIdentity,
     isSiYuanKernelExecutablePath,
@@ -180,6 +182,15 @@ async function stopLiveInstance(deps = {}) {
     return res;
 }
 
+function assertWorkspaceTargetsSafe(canonicalWs, fsOps = fs) {
+    assertSafeManagedTargetPath(path.join(canonicalWs, "conf", "conf.json"), canonicalWs, {fsOps, checkExistingTree: false});
+    assertSafeManagedTargetPath(path.join(canonicalWs, "data", "plugins", PLUGIN_ID), canonicalWs, {fsOps, checkExistingTree: true});
+    assertSafeManagedTargetPath(path.join(canonicalWs, "data", "storage", "petal", "petals.json"), canonicalWs, {fsOps, checkExistingTree: false});
+    assertSafeManagedTargetPath(path.join(canonicalWs, "data", "storage", "petal", "xiaolv-common", "config.json"), canonicalWs, {fsOps, checkExistingTree: false});
+    assertSafeManagedTargetPath(path.join(canonicalWs, "kernel.log"), canonicalWs, {fsOps, checkExistingTree: false});
+    assertSafeManagedTargetPath(path.join(canonicalWs, OWNER_MARKER_FILE), canonicalWs, {fsOps, checkExistingTree: false});
+}
+
 function prepareFreshWorkspace(targetWs, {isFresh = false, managedRoots = DEFAULT_MANAGED_ROOTS, allowExactManagedRoot = true, fsOps = fs} = {}) {
     const {canonical} = assertManagedSandboxWorkspace(targetWs, {
         managedRoots,
@@ -187,6 +198,13 @@ function prepareFreshWorkspace(targetWs, {isFresh = false, managedRoots = DEFAUL
         fsOps,
     });
     if (isFresh && fsOps.existsSync(canonical)) {
+        verifyOwnerMarker(canonical, {
+            expectedOwner: XLC_SERVE_OWNER,
+            managedRoots,
+            allowExactManagedRoot,
+            fsOps,
+        });
+        assertWorkspaceTargetsSafe(canonical, fsOps);
         safeRemoveManagedWorkspace(canonical, {
             expectedOwner: XLC_SERVE_OWNER,
             managedRoots,
@@ -203,24 +221,59 @@ function prepareFreshWorkspace(targetWs, {isFresh = false, managedRoots = DEFAUL
                 fsOps,
             });
         }
+        assertWorkspaceTargetsSafe(canonical, fsOps);
     }
     fsOps.mkdirSync(canonical, {recursive: true});
+    assertWorkspaceTargetsSafe(canonical, fsOps);
     return canonical;
 }
 
-function copyDistToWorkspace(workspace) {
-    if (!fs.existsSync(path.join(DIST, "index.js"))) {
+function copyDistToWorkspace(
+    workspace,
+    {
+        fsOps = fs,
+        managedRoots = DEFAULT_MANAGED_ROOTS,
+        allowExactManagedRoot = true,
+        skipBuild = false,
+        distDir = DIST,
+        rootDir = ROOT,
+        execSyncFn = execSync,
+    } = {},
+) {
+    const {canonical: canonicalWs} = assertManagedSandboxWorkspace(workspace, {
+        managedRoots,
+        allowExactManagedRoot,
+        fsOps,
+    });
+    const pluginDst = assertSafeManagedTargetPath(
+        path.join(canonicalWs, "data", "plugins", PLUGIN_ID),
+        canonicalWs,
+        {fsOps, checkExistingTree: true},
+    );
+    if (!skipBuild && !fsOps.existsSync(path.join(distDir, "index.js"))) {
         console.log("[serve-isolated] 正在构建最新插件产物 dist/…");
-        execSync("pnpm run build", {cwd: ROOT, stdio: "inherit"});
+        execSyncFn("pnpm run build", {cwd: rootDir, stdio: "inherit"});
     }
-    const pluginDst = path.join(workspace, "data", "plugins", PLUGIN_ID);
-    fs.mkdirSync(pluginDst, {recursive: true});
-    fs.cpSync(DIST, pluginDst, {recursive: true});
+    assertSafeManagedTargetPath(pluginDst, canonicalWs, {fsOps, checkExistingTree: true});
+    fsOps.mkdirSync(pluginDst, {recursive: true});
+    assertSafeManagedTargetPath(pluginDst, canonicalWs, {fsOps, checkExistingTree: true});
+    fsOps.cpSync(distDir, pluginDst, {recursive: true});
+    return pluginDst;
 }
 
-function writePetalsConfig(workspace) {
-    const petalsPath = path.join(workspace, "data", "storage", "petal", "petals.json");
-    fs.mkdirSync(path.dirname(petalsPath), {recursive: true});
+function writePetalsConfig(workspace, {fsOps = fs, managedRoots = DEFAULT_MANAGED_ROOTS, allowExactManagedRoot = true} = {}) {
+    const {canonical: canonicalWs} = assertManagedSandboxWorkspace(workspace, {
+        managedRoots,
+        allowExactManagedRoot,
+        fsOps,
+    });
+    const petalsPath = assertSafeManagedTargetPath(
+        path.join(canonicalWs, "data", "storage", "petal", "petals.json"),
+        canonicalWs,
+        {fsOps, checkExistingTree: false},
+    );
+    fsOps.mkdirSync(path.dirname(petalsPath), {recursive: true});
+    assertSafeManagedTargetPath(petalsPath, canonicalWs, {fsOps, checkExistingTree: false});
     const petals = [
         {
             name: PLUGIN_ID,
@@ -237,20 +290,81 @@ function writePetalsConfig(workspace) {
             kernel: {js: "", existed: true, incompatible: false},
         },
     ];
-    fs.writeFileSync(petalsPath, JSON.stringify(petals, null, 2), "utf8");
+    fsOps.writeFileSync(petalsPath, JSON.stringify(petals, null, 2), "utf8");
+    return petalsPath;
 }
 
-function readWorkspaceToken(workspace) {
+function writeWorkspaceConf(workspace, {fsOps = fs, managedRoots = DEFAULT_MANAGED_ROOTS, allowExactManagedRoot = true} = {}) {
+    const {canonical: canonicalWs} = assertManagedSandboxWorkspace(workspace, {
+        managedRoots,
+        allowExactManagedRoot,
+        fsOps,
+    });
+    const confPath = assertSafeManagedTargetPath(
+        path.join(canonicalWs, "conf", "conf.json"),
+        canonicalWs,
+        {fsOps, checkExistingTree: false},
+    );
+    let conf = {};
+    if (fsOps.existsSync(confPath)) {
+        try {
+            assertSafeManagedTargetPath(confPath, canonicalWs, {fsOps, checkExistingTree: false});
+            conf = JSON.parse(fsOps.readFileSync(confPath, "utf8"));
+        } catch (err) {
+            if (err && String(err.message || "").includes("[SANDBOX-SECURITY]")) throw err;
+        }
+    }
+    conf.bazaar = conf.bazaar || {};
+    conf.bazaar.trust = true;
+    conf.bazaar.petal = true;
+    conf.lang = "zh_CN";
+    fsOps.mkdirSync(path.dirname(confPath), {recursive: true});
+    assertSafeManagedTargetPath(confPath, canonicalWs, {fsOps, checkExistingTree: false});
+    fsOps.writeFileSync(confPath, JSON.stringify(conf, null, 2), "utf8");
+    return confPath;
+}
+
+function openKernelLog(workspace, {fsOps = fs, managedRoots = DEFAULT_MANAGED_ROOTS, allowExactManagedRoot = true} = {}) {
+    const {canonical: canonicalWs} = assertManagedSandboxWorkspace(workspace, {
+        managedRoots,
+        allowExactManagedRoot,
+        fsOps,
+    });
+    const logPath = assertSafeManagedTargetPath(
+        path.join(canonicalWs, "kernel.log"),
+        canonicalWs,
+        {fsOps, checkExistingTree: false},
+    );
+    const logFd = fsOps.openSync(logPath, "a");
+    return {logPath, logFd};
+}
+
+function readWorkspaceToken(workspace, {fsOps = fs, managedRoots = DEFAULT_MANAGED_ROOTS, allowExactManagedRoot = true} = {}) {
+    const {canonical: canonicalWs} = assertManagedSandboxWorkspace(workspace, {
+        managedRoots,
+        allowExactManagedRoot,
+        fsOps,
+    });
+    const confPath = assertSafeManagedTargetPath(
+        path.join(canonicalWs, "conf", "conf.json"),
+        canonicalWs,
+        {fsOps, checkExistingTree: false},
+    );
     try {
-        const conf = JSON.parse(fs.readFileSync(path.join(workspace, "conf", "conf.json"), "utf8"));
+        if (!fsOps.existsSync(confPath)) return "";
+        const conf = JSON.parse(fsOps.readFileSync(confPath, "utf8"));
         return conf?.api?.token || "";
-    } catch {
+    } catch (err) {
+        if (err && String(err.message || "").includes("[SANDBOX-SECURITY]")) throw err;
         return "";
     }
 }
 
-async function api(base, token, route, body = {}) {
-    const res = await fetch(`${base}${route}`, {
+async function api(base, token, route, body = {}, {fetchImpl = globalThis.fetch, verifyListenerFn = null} = {}) {
+    if (typeof verifyListenerFn === "function") {
+        verifyListenerFn();
+    }
+    const res = await fetchImpl(`${base}${route}`, {
         method: "POST",
         headers: {
             "Content-Type": "application/json",
@@ -266,6 +380,9 @@ async function tryReuseLiveInstance(deps = {}) {
     const fsOps = deps.fsOps || fs;
     const recordPath = deps.instanceRecordPath || INSTANCE_RECORD;
     if (!fsOps.existsSync(recordPath)) return {reused: false};
+    if (fsOps.lstatSync(recordPath).isSymbolicLink()) {
+        return {reused: false, refused: true, reason: "instance_record_is_symlink"};
+    }
     let info;
     try {
         info = JSON.parse(fsOps.readFileSync(recordPath, "utf8"));
@@ -342,25 +459,14 @@ async function main() {
     }, {managedRoots: DEFAULT_MANAGED_ROOTS, allowExactManagedRoot: true});
 
     // 预写入 conf.json（保证初次冷启动即信任集市插件）
-    const confPath = path.join(canonicalWs, "conf", "conf.json");
-    let conf = {};
-    if (fs.existsSync(confPath)) {
-        try { conf = JSON.parse(fs.readFileSync(confPath, "utf8")); } catch {}
-    }
-    conf.bazaar = conf.bazaar || {};
-    conf.bazaar.trust = true;
-    conf.bazaar.petal = true;
-    conf.lang = "zh_CN";
-    fs.mkdirSync(path.dirname(confPath), {recursive: true});
-    fs.writeFileSync(confPath, JSON.stringify(conf, null, 2), "utf8");
+    writeWorkspaceConf(canonicalWs);
 
     copyDistToWorkspace(canonicalWs);
     writePetalsConfig(canonicalWs);
 
     console.log(`[serve-isolated] 准备启动独立思源实例（端口=${port}，工作区=${canonicalWs}）…`);
 
-    const logPath = path.join(canonicalWs, "kernel.log");
-    const logFd = fs.openSync(logPath, "a");
+    const {logPath, logFd} = openKernelLog(canonicalWs);
 
     const child = spawn(
         kernel,
@@ -397,57 +503,106 @@ async function main() {
         throw new Error(`隔离思源内核启动超时 (${base})，请查看日志：${logPath}`);
     }
 
+    writeOwnerMarker(canonicalWs, {
+        owner: XLC_SERVE_OWNER,
+        workspace: canonicalWs,
+        port,
+        pid: process.pid,
+        kernelPid: pid,
+        kernelCreatedAtMs: spawnedProc.creationTimeMs,
+        processCreationDate: spawnedProc.processCreationDate || "",
+        startedAt,
+        kernelPath: spawnedProc.executablePath || kernel,
+    }, {managedRoots: DEFAULT_MANAGED_ROOTS, allowExactManagedRoot: true});
+
+    const verifySpawnedListener = () => {
+        verifyOwnerMarker(canonicalWs, {
+            expectedOwner: XLC_SERVE_OWNER,
+            managedRoots: DEFAULT_MANAGED_ROOTS,
+            allowExactManagedRoot: true,
+        });
+        const ownership = verifyOwnedKernelProcess({
+            pid,
+            expectedPort: port,
+            expectedWorkspace: canonicalWs,
+            expectedKernelPath: spawnedProc.executablePath || kernel,
+            expectedCreatedAtMs: spawnedProc.creationTimeMs,
+            expectedProcessCreationDate: spawnedProc.processCreationDate || "",
+            managedRoots: DEFAULT_MANAGED_ROOTS,
+            allowExactManagedRoot: true,
+        });
+        if (!ownership.owned) {
+            throw new Error(`[SANDBOX-SECURITY] 启动后监听归属校验失败 (${ownership.reason})，拒绝后续 HTTP 写入`);
+        }
+    };
+
     const token = readWorkspaceToken(canonicalWs);
+    const callApi = (route, body = {}) => api(base, token, route, body, {verifyListenerFn: verifySpawnedListener});
+
     // 确保插件已在桌面端与桌面浏览器前端挂载
     for (const frontend of ["desktop", "browser-desktop"]) {
         try {
-            await api(base, token, "/api/petal/setPetalEnabled", {frontend, packageName: PLUGIN_ID, enabled: true});
-        } catch {}
+            await callApi("/api/petal/setPetalEnabled", {frontend, packageName: PLUGIN_ID, enabled: true});
+        } catch (err) {
+            if (err && String(err.message || "").includes("[SANDBOX-")) throw err;
+        }
     }
 
     // 预置笔记本与开箱即用的测试文档及常用语库
     let nbId = "";
     try {
-        const nbs = ((await api(base, token, "/api/notebook/lsNotebooks")).data?.notebooks ?? []);
+        const nbs = ((await callApi("/api/notebook/lsNotebooks")).data?.notebooks ?? []);
         const opened = nbs.filter((n) => !n.closed);
         if (opened.length > 0) {
             nbId = opened[0].id;
         } else if (nbs.length > 0) {
             nbId = nbs[0].id;
-            await api(base, token, "/api/notebook/openNotebook", {notebook: nbId});
+            await callApi("/api/notebook/openNotebook", {notebook: nbId});
         } else {
-            const nbCreated = await api(base, token, "/api/notebook/createNotebook", {name: "小驴常用体验空间"});
+            const nbCreated = await callApi("/api/notebook/createNotebook", {name: "小驴常用体验空间"});
             nbId = nbCreated.data?.notebook?.id ?? "";
             if (nbId) {
-                await api(base, token, "/api/notebook/openNotebook", {notebook: nbId});
+                await callApi("/api/notebook/openNotebook", {notebook: nbId});
             }
         }
-    } catch {}
+    } catch (err) {
+        if (err && String(err.message || "").includes("[SANDBOX-")) throw err;
+    }
 
     if (nbId) {
         let sampleDocId = "";
         try {
-            const docRes = await api(base, token, "/api/filetree/createDocWithMd", {
+            const docRes = await callApi("/api/filetree/createDocWithMd", {
                 notebook: nbId,
                 path: "/体验与测试笔记",
                 markdown: `# 体验与测试笔记\n\n欢迎在独立浏览器环境中测试「小驴常用」插件！\n\n在当前行输入 \`/常用\`、\`/cy\` 或 \`/新建常用\` 可就地唤起内联斜杠菜单；或按 **⌥⇧C (Alt+Shift+C)** 唤起常用搜索面板。\n\n也可以划选上面文字、或右键点击任意段落块标测试存入小驴常用。`,
             });
             sampleDocId = docRes.data || "";
-        } catch {}
+        } catch (err) {
+            if (err && String(err.message || "").includes("[SANDBOX-")) throw err;
+        }
 
         let libDocId = "";
         try {
-            const libRes = await api(base, token, "/api/filetree/createDocWithMd", {
+            const libRes = await callApi("/api/filetree/createDocWithMd", {
                 notebook: nbId,
                 path: "/常用内容库",
                 markdown: `# 常用内容库\n\n此文档是小驴常用条目的本体承载文档。在思源中直接修改此处的块，插件会实时双向同步。`,
             });
             libDocId = libRes.data || "";
-        } catch {}
+        } catch (err) {
+            if (err && String(err.message || "").includes("[SANDBOX-")) throw err;
+        }
 
         if (libDocId) {
-            const cfgDir = path.join(canonicalWs, "data", "storage", "petal", "xiaolv-common");
+            const cfgFilePath = assertSafeManagedTargetPath(
+                path.join(canonicalWs, "data", "storage", "petal", "xiaolv-common", "config.json"),
+                canonicalWs,
+                {checkExistingTree: true},
+            );
+            const cfgDir = path.dirname(cfgFilePath);
             fs.mkdirSync(cfgDir, {recursive: true});
+            assertSafeManagedTargetPath(cfgFilePath, canonicalWs, {checkExistingTree: false});
             const cfg = {
                 configVersion: 1,
                 mode: "doc",
@@ -456,17 +611,17 @@ async function main() {
                 createdDocIds: [libDocId],
                 configuredAt: Date.now(),
             };
-            fs.writeFileSync(path.join(cfgDir, "config.json"), JSON.stringify(cfg, null, 2), "utf8");
+            fs.writeFileSync(cfgFilePath, JSON.stringify(cfg, null, 2), "utf8");
             try {
                 const apologyMd = `{{{row\n尊敬的{{xlc:ask:王总:客户名称}}：\n\n非常抱歉，由于近期系统机房升级，您反馈的问题预计将于{{xlc:ask:明天下午:预计解决时间}}恢复正常。\n\n感谢您的理解与支持！\n}}}`;
-                const appendRes = await api(base, token, "/api/block/appendBlock", {
+                const appendRes = await callApi("/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
                     data: apologyMd,
                 });
                 const apId = appendRes?.data?.[0]?.doOperations?.[0]?.id;
                 if (apId) {
-                    await api(base, token, "/api/attr/setBlockAttrs", {
+                    await callApi("/api/attr/setBlockAttrs", {
                         id: apId,
                         attrs: {
                             "custom-xlc-id": "xlc-livedemo0001",
@@ -483,14 +638,14 @@ async function main() {
                 }
 
                 const sqlMd = "```sql\nSELECT id, name, created_at\nFROM users\nWHERE status = 'active'\nORDER BY created_at DESC\nLIMIT 20;\n```";
-                const appendSql = await api(base, token, "/api/block/appendBlock", {
+                const appendSql = await callApi("/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
                     data: sqlMd,
                 });
                 const sqlId = appendSql?.data?.[0]?.doOperations?.[0]?.id;
                 if (sqlId) {
-                    await api(base, token, "/api/attr/setBlockAttrs", {
+                    await callApi("/api/attr/setBlockAttrs", {
                         id: sqlId,
                         attrs: {
                             "custom-xlc-id": "xlc-livedemo0002",
@@ -505,14 +660,14 @@ async function main() {
                 }
 
                 const addrMd = "北京市海淀区中关村南大街 1 号创新大厦 8 层行政部 #快递# #常用地址#";
-                const appendAddr = await api(base, token, "/api/block/appendBlock", {
+                const appendAddr = await callApi("/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
                     data: addrMd,
                 });
                 const addrId = appendAddr?.data?.[0]?.doOperations?.[0]?.id;
                 if (addrId) {
-                    await api(base, token, "/api/attr/setBlockAttrs", {
+                    await callApi("/api/attr/setBlockAttrs", {
                         id: addrId,
                         attrs: {
                             "custom-xlc-id": "xlc-livedemo0003",
@@ -526,14 +681,14 @@ async function main() {
                     });
                 }
 
-                const phone1Res = await api(base, token, "/api/block/appendBlock", {
+                const phone1Res = await callApi("/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
                     data: "18588888888@手机号",
                 });
                 const phone1Id = phone1Res?.data?.[0]?.doOperations?.[0]?.id;
                 if (phone1Id) {
-                    await api(base, token, "/api/attr/setBlockAttrs", {
+                    await callApi("/api/attr/setBlockAttrs", {
                         id: phone1Id,
                         attrs: {
                             "custom-xlc-id": "xlc-livedemophone01",
@@ -547,14 +702,14 @@ async function main() {
                     });
                 }
 
-                const phone2Res = await api(base, token, "/api/block/appendBlock", {
+                const phone2Res = await callApi("/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
                     data: "13800138000 @备用手机",
                 });
                 const phone2Id = phone2Res?.data?.[0]?.doOperations?.[0]?.id;
                 if (phone2Id) {
-                    await api(base, token, "/api/attr/setBlockAttrs", {
+                    await callApi("/api/attr/setBlockAttrs", {
                         id: phone2Id,
                         attrs: {
                             "custom-xlc-id": "xlc-livedemophone02",
@@ -568,14 +723,14 @@ async function main() {
                     });
                 }
 
-                const email1Res = await api(base, token, "/api/block/appendBlock", {
+                const email1Res = await callApi("/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
                     data: "service@xiaolv.com @客服工作邮箱",
                 });
                 const email1Id = email1Res?.data?.[0]?.doOperations?.[0]?.id;
                 if (email1Id) {
-                    await api(base, token, "/api/attr/setBlockAttrs", {
+                    await callApi("/api/attr/setBlockAttrs", {
                         id: email1Id,
                         attrs: {
                             "custom-xlc-id": "xlc-livedemoemail01",
@@ -589,14 +744,14 @@ async function main() {
                     });
                 }
 
-                const email2Res = await api(base, token, "/api/block/appendBlock", {
+                const email2Res = await callApi("/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
                     data: "contact@domain.com @工作邮箱",
                 });
                 const email2Id = email2Res?.data?.[0]?.doOperations?.[0]?.id;
                 if (email2Id) {
-                    await api(base, token, "/api/attr/setBlockAttrs", {
+                    await callApi("/api/attr/setBlockAttrs", {
                         id: email2Id,
                         attrs: {
                             "custom-xlc-id": "xlc-livedemoemail02",
@@ -610,14 +765,14 @@ async function main() {
                     });
                 }
 
-                const taxRes = await api(base, token, "/api/block/appendBlock", {
+                const taxRes = await callApi("/api/block/appendBlock", {
                     parentID: libDocId,
                     dataType: "markdown",
                     data: "[公司税号] 91110108MA00000000",
                 });
                 const taxId = taxRes?.data?.[0]?.doOperations?.[0]?.id;
                 if (taxId) {
-                    await api(base, token, "/api/attr/setBlockAttrs", {
+                    await callApi("/api/attr/setBlockAttrs", {
                         id: taxId,
                         attrs: {
                             "custom-xlc-id": "xlc-livedemotax001",
@@ -630,21 +785,11 @@ async function main() {
                         },
                     });
                 }
-            } catch {}
+            } catch (err) {
+                if (err && String(err.message || "").includes("[SANDBOX-")) throw err;
+            }
         }
     }
-
-    writeOwnerMarker(canonicalWs, {
-        owner: XLC_SERVE_OWNER,
-        workspace: canonicalWs,
-        port,
-        pid: process.pid,
-        kernelPid: pid,
-        kernelCreatedAtMs: spawnedProc.creationTimeMs,
-        processCreationDate: spawnedProc.processCreationDate || "",
-        startedAt,
-        kernelPath: spawnedProc.executablePath || kernel,
-    }, {managedRoots: DEFAULT_MANAGED_ROOTS, allowExactManagedRoot: true});
 
     const record = {
         owner: XLC_SERVE_OWNER,
@@ -659,6 +804,9 @@ async function main() {
         token,
         startedAt,
     };
+    if (fs.existsSync(INSTANCE_RECORD) && fs.lstatSync(INSTANCE_RECORD).isSymbolicLink()) {
+        throw new Error(`[SANDBOX-SECURITY] 实例记录路径为符号链接，拒绝写入: ${INSTANCE_RECORD}`);
+    }
     fs.writeFileSync(INSTANCE_RECORD, JSON.stringify(record, null, 2), "utf8");
 
     console.log("\n======================================================================");
@@ -692,6 +840,11 @@ module.exports = {
     tryReuseLiveInstance,
     verifyLiveInstanceRecord,
     prepareFreshWorkspace,
+    copyDistToWorkspace,
+    writePetalsConfig,
+    writeWorkspaceConf,
+    openKernelLog,
+    readWorkspaceToken,
 };
 
 if (require.main === module) {
