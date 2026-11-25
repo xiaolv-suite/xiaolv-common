@@ -1,4 +1,4 @@
-# Lv Common (Beta)
+# Lv Common
 
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
@@ -12,7 +12,6 @@
 ## 🚀 What's New in v0.10.90 (Cumulative Updates)
 
 - **Dedicated Clipboard Panel & Expanded Three-Column Layout**: Added a resident clipboard lane and history drawer in the desktop modal, enabling one-click insertion, saving to favorites, text cleaning, and copying; collapsible to a 36px bar with layout persistence; enlarged workbench modal (`min(1280px, 95vw) × min(880px, 94vh)`);
-- **SiYuan Desktop Exoskeleton Interop**: Launchpad integration with live status badges ("Online / Inactive") and secondary action shortcuts;
 - **Zero Typing Latency via Lazy Caching**: Introduced `cachedWatchedIds` and `cachedLibDocIds` lazy Set caches in transaction listeners, eradicating per-keystroke garbage collection during editor typing;
 - **Live AI Progress Tracker & Resilient Sync Retries**: Phase-based AI thinking cards and automated exponential backoff retries when encountering SiYuan sync locks;
 - **Settings UX Alignment**: 44px touch targets on navigation pills and standardized 38px inputs aligned with `$ui-checker` 47-point standards;
@@ -57,7 +56,7 @@ Traditional solutions fall short:
 1. **SiYuan Marketplace (Recommended)**: Open `Settings → Marketplace → Plugins` in SiYuan, search for **"Lv Common"** (`小驴常用`), and click Install & Enable.
 2. **Manual Offline Install / Rollback**:
    - Extract `package.zip` (or rollback archive `package-v0.10.78.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
-   - Enable **Lv Common (Beta)** in `Settings → Plugins`.
+   - Enable **Lv Common** in `Settings → Plugins`.
 
 ---
 

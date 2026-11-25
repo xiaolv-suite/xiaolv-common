@@ -91,15 +91,25 @@ function extractFirstBlockId(resp) {
     return ops.find((op) => /^\d{14}-[0-9a-z]{7}$/.test(op?.id ?? ""))?.id ?? "";
 }
 
+const OWNED_ISOLATED_PIDS = new Set();
+
+function trackOwnedPid(child) {
+    if (Number.isInteger(child?.pid) && child.pid > 4) OWNED_ISOLATED_PIDS.add(child.pid);
+    return child;
+}
+
 function killPid(pid) {
-    if (!pid) return;
+    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid || !OWNED_ISOLATED_PIDS.has(pid)) {
+        return;
+    }
     try {
         if (process.platform === "win32") {
-            spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore"});
+            spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
         } else {
             process.kill(pid, "SIGTERM");
         }
     } catch {}
+    OWNED_ISOLATED_PIDS.delete(pid);
 }
 
 async function waitKernel(deadlineMs = 30000) {
@@ -136,10 +146,10 @@ function check(name, ok, detail = "") {
     console.log(`[real-e2e] 已准备隔离工作区 ${WS} 并安装插件产物`);
 
     const logFd = () => fs.openSync(path.join(WS, ".kernel.log"), "a");
-    let child = spawn(kernelExe, ["serve", "-w", WS, "--port", PORT], {
+    let child = trackOwnedPid(spawn(kernelExe, ["serve", "-w", WS, "--port", PORT], {
         cwd: resourcesDir,
         stdio: ["ignore", logFd(), logFd()],
-    });
+    }));
 
     let browser = null;
     const cleanup = () => {
@@ -166,10 +176,10 @@ function check(name, ok, detail = "") {
         conf.lang = "zh_CN";
         fs.writeFileSync(confPath, JSON.stringify(conf, null, 2));
 
-        child = spawn(kernelExe, ["serve", "-w", WS, "--port", PORT], {
+        child = trackOwnedPid(spawn(kernelExe, ["serve", "-w", WS, "--port", PORT], {
             cwd: resourcesDir,
             stdio: ["ignore", logFd(), logFd()],
-        });
+        }));
         ver = await waitKernel(30000);
         if (!ver) throw new Error("隔离内核重启超时");
         const token = readToken(WS);

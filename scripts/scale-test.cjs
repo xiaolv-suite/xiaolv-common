@@ -56,11 +56,22 @@ function readToken(ws) {
     }
     return "";
 }
+const OWNED_ISOLATED_PIDS = new Set();
+
+function trackOwnedPid(child) {
+    if (Number.isInteger(child?.pid) && child.pid > 4) OWNED_ISOLATED_PIDS.add(child.pid);
+    return child;
+}
+
 function killTree(pid) {
+    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid || !OWNED_ISOLATED_PIDS.has(pid)) {
+        return;
+    }
     try {
-        if (process.platform === "win32") spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore"});
+        if (process.platform === "win32") spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
         else process.kill(pid, "SIGTERM");
     } catch {}
+    OWNED_ISOLATED_PIDS.delete(pid);
 }
 
 (async () => {
@@ -74,7 +85,7 @@ function killTree(pid) {
     let child = null;
     const bootLog = () => fs.openSync(path.join(WS, ".kernel.log"), "a");
     if (!up) {
-        child = spawn(KERNEL, ["serve", "-w", WS, "--port", PORT], {stdio: ["ignore", bootLog(), bootLog()]});
+        child = trackOwnedPid(spawn(KERNEL, ["serve", "-w", WS, "--port", PORT], {stdio: ["ignore", bootLog(), bootLog()]}));
         const deadline = Date.now() + 30_000;
         while (Date.now() < deadline && !up) {
             await new Promise((r) => setTimeout(r, 800));

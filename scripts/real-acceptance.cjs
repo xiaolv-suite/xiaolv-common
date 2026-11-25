@@ -15,7 +15,24 @@ try {
 }
 
 const ORIGIN = process.env.IT_ORIGIN || "http://127.0.0.1:6808";
-const TOKEN = process.env.IT_TOKEN || require(path.join("D:/思源插件/xiaolv-real-ws2/conf/conf.json")).api.token;
+const WS = process.env.IT_WS ? path.resolve(process.env.IT_WS) : "";
+function resolveAcceptanceToken() {
+    if (process.env.IT_TOKEN) return process.env.IT_TOKEN;
+    if (!WS) return "";
+    for (const confPath of [path.join(WS, "conf", "conf.json"), path.join(WS, "conf.json")]) {
+        if (!fs.existsSync(confPath)) continue;
+        try {
+            const conf = JSON.parse(fs.readFileSync(confPath, "utf8"));
+            if (conf?.api?.token) return conf.api.token;
+        } catch {}
+    }
+    return "";
+}
+const TOKEN = resolveAcceptanceToken();
+if (!TOKEN) {
+    console.error("[real-acceptance] 缺少 IT_TOKEN 或有效 IT_WS 隔离工作区令牌，拒绝盲连未知实例");
+    process.exit(1);
+}
 const DOC = process.env.IT_DOC || "";
 const results = [];
 const check = (name, ok, detail = "") => {

@@ -512,3 +512,29 @@ test("老板实机升级 6: Electron 独立系统置顶悬浮窗参数 (alwaysOn
         else global.window = origWin;
     }
 });
+
+test("R10 洁净度收敛: 元数据/文档去内测去外骨骼、死代码清理与 .xlc-quick-popover-title 类名对齐", () => {
+    const manifest = JSON.parse(fs.readFileSync(path.join(ROOT, "plugin.json"), "utf8"));
+    const pkg = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+    const readmeZh = fs.readFileSync(path.join(ROOT, "README.md"), "utf8");
+    const readmeEn = fs.readFileSync(path.join(ROOT, "README.en-US.md"), "utf8");
+
+    assert.equal(manifest.keywords.some((k) => String(k).includes("内测版")), false, "plugin.json keywords 不得含内测版");
+    assert.equal(pkg.keywords.some((k) => String(k).includes("内测版")), false, "package.json keywords 不得含内测版");
+    assert.equal(readmeZh.includes("内测版"), false, "README.md 不得含内测版");
+    assert.equal(readmeZh.includes("思源外骨骼"), false, "README.md 不得含退役外骨骼宣传");
+    assert.equal(readmeEn.includes("(Beta)"), false, "README.en-US.md 不得含 (Beta)");
+    assert.equal(readmeEn.includes("Exoskeleton"), false, "README.en-US.md 不得含退役外骨骼宣传");
+
+    assert.equal(fs.existsSync(path.join(ROOT, "src/service/exoskeleton-bridge.ts")), false, "死桥接 exoskeleton-bridge.ts 必须已删除");
+    const indexSrc = fs.readFileSync(path.join(ROOT, "src/index.ts"), "utf8");
+    const iconsSrc = fs.readFileSync(path.join(ROOT, "src/ui/icons.ts"), "utf8");
+    assert.equal(indexSrc.includes("exoskeletonCleaner"), false, "src/index.ts 不得残留 exoskeletonCleaner");
+    assert.equal(iconsSrc.includes("iconLvExoskeleton"), false, "src/ui/icons.ts 不得残留 iconLvExoskeleton");
+
+    const scssSrc = fs.readFileSync(path.join(ROOT, "src/styles/index.scss"), "utf8");
+    const modalSrc = fs.readFileSync(path.join(ROOT, "src/service/search-modal.ts"), "utf8");
+    assert.equal(scssSrc.includes(".xlc-popover-title"), false, "不得残留断链类名 .xlc-popover-title");
+    assert.match(scssSrc, /\.xlc-quick-popover-title\s*\{[^}]*min-width:\s*0;[^}]*text-overflow:\s*ellipsis;/s);
+    assert.match(modalSrc, /class="xlc-quick-popover-title"/);
+});

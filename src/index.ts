@@ -71,7 +71,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     public accessFailureNoticeAt: Record<"auth" | "permission", number> = {auth: 0, permission: 0};
     private scrimClickCleaner?: (() => void); private secondaryMenuCleaner?: (() => void);
     public noticeHubCleaner?: (() => void); public backupCleaner?: (() => void); public launchpadCleaner?: (() => void);
-    public exoskeletonCleaner?: (() => void); public mobileEntryCleaner?: (() => void); public searchCleaner?: (() => void); public dateCrossCleaner?: (() => void);
+    public mobileEntryCleaner?: (() => void); public searchCleaner?: (() => void); public dateCrossCleaner?: (() => void);
 
     async onload(): Promise<void> {
         safePerfMark("xiaolv-common-onload-start");
@@ -377,7 +377,6 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         try { this.noticeHubCleaner?.(); } catch {} this.noticeHubCleaner = undefined;
         try { this.backupCleaner?.(); } catch {} this.backupCleaner = undefined;
         try { this.launchpadCleaner?.(); } catch {} this.launchpadCleaner = undefined;
-        try { this.exoskeletonCleaner?.(); } catch {} this.exoskeletonCleaner = undefined;
         try { this.mobileEntryCleaner?.(); } catch {} this.mobileEntryCleaner = undefined;
         try { this.searchCleaner?.(); } catch {} this.searchCleaner = undefined;
         try { this.dateCrossCleaner?.(); } catch {} this.dateCrossCleaner = undefined;

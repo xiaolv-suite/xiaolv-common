@@ -84,7 +84,6 @@ export interface XiaolvCommonPluginContext {
     noticeHubCleaner?: () => void;
     backupCleaner?: () => void;
     launchpadCleaner?: () => void;
-    exoskeletonCleaner?: () => void;
     mobileEntryCleaner?: () => void;
     searchCleaner?: () => void;
     dateCrossCleaner?: () => void;

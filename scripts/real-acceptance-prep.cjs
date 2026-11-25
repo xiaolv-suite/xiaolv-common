@@ -68,11 +68,22 @@ function readToken(ws) {
     return "";
 }
 
+const OWNED_ISOLATED_PIDS = new Set();
+
+function trackOwnedPid(child) {
+    if (Number.isInteger(child?.pid) && child.pid > 4) OWNED_ISOLATED_PIDS.add(child.pid);
+    return child;
+}
+
 function killTree(pid) {
+    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid || !OWNED_ISOLATED_PIDS.has(pid)) {
+        return;
+    }
     try {
-        if (process.platform === "win32") spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore"});
+        if (process.platform === "win32") spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
         else process.kill(pid, "SIGTERM");
     } catch {}
+    OWNED_ISOLATED_PIDS.delete(pid);
 }
 
 function waitKernel(origin, deadlineMs) {
@@ -101,7 +112,7 @@ function waitKernel(origin, deadlineMs) {
     let child = null;
     const bootLog = () => fs.openSync(path.join(WS, ".kernel.log"), "a");
     if (!up) {
-        child = spawn(kernel, ["serve", "-w", WS, "--port", PORT], {stdio: ["ignore", bootLog(), bootLog()], detached: true});
+        child = trackOwnedPid(spawn(kernel, ["serve", "-w", WS, "--port", PORT], {stdio: ["ignore", bootLog(), bootLog()], detached: true}));
     child.unref();
         up = await waitKernel(ORIGIN, 30_000);
         if (!up) { console.error("[prep] 内核 30s 未就绪"); killTree(child.pid); process.exit(1); }
@@ -118,7 +129,7 @@ function waitKernel(origin, deadlineMs) {
     fs.writeFileSync(confPath, JSON.stringify(conf, null, 2) + "\n");
     if (child?.pid) killTree(child.pid);
     await new Promise((r) => setTimeout(r, 1500)); // 端口释放竞态兜底（R147）
-    child = spawn(kernel, ["serve", "-w", WS, "--port", PORT], {stdio: ["ignore", bootLog(), bootLog()], detached: true});
+    child = trackOwnedPid(spawn(kernel, ["serve", "-w", WS, "--port", PORT], {stdio: ["ignore", bootLog(), bootLog()], detached: true}));
     child.unref();
     up = await waitKernel(ORIGIN, 45_000);
     if (!up) { console.error("[prep] 内核重启未就绪"); killTree(child.pid); process.exit(1); }

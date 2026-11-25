@@ -9623,10 +9623,11 @@
       outline: none;
     }
 
-    .xlc-popover-title {
+    .xlc-quick-popover-title {
       font-size: 12px;
       color: var(--xlc-ink);
       flex: 1;
+      min-width: 0;
       overflow: hidden;
       text-overflow: ellipsis;
       white-space: nowrap;

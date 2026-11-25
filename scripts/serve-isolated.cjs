@@ -95,15 +95,47 @@ async function probe(url) {
     }
 }
 
-function killPid(pid) {
-    if (!pid) return;
+const OWNED_ISOLATED_PIDS = new Set();
+
+function isSafeIsolatedTargetPid(pid, expectedWorkspace = WORKSPACE, expectedPort = PREFERRED_PORT) {
+    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid) return false;
+    if (OWNED_ISOLATED_PIDS.has(pid)) return true;
+    if (process.platform !== "win32") return false;
+    try {
+        const res = spawnSync(
+            "powershell.exe",
+            ["-NoProfile", "-Command", `(Get-CimInstance Win32_Process -Filter "ProcessId=${pid}").CommandLine`],
+            {encoding: "utf8", timeout: 2500, windowsHide: true},
+        );
+        if (res.status !== 0) return false;
+        const cmdLine = String(res.stdout || "").trim().toLowerCase();
+        if (!cmdLine) return false;
+        const wsNorm = path.resolve(String(expectedWorkspace || WORKSPACE)).toLowerCase();
+        const hasKernel = cmdLine.includes("siyuan-kernel") || cmdLine.includes("siyuan.exe");
+        const hasWorkspace = cmdLine.includes(wsNorm);
+        const hasPort = Number.isInteger(expectedPort) && cmdLine.includes(`--port ${expectedPort}`);
+        return hasKernel && hasWorkspace && (expectedPort ? hasPort : true);
+    } catch {
+        return false;
+    }
+}
+
+function killPid(pid, {expectedWorkspace = WORKSPACE, expectedPort} = {}) {
+    if (!isSafeIsolatedTargetPid(pid, expectedWorkspace, expectedPort)) {
+        if (pid) console.warn(`[serve-isolated] 拒绝强杀非本脚本隔离内核进程 PID=${pid}`);
+        return false;
+    }
     try {
         if (process.platform === "win32") {
-            spawnSync("cmd.exe", ["/c", `taskkill /pid ${pid} /T /F`], {stdio: "ignore"});
+            spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
         } else {
             process.kill(pid, "SIGTERM");
         }
-    } catch {}
+        OWNED_ISOLATED_PIDS.delete(pid);
+        return true;
+    } catch {
+        return false;
+    }
 }
 
 async function stopLiveInstance() {
@@ -121,8 +153,10 @@ async function stopLiveInstance() {
                         signal: AbortSignal.timeout(2000),
                     });
                 } catch {}
-                killPid(info.pid);
-                stopped = true;
+                stopped = killPid(Number(info.pid), {
+                    expectedWorkspace: info.workspace || WORKSPACE,
+                    expectedPort: Number(info.port) || undefined,
+                });
             }
         } catch {}
         try { fs.unlinkSync(INSTANCE_RECORD); } catch {}
@@ -257,6 +291,7 @@ async function main() {
     );
     child.unref();
     const pid = child.pid;
+    if (Number.isInteger(pid) && pid > 4) OWNED_ISOLATED_PIDS.add(pid);
 
     let isReady = false;
     for (let i = 0; i < 40; i++) {
@@ -264,7 +299,7 @@ async function main() {
         if (await probe(base)) { isReady = true; break; }
     }
     if (!isReady) {
-        if (pid) killPid(pid);
+        if (pid) killPid(pid, {expectedWorkspace: WORKSPACE, expectedPort: port});
         throw new Error(`隔离思源内核启动超时 (${base})，请查看日志：${logPath}`);
     }
 

@@ -60,11 +60,22 @@ function readToken(ws) {
     return "";
 }
 
+const OWNED_ISOLATED_PIDS = new Set();
+
+function trackOwnedPid(child) {
+    if (Number.isInteger(child?.pid) && child.pid > 4) OWNED_ISOLATED_PIDS.add(child.pid);
+    return child;
+}
+
 function killTree(pid) {
+    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid || !OWNED_ISOLATED_PIDS.has(pid)) {
+        return;
+    }
     try {
-        if (process.platform === "win32") spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore"});
+        if (process.platform === "win32") spawn("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
         else process.kill(pid, "SIGTERM");
     } catch {}
+    OWNED_ISOLATED_PIDS.delete(pid);
 }
 
 (async () => {
@@ -77,7 +88,7 @@ function killTree(pid) {
         console.log(`[it] 复用运行中的内核 ${ORIGIN}`);
     } else {
         const log = fs.openSync(path.join(ws, ".kernel.log"), "a");
-        child = spawn(kernelExe, ["serve", "-w", ws, "--port", PORT], {stdio: ["ignore", log, log]});
+        child = trackOwnedPid(spawn(kernelExe, ["serve", "-w", ws, "--port", PORT], {stdio: ["ignore", log, log]}));
         const deadline = Date.now() + 30_000;
         while (Date.now() < deadline && !up) {
             await new Promise((r) => setTimeout(r, 800));

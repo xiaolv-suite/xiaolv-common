@@ -106,9 +106,9 @@ async function main() {
     console.log(`[isolated] 启动隔离内核：${kernel}`);
     console.log(`[isolated]   工作区 ${ws}`);
     console.log(`[isolated]   端口   ${PORT}（日志 ${logPath}）`);
-    child = spawn(kernel, ["serve", "-w", ws, "--port", PORT], {
+    child = trackOwnedPid(spawn(kernel, ["serve", "-w", ws, "--port", PORT], {
         stdio: ["ignore", fs.openSync(logPath, "a"), fs.openSync(logPath, "a")],
-    });
+    }));
     child.on("error", (err) => {
         console.error(`[isolated] 内核启动失败：${err.message}`);
         process.exit(1);
@@ -185,14 +185,25 @@ async function main() {
     process.exit(exitCode);
 }
 
+const OWNED_ISOLATED_PIDS = new Set();
+
+function trackOwnedPid(child) {
+    if (Number.isInteger(child?.pid) && child.pid > 4) OWNED_ISOLATED_PIDS.add(child.pid);
+    return child;
+}
+
 function killTree(pid) {
+    if (!Number.isInteger(pid) || pid <= 4 || pid === process.pid || pid === process.ppid || !OWNED_ISOLATED_PIDS.has(pid)) {
+        return;
+    }
     try {
         if (process.platform === "win32") {
-            spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore"});
+            spawnSync("taskkill", ["/pid", String(pid), "/T", "/F"], {stdio: "ignore", windowsHide: true});
         } else {
             process.kill(pid, "SIGTERM");
         }
     } catch {}
+    OWNED_ISOLATED_PIDS.delete(pid);
 }
 
 main().catch((err) => {
