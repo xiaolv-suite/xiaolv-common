@@ -3,9 +3,12 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 const fs = require("node:fs");
+const os = require("node:os");
 const path = require("node:path");
 const Module = require("node:module");
+const {spawnSync} = require("node:child_process");
 const {buildSync} = require("esbuild");
+const sass = require("sass");
 
 const {dialog} = require("./.build/entry.cjs");
 const {CommonSearchDialog} = dialog;
@@ -34,12 +37,18 @@ function loadCommandsWithStub() {
 const {HostBridge} = loadCommandsWithStub();
 const ROOT = path.resolve(__dirname, "..");
 
-test("R443-1: dist/index.css 与 SCSS 源码零 :has() 样式风暴选择器", () => {
+test("R443-1: SCSS 内存编译与源码零 :has() 样式风暴选择器（无 dist 干净 CI 可跑）", () => {
+    const entryScss = path.join(ROOT, "src", "styles", "index.scss");
+    const compiled = sass.compile(entryScss, {silenceDeprecations: ["import"]});
+    const compiledMatches = compiled.css.match(/:has\(/g) ?? [];
+    assert.equal(compiledMatches.length, 0, `SCSS 内存编译产物不得包含任何 :has( 选择器，实际发现 ${compiledMatches.length} 条`);
+
     const distCssPath = path.join(ROOT, "dist", "index.css");
-    assert.ok(fs.existsSync(distCssPath), "dist/index.css 必须存在（请先 build）");
-    const distCss = fs.readFileSync(distCssPath, "utf8");
-    const distMatches = distCss.match(/:has\(/g) ?? [];
-    assert.equal(distMatches.length, 0, `dist/index.css 不得包含任何 :has( 选择器，实际发现 ${distMatches.length} 条`);
+    if (fs.existsSync(distCssPath)) {
+        const distCss = fs.readFileSync(distCssPath, "utf8");
+        const distMatches = distCss.match(/:has\(/g) ?? [];
+        assert.equal(distMatches.length, 0, `dist/index.css 不得包含任何 :has( 选择器，实际发现 ${distMatches.length} 条`);
+    }
 
     const scssDir = path.join(ROOT, "src", "styles");
     for (const file of fs.readdirSync(scssDir)) {
@@ -50,6 +59,64 @@ test("R443-1: dist/index.css 与 SCSS 源码零 :has() 样式风暴选择器", (
         const scssMatches = raw.match(/:has\(/g) ?? [];
         assert.equal(scssMatches.length, 0, `src/styles/${file} 不得包含任何有效 :has( 选择器，实际发现 ${scssMatches.length} 条`);
     }
+});
+
+test("R443-1b: check-package 硬门禁负向验证（注入 :has() 必失败，零 :has() 通过）", (t) => {
+    const checker = path.join(ROOT, "scripts", "check-package.cjs");
+    const tmpDir = fs.mkdtempSync(path.join(os.tmpdir(), "xlc-pkg-has-gate-"));
+    t.after(() => fs.rmSync(tmpDir, {recursive: true, force: true}));
+
+    // 构造最小合法 root-relative zip（复用 package-check 最小结构）
+    const requiredEntries = [
+        "index.js", "index.css", "plugin.json", "README.md", "LICENSE", "icon.png", "preview.png",
+        "i18n/zh-CN.json", "i18n/en.json",
+    ];
+    const localParts = [];
+    const centralParts = [];
+    let localOffset = 0;
+    for (const entry of requiredEntries) {
+        const name = Buffer.from(entry, "utf8");
+        const local = Buffer.alloc(30);
+        local.writeUInt32LE(0x04034b50, 0);
+        local.writeUInt16LE(20, 4);
+        local.writeUInt16LE(name.length, 26);
+        localParts.push(local, name);
+        const central = Buffer.alloc(46);
+        central.writeUInt32LE(0x02014b50, 0);
+        central.writeUInt16LE(20, 4);
+        central.writeUInt16LE(20, 6);
+        central.writeUInt16LE(name.length, 28);
+        central.writeUInt32LE(localOffset, 42);
+        centralParts.push(central, name);
+        localOffset += local.length + name.length;
+    }
+    const centralDir = Buffer.concat(centralParts);
+    const eocd = Buffer.alloc(22);
+    eocd.writeUInt32LE(0x06054b50, 0);
+    eocd.writeUInt16LE(requiredEntries.length, 8);
+    eocd.writeUInt16LE(requiredEntries.length, 10);
+    eocd.writeUInt32LE(centralDir.length, 12);
+    eocd.writeUInt32LE(localOffset, 16);
+    const zipPath = path.join(tmpDir, "package.zip");
+    fs.writeFileSync(zipPath, Buffer.concat([...localParts, centralDir, eocd]));
+
+    const badCss = path.join(tmpDir, "bad.css");
+    fs.writeFileSync(badCss, ".b3-dialog:has(.xlc-dialog){opacity:1}", "utf8");
+    const badRes = spawnSync(process.execPath, [checker, zipPath], {
+        encoding: "utf8",
+        env: {...process.env, XLC_CHECK_CSS_PATH: badCss},
+    });
+    assert.equal(badRes.status, 1, "包含 :has() 的样式产物必须触发 check-package 失败");
+    assert.match(badRes.stderr, /:has\(/);
+
+    const goodCss = path.join(tmpDir, "good.css");
+    fs.writeFileSync(goodCss, ".b3-dialog.xlc-sovereign-dialog{opacity:1}", "utf8");
+    const goodRes = spawnSync(process.execPath, [checker, zipPath], {
+        encoding: "utf8",
+        env: {...process.env, XLC_CHECK_CSS_PATH: goodCss},
+    });
+    assert.equal(goodRes.status, 0, goodRes.stderr);
+    assert.match(goodRes.stdout, /CSS 零 :has\(\)/);
 });
 
 test("R443-2: 拖拽列宽 pointermove 仅 rAF 更新样式且不写 localStorage，pointerup 才统一落盘 1 次", () => {

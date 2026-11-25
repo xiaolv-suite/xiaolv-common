@@ -65,10 +65,28 @@ if (pluginManifest.version !== packageJson.version) {
     failures.push(`版本不一致：plugin.json ${pluginManifest.version} vs package.json ${packageJson.version}`);
 }
 
+// 5) 构建样式产物零 :has() 硬门禁（仅在默认打包校验或显式传入 XLC_CHECK_CSS_PATH 时强制校验，兼容无 dist 的独立 zip 单测）
+const cssPath = process.env.XLC_CHECK_CSS_PATH
+    ? path.resolve(process.env.XLC_CHECK_CSS_PATH)
+    : (!process.argv[2] ? path.join(ROOT, "dist", "index.css") : null);
+let cssChecked = false;
+if (cssPath) {
+    cssChecked = true;
+    if (!fs.existsSync(cssPath)) {
+        failures.push(`缺少构建样式文件：${path.relative(ROOT, cssPath) || cssPath}`);
+    } else {
+        const cssText = fs.readFileSync(cssPath, "utf8");
+        const hasMatches = cssText.match(/:has\(/g) || [];
+        if (hasMatches.length > 0) {
+            failures.push(`样式产物禁止包含 :has() 选择器（${path.basename(cssPath)} 命中 ${hasMatches.length} 处）`);
+        }
+    }
+}
+
 if (failures.length > 0) {
     console.error("check-package 失败：");
     for (const f of failures) console.error("  - " + f);
     console.error(`包内条目（${entries.length}）：\n  ` + entries.join("\n  "));
     process.exit(1);
 }
-console.log(`check-package ✓：${entries.length} 个条目全部根相对且必需文件齐全，版本 ${pluginManifest.version}`);
+console.log(`check-package ✓：${entries.length} 个条目全部根相对且必需文件齐全，版本 ${pluginManifest.version}${cssChecked ? "，CSS 零 :has()" : ""}`);
