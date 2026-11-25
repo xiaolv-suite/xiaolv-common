@@ -401,20 +401,32 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
         unlisten();
     });
 
-    await t.test("lvAi · 统一凭据配置与读取", () => {
-        lvAi.setConfig({
-            apiKey: "sk-test-shared-key-123456",
-            endpoint: "https://api.deepseek.com/v1",
-            model: "deepseek-chat",
-        });
+    await t.test("lvAi · 统一凭据配置与读取", async () => {
+        const origFetch = globalThis.fetch;
+        globalThis.fetch = async (url) => {
+            if (String(url).includes("/api/setting/setSecrets")) {
+                return { ok: true, status: 200, json: async () => ({ code: 0, data: {} }) };
+            }
+            return { ok: true, status: 200, json: async () => ({ code: 0, data: {} }) };
+        };
+        try {
+            lvAi.setConfig({
+                apiKey: "sk-test-shared-key-123456",
+                endpoint: "https://api.deepseek.com/v1",
+                model: "deepseek-chat",
+            });
+            await new Promise((r) => setTimeout(r, 20));
 
-        const cfg = lvAi.getConfig();
-        assert.notEqual(cfg, null);
-        assert.equal(cfg.apiKey, undefined);
-        assert.equal(cfg.hasSecret, true);
-        assert.equal(cfg.secretSlot, "lv_ai_secret_tier2_apikey");
-        assert.equal(cfg.model, "deepseek-chat");
-        assert.equal((localStorage.getItem("lv_ai_shared_config") || "").includes("sk-test-shared-key-123456"), false);
+            const cfg = lvAi.getConfig();
+            assert.notEqual(cfg, null);
+            assert.equal(cfg.apiKey, undefined);
+            assert.equal(cfg.hasSecret, true);
+            assert.equal(cfg.secretSlot, "lv_ai_secret_tier2_apikey");
+            assert.equal(cfg.model, "deepseek-chat");
+            assert.equal((localStorage.getItem("lv_ai_shared_config") || "").includes("sk-test-shared-key-123456"), false);
+        } finally {
+            globalThis.fetch = origFetch;
+        }
     });
 
     await t.test("lvBackup · 全家桶一键联合灾备切面：注册、全量导出与一键联合恢复", async () => {
