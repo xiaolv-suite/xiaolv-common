@@ -147,7 +147,7 @@
 
 1. **思源集市安装（推荐）**：在思源笔记中打开 `设置 → 集市 → 插件`，搜索 **「小驴常用」**（或 `xiaolv-common`）点击下载并启用。
 2. **离线包手动安装 / 回滚升级**：
-   - 获取项目根目录产出的 `package.zip`（或回滚包 `package-v0.10.78.zip`）；
+   - 获取项目根目录产出的 `package.zip`（或回滚包 `package-v0.10.90.zip`）；
    - 解压到思源工作空间 `<workspace>/data/plugins/xiaolv-common/` 目录（确保 `plugin.json`、`index.js`、`index.css` 位于该目录根层）；
    - 在思源笔记 `设置 → 插件` 中开启「小驴常用」。
 

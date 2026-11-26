@@ -56,7 +56,7 @@ Traditional solutions fall short:
 
 1. **SiYuan Marketplace (Recommended)**: Open `Settings → Marketplace → Plugins` in SiYuan, search for **"Lv Common"** (`小驴常用`), and click Install & Enable.
 2. **Manual Offline Install / Rollback**:
-   - Extract `package.zip` (or rollback archive `package-v0.10.78.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
+   - Extract `package.zip` (or rollback archive `package-v0.10.90.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
    - Enable **Lv Common** in `Settings → Plugins`.
 
 ---
@@ -219,7 +219,7 @@ v0.10.82 Local Release: Starter Packs Hub with ready-to-use industry suites & de
   - **Top Drag Handle & Memory**: Drag anywhere with coordinate persistence;
   - **1-Click Collapse to Floating Pill**: Minimizes to `search.mini.collapsed-pill` at the desktop margin, expanding on click.
 - **Deep Ecosystem Interoperability (T-0817~T-0820 / Batch F15)**:
-  - **External Bridge (window.xiaolvCommon) Contract Alignment**: Added populated `content` fields to search, recent, and get endpoints, ensuring Lv Raikiri (`siyuan-speed-switch`) and quickgate copy clean snippet text on Enter;
+  - **External Bridge (window.xiaolvCommon) Contract Alignment**: Added populated `content` fields to search, recent, and get endpoints, ensuring Lv Raikiri (`siyuan-speed-switch`) copies clean snippet text on Enter;
   - **Dynamic Ecosystem Macro Matrix**: Asynchronous resolution of `{{xlc:home:today}}` / `{{xlc:butler:today}}` (Lv Home reminders), `{{xlc:task:today}}` (Task Horizon), `{{xlc:glean:recent}}` (Lv Glean clips), `{{xlc:contacts:recent}}` (Lv Contacts cards), and `{{xlc:checkin:today}}` (Lv Checkin) with timeout circuit breaking and graceful fallback text when uninstalled;
   - **Federated Ecosystem Search**: Concurrent multi-plugin queries for reminders, clips, and habits with direct Enter insertion;
   - **1-Click Push to Lv Home Memo**: Added `📋` promote action on clipboard history cards to create reminders directly in Lv Home;
@@ -311,6 +311,7 @@ v0.10.81 Local Release: Default-on clipboard history with capacity tiers, 1-clic
 | **Lv Checkin** | Local-first habit and goal check-in workbench | [xiaolv-suite/siyuan-checkin](https://github.com/xiaolv-suite/siyuan-checkin) |
 | **Lv Contacts** | Relationship network, contact profiles, and interaction logs | [xiaolv-suite/siyuan-contacts](https://github.com/xiaolv-suite/siyuan-contacts) |
 | **Lv Glean** | Clipping and deep reading review management | [xiaolv-suite/siyuan-glean](https://github.com/xiaolv-suite/siyuan-glean) |
+| **Lv Cards** | Native FSRS spaced-repetition engine, atomic card authoring & maintenance | [xiaolv-suite/siyuan-lv-cards](https://github.com/xiaolv-suite/siyuan-lv-cards) |
 | **Lv Exam** | Local exam preparation, test banks, and wrong answer review | [xiaolv-suite/siyuan-exam](https://github.com/xiaolv-suite/siyuan-exam) |
 | **Lv Home** | Family records, living asset ledger, and reminder center | [xiaolv-suite/siyuan-home](https://github.com/xiaolv-suite/siyuan-home) |
 
