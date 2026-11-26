@@ -405,8 +405,18 @@ test("老板实机升级 2/3/4/5: 紧凑顶栏、视图页签分离、分类箭�
         dlg.dialog.element.querySelector('[data-xlc-control="search.mini.hero-all-clips"]').click();
         await new Promise((r) => setTimeout(r, 20));
         assert.equal(dlg.dialog.element.querySelectorAll(".xlc-row").length, 4, "剪贴板专页必须展示全部 4 条剪贴板历史");
+        assert.equal(dlg.dialog.element.querySelector(".xlc-group-head--omni"), null, "剪贴板专页绝不可错误渲染「思源全库匹配内容块」分组头");
 
-        // 点击「🪟」在无 Electron 环境下平滑降级为思源内悬浮窗且零报错
+        // 切回完整标准版：迷你分类栏与首页剪贴板卡必须同步隐藏，不遗留空工具条
+        dlg.toggleMiniMode();
+        await new Promise((r) => setTimeout(r, 20));
+        assert.equal(dlg.getMiniMode(), false);
+        assert.equal(dlg.dialog.element.querySelector('[data-xlc-control="search.mini.category-chips-wrap"]').style.display, "none", "切回完整版必须隐藏迷你分类栏");
+        assert.equal(dlg.dialog.element.querySelector('[data-xlc-control="search.mini.hero-card"]').style.display, "none", "切回完整版必须隐藏迷你首页剪贴板卡");
+
+        // 切回迷你模式再点「🪟」在无 Electron 环境下平滑降级为思源内悬浮窗且零报错
+        dlg.toggleMiniMode();
+        await new Promise((r) => setTimeout(r, 20));
         dlg.dialog.element.querySelector('[data-xlc-control="search.desktop-float"]').click();
         assert.ok(notifications.some((m) => m.includes("思源内无遮罩悬浮窗")));
 

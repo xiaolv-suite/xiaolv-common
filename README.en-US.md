@@ -11,11 +11,12 @@
 
 ## 🚀 What's New in v0.10.90 (Cumulative Updates)
 
-- **Dedicated Clipboard Panel & Expanded Three-Column Layout**: Added a resident clipboard lane and history drawer in the desktop modal, enabling one-click insertion, saving to favorites, text cleaning, and copying; collapsible to a 36px bar with layout persistence; enlarged workbench modal (`min(1280px, 95vw) × min(880px, 94vh)`);
-- **Zero Typing Latency via Lazy Caching**: Introduced `cachedWatchedIds` and `cachedLibDocIds` lazy Set caches in transaction listeners, eradicating per-keystroke garbage collection during editor typing;
-- **Live AI Progress Tracker & Resilient Sync Retries**: Phase-based AI thinking cards and automated exponential backoff retries when encountering SiYuan sync locks;
-- **Settings UX Alignment**: 44px touch targets on navigation pills and standardized 38px inputs aligned with `$ui-checker` 47-point standards;
-- **Daily Note Sync Hardening**: Fully compatible multi-level workspace daily note probing with double conflict file filtering and concurrency mutex locking.
+- **Compact Topbar & Unmasked Non-Modal Floating**: Mini mode features a unified single-row compact drag bar, while the full desktop workbench opens unmasked and non-modal by default so you can keep typing and clicking across editor paragraphs;
+- **High-Density Cards & Instant Category Jump**: Compact mini rows display more items per screen, paired with scrollable category pills, left/right pager arrows, one-click category expansion, and instant jump filtering;
+- **Live Clipboard Hero & Four Dedicated Mini Tabs**: Home view surfaces the 3 latest clipboard entries with a one-click jump to the full `Clipboard` tab alongside dedicated `Home`, `Common`, `Clipboard`, and `Starred` tabs;
+- **Standalone Always-On-Top Desktop Float Window**: Pop out a standalone always-on-top window that stays visible above external apps even when SiYuan is minimized;
+- **Unified AI Thinking Experience & Real Cancellation**: All AI entry points (Transforms, Capture Tidy/Draft, `?` Semantic Search, Tag Audit, and Smart Template Expansion) render unified `.lv-ai-thinking` cards with `AbortSignal` cancellation;
+- **Zero `:has()` Performance & Resilient Sync**: Eliminated all CSS `:has()` selectors, debounced selection/column-resize persistence, and hardened multi-level daily note probing and sync-lock retries.
 
 ---
 
@@ -317,6 +318,6 @@ v0.10.81 Local Release: Default-on clipboard history with capacity tiers, 1-clic
 
 ## 💬 Community & Feedback
 
-- **Beta Tester QQ Group**: **871707735**
+- **Community & Feedback QQ Group**: **871707735**
 - **Issue Tracker**: [GitHub Issues](https://github.com/xiaolv-suite/xiaolv-common/issues)
 - **License**: [MIT License](./LICENSE)

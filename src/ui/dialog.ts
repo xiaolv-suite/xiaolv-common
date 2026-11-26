@@ -4469,8 +4469,11 @@ export class CommonSearchDialog {
             let commonHeaderPlaced = false;
             let omniHeaderPlaced = false;
             let lastClipTimeGroup: "today" | "yesterday" | "earlier" | null = null;
-            const hasCommon = this.results.some((r) => !r.isOmni);
-            const hasOmni = this.results.some((r) => r.isOmni);
+            const isRealOmniEntry = (r: SearchEntry | undefined): boolean => Boolean(
+                r && r.isOmni && !r.id.startsWith("xlc-clip-") && this.currentScope !== "clipboard"
+            );
+            const hasCommon = this.results.some((r) => !isRealOmniEntry(r));
+            const hasOmni = this.results.some((r) => isRealOmniEntry(r));
 
             // 当前文档上下文智能感知推荐（CAND-031 / TODO-FEAT-026）
             if (this.currentScope === "all" && !this.lastQueryText && groupLabels.length === 0 && this.deps.getDocumentContext) {
@@ -4520,11 +4523,11 @@ export class CommonSearchDialog {
                         list.appendChild(timeHead);
                     }
                 }
-                if (entry && !entry.isOmni && !commonHeaderPlaced && hasCommon && hasOmni && groupLabels.length === 0) {
+                if (entry && !isRealOmniEntry(entry) && !commonHeaderPlaced && hasCommon && hasOmni && groupLabels.length === 0) {
                     commonHeaderPlaced = true;
                     const cHead = document.createElement("div");
                     cHead.className = "xlc-group-head xlc-group-head--common";
-                    const commonCount = this.results.filter((r) => !r.isOmni).length;
+                    const commonCount = this.results.filter((r) => !isRealOmniEntry(r)).length;
                     const cLabel = document.createElement("span");
                     cLabel.textContent = `📌 常用语资产 (${commonCount})`;
                     const cTip = document.createElement("span");
@@ -4533,11 +4536,11 @@ export class CommonSearchDialog {
                     cHead.append(cLabel, cTip);
                     list.appendChild(cHead);
                 }
-                if (entry && entry.isOmni && !omniHeaderPlaced) {
+                if (isRealOmniEntry(entry) && !omniHeaderPlaced) {
                     omniHeaderPlaced = true;
                     const omniHead = document.createElement("div");
                     omniHead.className = "xlc-group-head xlc-group-head--omni";
-                    const omniCount = this.results.filter((r) => r.isOmni).length;
+                    const omniCount = this.results.filter((r) => isRealOmniEntry(r)).length;
                     const oLabel = document.createElement("span");
                     oLabel.textContent = `🔍 思源全库匹配内容块 (${omniCount})`;
                     const oTip = document.createElement("span");
@@ -8783,10 +8786,9 @@ export class CommonSearchDialog {
             this.renderList(miniListEl);
         }
 
-        if (this.miniMode) {
-            this.renderMiniHeroCard();
-            this.renderMiniCategoryChips();
-        } else {
+        this.renderMiniHeroCard();
+        this.renderMiniCategoryChips();
+        if (!this.miniMode) {
             this.hideMiniPreviewPopover();
         }
 

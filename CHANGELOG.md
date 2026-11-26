@@ -1,6 +1,6 @@
 # 更新日志
 
-本文件记录「小驴常用（内测版）」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
+本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
 ## [0.10.90] - 2026-11-23
 - 启动剪贴板自动监听静默 5 秒：延迟注册 copy/cut/focus 后台监听，静默期内用户主动剪贴板命令不受阻断；
