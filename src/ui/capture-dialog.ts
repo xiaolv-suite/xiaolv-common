@@ -32,6 +32,7 @@ export function openCaptureFormDialog(
     let closed = false;
     let saving = false;
     let savedSuccessfully = false;
+    let explicitlyCanceled = false;
     let contentElRef: HTMLTextAreaElement | null = null;
     let titleElRef: HTMLInputElement | null = null;
     let aliasElRef: HTMLInputElement | null = null;
@@ -71,7 +72,7 @@ export function openCaptureFormDialog(
         width: isMobileModal ? "100vw" : "min(620px, 92vw)",
         height: isMobileModal ? "100dvh" : "min(860px, 92vh)",
         destroyCallback: () => {
-            if (!savedSuccessfully && contentElRef) {
+            if (!savedSuccessfully && !explicitlyCanceled && contentElRef) {
                 const draftVal = contentElRef.value.trim();
                 if (draftVal.length > 0) {
                     setSessionDraft({
@@ -817,6 +818,8 @@ export function openCaptureFormDialog(
         cancelBtn.setAttribute("aria-label", t("cancel") || "取消新建");
     }
     cancelBtn.addEventListener("click", () => {
+        explicitlyCanceled = true;
+        setSessionDraft(null);
         closed = true;
         ++tidySeq;
         ++draftSeq;

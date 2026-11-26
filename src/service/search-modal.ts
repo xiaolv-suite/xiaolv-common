@@ -48,7 +48,8 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
         entries = [];
     }
 
-    if (typeof document === "undefined") return;
+    if (plugin.unloading || typeof document === "undefined") return;
+    closeQuickAccessPopover(plugin);
 
     const popover = document.createElement("div");
     popover.className = "xlc-quick-popover";
@@ -124,24 +125,41 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     }
     popover.appendChild(list);
 
+    let dismissed = false;
+    let listenersAttached = false;
+    let attachTimer: ReturnType<typeof setTimeout> | null = null;
     const onDocClick = (ev: MouseEvent) => {
+        if (dismissed) return;
         if (!popover.contains(ev.target as Node)) {
             closeQuickAccessPopover(plugin);
         }
     };
     const onKeydown = (ev: KeyboardEvent) => {
+        if (dismissed) return;
         if (ev.key === "Escape") {
             closeQuickAccessPopover(plugin);
         }
     };
-    setTimeout(() => {
-        document.addEventListener("click", onDocClick, { capture: true, once: true });
-        document.addEventListener("keydown", onKeydown, { once: true });
+    attachTimer = setTimeout(() => {
+        attachTimer = null;
+        if (dismissed) return;
+        listenersAttached = true;
+        document.addEventListener("click", onDocClick, { capture: true });
+        document.addEventListener("keydown", onKeydown);
     }, 10);
 
     plugin.quickAccessPopoverDismiss = () => {
-        document.removeEventListener("click", onDocClick, { capture: true });
-        document.removeEventListener("keydown", onKeydown);
+        if (dismissed) return;
+        dismissed = true;
+        if (attachTimer !== null) {
+            clearTimeout(attachTimer);
+            attachTimer = null;
+        }
+        if (listenersAttached) {
+            listenersAttached = false;
+            document.removeEventListener("click", onDocClick, { capture: true });
+            document.removeEventListener("keydown", onKeydown);
+        }
         popover.remove();
     };
 
