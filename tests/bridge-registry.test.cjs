@@ -30,7 +30,7 @@ test("BridgeRegistry · 窗口桥挂载与生命周期管理", () => {
         const registry = new BridgeRegistry({
             service: mockService,
             host: {},
-            version: "0.10.90",
+            version: "0.10.91",
             addAgentCapability: (cap) => { agentRegistered = cap; },
             openSearch: () => {},
             saveSelection: async () => {},
@@ -90,7 +90,7 @@ test("BridgeRegistry · 协议命令执行与参数分发", async () => {
     const registry = new BridgeRegistry({
         service: mockService,
         host: {},
-        version: "0.10.90",
+        version: "0.10.91",
         openSearch: () => {},
         saveSelection: async () => {},
         discoverCurrentDocument: async () => ({ok: true}),

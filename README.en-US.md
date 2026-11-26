@@ -9,14 +9,14 @@
 
 ---
 
-## 🚀 What's New in v0.10.90 (Cumulative Updates)
+## 🚀 What's New in v0.10.91 (2026-11-26 Milestone Release)
 
 - **Compact Topbar & Unmasked Non-Modal Floating**: Mini mode features a unified single-row compact drag bar, while the full desktop workbench opens unmasked and non-modal by default so you can keep typing and clicking across editor paragraphs;
 - **High-Density Cards & Instant Category Jump**: Compact mini rows display more items per screen, paired with scrollable category pills, left/right pager arrows, one-click category expansion, and instant jump filtering;
 - **Live Clipboard Hero & Four Dedicated Mini Tabs**: Home view surfaces the 3 latest clipboard entries with a one-click jump to the full `Clipboard` tab alongside dedicated `Home`, `Common`, `Clipboard`, and `Starred` tabs;
 - **Standalone Always-On-Top Desktop Float Window**: Pop out a standalone always-on-top window that stays visible above external apps even when SiYuan is minimized;
-- **Unified AI Thinking Experience & Real Cancellation**: All AI entry points (Transforms, Capture Tidy/Draft, `?` Semantic Search, Tag Audit, and Smart Template Expansion) render unified `.lv-ai-thinking` cards with `AbortSignal` cancellation;
-- **Zero `:has()` Performance & Resilient Sync**: Eliminated all CSS `:has()` selectors, debounced selection/column-resize persistence, and hardened multi-level daily note probing and sync-lock retries.
+- **Shared Ecosystem Hubs & Unified `.lv-ai-thinking` AI Experience**: Integrated with Launchpad, unified AI Router, Block Assistant 1–8 native base + custom double-click, Backup/Restore, and `#### 🐴 小驴记录` 4-level diary sync; all AI entry points render unified `.lv-ai-thinking` cards with `AbortSignal` cancellation;
+- **60fps Zero `:has()` / Zero Heavy-Blur Performance**: Eliminated CSS `:has()` selectors and `blur(>=15px)`, deferred clipboard auto-listen by 5s on startup with lazy `CaptureDialog`, debounced selection/column-resize persistence, and hardened multi-level daily note probing.
 
 ---
 
@@ -56,7 +56,7 @@ Traditional solutions fall short:
 
 1. **SiYuan Marketplace (Recommended)**: Open `Settings → Marketplace → Plugins` in SiYuan, search for **"Lv Common"** (`小驴常用`), and click Install & Enable.
 2. **Manual Offline Install / Rollback**:
-   - Extract `package.zip` (or rollback archive `package-v0.10.90.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
+   - Extract `package.zip` (or rollback archive `package-v0.10.91.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
    - Enable **Lv Common** in `Settings → Plugins`.
 
 ---
