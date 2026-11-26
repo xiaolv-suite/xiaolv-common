@@ -47,6 +47,8 @@ export function openCaptureFormDialog(
     let draftAbort: AbortController | null = null;
     let tidyThinkingHandle: ReturnType<typeof mountLvAiThinkingCard> | null = null;
     let draftThinkingHandle: ReturnType<typeof mountLvAiThinkingCard> | null = null;
+    let aliasCheckTimer: ReturnType<typeof setTimeout> | null = null;
+    let aliasInitTimer: ReturnType<typeof setTimeout> | null = null;
     const cleanupAiWaiters = (): void => {
         if (tidyAbort) {
             tidyAbort.abort();
@@ -95,6 +97,14 @@ export function openCaptureFormDialog(
             }
             ++tidySeq;
             ++draftSeq;
+            if (aliasInitTimer !== null) {
+                clearTimeout(aliasInitTimer);
+                aliasInitTimer = null;
+            }
+            if (aliasCheckTimer !== null) {
+                clearTimeout(aliasCheckTimer);
+                aliasCheckTimer = null;
+            }
             cleanupAiWaiters();
         },
     });
@@ -225,6 +235,7 @@ export function openCaptureFormDialog(
     (aliasEl.parentElement as HTMLElement).appendChild(aliasHint);
 
     const syncAliasRecommendation = () => {
+        if (closed) return;
         const currentTitle = (titleEl as HTMLInputElement).value.trim();
         const currentAlias = (aliasEl as HTMLInputElement).value.trim();
         if (!currentTitle) {
@@ -261,13 +272,21 @@ export function openCaptureFormDialog(
     };
 
     titleEl.addEventListener("input", syncAliasRecommendation);
-    setTimeout(syncAliasRecommendation, 0);
+    aliasInitTimer = setTimeout(() => {
+        aliasInitTimer = null;
+        syncAliasRecommendation();
+    }, 0);
 
     // 别名实时查重防抖反馈
-    let aliasCheckTimer: any = null;
     aliasEl.addEventListener("input", () => {
-        if (aliasCheckTimer) clearTimeout(aliasCheckTimer);
+        if (closed) return;
+        if (aliasCheckTimer !== null) {
+            clearTimeout(aliasCheckTimer);
+            aliasCheckTimer = null;
+        }
         aliasCheckTimer = setTimeout(async () => {
+            aliasCheckTimer = null;
+            if (closed) return;
             const currentAlias = (aliasEl as HTMLInputElement).value.trim();
             if (!currentAlias) {
                 syncAliasRecommendation();
@@ -275,6 +294,7 @@ export function openCaptureFormDialog(
             }
             if (deps.checkAliasConflict) {
                 const res = await deps.checkAliasConflict(currentAlias);
+                if (closed) return;
                 if (res.conflict) {
                     aliasHint.textContent = `⚠️ 该别名已被「${res.itemTitle || "其他条目"}」占用`;
                     aliasHint.style.color = "var(--xlc-warm-ink)";
@@ -282,6 +302,7 @@ export function openCaptureFormDialog(
                     return;
                 }
             }
+            if (closed) return;
             aliasHint.style.color = "";
             syncAliasRecommendation();
         }, 150);
