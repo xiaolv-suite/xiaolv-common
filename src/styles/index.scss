@@ -8785,6 +8785,7 @@
 
   .xlc-dock-list {
     flex: 1 1 auto;
+    min-height: 0;
     overflow-y: auto;
     padding: 0 var(--xlc-space-2);
   }
@@ -9806,7 +9807,7 @@
     display: grid;
     grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
     gap: var(--xlc-space-2);
-    max-height: 380px;
+    max-height: min(560px, 68vh);
     overflow-y: auto;
     padding: 2px 0;
 
@@ -9943,7 +9944,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--xlc-space-2);
-    max-height: 440px;
+    max-height: min(620px, 68vh);
     overflow-y: auto;
     padding: 2px;
   }
@@ -10355,10 +10356,12 @@
   }
 
   .xlc-list {
-    flex: 1 1 auto;
+    flex: 1 1 0% !important;
     width: auto !important;
     min-width: 0 !important;
     max-width: none !important;
+    min-height: 0 !important;
+    height: auto !important;
     background: var(--xlc-surface) !important;
     border: 1px solid var(--xlc-line) !important;
     border-radius: 10px !important;

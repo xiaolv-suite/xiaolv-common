@@ -3034,15 +3034,15 @@ export class CommonSearchDialog {
             const isMob = this.deps.isMobile();
             let ph = isMob ? (this.deps.t("searchPlaceholderMobile") || "搜索常用语、标签或 @全库") : this.deps.t("searchPlaceholder");
             if (this.currentScope === "all-notes") {
-                ph = isMob ? "🔍 搜全库块与文档..." : ("🔍 " + (this.deps.t("scopeAllNotesPlaceholder") || "搜索思源全库内容块与文档..."));
+                ph = isMob ? "搜全库块与文档..." : (this.deps.t("scopeAllNotesPlaceholder") || "搜索思源全库内容块与文档...");
             } else if (this.currentScope === "clipboard") {
-                ph = isMob ? "📋 搜剪贴板..." : ("📋 " + (this.deps.t("scopeClipboardPlaceholder") || "搜索剪贴板历史暂存..."));
+                ph = isMob ? "搜剪贴板..." : (this.deps.t("scopeClipboardPlaceholder") || "搜索剪贴板历史暂存...");
             } else if (this.currentScope === "current-doc") {
-                ph = isMob ? "☵ 搜当前文档..." : ("☵ " + (this.deps.t("scopeCurrentDocPlaceholder") || "搜索当前打开文档中的内容块..."));
+                ph = isMob ? "搜当前文档..." : (this.deps.t("scopeCurrentDocPlaceholder") || "搜索当前打开文档中的内容块...");
             } else if (this.currentScope === "favorites") {
-                ph = "★ " + (this.deps.t("filterFavorites") || "收藏常用语");
+                ph = this.deps.t("filterFavorites") || "收藏常用语";
             } else if (this.currentScope === "recent") {
-                ph = "🕐 " + (this.deps.t("filterRecent") || "最近使用常用语");
+                ph = this.deps.t("filterRecent") || "最近使用常用语";
             } else if (!isMob) {
                 ph = this.deps.t("searchPlaceholder") + " (@ / 检索全库)";
             }
@@ -11649,8 +11649,16 @@ export class CommonSearchDialog {
             } else if (kind === "list") {
                 const el = getTargetPanel("list");
                 if (el) {
-                    el.style.width = `${width}px`;
-                    el.style.flex = `0 0 ${width}px`;
+                    const inVerticalCol = Boolean(el.parentElement?.classList?.contains("xlc-gm-list-col"));
+                    if (inVerticalCol) {
+                        // 石墨清雾中 .xlc-list 位于纵向 flex 列 .xlc-gm-list-col 内，
+                        // 写入 flex:0 0 <width> 会错误锁死垂直高度导致半截列表+下方大片空白。
+                        el.style.width = "";
+                        el.style.flex = "";
+                    } else {
+                        el.style.width = `${width}px`;
+                        el.style.flex = `0 0 ${width}px`;
+                    }
                 }
             }
         };

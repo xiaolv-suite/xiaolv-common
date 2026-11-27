@@ -3511,6 +3511,8 @@ function openEspansoImportDialog(ctx: SettingsUiContext, onClose?: () => void): 
     body.innerHTML = "";
     const root = document.createElement("div");
     root.className = "xlc-form";
+    root.style.flex = "1 1 auto";
+    root.style.minHeight = "0";
 
     const hint = document.createElement("p");
     hint.className = "xlc-form-hint";
@@ -3521,6 +3523,8 @@ function openEspansoImportDialog(ctx: SettingsUiContext, onClose?: () => void): 
     ta.className = "b3-text-field";
     ta.dataset.xlcControl = "settings.espanso.text";
     ta.rows = 10;
+    ta.style.flex = "1 1 auto";
+    ta.style.minHeight = "180px";
     ta.placeholder = t("espansoPlaceholder");
     ta.setAttribute("spellcheck", "false");
     root.appendChild(ta);
