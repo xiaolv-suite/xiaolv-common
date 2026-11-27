@@ -404,6 +404,7 @@ export function openSearchModal(
                 plugin.persistSoon();
             },
             getProfilePresets: () => plugin.state.profilePresets ?? {},
+            getAllEntries: () => plugin.library.getIndex()?.entries ?? [],
             getDocumentContext: () => {
                 const info = plugin.host.currentDocInfo();
                 return {
@@ -841,11 +842,35 @@ export function openSearchModal(
             },
             runAction: (itemId: any, mode: any) => withEditorTarget(mode, async (snapshot) => {
                 if (itemId.startsWith("xlc-omni-") || itemId.startsWith("xlc-clip-")) {
-                    const active = plugin.searchDialog?.getActiveEntry();
-                    const content = active?.content || active?.summary || "";
+                    const matched = plugin.searchDialog?.getEntryById?.(itemId) ?? null;
+                    let content = matched?.content || matched?.summary || "";
+                    let entryTitle = matched?.title || "条目";
+                    if (!matched && itemId.startsWith("xlc-omni-")) {
+                        const cleanId = itemId.replace(/^xlc-omni-/, "");
+                        if (isBlockId(cleanId)) {
+                            try {
+                                const res = await plugin.kernelClient.request<{kramdown?: unknown}>("getBlockKramdown", {id: cleanId});
+                                if (res && typeof res.kramdown === "string" && res.kramdown.trim()) {
+                                    content = res.kramdown.trim();
+                                }
+                            } catch {}
+                        }
+                    }
+                    if (!content) {
+                        const active = plugin.searchDialog?.getActiveEntry();
+                        if (active && active.id === itemId) {
+                            content = active.content || active.summary || "";
+                            entryTitle = active.title || entryTitle;
+                        }
+                    }
+                    if (!content) {
+                        const msg = plugin.i18nFn()(mode.startsWith("copy") ? "copyFailed" : "insertFailed");
+                        plugin.notify("error", msg);
+                        return {ok: false, message: msg};
+                    }
                     if (mode.startsWith("copy")) {
                         const ok = await plugin.host.writeClipboard(kramdownToPlainText(content));
-                        const msg = ok ? plugin.i18nFn()("copied", shortTitle(active?.title || "条目")) : plugin.i18nFn()("copyFailed");
+                        const msg = ok ? plugin.i18nFn()("copied", shortTitle(entryTitle)) : plugin.i18nFn()("copyFailed");
                         if (!ok) plugin.notify("error", msg);
                         return {ok, message: msg};
                     } else {
@@ -861,13 +886,13 @@ export function openSearchModal(
                                 return plugin.host.insertMarkdown(content, snapshot);
                             });
                         }
-                        let msg = ok ? plugin.i18nFn()("inserted", shortTitle(active?.title || "条目")) : plugin.i18nFn()("insertFailed");
+                        let msg = ok ? plugin.i18nFn()("inserted", shortTitle(entryTitle)) : plugin.i18nFn()("insertFailed");
                         if (!ok && (plugin.host.isMobile() || targetUnavailable)) {
                             const copied = await plugin.host.writeClipboard(kramdownToPlainText(content));
                             if (copied) {
                                 ok = true;
                                 msg = plugin.host.isMobile()
-                                    ? plugin.i18nFn()("copied", shortTitle(active?.title || "条目"))
+                                    ? plugin.i18nFn()("copied", shortTitle(entryTitle))
                                     : snapshot?.editor ? plugin.i18nFn()("insertTargetUnavailableCopied") : plugin.i18nFn()("insertNoEditor");
                             }
                         }

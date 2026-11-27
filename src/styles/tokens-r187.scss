@@ -1,7 +1,7 @@
 // R187 · 小驴常用视觉基座。
 // 配色取自小驴闪卡 R54 原型；变量别名参考小驴打卡的局部主题适配。
 // 只向本插件的根与已标记弹窗提供变量，不重定义宿主全局主题。
-$roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-quick-popover, .xlc-copy-format-menu, .b3-dialog__container.xlc-dialog-host, .b3-dialog__container.xlc-form-host, .b3-dialog__container.xlc-varform-host, .b3-dialog__container.xlc-sheet, .b3-dialog__container.xlc-sync-diff-modal, .b3-dialog__container.xlc-mobile-modal";
+$roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-quick-popover, .xlc-copy-format-menu, .xlc-mini-preview-popover, .b3-dialog__container.xlc-dialog-host, .b3-dialog__container.xlc-form-host, .b3-dialog__container.xlc-varform-host, .b3-dialog__container.xlc-sheet, .b3-dialog__container.xlc-sync-diff-modal, .b3-dialog__container.xlc-mobile-modal";
 
 @mixin light-palette {
   // ① 底色关系：以主题色色相(243°)为基准，L=97.6%、S=4.5%的极浅同族底色，与纯白卡片明度差仅2.4%

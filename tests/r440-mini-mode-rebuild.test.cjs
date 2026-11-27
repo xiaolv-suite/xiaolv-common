@@ -125,8 +125,8 @@ test("20261121-01 / 源码契约: DOM 装配与控件标识对齐", () => {
     assert.ok(dialogTs.includes('miniChips.dataset.xlcControl = "search.mini.category-chips";'), "必须声明场景胶囊横滑栏标识");
     assert.ok(dialogTs.includes("search.mini.chip."), "胶囊必须带结构化控件标识");
 
-    // 3. 悬停气泡预览 Popover
-    assert.ok(dialogTs.includes('popover.className = "xlc-mini-preview-popover";'), "必须包含气泡预览类名");
+    // 3. 悬停气泡预览 Popover（补齐 xlc-gm-surface 令牌作用域类以适配浅/深双主题）
+    assert.ok(dialogTs.includes('popover.className = "xlc-mini-preview-popover xlc-gm-surface";'), "必须包含气泡预览类名与 xlc-gm-surface 令牌类");
     assert.ok(dialogTs.includes('popover.dataset.xlcControl = "search.mini.popover";'), "必须包含气泡预览标识");
 
     // 4. 折叠贴边胶囊跑马灯

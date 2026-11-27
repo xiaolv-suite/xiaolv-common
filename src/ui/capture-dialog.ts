@@ -1,6 +1,6 @@
 // 捕获对话框表单渲染（CaptureDialog Surface · S8 动态分包）
-import {Dialog, confirm} from "siyuan";
-import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
+import {Dialog} from "siyuan";
+import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
 import {ItemType, cleanShortcode, extractKramdownNativeTags, inferTypeFromText, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
 import {formatAiError, toErrorMessage} from "../model/errors";
 import {LIMITS} from "../constants";
@@ -945,9 +945,15 @@ export function openCaptureFormDialog(
                 }
                 const contentBox = contentEl as HTMLTextAreaElement;
                 if (contentBox.value.trim()) {
-                    confirm(t("aiDraft"), t("aiDraftOverwrite"), () => {
-                        contentBox.value = result.text;
-                        contentBox.dispatchEvent(new Event("input", {bubbles: true}));
+                    openConfirmDialog({
+                        title: t("aiDraft"),
+                        message: t("aiDraftOverwrite"),
+                        confirmText: "确定",
+                        cancelText: t("cancel") || "取消",
+                        onConfirm: () => {
+                            contentBox.value = result.text;
+                            contentBox.dispatchEvent(new Event("input", {bubbles: true}));
+                        },
                     });
                     return;
                 }
@@ -1174,8 +1180,14 @@ export function openCaptureFormDialog(
             saveBtn.disabled = false;
             saveBtn.textContent = t("save");
             cancelBtn.disabled = false;
-            confirm("⚠️ " + t("duplicateTitle"), t("duplicateConfirm", dup.title), () => {
-                if (!closed) doSave();
+            openConfirmDialog({
+                title: "⚠️ " + t("duplicateTitle"),
+                message: t("duplicateConfirm", dup.title),
+                confirmText: t("save"),
+                cancelText: t("cancel") || "取消",
+                onConfirm: () => {
+                    if (!closed) doSave();
+                },
             });
         }).catch((err: unknown) => {
             if (closed) return;

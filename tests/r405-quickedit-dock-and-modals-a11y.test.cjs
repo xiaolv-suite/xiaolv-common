@@ -85,8 +85,9 @@ test("T-0703 · 导出脱敏与数据同步比对模态框操作栏 toolbar 语�
     assert.match(syncDiffTs, /<div class="b3-dialog__action xlc-sync-diff-actions" role="toolbar" aria-label="同步比对操作栏">/);
     assert.match(syncDiffTs, /footerToolbar\?\.addEventListener\("keydown",\s*\(e: any\)\s*=>\s*\{/);
 
-    // 5. 模态框全局 Ctrl+Enter 快捷提交
-    assert.match(syncDiffTs, /if \(\(e\.ctrlKey \|\| e\.metaKey\) && e\.key === "Enter"\) \{\s*if \(e\.repeat \|\| applying\) return;\s*e\.preventDefault\(\);\s*dialog\?\.destroy\(\);\s*void performApply\(\);/);
+    // 5. 模态框全局 Ctrl+Enter 快捷提交（先 await performApply() 再关闭弹窗，不提前 destroy）
+    assert.match(syncDiffTs, /if \(\(e\.ctrlKey \|\| e\.metaKey\) && e\.key === "Enter"\) \{\s*if \(e\.repeat \|\| applying\) return;\s*e\.preventDefault\(\);\s*void applyAndClose\(\)/);
+    assert.match(syncDiffTs, /await performApply\(\);\s*confirmed = true;\s*if \(!closed\) dialog\?\.destroy\(\);/);
 });
 
 test("T-0704 · 快编、侧栏与同步弹窗 24px 触控靶点、高对比度焦点环与令牌化样式收拢", () => {

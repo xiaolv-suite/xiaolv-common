@@ -4,9 +4,9 @@
 // 键盘：↑↓ 选择（预览跟随）、Enter 插入、Ctrl+Enter 复制、Esc 关闭；搜索框首焦点。
 // 触控：44px 命中区、长按 550ms（移动 <10px 判定）弹动作菜单；不依赖 hover、不做坐标猜测。
 // AI：? 前缀语义找条目（默认仅元数据出域）；动作菜单 AI 变换（预览后选插入，原文永不被改写）。
-import {Dialog, Menu, confirm} from "siyuan";
+import {Dialog, Menu} from "siyuan";
 import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
-import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openTextPromptDialog} from "./dialog-dom";
+import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog, openTextPromptDialog} from "./dialog-dom";
 import {ITEM_TYPES, ItemType, deriveSmartSummary, isBlockId, kramdownToPlainText, parseSnippetAnnotations, extractCleanPayload} from "../model/item";
 import {ItemSortMode, ColumnWidths} from "../model/storage";
 import {cleanClipboardText, formatPanguSpacing, tsvToMarkdownTable, formatJsonText, compactJsonText, stripUrlTrackingParams, normalizeListFormatting, deduplicateLines, compactWhitespaceAndLines, convertWidth, encodeBase64, decodeBase64, encodeUrlText, decodeUrlText, toggleMarkdownBlockquote, escapeHtmlEntities, unescapeHtmlEntities, formatMarkdownTable, csvToJson, toggleMarkdownTaskStatus, extractMarkdownLinks, generateTextHash, titleCaseLines, reverseLines, sortLinesByLength, numberLines, trimLinesAdvanced, normalizeObjectQuotes, truncateText, stripAffixes, propertiesToJson, jsonToProperties, maskSensitiveText, joinLinesWithDelimiter, splitTextToLines, formatChineseCurrency, extractInitials, stripMarkdownFormatting, formatByteSize, shuffleLines, filterLines, reverseText, romanToArabic, arabicToRoman, padLines, explainCronExpression, convertChineseVariant, compactBlankLines, formatRelativeTime, countWordFrequency, surroundEachLine, extractExecutiveSummary, convertIndentation, sumNumericLines, getChineseZodiacAndStemBranch, extractRepeatedPhrases, extractColumnFromLines, pickWeightedOption, pluralizeText, transposeMatrixText, numberToEnglishWords, expandEnglishContractions, diffLinesQuick, convertColorFormat, humanizeIdentifier, zipLines, calculateStats, slugifyText, setOperationsOnLines, convertRadix, stripAffixWords, parseKeyValuePairs, sortLinesByColumn, formatByRegexGroups, indentLines, outdentLines, validateFormat, filterMarkdownTable, swapLineParts, parsePathParts, deduplicateWithCount, normalizeSmartQuotes, interleaveLines, convertObjectKeysCase, formatUnitSpacing, filterCharacterSet, generateNanoId, toggleLineComments, renderSimpleTemplate, checkBracketsBalance, normalizePunctuationAdaptive, obfuscateText, wrapTextLines, shiftMarkdownHeadings, ensureLineAffixes, regexReplaceMultiline, detectCodeLanguage, scrambleText, compactRepeatedCharacters, calculateTaskProgress, sliceLinesByPattern, formatNumberGrouping, shiftMarkdownBlockquotes, calculateChecksum, alignDelimitedColumns, stripCodeComments, groupLinesByPattern, normalizeHorizontalRules, alignMarkdownTableColumns, padOrTruncate, sanitizeLineEndingsAndSpaces, convertIdentifierNamingStyle, generateNumericSequence, markdownTableToDelimited, convertListStyle, generateShortHash, filterTaskItems, filterLinesByAffix, generateRandomColor, renumberOrderedList, convertMarkdownLinks, truncateByBytes, formatPunctuationSpacing, markdownTableToKeyValue, extractChinesePinyinInitials, normalizeBlankLinesStrict, keyValueToMarkdownTable, generateMarkdownToc, setMarkdownCodeFenceLang, escapeMacroPipe, formatTextColumnsGrid, sortMarkdownList, repeatText, sortLinesByVisualWidth, invertTaskStatus, centerText, convertListDelimiter, normalizeMarkdownFootnotes, escapeBackslash, chunkLinesByDelimiter, flattenMarkdownBlockquotes, reverseWords, stripInlineMarkdownFormatting, formatKpiSummaryCard, generateRandomName, groupLinesByAlphabet, measureVisualWidth, shiftListIndentation, flattenNestedList, formatCJKSpacingComprehensive, convertNumberSymbols, extractCodeBlocksFromMarkdown, convertHeadingsToList, filterNumericRangeLines, numberMarkdownHeadings, formatTaskProgressBar, transposeMarkdownTable, beautifyMarkdownTable, queryJsonPath, formatMarkdownCallout} from "../model/clipboard-cleaner";
@@ -207,6 +207,8 @@ export interface DialogDeps {
     getPinnedTopChips?: () => string[];
     setPinnedTopChips?: (ids: string[]) => void;
     promoteClipboardEntry?: (entry: SearchEntry, payload: PromoteClipPayload) => Promise<boolean>;
+    /** 获取完整常用语库索引条目（用于剪贴板转正时检测全库简码冲突与悬浮窗全量数据） */
+    getAllEntries?: () => readonly SearchEntry[];
 }
 
 const TYPE_BADGES: Record<ItemType, string> = {
@@ -305,6 +307,8 @@ export class CommonSearchDialog {
     private miniChipsExpandBtn: HTMLButtonElement | null = null;
     private miniChipsExpanded = false;
     private desktopFloatHandle: DesktopFloatHandle | null = null;
+    private autoCloseTimer: ReturnType<typeof setTimeout> | null = null;
+    private cachedLibraryEntries: SearchEntry[] = [];
     private miniPreviewPopoverEl: HTMLElement | null = null;
     private miniPreviewTimer: any = null;
     private miniPreviewActiveEntryId: string | null = null;
@@ -1289,6 +1293,28 @@ export class CommonSearchDialog {
 
         const historyBar = document.createElement("div");
         historyBar.className = "xlc-search-history-bar";
+        historyBar.addEventListener("keydown", (e) => {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                const btns = Array.from(historyBar.querySelectorAll<HTMLButtonElement>("button"));
+                if (!btns.length) return;
+                const idx = btns.indexOf(document.activeElement as HTMLButtonElement);
+                if (idx === -1) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const nextIdx = e.key === "ArrowRight" ? (idx + 1) % btns.length : (idx - 1 + btns.length) % btns.length;
+                btns[nextIdx]?.focus();
+                return;
+            }
+            if (e.key === "Home" || e.key === "End") {
+                const btns = Array.from(historyBar.querySelectorAll<HTMLButtonElement>("button"));
+                if (!btns.length) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.key === "Home") btns[0]?.focus();
+                else btns[btns.length - 1]?.focus();
+            }
+        });
         const updateHistoryBar = (): void => {
             const hasText = input.value.trim().length > 0;
             if (this.currentScope === "clipboard") {
@@ -1339,28 +1365,6 @@ export class CommonSearchDialog {
             historyBar.replaceChildren();
             historyBar.setAttribute("role", "toolbar");
             historyBar.setAttribute("aria-label", "搜索历史");
-            historyBar.addEventListener("keydown", (e) => {
-                if (e.isComposing || e.keyCode === 229) return;
-                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                    const btns = Array.from(historyBar.querySelectorAll<HTMLButtonElement>("button"));
-                    if (!btns.length) return;
-                    const idx = btns.indexOf(document.activeElement as HTMLButtonElement);
-                    if (idx === -1) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const nextIdx = e.key === "ArrowRight" ? (idx + 1) % btns.length : (idx - 1 + btns.length) % btns.length;
-                    btns[nextIdx]?.focus();
-                    return;
-                }
-                if (e.key === "Home" || e.key === "End") {
-                    const btns = Array.from(historyBar.querySelectorAll<HTMLButtonElement>("button"));
-                    if (!btns.length) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (e.key === "Home") btns[0]?.focus();
-                    else btns[btns.length - 1]?.focus();
-                }
-            });
             const lbl = document.createElement("span");
             lbl.className = "xlc-history-label";
             lbl.textContent = "🕐 历史:";
@@ -1780,10 +1784,32 @@ export class CommonSearchDialog {
         workspace.appendChild(filters);
 
         // 热门标签快速筛选胶囊行（桌面与平板快捷直达）
-        const quickPills = document.createElement("div");
-        quickPills.className = "xlc-quick-filter-pills";
-        quickPills.style.display = "none";
-        workspace.appendChild(quickPills);
+        const quickPillsHost = document.createElement("div");
+        quickPillsHost.className = "xlc-quick-filter-pills";
+        quickPillsHost.style.display = "none";
+        quickPillsHost.addEventListener("keydown", (e) => {
+            if (e.isComposing || e.keyCode === 229) return;
+            if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
+                const btns = Array.from(quickPillsHost.querySelectorAll<HTMLButtonElement>(".xlc-quick-pill"));
+                if (!btns.length) return;
+                const idx = btns.indexOf(document.activeElement as HTMLButtonElement);
+                if (idx === -1) return;
+                e.preventDefault();
+                e.stopPropagation();
+                const nextIdx = e.key === "ArrowRight" ? (idx + 1) % btns.length : (idx - 1 + btns.length) % btns.length;
+                btns[nextIdx]?.focus();
+                return;
+            }
+            if (e.key === "Home" || e.key === "End") {
+                const btns = Array.from(quickPillsHost.querySelectorAll<HTMLButtonElement>(".xlc-quick-pill"));
+                if (!btns.length) return;
+                e.preventDefault();
+                e.stopPropagation();
+                if (e.key === "Home") btns[0]?.focus();
+                else btns[btns.length - 1]?.focus();
+            }
+        });
+        workspace.appendChild(quickPillsHost);
 
         // 状态行（aria-live）
         const status = document.createElement("div");
@@ -1828,10 +1854,18 @@ export class CommonSearchDialog {
         list.addEventListener("keydown", (e) => void this.onKeydown(e));
         list.addEventListener("click", (e) => {
             if ((e.target as HTMLElement).closest(".xlc-row-action")) return;
-            const row = (e.target as HTMLElement).closest<HTMLElement>("[data-xlc-index]");
+            const row = (e.target as HTMLElement).closest<HTMLElement>("[data-xlc-index], [data-xlc-item-id]");
             if (!row) return;
-            const index = Number(row.dataset.xlcIndex);
-            const entry = this.results[index];
+            const rawIdx = row.dataset.xlcIndex !== undefined ? Number(row.dataset.xlcIndex) : -1;
+            let index = Number.isInteger(rawIdx) && rawIdx >= 0 ? rawIdx : -1;
+            let entry = index >= 0 ? this.results[index] : undefined;
+            if (!entry && row.dataset.xlcItemId) {
+                const foundIdx = this.results.findIndex((item) => item.id === row.dataset.xlcItemId);
+                if (foundIdx >= 0) {
+                    index = foundIdx;
+                    entry = this.results[foundIdx];
+                }
+            }
             if (!entry) return;
 
             // 多选模式或按住 Shift/Ctrl 点击行：切换选择状态
@@ -1868,17 +1902,23 @@ export class CommonSearchDialog {
         // 悬停更新预览（触屏设备无 hover 不受影响；迷你模式下展开悬浮气泡预览 Popover）
         list.addEventListener("mouseover", (e) => {
             if (isMobile) return;
-            const row = (e.target as HTMLElement).closest<HTMLElement>("[data-xlc-index]");
+            const row = (e.target as HTMLElement).closest<HTMLElement>("[data-xlc-index], [data-xlc-item-id]");
             if (!row) {
                 if (this.miniMode) this.scheduleHideMiniPreviewPopover();
                 return;
             }
-            const entry = this.results[Number(row.dataset.xlcIndex)];
+            const rawIdx = row.dataset.xlcIndex !== undefined ? Number(row.dataset.xlcIndex) : -1;
+            let idx = Number.isInteger(rawIdx) && rawIdx >= 0 ? rawIdx : -1;
+            let entry = idx >= 0 ? this.results[idx] : undefined;
+            if (!entry && row.dataset.xlcItemId) {
+                idx = this.results.findIndex((item) => item.id === row.dataset.xlcItemId);
+                entry = idx >= 0 ? this.results[idx] : undefined;
+            }
             if (!entry) return;
             if (this.miniMode) {
                 this.showMiniPreviewPopover(entry, row);
-            } else if (this.activeIndex !== Number(row.dataset.xlcIndex)) {
-                this.activeIndex = Number(row.dataset.xlcIndex);
+            } else if (this.activeIndex !== idx) {
+                this.activeIndex = idx;
                 this.activeProvider = -1; // 回到库行必须退出提供方激活态，否则预览/高亮与悬停行脱节（R138）
                 this.paintActive();
                 this.schedulePreview(entry);
@@ -2599,7 +2639,7 @@ export class CommonSearchDialog {
                         else this.deps.notify?.("error", this.deps.t("copyFailed"));
                     });
                 }
-                if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                this.scheduleAutoClose(350);
                 return;
             }
             const entry = this.results[this.activeIndex];
@@ -2622,7 +2662,7 @@ export class CommonSearchDialog {
                         }
                     });
                 }
-                if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                this.scheduleAutoClose(350);
             }
         });
 
@@ -2858,7 +2898,7 @@ export class CommonSearchDialog {
         categoryAll.textContent = this.deps.t("filterAllCategories");
         categorySelect.appendChild(categoryAll);
         const [tagsResult, categoriesResult] = await Promise.allSettled([this.deps.getTags(), this.deps.getCategories()]);
-        if (seq !== this.filterOptionsSeq || !this.dialog) return false;
+        if (seq !== this.filterOptionsSeq || this.isDestroying || !this.dialog) return false;
         const tags = tagsResult.status === "fulfilled" ? Array.from(new Set(tagsResult.value.filter(Boolean))) : [];
         const categories = categoriesResult.status === "fulfilled" ? Array.from(new Set(categoriesResult.value.filter(Boolean))) : [];
 
@@ -2924,28 +2964,6 @@ export class CommonSearchDialog {
             quickPillsHost.replaceChildren();
             quickPillsHost.setAttribute("role", "toolbar");
             quickPillsHost.setAttribute("aria-label", "常用标签筛选");
-            quickPillsHost.addEventListener("keydown", (e) => {
-                if (e.isComposing || e.keyCode === 229) return;
-                if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
-                    const btns = Array.from(quickPillsHost.querySelectorAll<HTMLButtonElement>(".xlc-quick-pill"));
-                    if (!btns.length) return;
-                    const idx = btns.indexOf(document.activeElement as HTMLButtonElement);
-                    if (idx === -1) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    const nextIdx = e.key === "ArrowRight" ? (idx + 1) % btns.length : (idx - 1 + btns.length) % btns.length;
-                    btns[nextIdx]?.focus();
-                    return;
-                }
-                if (e.key === "Home" || e.key === "End") {
-                    const btns = Array.from(quickPillsHost.querySelectorAll<HTMLButtonElement>(".xlc-quick-pill"));
-                    if (!btns.length) return;
-                    e.preventDefault();
-                    e.stopPropagation();
-                    if (e.key === "Home") btns[0]?.focus();
-                    else btns[btns.length - 1]?.focus();
-                }
-            });
             const topTags = tags.filter(Boolean).slice(0, 6);
             if (topTags.length > 0) {
                 const label = document.createElement("span");
@@ -3247,7 +3265,8 @@ export class CommonSearchDialog {
                     });
                 }
                 const adapter = getPinyinAdapter();
-                const entries: SearchEntry[] = filtered.map((h, i) => {
+                const seenClipIds = new Set<string>();
+                const entries: SearchEntry[] = filtered.map((h) => {
                     const parsed = parseSnippetAnnotations(h.text);
                     const firstLine = h.text.trim().split(/[\r\n]+/)[0]?.slice(0, 35) || "剪贴板文本";
                     const displayTitle = parsed.title ? `📋 ${parsed.title}` : `📋 ${firstLine}`;
@@ -3260,8 +3279,16 @@ export class CommonSearchDialog {
                             if (anno?.pyi) clipAlias = anno.pyi.toLowerCase().slice(0, 8);
                         } catch {}
                     }
+                    const baseHash = generateTextHash(h.text, "fnv1a") || "0";
+                    let clipId = `xlc-clip-${baseHash}`;
+                    if (seenClipIds.has(clipId)) {
+                        let suffix = 2;
+                        while (seenClipIds.has(`${clipId}-${suffix}`)) suffix++;
+                        clipId = `${clipId}-${suffix}`;
+                    }
+                    seenClipIds.add(clipId);
                     return {
-                        id: `xlc-clip-${i}`,
+                        id: clipId,
                         blockId: "",
                         libraryDocId: "",
                         title: displayTitle,
@@ -3276,7 +3303,7 @@ export class CommonSearchDialog {
                         isOmni: true,
                     };
                 });
-                if (seq !== this.searchSeq) return;
+                if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
                 this.results = entries;
                 total = entries.length;
                 truncated = false;
@@ -3286,7 +3313,7 @@ export class CommonSearchDialog {
             } else if (this.currentScope === "all-notes" && this.deps.searchAllNotes) {
                 const cleanKeyword = query.text.replace(/^(@|\/|sy:)/, "").trim();
                 const entries = await this.deps.searchAllNotes(cleanKeyword);
-                if (seq !== this.searchSeq) return;
+                if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
                 this.results = entries;
                 total = entries.length;
                 truncated = false;
@@ -3295,8 +3322,11 @@ export class CommonSearchDialog {
                 if (aiBanner) aiBanner.style.display = "none";
             } else {
                 const result = await this.deps.search(query);
-                if (seq !== this.searchSeq) return;
+                if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
                 this.results = result.entries;
+                if (this.currentScope === "all" && !query.text && !query.itemType && !query.tag && !query.category) {
+                    this.cachedLibraryEntries = result.entries.filter((e) => !e.isOmni);
+                }
                 total = result.total;
                 truncated = result.truncated;
                 loading = result.loading === true;
@@ -3468,7 +3498,7 @@ export class CommonSearchDialog {
             } catch {
                 this.providerRows = [];
             }
-            if (seq !== this.searchSeq) return;
+            if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
         }
         this.finishSearchLoad(list);
         this.renderList(list);
@@ -3483,7 +3513,9 @@ export class CommonSearchDialog {
                 || document.body?.classList?.contains?.("body--dark") === true
             );
             const clips = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
-            const floatEntries = this.results
+            const fullEntries = this.getPromoteLibraryEntries();
+            const sourceEntries = fullEntries.length > 0 ? fullEntries : this.results;
+            const floatEntries = sourceEntries
                 .filter((e) => !e.isOmni)
                 .map((e) => ({
                     id: e.id,
@@ -3637,6 +3669,7 @@ export class CommonSearchDialog {
         try {
             if (!navigator.clipboard?.readText || (typeof window !== "undefined" && !window.isSecureContext)) return;
             const clipText = (await navigator.clipboard.readText() || "").trim();
+            if (this.isDestroying || !this.dialog || !this.smartMatchBannerEl) return;
             if (clipText.length < 4) {
                 this.smartMatchBannerEl.style.display = "none";
                 return;
@@ -4063,14 +4096,16 @@ export class CommonSearchDialog {
                     e.stopPropagation();
                     if (saveBtn.disabled || this.capturedOmniIds.has(entry.id)) return;
                     if (this.deps.promoteClipboardEntry) {
-                        const existingCategories = Array.from(new Set(this.results.map((r) => r.category).filter(Boolean)));
+                        const allEntries = this.getPromoteLibraryEntries();
+                        const catSource = allEntries.length > 0 ? allEntries : this.results;
+                        const existingCategories = Array.from(new Set(catSource.map((r) => r.category).filter(Boolean)));
                         const lastCategory = this.deps.getFilters().category || "常用";
                         openPromoteClipDialog({
                             t: this.deps.t,
                             entry,
                             categories: existingCategories,
                             defaultCategory: lastCategory,
-                            entries: this.results,
+                            entries: allEntries.length > 0 ? allEntries : this.results,
                             notify: this.deps.notify,
                             onPromote: async (payload) => {
                                 const ok = await this.deps.promoteClipboardEntry!(entry, payload);
@@ -4897,7 +4932,9 @@ export class CommonSearchDialog {
                     recHead.textContent = `🎯 当前文档智能推荐 (${recs.length})`;
                     list.appendChild(recHead);
                     for (const r of recs) {
-                        const recRow = this.createEntryRow(r.entry, -1);
+                        const realIndex = this.results.findIndex((item) => item.id === r.entry.id);
+                        const recRow = this.createEntryRow(r.entry, realIndex);
+                        recRow.id = `xlc-recommend-${realIndex >= 0 ? realIndex : r.entry.id}`;
                         recRow.classList.add("xlc-row--recommend");
                         if (r.reasons.length > 0) {
                             const reasonSpan = document.createElement("span");
@@ -6204,7 +6241,7 @@ export class CommonSearchDialog {
                 }
                 if (success) {
                     lvNotify.inline(anchor, "已复制");
-                    if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                    this.scheduleAutoClose(350);
                 } else {
                     this.deps.notify?.("error", this.deps.t("copyFailed"));
                 }
@@ -6325,7 +6362,7 @@ export class CommonSearchDialog {
                             await run();
                             lvNotify.inline(btn, "已复制");
                             if (destroyBeforeRun && !this.pinWindow) {
-                                setTimeout(() => this.destroy(), 350);
+                                this.scheduleAutoClose(350);
                             }
                         } catch (err) {
                             this.deps.notify?.("error", toErrorMessage(err));
@@ -6462,14 +6499,16 @@ export class CommonSearchDialog {
                     }
                     if (this.deps.promoteClipboardEntry) {
                         addSilent("⭐", "⭐ 存为常用 (转正为永久片段)", () => {
-                            const existingCategories = Array.from(new Set(this.results.map((r) => r.category).filter(Boolean)));
+                            const allEntries = this.getPromoteLibraryEntries();
+                            const catSource = allEntries.length > 0 ? allEntries : this.results;
+                            const existingCategories = Array.from(new Set(catSource.map((r) => r.category).filter(Boolean)));
                             const lastCategory = this.deps.getFilters().category || "常用";
                             openPromoteClipDialog({
                                 t: this.deps.t,
                                 entry,
                                 categories: existingCategories,
                                 defaultCategory: lastCategory,
-                                entries: this.results,
+                                entries: allEntries.length > 0 ? allEntries : this.results,
                                 notify: this.deps.notify,
                                 onPromote: async (payload) => {
                                     const ok = await this.deps.promoteClipboardEntry!(entry, payload);
@@ -8623,7 +8662,7 @@ export class CommonSearchDialog {
                         const copyBtn = this.dialog?.element.querySelector<HTMLElement>('[data-xlc-control="preview.copy"]');
                         const targetEl = copyBtn || this.listEl?.querySelector<HTMLElement>(".xlc-row--active");
                         lvNotify.inline(targetEl, "已复制");
-                        if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                        this.scheduleAutoClose(350);
                     }
                 }
             } finally {
@@ -8643,7 +8682,7 @@ export class CommonSearchDialog {
                         await this.deps.copyProviderPayload(row.payload);
                         const copyBtn = this.dialog?.element.querySelector<HTMLElement>('[data-xlc-control="preview.copy"]');
                         lvNotify.inline(copyBtn, "已复制");
-                        if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                        this.scheduleAutoClose(350);
                     }
                     return;
                 }
@@ -8658,7 +8697,7 @@ export class CommonSearchDialog {
                     const copyBtn = this.dialog?.element.querySelector<HTMLElement>('[data-xlc-control="preview.copy"]');
                     const targetEl = copyBtn || this.listEl?.querySelector<HTMLElement>(".xlc-row--active");
                     lvNotify.inline(targetEl, "已复制");
-                    if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                    this.scheduleAutoClose(350);
                 }
             } finally {
                 this.primaryBusy = false;
@@ -8679,7 +8718,7 @@ export class CommonSearchDialog {
                         const copyBtn = this.dialog?.element.querySelector<HTMLElement>('[data-xlc-control="preview.copy"]');
                         const targetEl = copyBtn || this.listEl?.querySelector<HTMLElement>(".xlc-row--active");
                         lvNotify.inline(targetEl, "已复制");
-                        if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+                        this.scheduleAutoClose(350);
                     } catch {
                         this.deps.notify?.("error", "无法生成块引用：目标块 ID 无效");
                     }
@@ -8801,8 +8840,8 @@ export class CommonSearchDialog {
                         if (this.primaryBusy) return;
                         this.primaryBusy = true;
                         try {
-                            const res = await this.deps.runAction(entry.id, "copy");
-                            if (res.ok) {
+                            const ok = await this.copyTargetEntry(entry);
+                            if (ok) {
                                 const copyBtn = this.dialog?.element.querySelector<HTMLElement>('[data-xlc-control="preview.copy"]');
                                 const targetEl = copyBtn || this.listEl?.querySelector<HTMLElement>(`[data-xlc-index="${idx}"]`);
                                 lvNotify.inline(targetEl, "已复制");
@@ -8834,8 +8873,8 @@ export class CommonSearchDialog {
                         if (this.primaryBusy) return;
                         this.primaryBusy = true;
                         try {
-                            const res = await this.deps.runAction(entry.id, "copy");
-                            if (res.ok) {
+                            const ok = await this.copyTargetEntry(entry);
+                            if (ok) {
                                 const copyBtn = this.dialog?.element.querySelector<HTMLElement>('[data-xlc-control="preview.copy"]');
                                 const targetEl = copyBtn || this.listEl?.querySelector<HTMLElement>(`[data-xlc-index="${idx}"]`);
                                 lvNotify.inline(targetEl, "已复制");
@@ -8945,7 +8984,34 @@ export class CommonSearchDialog {
             if (entry) {
                 e.preventDefault();
                 if (entry.isOmni) {
-                    if (this.deps.quickEditBlock) {
+                    if (entry.id.startsWith("xlc-clip-")) {
+                        if (this.deps.promoteClipboardEntry) {
+                            const allEntries = this.getPromoteLibraryEntries();
+                            const catSource = allEntries.length > 0 ? allEntries : this.results;
+                            const existingCategories = Array.from(new Set(catSource.map((r) => r.category).filter(Boolean)));
+                            const lastCategory = this.deps.getFilters().category || "常用";
+                            openPromoteClipDialog({
+                                t: this.deps.t,
+                                entry,
+                                categories: existingCategories,
+                                defaultCategory: lastCategory,
+                                entries: allEntries.length > 0 ? allEntries : this.results,
+                                notify: this.deps.notify,
+                                onPromote: async (payload) => {
+                                    const ok = await this.deps.promoteClipboardEntry!(entry, payload);
+                                    if (ok) {
+                                        this.capturedOmniIds.add(entry.id);
+                                        this.syncPaneActions();
+                                    }
+                                    return ok;
+                                },
+                            });
+                        } else if (this.deps.captureOmniWithForm) {
+                            this.deps.captureOmniWithForm(entry);
+                        } else {
+                            this.deps.notify?.("info", "剪贴板暂存条目请先「存为常用」后再编辑");
+                        }
+                    } else if (this.deps.quickEditBlock) {
                         void this.deps.quickEditBlock(resolveEntryBlockId(entry) || entry.id, entry.content || entry.summary || "");
                     }
                 } else {
@@ -8959,6 +9025,12 @@ export class CommonSearchDialog {
             const entry = this.results[this.activeIndex];
             if (entry) {
                 e.preventDefault();
+                if (entry.isOmni) {
+                    this.deps.notify?.("info", entry.id.startsWith("xlc-clip-")
+                        ? "剪贴板暂存条目不支持复制副本，请先「存为常用」"
+                        : "全库检索块不支持在常用库内复制副本，请先「收录为常用」");
+                    return;
+                }
                 await this.deps.duplicateItem(entry.id);
                 await this.refresh();
             }
@@ -8990,6 +9062,12 @@ export class CommonSearchDialog {
             const entry = this.results[this.activeIndex];
             if (entry) {
                 e.preventDefault();
+                if (entry.isOmni) {
+                    this.deps.notify?.("info", entry.id.startsWith("xlc-clip-")
+                        ? "剪贴板暂存条目请通过「清空暂存」管理，不可删除库条目"
+                        : "全库检索结果来自思源原笔记块，不支持在此删除");
+                    return;
+                }
                 await this.deps.deleteItem(entry.id);
             }
         } else if (
@@ -9000,10 +9078,44 @@ export class CommonSearchDialog {
             const entry = this.results[this.activeIndex];
             if (entry) {
                 e.preventDefault();
+                if (entry.isOmni) {
+                    this.deps.notify?.("info", entry.id.startsWith("xlc-clip-")
+                        ? "剪贴板暂存条目不支持直接收藏，请先「存为常用」"
+                        : "全库检索块不支持直接收藏，请先「收录为常用」");
+                    return;
+                }
                 this.deps.toggleFavorite(entry.id);
                 void this.refreshPreservingPosition().then(() => this.restoreFocusToSearch());
             }
         }
+    }
+
+    private getPromoteLibraryEntries(): readonly SearchEntry[] {
+        const fromDeps = this.deps.getAllEntries?.() ?? [];
+        if (fromDeps.length > 0) return fromDeps;
+        return this.cachedLibraryEntries;
+    }
+
+    private async copyTargetEntry(entry: SearchEntry): Promise<boolean> {
+        if (entry.isOmni) {
+            const full = await this.resolveEntryFullText(entry);
+            return await this.deps.copyProviderPayload(full);
+        }
+        const res = await this.deps.runAction(entry.id, "copy");
+        return res.ok;
+    }
+
+    private scheduleAutoClose(delayMs = 350): void {
+        if (this.pinWindow) return;
+        if (this.autoCloseTimer) {
+            clearTimeout(this.autoCloseTimer);
+            this.autoCloseTimer = null;
+        }
+        this.autoCloseTimer = setTimeout(() => {
+            this.autoCloseTimer = null;
+            if (this.pinWindow || this.isDestroying || !this.dialog) return;
+            this.destroy();
+        }, delayMs);
     }
 
     /** 是否有选中条目（空格极速预览入口前置判定） */
@@ -9015,12 +9127,20 @@ export class CommonSearchDialog {
         return this.results[this.activeIndex] ?? null;
     }
 
+    getEntryById(itemId: string): SearchEntry | null {
+        return this.results.find((r) => r.id === itemId) ?? null;
+    }
+
     public isNonModalMode(): boolean {
         return Boolean((!this.deps.isMobile() && (this.miniMode || this.pinWindow || this.desktopFloating)) || (this.miniMode && !this.deps.isMobile()) || this.pinWindow);
     }
 
     public togglePinWindow(): boolean {
         this.pinWindow = !this.pinWindow;
+        if (this.pinWindow && this.autoCloseTimer) {
+            clearTimeout(this.autoCloseTimer);
+            this.autoCloseTimer = null;
+        }
         const pinTitle = this.pinWindow
             ? "已开启应用内固定（悬浮于思源编辑区之上，底层笔记可自由点击编辑，连续复制/插入不关闭，Alt+P 切换）"
             : "应用内固定（悬浮于思源编辑区之上，连续复制/插入不关闭，Alt+P 切换）";
@@ -9154,6 +9274,15 @@ export class CommonSearchDialog {
                 containerEl.style.height = "min(580px, 84vh)";
                 containerEl.style.position = "fixed";
                 if (this.miniPosition) {
+                    const vw = typeof window !== "undefined" && typeof window.innerWidth === "number" && window.innerWidth > 0 ? window.innerWidth : 1280;
+                    const vh = typeof window !== "undefined" && typeof window.innerHeight === "number" && window.innerHeight > 0 ? window.innerHeight : 720;
+                    const estW = Math.min(520, Math.round(vw * 0.94));
+                    const estH = Math.min(580, Math.round(vh * 0.84));
+                    const maxX = Math.max(0, vw - estW);
+                    const maxY = Math.max(0, vh - estH);
+                    const clampedX = Math.max(0, Math.min(this.miniPosition.x, maxX > 0 ? maxX : Math.max(0, vw - 80)));
+                    const clampedY = Math.max(0, Math.min(this.miniPosition.y, maxY > 0 ? maxY : Math.max(0, vh - 40)));
+                    this.miniPosition = {x: Math.round(clampedX), y: Math.round(clampedY)};
                     containerEl.style.left = `${this.miniPosition.x}px`;
                     containerEl.style.top = `${this.miniPosition.y}px`;
                     containerEl.style.right = "auto";
@@ -9297,7 +9426,9 @@ export class CommonSearchDialog {
             || document.body?.classList?.contains?.("body--dark") === true
         );
         const clips = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
-        const entries = this.results
+        const fullEntries = this.getPromoteLibraryEntries();
+        const sourceEntries = fullEntries.length > 0 ? fullEntries : this.results;
+        const entries = sourceEntries
             .filter((e) => !e.isOmni)
             .map((e) => ({
                 id: e.id,
@@ -9613,7 +9744,7 @@ export class CommonSearchDialog {
             this.hideMiniPreviewPopoverDOM();
 
             const popover = document.createElement("div");
-            popover.className = "xlc-mini-preview-popover";
+            popover.className = "xlc-mini-preview-popover xlc-gm-surface";
             popover.dataset.xlcControl = "search.mini.popover";
 
             const head = document.createElement("div");
@@ -10053,7 +10184,7 @@ export class CommonSearchDialog {
         if (ok) {
             const copyBtn = this.pasteTrayEl?.querySelector<HTMLButtonElement>("[data-xlc-control='paste-tray.merge-copy']");
             if (copyBtn) lvNotify.inline(copyBtn, "已合并复制");
-            if (!this.pinWindow) setTimeout(() => this.destroy(), 350);
+            this.scheduleAutoClose(350);
         } else {
             this.deps.notify?.("error", this.deps.t("copyFailed"));
         }
@@ -10541,6 +10672,18 @@ export class CommonSearchDialog {
     destroy(): void {
         if (this.isDestroying) return;
         this.isDestroying = true;
+        ++this.searchSeq;
+        ++this.previewSeq;
+        ++this.filterOptionsSeq;
+        ++this.quickLookSeq;
+        if (this.autoCloseTimer) {
+            clearTimeout(this.autoCloseTimer);
+            this.autoCloseTimer = null;
+        }
+        if (this.desktopFloatHandle) {
+            try { this.desktopFloatHandle.close(); } catch {}
+            this.desktopFloatHandle = null;
+        }
         this.cleanupSemanticThinking();
         this.cleanupTransformThinking();
         this.hideMiniPreviewPopover();
@@ -11211,10 +11354,13 @@ export class CommonSearchDialog {
         }
         const affectedCount = await this.countCategoryEntries(node.path);
         const childHint = node.children && node.children.length > 0 ? "及其全部子分组" : "";
-        confirm(
-            this.dualT("dualPanel.deleteGroupTitle", "删除常用语分组"),
-            this.dualT("dualPanel.deleteGroupConfirm", "确定删除分组「{name}」？{childHint}下的 {n} 个条目将保留全部正文，仅移入「未分类」，之后可随时重新分组。", {name: node.name, childHint, n: affectedCount}),
-            () => {
+        openConfirmDialog({
+            title: this.dualT("dualPanel.deleteGroupTitle", "删除常用语分组"),
+            message: this.dualT("dualPanel.deleteGroupConfirm", "确定删除分组「{name}」？{childHint}下的 {n} 个条目将保留全部正文，仅移入「未分类」，之后可随时重新分组。", {name: node.name, childHint, n: affectedCount}),
+            confirmText: this.deps.t("delete") || "删除",
+            cancelText: this.deps.t("cancel") || "取消",
+            danger: true,
+            onConfirm: () => {
                 void (async () => {
                     const ids = await this.deps.getCategoryEntryIds!(node.path);
                     const receipt = await this.deps.batchUpdateMetadata!(ids, {setCategory: ""});
@@ -11234,8 +11380,8 @@ export class CommonSearchDialog {
                     this.renderCategoryTree(this.cachedCategories);
                     void this.refresh();
                 })();
-            }
-        );
+            },
+        });
     }
 
     /**
@@ -11318,11 +11464,18 @@ export class CommonSearchDialog {
         clearBtn.title = this.dualT("dualPanel.clearHistoryTip", "清空剪贴板暂存历史");
         clearBtn.setAttribute("aria-label", this.dualT("dualPanel.clearHistoryTip", "清空剪贴板暂存历史"));
         clearBtn.addEventListener("click", () => {
-            confirm(this.dualT("dualPanel.clearHistoryTitle", "⚠️ 清空暂存"), this.dualT("dualPanel.clearHistoryConfirm", "确定清空全部剪贴板暂存记录？"), () => {
-                this.deps.clearClipboardHistory?.();
-                this.deps.notify?.("info", this.dualT("dualPanel.historyCleared", "已清空剪贴板历史暂存"));
-                this.renderClipPanelContent();
-                this.updateHistoryBarRef?.();
+            openConfirmDialog({
+                title: this.dualT("dualPanel.clearHistoryTitle", "⚠️ 清空暂存"),
+                message: this.dualT("dualPanel.clearHistoryConfirm", "确定清空全部剪贴板暂存记录？"),
+                confirmText: this.deps.t("delete") || "清空",
+                cancelText: this.deps.t("cancel") || "取消",
+                danger: true,
+                onConfirm: () => {
+                    this.deps.clearClipboardHistory?.();
+                    this.deps.notify?.("info", this.dualT("dualPanel.historyCleared", "已清空剪贴板历史暂存"));
+                    this.renderClipPanelContent();
+                    this.updateHistoryBarRef?.();
+                },
             });
         });
 
@@ -11823,14 +11976,16 @@ export class CommonSearchDialog {
             isOmni: true,
         };
         if (this.deps.promoteClipboardEntry) {
-            const existingCategories = Array.from(new Set(this.results.map((r) => r.category).filter(Boolean)));
+            const allEntries = this.getPromoteLibraryEntries();
+            const catSource = allEntries.length > 0 ? allEntries : this.results;
+            const existingCategories = Array.from(new Set(catSource.map((r) => r.category).filter(Boolean)));
             const lastCategory = this.deps.getFilters().category || "常用";
             openPromoteClipDialog({
                 t: this.deps.t,
                 entry,
                 categories: existingCategories,
                 defaultCategory: lastCategory,
-                entries: this.results,
+                entries: allEntries.length > 0 ? allEntries : this.results,
                 notify: this.deps.notify,
                 onPromote: async (payload) => {
                     const ok = await this.deps.promoteClipboardEntry!(entry, payload);
