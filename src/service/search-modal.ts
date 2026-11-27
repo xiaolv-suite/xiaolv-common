@@ -11,7 +11,7 @@ import {formatAiError, toErrorMessage} from "../model/errors";
 import {getPinyinAdapter} from "../model/pinyin";
 import {deriveOmniItemMetadata} from "./omni-search";
 import {PromoteClipPayload} from "../ui/promote-clip";
-import {lvActivity, showDocTreeNativeMenu, safeDocTitleFromHPath, withDocLock} from "../libs/lv-notice-kit";
+import {lvActivity, lvSurfaceStack, showDocTreeNativeMenu, safeDocTitleFromHPath, withDocLock} from "../libs/lv-notice-kit";
 import {confirmDelete} from "../ui/dialog-dom";
 import {buildProviderRows} from "../model/provider-section";
 import {queryEcosystemItems} from "./ecosystem";
@@ -68,8 +68,9 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
         right: (e?.clientX ?? 0) + 280,
     };
     const popW = typeof window !== "undefined" ? Math.min(300, Math.max(220, window.innerWidth - 16)) : 300;
+    const estimatedPopH = typeof window !== "undefined" ? Math.min(380, Math.max(180, window.innerHeight - 16)) : 380;
     const posX = typeof window !== "undefined" ? Math.max(8, Math.min(rect.right - popW, window.innerWidth - popW - 8)) : 100;
-    const posY = typeof window !== "undefined" ? Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 320)) : 100;
+    const posY = typeof window !== "undefined" ? Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - estimatedPopH - 8)) : 100;
 
     popover.style.position = "fixed";
     popover.style.left = `${posX}px`;
@@ -113,12 +114,23 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
             item.className = "xlc-quick-popover-item";
             item.dataset.id = entry.id;
             item.dataset.xlcControl = `host.quick-popover.item.${idx}`;
+            item.tabIndex = 0;
+            item.setAttribute("role", "button");
             const titleStr = entry.title || "未命名常用语";
             const numKey = idx + 1;
             const typeLabel = getGmTypeLabel(entry.itemType);
             const countVal = usageSnapshot[entry.id]?.count ?? 0;
             const subParts = [entry.shortcode ? entry.shortcode.trim() : "", typeLabel, `${countVal} 次`].filter(Boolean).join(" · ");
+            item.setAttribute("aria-label", `${titleStr}${subParts ? ` (${subParts})` : ""}`);
             item.innerHTML = `<span class="xlc-quick-popover-num">${escapeHtml(String(numKey))}</span><span class="xlc-gm-type-ic-box xlc-gm-type-ic-box--sm" aria-hidden="true"></span><span class="xlc-quick-popover-main"><span class="xlc-quick-popover-title">${escapeHtml(titleStr)}</span><span class="xlc-quick-popover-sub">${escapeHtml(subParts)}</span></span><button type="button" class="xlc-quick-popover-copy" aria-label="复制">复制</button>`;
+            item.addEventListener("keydown", (ev) => {
+                if (ev.target !== item) return;
+                if (ev.key === "Enter" || ev.key === " ") {
+                    ev.preventDefault();
+                    ev.stopPropagation();
+                    item.click();
+                }
+            });
             const icSlot = item.querySelector(".xlc-gm-type-ic-box");
             if (icSlot) {
                 icSlot.appendChild(createGmSvg(mapItemTypeToIconKind(entry.itemType), "xlc-gm-svg xlc-gm-svg--xs"));
@@ -184,6 +196,13 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     let dismissed = false;
     let listenersAttached = false;
     let attachTimer: ReturnType<typeof setTimeout> | null = null;
+    const popoverSurfaceId = "xlc-quick-popover";
+    let surfacePopped = false;
+    const popSurface = (): void => {
+        if (surfacePopped) return;
+        surfacePopped = true;
+        lvSurfaceStack.pop(popoverSurfaceId);
+    };
     const onDocClick = (ev: MouseEvent) => {
         if (dismissed) return;
         if (!popover.contains(ev.target as Node)) {
@@ -193,20 +212,35 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     const onKeydown = (ev: KeyboardEvent) => {
         if (dismissed) return;
         if (ev.key === "Escape") {
+            ev.preventDefault?.();
+            ev.stopPropagation?.();
             closeQuickAccessPopover(plugin);
         }
     };
+    lvSurfaceStack.push({
+        id: popoverSurfaceId,
+        type: "menu",
+        dismiss: () => {
+            if (dismissed) {
+                popSurface();
+                return false;
+            }
+            closeQuickAccessPopover(plugin);
+            return "keep";
+        },
+    });
     attachTimer = setTimeout(() => {
         attachTimer = null;
         if (dismissed) return;
         listenersAttached = true;
         document.addEventListener("click", onDocClick, { capture: true });
-        document.addEventListener("keydown", onKeydown);
+        document.addEventListener("keydown", onKeydown, { capture: true });
     }, 10);
 
     plugin.quickAccessPopoverDismiss = () => {
         if (dismissed) return;
         dismissed = true;
+        popSurface();
         if (attachTimer !== null) {
             clearTimeout(attachTimer);
             attachTimer = null;
@@ -214,12 +248,17 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
         if (listenersAttached) {
             listenersAttached = false;
             document.removeEventListener("click", onDocClick, { capture: true });
-            document.removeEventListener("keydown", onKeydown);
+            document.removeEventListener("keydown", onKeydown, { capture: true });
         }
         popover.remove();
     };
 
     document.body.appendChild(popover);
+    const actualPopH = popover.getBoundingClientRect?.().height ?? 0;
+    if (actualPopH > 0 && typeof window !== "undefined") {
+        const clampedY = Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - actualPopH - 8));
+        popover.style.top = `${clampedY}px`;
+    }
 }
 
 export function openSearchModal(
@@ -352,6 +391,11 @@ export function openSearchModal(
             clipPanelCollapsed: plugin.state.search.clipPanelCollapsed ?? false,
             onClipPanelCollapsedChange: (collapsed: any) => {
                 plugin.state.search.clipPanelCollapsed = collapsed;
+                plugin.persistSoon();
+            },
+            homeRecentClipCollapsed: plugin.state.search.homeRecentClipCollapsed ?? false,
+            onHomeRecentClipCollapsedChange: (collapsed: any) => {
+                plugin.state.search.homeRecentClipCollapsed = collapsed;
                 plugin.persistSoon();
             },
             columnWidths: plugin.state.search.columnWidths,

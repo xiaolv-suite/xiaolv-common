@@ -8,7 +8,8 @@ import {deriveOmniItemMetadata} from "../service/omni-search";
 import {itemBodyRestriction} from "../model/kramdown";
 import {newWriteKey, type CaptureDeps, type ICaptureDialogHost} from "./capture-types";
 import {getSessionDraft, setSessionDraft} from "../model/capture-draft";
-import {mountLvAiThinkingCard} from "../libs/lv-notice-kit";
+import {lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
+import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
 
 export function openCaptureFormDialog(
     hostInstance: ICaptureDialogHost,
@@ -68,27 +69,43 @@ export function openCaptureFormDialog(
         }
     };
     const isMobileModal = isMobileDialogViewport();
+    const surfaceId = `xlc-capture-dialog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let surfacePopped = false;
+    let focusTrap: FocusTrapInstance | null = null;
+    const popSurface = (): void => {
+        if (surfacePopped) return;
+        surfacePopped = true;
+        lvSurfaceStack.pop(surfaceId);
+    };
+    const saveDraftIfNeeded = (): boolean => {
+        if (!savedSuccessfully && !explicitlyCanceled && contentElRef) {
+            const draftVal = contentElRef.value.trim();
+            if (draftVal.length > 0) {
+                setSessionDraft({
+                    content: contentElRef.value,
+                    title: titleElRef?.value,
+                    alias: aliasElRef?.value,
+                    shortcode: shortcodeElRef?.value,
+                    tags: tagsElRef?.value,
+                    category: categoryElRef?.value,
+                    type: typeSelectRef?.value as ItemType,
+                });
+                return true;
+            }
+        }
+        return false;
+    };
     const dialog = new Dialog({
         title: t("newItem"),
         content: "",
         width: isMobileModal ? "100vw" : "min(620px, 92vw)",
         height: isMobileModal ? "100dvh" : "min(860px, 92vh)",
         destroyCallback: () => {
-            if (!savedSuccessfully && !explicitlyCanceled && contentElRef) {
-                const draftVal = contentElRef.value.trim();
-                if (draftVal.length > 0) {
-                    setSessionDraft({
-                        content: contentElRef.value,
-                        title: titleElRef?.value,
-                        alias: aliasElRef?.value,
-                        shortcode: shortcodeElRef?.value,
-                        tags: tagsElRef?.value,
-                        category: categoryElRef?.value,
-                        type: typeSelectRef?.value as ItemType,
-                    });
-                }
-            }
+            saveDraftIfNeeded();
             closed = true;
+            popSurface();
+            focusTrap?.release();
+            focusTrap = null;
             hostInstance.formOpen = false;
             hostInstance.currentDialog = null;
             if (typeof window !== "undefined" && window.visualViewport) {
@@ -106,6 +123,24 @@ export function openCaptureFormDialog(
                 aliasCheckTimer = null;
             }
             cleanupAiWaiters();
+        },
+    });
+    lvSurfaceStack.push({
+        id: surfaceId,
+        type: "dialog",
+        dismiss: () => {
+            if (closed) {
+                popSurface();
+                return false;
+            }
+            if (saving) return "keep";
+            const savedDraft = saveDraftIfNeeded();
+            dialog.destroy();
+            if (savedDraft) {
+                deps.notify("info", "已自动暂存未保存草稿，下次新建可一键恢复");
+            }
+            popSurface();
+            return "keep";
         },
     });
     hostInstance.currentDialog = dialog;
@@ -189,6 +224,8 @@ export function openCaptureFormDialog(
     typeSelect.id = typeSelectId;
     typeSelect.className = "b3-select xlc-form-type xlc-gm-type-select-hidden";
     typeSelect.dataset.xlcControl = "capture.type";
+    typeSelect.tabIndex = -1;
+    typeSelect.setAttribute("aria-hidden", "true");
     typeSelect.setAttribute("aria-label", t("type"));
     for (const it of ["text", "markdown", "url", "code", "image", "asset", "blockref", "structure"] as ItemType[]) {
         const opt = document.createElement("option");
@@ -1154,5 +1191,11 @@ export function openCaptureFormDialog(
     actions.appendChild(footBtns);
     form.appendChild(actions);
     body.appendChild(form);
+    focusTrap = createFocusTrap(dialog.element, {
+        initialFocus: contentEl as HTMLElement,
+        restoreFocus: true,
+        capture: true,
+    });
+    focusTrap.activate();
     (contentEl as HTMLTextAreaElement).focus();
 }

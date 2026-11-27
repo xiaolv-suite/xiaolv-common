@@ -252,6 +252,7 @@ function installGlobalDom(t) {
         },
         _listenerCount: (ev) => (docListeners.get(ev) || []).length,
     };
+    const winListeners = new Map();
     const win = {
         document: doc,
         innerWidth: 1280,
@@ -263,8 +264,25 @@ function installGlobalDom(t) {
             removeItem(k) { this._map.delete(k); },
         },
         getComputedStyle: () => ({overflowY: "auto"}),
-        addEventListener: () => {},
-        removeEventListener: () => {},
+        addEventListener: (ev, fn, opts) => {
+            if (!winListeners.has(ev)) winListeners.set(ev, []);
+            winListeners.get(ev).push({ fn, capture: normCapture(opts) });
+        },
+        removeEventListener: (ev, fn, opts) => {
+            const arr = winListeners.get(ev);
+            if (!arr) return;
+            const capture = normCapture(opts);
+            const idx = arr.findIndex((item) => item.fn === fn && item.capture === capture);
+            if (idx >= 0) arr.splice(idx, 1);
+        },
+        dispatchEvent: (ev) => {
+            const type = ev?.type || ev;
+            const list = [...(winListeners.get(type) || [])];
+            for (const entry of list) {
+                entry.fn(typeof ev === "string" ? {type: ev, target: body, preventDefault: () => {}, stopPropagation: () => {}} : ev);
+            }
+            return true;
+        },
         setTimeout,
         clearTimeout,
         setInterval,
@@ -276,6 +294,7 @@ function installGlobalDom(t) {
     Object.defineProperty(global, "navigator", {value: {platform: "Win32"}, configurable: true});
     t.after(() => {
         try { win.__LV_TICKER__?.destroy?.(); } catch {}
+        try { if (Array.isArray(win.__LV_SURFACE_STACK__)) win.__LV_SURFACE_STACK__.length = 0; } catch {}
         global.document = prevDoc;
         global.window = prevWin;
         global.getComputedStyle = prevGetComputedStyle;
@@ -667,4 +686,448 @@ test("GM-04: 捕获表单主次分层折叠、显式取消清草稿、Esc 护草
     dlg2.destroy();
     await new Promise((r) => setTimeout(r, 200));
     assert.equal(dlg2.element.querySelector(".xlc-alias-hint").style.display, "none", "销毁后不得再修改已卸载 DOM");
+});
+
+function relLuminance(hex) {
+    const m = String(hex).replace("#", "").match(/.{2}/g);
+    const [r, g, b] = m.map((c) => {
+        const v = parseInt(c, 16) / 255;
+        return v <= 0.03928 ? v / 12.92 : Math.pow((v + 0.055) / 1.055, 2.4);
+    });
+    return 0.2126 * r + 0.7152 * g + 0.0722 * b;
+}
+
+function contrastRatio(hexA, hexB) {
+    const la = relLuminance(hexA);
+    const lb = relLuminance(hexB);
+    return (Math.max(la, lb) + 0.05) / (Math.min(la, lb) + 0.05);
+}
+
+test("GM-05: 方案 1 首页「最近剪贴板」3 条展示 / 插入 / 复制 / 存为常用预填 / 折叠持久化 / 手机底栏直达", async (t) => {
+    installGlobalDom(t);
+    const Dialog = makeDialogClass(t);
+    const {CommonSearchDialog} = loadModule("src/ui/dialog.ts", Dialog);
+    const {normalizeState} = loadModule("src/model/storage.ts", Dialog);
+
+    // storage 持久化归一化校验
+    assert.equal(normalizeState({search: {homeRecentClipCollapsed: true}}).search.homeRecentClipCollapsed, true);
+    assert.equal(normalizeState(null).search.homeRecentClipCollapsed, false);
+
+    const now = Date.now();
+    let clips = [
+        {text: "https://siyuan.example.com/guide", copiedAt: now - 10_000},
+        {text: "周报摘要：本周完成 3 项核心接口联调", copiedAt: now - 60_000},
+        {text: "发票抬头：小驴科技有限公司", copiedAt: now - 120_000},
+        {text: "第四条仅在完整历史展示", copiedAt: now - 300_000},
+    ];
+    let collapsedState = false;
+    const insertedTexts = [];
+    const copiedTexts = [];
+    const capturedEntries = [];
+
+    const makeDeps = (mobile) => ({
+        t: tZh,
+        notify: () => {},
+        search: async () => ({
+            entries: [{id: "i1", blockId: "20261127000001-aaaaaaa", libraryDocId: "20261127000000-libdoc0", itemType: "text", title: "周报模板", shortcode: ":zb", category: "工作", tags: [], summary: "内容", createdAt: 1, updatedAt: 1}],
+            truncated: false,
+            total: 1,
+        }),
+        searchDocs: async () => [],
+        insertToDoc: async () => true,
+        duplicateItem: async () => {},
+        saveTransformed: async () => {},
+        getTags: async () => [],
+        getCategories: async () => ["工作"],
+        preview: async () => "内容",
+        runAction: async () => ({ok: true, message: "ok"}),
+        runActionWithFills: async () => ({ok: true, message: "ok"}),
+        openSource: async () => ({ok: true, message: "ok"}),
+        editItem: async () => {},
+        deleteItem: async () => {},
+        toggleFavorite: () => true,
+        isFavorite: (id) => id === "i1",
+        isSourceMissing: () => false,
+        getFilters: () => ({type: "", tag: "", category: ""}),
+        setFilters: () => {},
+        getLastQuery: () => "",
+        setLastQuery: () => {},
+        getSort: () => "frequent",
+        setSort: () => {},
+        promptVariables: () => false,
+        newItem: () => {},
+        insertRaw: async (md) => { insertedTexts.push(md); return true; },
+        copyText: async (txt) => { copiedTexts.push(txt); return true; },
+        captureOmniWithForm: (entry) => { capturedEntries.push(entry); },
+        insertProviderPayload: async () => true,
+        copyProviderPayload: async () => true,
+        providerSearch: async () => [],
+        openSetup: () => {},
+        close: () => {},
+        isMobile: () => mobile,
+        aiEnabled: () => false,
+        aiSemantic: async () => ({ok: false, message: "off"}),
+        aiTransform: async () => ({ok: false, message: "off"}),
+        aiTransformCustom: async () => ({ok: false, message: "off"}),
+        listCustomTransforms: () => [],
+        getUsage: () => ({}),
+        getClipboardHistory: () => clips,
+        homeRecentClipCollapsed: collapsedState,
+        onHomeRecentClipCollapsedChange: (c) => { collapsedState = c; },
+    });
+
+    // 1. 桌面端首页最近剪贴板（3 条 + 插入/复制/存为常用 + 折叠 + 查看全部）
+    const dlg = new CommonSearchDialog(makeDeps(false));
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 30));
+
+    const root = dlg.dialog.element;
+    const strip = root.querySelector('[data-xlc-control="gm.recent-clip.section"]');
+    assert.ok(strip && !strip.hidden, "默认首页必须渲染最近剪贴板区");
+    const clipRows = root.querySelectorAll(".xlc-gm-recent-clip-row");
+    assert.equal(clipRows.length, 3, "首页最近剪贴板应默认展示最新 3 条");
+    assert.match(root.querySelector('[data-xlc-control="gm.recent-clip.view-all"]').textContent, /查看全部 \(4\)/);
+
+    root.querySelector('[data-xlc-control="gm.recent-clip.copy.0"]').click();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(copiedTexts[0], clips[0].text);
+
+    root.querySelector('[data-xlc-control="gm.recent-clip.save.1"]').click();
+    assert.equal(capturedEntries.length, 1, "点击「存为常用」应立即触发捕获表单预填");
+    assert.equal(capturedEntries[0].content, clips[1].text);
+
+    root.querySelector('[data-xlc-control="gm.recent-clip.insert.2"]').click();
+    await new Promise((r) => setTimeout(r, 15));
+    assert.equal(insertedTexts[0], clips[2].text);
+
+    // 折叠切换持久化（因 insert 非 pinWindow 会关闭，重开一个测折叠与空态）
+    const dlgFold = new CommonSearchDialog(makeDeps(false));
+    dlgFold.open();
+    await new Promise((r) => setTimeout(r, 30));
+    const r2 = dlgFold.dialog.element;
+    r2.querySelector('[data-xlc-control="gm.recent-clip.toggle"]').click();
+    assert.equal(collapsedState, true, "点击折叠必须回调持久化");
+    assert.equal(r2.querySelector(".xlc-gm-recent-clip-card").hidden, true);
+    r2.querySelector('[data-xlc-control="gm.recent-clip.toggle"]').click();
+    assert.equal(collapsedState, false);
+
+    // 查看全部跳转至剪贴板历史
+    r2.querySelector('[data-xlc-control="gm.recent-clip.view-all"]').click();
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(dlgFold.currentScope, "clipboard");
+    dlgFold.destroy();
+
+    // 空剪贴板轻提示
+    clips = [];
+    const dlgEmpty = new CommonSearchDialog(makeDeps(false));
+    dlgEmpty.open();
+    await new Promise((r) => setTimeout(r, 30));
+    assert.ok(dlgEmpty.dialog.element.querySelector('[data-xlc-control="gm.recent-clip.empty"]'), "无记录时应显示极轻单行提示");
+    dlgEmpty.destroy();
+
+    // 2. 手机 390×844 底栏 4 格导航（全部常用 / 置顶 / 剪贴板 / 极速搜）+ 顶栏设置入口
+    clips = [{text: "手机快捷粘贴内容", copiedAt: now}];
+    const dlgMob = new CommonSearchDialog(makeDeps(true));
+    dlgMob.open();
+    await new Promise((r) => setTimeout(r, 30));
+    const rm = dlgMob.dialog.element;
+    const navKeys = Array.from(rm.querySelectorAll(".xlc-gm-phone-nav-item")).map((b) => b.dataset.gmPhoneNav);
+    assert.deepEqual(navKeys, ["all", "favorites", "clipboard", "search"], "手机底栏必须为 全部常用 / 置顶 / 剪贴板 / 极速搜");
+    assert.ok(rm.querySelector('[data-xlc-control="search.mobile.settings"]'), "手机顶栏右上角必须包含设置图标入口");
+    assert.ok(rm.querySelectorAll(".xlc-gm-recent-clip-row").length >= 1, "手机首页同样展示最近剪贴板速用区");
+
+    rm.querySelector('[data-gm-phone-nav="clipboard"]').click();
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(dlgMob.currentScope, "clipboard");
+    assert.ok(rm.querySelector('[data-gm-phone-nav="clipboard"]').classList.contains("is-active"));
+    dlgMob.destroy();
+});
+
+test("GM-06: Top-5 气泡高度放宽至 312px、Esc 捕获关闭与键盘可达性（P0-1 + P1-3）", async (t) => {
+    const {doc, win} = installGlobalDom(t);
+    const Dialog = makeDialogClass(t);
+    const {openQuickAccessPopover, closeQuickAccessPopover} = loadModule("src/service/search-modal.ts", Dialog);
+
+    const compiled = sass.compile(path.join(ROOT, "src", "styles", "index.scss"), {silenceDeprecations: ["import"]});
+    assert.match(compiled.css, /\.xlc-quick-popover\.xlc-gm-surface\s+\.xlc-quick-popover-list\s*\{[^}]*max-height:\s*min\(312px,\s*(?:calc\()?100dvh - 120px\)?\)/);
+    assert.match(compiled.css, /\.xlc-capture-host\.xlc-gm-surface[^{]*\{[^}]*overflow:\s*hidden/);
+
+    const inserted = [];
+    const plugin = {
+        unloading: false,
+        quickAccessPopoverDismiss: null,
+        state: {
+            favorites: ["i1", "i2"],
+            usage: {i1: {count: 34}, i2: {count: 31}, i3: {count: 28}, i4: {count: 22}, i5: {count: 14}},
+        },
+        library: {
+            ensureIndex: async () => ({
+                entries: [
+                    {id: "i1", itemType: "text", title: "1", shortcode: ":1"},
+                    {id: "i2", itemType: "text", title: "2", shortcode: ":2"},
+                    {id: "i3", itemType: "text", title: "3", shortcode: ":3"},
+                    {id: "i4", itemType: "text", title: "4", shortcode: ":4"},
+                    {id: "i5", itemType: "url", title: "5", shortcode: ":5"},
+                ],
+            }),
+            getItem: async (id) => ({ok: true, data: {id, title: `Item ${id}`}}),
+        },
+        executor: {run: async (item) => { inserted.push(item.id); return {ok: true, message: "inserted"}; }},
+        service: {touchRecent: () => {}},
+        recordUsage: () => {},
+        notify: () => {},
+        notifyExternalDataChange: () => {},
+        i18nFn: () => tZh,
+        sidecarReady: true,
+        config: {mode: "doc", containerDocIds: ["d1"], notebookIds: []},
+        host: {captureInsertTarget: () => null, releaseInsertTarget: () => {}},
+    };
+
+    await openQuickAccessPopover(plugin);
+    await new Promise((r) => setTimeout(r, 25));
+
+    const items = doc.querySelectorAll(".xlc-quick-popover-item");
+    assert.equal(items.length, 5);
+    assert.equal(items[4].tabIndex, 0, "Top-5 气泡行必须可键盘聚焦");
+    assert.equal(items[4].getAttribute("role"), "button");
+
+    // 按 Enter 触发第 5 项插入
+    items[4].dispatchEvent({type: "keydown", key: "Enter", target: items[4], preventDefault: () => {}, stopPropagation: () => {}});
+    await new Promise((r) => setTimeout(r, 20));
+    assert.deepEqual(inserted, ["i5"]);
+
+    // 再次打开并用 window 捕获阶段 Escape（模拟聚焦内部关闭按钮时按 Esc）
+    await openQuickAccessPopover(plugin);
+    await new Promise((r) => setTimeout(r, 25));
+    assert.ok(doc.querySelector(".xlc-quick-popover"));
+    win.dispatchEvent({type: "keydown", key: "Escape", preventDefault: () => {}, stopPropagation: () => {}});
+    assert.equal(doc.querySelector(".xlc-quick-popover"), null, "window 捕获阶段 Esc 必须关闭 Top-5 气泡");
+    closeQuickAccessPopover(plugin);
+});
+
+test("GM-07: 顶栏 更多 ▾ 与 5 类次级弹窗按 Esc 绝不误杀底层主搜索窗（P0-2）", async (t) => {
+    const {doc, win} = installGlobalDom(t);
+    const Dialog = makeDialogClass(t);
+    const mods = loadModules([
+        ["dialog", "src/ui/dialog.ts"],
+        ["starterPacks", "src/ui/starter-packs-dialog.ts"],
+        ["dialogDom", "src/ui/dialog-dom.ts"],
+        ["varForm", "src/ui/variable-form.ts"],
+        ["quickEdit", "src/ui/quick-edit.ts"],
+        ["captureDialog", "src/ui/capture-dialog.ts"],
+    ], Dialog);
+
+    const dlg = new mods.dialog.CommonSearchDialog({
+        t: tZh,
+        notify: () => {},
+        search: async () => ({entries: [], truncated: false, total: 0}),
+        searchDocs: async () => [],
+        insertToDoc: async () => true,
+        duplicateItem: async () => {},
+        saveTransformed: async () => {},
+        getTags: async () => [],
+        getCategories: async () => [],
+        preview: async () => "",
+        runAction: async () => ({ok: true, message: "ok"}),
+        runActionWithFills: async () => ({ok: true, message: "ok"}),
+        openSource: async () => ({ok: true, message: "ok"}),
+        editItem: async () => {},
+        deleteItem: async () => {},
+        toggleFavorite: () => false,
+        isFavorite: () => false,
+        isSourceMissing: () => false,
+        getFilters: () => ({type: "", tag: "", category: ""}),
+        setFilters: () => {},
+        getLastQuery: () => "",
+        setLastQuery: () => {},
+        getSort: () => "frequent",
+        setSort: () => {},
+        promptVariables: () => false,
+        newItem: () => {},
+        insertRaw: async () => true,
+        copyText: async () => true,
+        insertProviderPayload: async () => true,
+        copyProviderPayload: async () => true,
+        providerSearch: async () => [],
+        openSetup: () => {},
+        close: () => {},
+        isMobile: () => false,
+        aiEnabled: () => false,
+        aiSemantic: async () => ({ok: false, message: "off"}),
+        aiTransform: async () => ({ok: false, message: "off"}),
+        aiTransformCustom: async () => ({ok: false, message: "off"}),
+        listCustomTransforms: () => [],
+        getUsage: () => ({}),
+    });
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 25));
+
+    const mainDlg = dlg.dialog;
+    assert.equal(mainDlg.destroyed, false);
+
+    // 1. 顶栏 更多 ▾ 展开后按 Esc：先收起菜单，主窗存活；点遮罩/header 也收起
+    const moreToggle = mainDlg.element.querySelector('[data-xlc-control="search.more-menu-toggle"]');
+    const moreMenu = mainDlg.element.querySelector(".xlc-gm-more-menu");
+    moreToggle.click();
+    assert.equal(moreMenu.hidden, false);
+    win.dispatchEvent({type: "keydown", key: "Escape", preventDefault: () => {}, stopPropagation: () => {}});
+    assert.equal(moreMenu.hidden, true, "Esc 应先收起 更多 ▾ 菜单");
+    assert.equal(mainDlg.destroyed, false, "收起 更多 ▾ 时不得关闭主搜索窗");
+
+    moreToggle.click();
+    assert.equal(moreMenu.hidden, false);
+    doc.dispatchEvent({type: "click", target: mainDlg.element.querySelector(".b3-dialog__header")});
+    assert.equal(moreMenu.hidden, true, "点击主窗头部或外部应稳定收起 更多 ▾ 菜单");
+
+    // 2. 5 类次级弹窗依次压栈并按 Esc 关闭：主窗始终存活
+    mods.starterPacks.openStarterPacksHubDialog({t: tZh, importStarterPackDirect: async () => ({ok: true, count: 1})});
+    const spDlg = Dialog.instances[Dialog.instances.length - 1];
+    win.dispatchEvent({type: "keydown", key: "Escape", preventDefault: () => {}, stopPropagation: () => {}});
+    assert.equal(spDlg.destroyed, true, "Esc 应关闭套件中心弹窗");
+    assert.equal(mainDlg.destroyed, false, "关闭套件中心弹窗不得误杀主搜索窗");
+
+    mods.dialogDom.openTextPromptDialog({title: "新建分组", label: "名称", onConfirm: () => {}});
+    const tpDlg = Dialog.instances[Dialog.instances.length - 1];
+    win.dispatchEvent({type: "keydown", key: "Escape", preventDefault: () => {}, stopPropagation: () => {}});
+    assert.equal(tpDlg.destroyed, true, "Esc 应关闭文本输入弹窗");
+    assert.equal(mainDlg.destroyed, false);
+
+    mods.varForm.openVariableFillCard({t: tZh, itemType: "text", title: "测试模板", fields: [{name: "姓名", kind: "text"}], onConfirm: () => {}});
+    const vfDlg = Dialog.instances[Dialog.instances.length - 1];
+    win.dispatchEvent({type: "keydown", key: "Escape", preventDefault: () => {}, stopPropagation: () => {}});
+    assert.equal(vfDlg.destroyed, true, "Esc 应关闭变量填充卡");
+    assert.equal(mainDlg.destroyed, false);
+
+    mods.quickEdit.openQuickEditDialog({t: tZh, updateBlock: async () => ({success: true}), notify: () => {}}, "20261127000001-aaaaaaa", "正文");
+    const qeDlg = Dialog.instances[Dialog.instances.length - 1];
+    win.dispatchEvent({type: "keydown", key: "Escape", preventDefault: () => {}, stopPropagation: () => {}});
+    assert.equal(qeDlg.destroyed, true, "Esc 应关闭快编弹窗");
+    assert.equal(mainDlg.destroyed, false);
+
+    const capHost = {formOpen: false, currentDialog: null};
+    mods.captureDialog.openCaptureFormDialog(capHost, {
+        t: tZh,
+        getSelectionText: () => ({text: "", blockId: null}),
+        currentDocId: () => null,
+        readClipboardText: async () => "",
+        createItem: async () => ({ok: true, message: "ok"}),
+        notify: () => {},
+        getBlockKramdown: async () => null,
+        exportDocContent: async () => null,
+        aiEnabled: () => false,
+        aiTidy: async () => ({ok: false, message: "off"}),
+        aiDraft: async () => ({ok: false, message: "off"}),
+        findDuplicate: async () => null,
+    }, "草稿", "text", null);
+    const capDlg = Dialog.instances[Dialog.instances.length - 1];
+    win.dispatchEvent({type: "keydown", key: "Escape", preventDefault: () => {}, stopPropagation: () => {}});
+    assert.equal(capDlg.destroyed, true, "Esc 应关闭捕获弹窗");
+    assert.equal(mainDlg.destroyed, false, "关闭捕获弹窗不得误杀主搜索窗");
+
+    // 最后按 Esc 才关闭主搜索窗
+    win.dispatchEvent({type: "keydown", key: "Escape", preventDefault: () => {}, stopPropagation: () => {}});
+    assert.equal(mainDlg.destroyed, true);
+});
+
+test("GM-08: WCAG >= 4.5:1 对比度令牌、Alt+M 一致切换、捕获焦点陷阱与预览区无 Emoji（P0-3 + P1/P2）", async (t) => {
+    installGlobalDom(t);
+    const Dialog = makeDialogClass(t);
+    const tokensScss = fs.readFileSync(path.join(ROOT, "src", "styles", "tokens-r187.scss"), "utf8");
+    const dialogSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "dialog.ts"), "utf8");
+
+    // 1. 对比度校验 >= 4.5:1
+    assert.match(tokensScss, /--xlc-muted:\s*#5A6275;/);
+    assert.match(tokensScss, /--xlc-faint:\s*#60687B;/);
+    assert.match(tokensScss, /--xlc-warm-ink:\s*#855818;/);
+    assert.match(tokensScss, /--xlc-faint:\s*#939BAD;/);
+    assert.ok(contrastRatio("#5A6275", "#EEF0FD") >= 4.5, "浅色 --xlc-muted 在选中行底色上对比度必须 >= 4.5:1");
+    assert.ok(contrastRatio("#60687B", "#F7F8FA") >= 4.5, "浅色 --xlc-faint 在画布上对比度必须 >= 4.5:1");
+    assert.ok(contrastRatio("#855818", "#FCF6EB") >= 4.5, "浅色 --xlc-warm-ink 在暖色底上对比度必须 >= 4.5:1");
+    assert.ok(contrastRatio("#939BAD", "#14161B") >= 4.5, "深色 --xlc-faint 在暗色画布上对比度必须 >= 4.5:1");
+
+    // 2. 预览区不再含 📦 库内原块 / 🔍 前后文 Emoji
+    assert.equal(dialogSrc.includes("📦 库内原块"), false);
+    assert.equal(dialogSrc.includes("🔍 前后文 (Alt+J)"), false);
+
+    // 3. Alt+M 在有选中条目时仍直接切换 miniMode，不误触发复制销毁
+    const {CommonSearchDialog} = loadModule("src/ui/dialog.ts", Dialog);
+    const {openCaptureFormDialog} = loadModule("src/ui/capture-dialog.ts", Dialog);
+
+    let copiedCount = 0;
+    const dlg = new CommonSearchDialog({
+        t: tZh,
+        notify: () => {},
+        search: async () => ({
+            entries: [{id: "i1", blockId: "20261127000001-aaaaaaa", libraryDocId: "20261127000000-libdoc0", itemType: "text", title: "周报", shortcode: ":zb", category: "工作", tags: [], summary: "内容", createdAt: 1, updatedAt: 1}],
+            truncated: false,
+            total: 1,
+        }),
+        searchDocs: async () => [],
+        insertToDoc: async () => true,
+        duplicateItem: async () => {},
+        saveTransformed: async () => {},
+        getTags: async () => [],
+        getCategories: async () => [],
+        preview: async () => "内容",
+        runAction: async () => ({ok: true, message: "ok"}),
+        runActionWithFills: async () => ({ok: true, message: "ok"}),
+        openSource: async () => ({ok: true, message: "ok"}),
+        editItem: async () => {},
+        deleteItem: async () => {},
+        toggleFavorite: () => false,
+        isFavorite: () => false,
+        isSourceMissing: () => false,
+        getFilters: () => ({type: "", tag: "", category: ""}),
+        setFilters: () => {},
+        getLastQuery: () => "",
+        setLastQuery: () => {},
+        getSort: () => "frequent",
+        setSort: () => {},
+        promptVariables: () => false,
+        newItem: () => {},
+        insertRaw: async () => true,
+        copyText: async () => true,
+        insertProviderPayload: async () => true,
+        copyProviderPayload: async () => { copiedCount++; return true; },
+        providerSearch: async () => [],
+        openSetup: () => {},
+        close: () => {},
+        isMobile: () => false,
+        aiEnabled: () => false,
+        aiSemantic: async () => ({ok: false, message: "off"}),
+        aiTransform: async () => ({ok: false, message: "off"}),
+        aiTransformCustom: async () => ({ok: false, message: "off"}),
+        listCustomTransforms: () => [],
+        getUsage: () => ({}),
+    });
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 25));
+    const searchInput = dlg.dialog.element.querySelector(".xlc-search-input");
+    searchInput.dispatchEvent({type: "keydown", key: "m", altKey: true, ctrlKey: false, metaKey: false, shiftKey: false, isComposing: false, keyCode: 77, target: searchInput, preventDefault: () => {}});
+    assert.equal(dlg.getMiniMode(), true, "Alt+M 必须切换为极速搜索浮条");
+    assert.equal(dlg.dialog.destroyed, false, "Alt+M 不得销毁弹窗");
+    assert.equal(copiedCount, 0, "Alt+M 不得误复制");
+    dlg.destroy();
+
+    // 4. 捕获弹窗隐藏 typeSelect tabIndex=-1 & aria-hidden="true"
+    const capHost = {formOpen: false, currentDialog: null};
+    openCaptureFormDialog(capHost, {
+        t: tZh,
+        getSelectionText: () => ({text: "", blockId: null}),
+        currentDocId: () => null,
+        readClipboardText: async () => "",
+        createItem: async () => ({ok: true, message: "ok"}),
+        notify: () => {},
+        getBlockKramdown: async () => null,
+        exportDocContent: async () => null,
+        aiEnabled: () => false,
+        aiTidy: async () => ({ok: false, message: "off"}),
+        aiDraft: async () => ({ok: false, message: "off"}),
+        findDuplicate: async () => null,
+    }, "", "text", null);
+    const capEl = Dialog.instances[Dialog.instances.length - 1].element;
+    const hiddenSelect = capEl.querySelector('[data-xlc-control="capture.type"]');
+    assert.equal(hiddenSelect.tabIndex, -1);
+    assert.equal(hiddenSelect.getAttribute("aria-hidden"), "true");
+    Dialog.instances[Dialog.instances.length - 1].destroy();
 });

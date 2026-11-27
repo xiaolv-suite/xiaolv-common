@@ -1,7 +1,7 @@
 import * as siyuan from "siyuan";
 import {Dialog, confirm} from "siyuan";
 import {PLUGIN_DISPLAY_VERSION} from "../constants";
-import {isMobileFrontend} from "../libs/lv-notice-kit";
+import {isMobileFrontend, lvSurfaceStack} from "../libs/lv-notice-kit";
 
 /**
  * 判定当前弹窗是否运行于移动端或窄屏（<=640px）视口环境。
@@ -189,10 +189,35 @@ export interface TextPromptDialogOptions {
  */
 export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
     const isMobile = isMobileDialogViewport();
+    const surfaceId = `xlc-text-prompt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let closed = false;
+    let surfacePopped = false;
+    const popSurface = (): void => {
+        if (surfacePopped) return;
+        surfacePopped = true;
+        lvSurfaceStack.pop(surfaceId);
+    };
     const dialog = new Dialog({
         title: options.title,
         content: "",
         width: isMobile ? "100vw" : "min(440px, 92vw)",
+        destroyCallback: () => {
+            closed = true;
+            popSurface();
+        },
+    });
+    lvSurfaceStack.push({
+        id: surfaceId,
+        type: "dialog",
+        dismiss: () => {
+            if (closed) {
+                popSurface();
+                return false;
+            }
+            dialog.destroy();
+            popSurface();
+            return "keep";
+        },
     });
     dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host");
     dialog.element.addEventListener("click", (e) => {
@@ -263,10 +288,35 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
  */
 export function openInfoDialog(title: string, lines: string[], closeText = "关闭"): Dialog {
     const isMobile = isMobileDialogViewport();
+    const surfaceId = `xlc-info-dialog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+    let closed = false;
+    let surfacePopped = false;
+    const popSurface = (): void => {
+        if (surfacePopped) return;
+        surfacePopped = true;
+        lvSurfaceStack.pop(surfaceId);
+    };
     const dialog = new Dialog({
         title,
         content: "",
         width: isMobile ? "100vw" : "min(400px, 92vw)",
+        destroyCallback: () => {
+            closed = true;
+            popSurface();
+        },
+    });
+    lvSurfaceStack.push({
+        id: surfaceId,
+        type: "dialog",
+        dismiss: () => {
+            if (closed) {
+                popSurface();
+                return false;
+            }
+            dialog.destroy();
+            popSurface();
+            return "keep";
+        },
     });
     dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host");
     dialog.element.addEventListener("click", (e) => {

@@ -152,6 +152,9 @@ export interface DialogDeps {
     /** 剪贴板专属面板折叠状态（桌面端默认 false 展开）与变更回调 */
     clipPanelCollapsed?: boolean;
     onClipPanelCollapsedChange?: (collapsed: boolean) => void;
+    /** 首页中栏「最近剪贴板」速用区折叠状态（默认 false 展开）与变更回调 */
+    homeRecentClipCollapsed?: boolean;
+    onHomeRecentClipCollapsedChange?: (collapsed: boolean) => void;
     /** 四栏桌面大视窗自定义列宽记忆（像素值） */
     columnWidths?: ColumnWidths;
     onColumnWidthsChange?: (widths: ColumnWidths) => void;
@@ -314,6 +317,7 @@ export class CommonSearchDialog {
     private surfaceUnregister?: (() => void);
     /** 桌面端左侧专属剪贴板快调面板 */
     private clipPanelCollapsed = false;
+    private homeRecentClipCollapsed = false;
     private clipPanelEl: HTMLElement | null = null;
     private clipPanelBodyEl: HTMLElement | null = null;
     /** 四栏桌面大视窗自定义列宽记忆与分割条引用 */
@@ -334,8 +338,16 @@ export class CommonSearchDialog {
     private gmRailGroupsEl: HTMLElement | null = null;
     private gmHeaderMoreOpen = false;
     private gmHeaderMoreDismiss: (() => void) | null = null;
+    private gmHeaderMoreCleanup: (() => void) | null = null;
+    private headerDragCleanup: (() => void) | null = null;
+    private miniDragCleanup: (() => void) | null = null;
     private gmPinnedSectionEl: HTMLElement | null = null;
     private gmPinnedGridEl: HTMLElement | null = null;
+    private gmRecentClipSectionEl: HTMLElement | null = null;
+    private gmRecentClipListEl: HTMLElement | null = null;
+    private gmRecentClipCountEl: HTMLElement | null = null;
+    private gmRecentClipToggleBtn: HTMLButtonElement | null = null;
+    private gmRecentClipViewAllBtn: HTMLButtonElement | null = null;
     private gmListCountEl: HTMLElement | null = null;
     private gmListLabelEl: HTMLElement | null = null;
     private gmMainHeadingEl: HTMLElement | null = null;
@@ -351,6 +363,7 @@ export class CommonSearchDialog {
         if (deps.miniPosition) this.miniPosition = deps.miniPosition;
         if (deps.miniCollapsed !== undefined) this.miniCollapsed = deps.miniCollapsed;
         if (deps.clipPanelCollapsed !== undefined) this.clipPanelCollapsed = deps.clipPanelCollapsed;
+        if (deps.homeRecentClipCollapsed !== undefined) this.homeRecentClipCollapsed = deps.homeRecentClipCollapsed;
 
         // 桌面四栏宽度记忆加载（优先配置传入，次之本地存储缓存，兜底默认）
         const defaultWidths = { clip: 260, cat: 180, list: 340 };
@@ -373,8 +386,9 @@ export class CommonSearchDialog {
     open(): void {
         const isMobile = this.deps.isMobile();
         void this.deps.syncSystemClipboard?.().then((latest) => {
-            if (latest && this.clipPanelEl) {
-                this.renderClipPanelContent();
+            if (latest) {
+                if (this.clipPanelEl) this.renderClipPanelContent();
+                if (this.gmRecentClipSectionEl) this.renderGmRecentClipStrip();
             }
         });
         if (this.deps.initialScope) {
@@ -402,6 +416,10 @@ export class CommonSearchDialog {
                 if (this.menuDismiss) {
                     this.menuDismiss();
                     this.menuDismiss = null;
+                    return "keep";
+                }
+                if (this.gmHeaderMoreOpen && this.gmHeaderMoreDismiss) {
+                    this.gmHeaderMoreDismiss();
                     return "keep";
                 }
                 if (this.multiSelectMode) {
@@ -474,10 +492,18 @@ export class CommonSearchDialog {
                         container.style.margin = "0";
                         container.style.transform = "none";
                     };
-                    const onUp = () => {
-                        document.removeEventListener("mousemove", onMove);
-                        document.removeEventListener("mouseup", onUp);
+                    const cleanupHeaderDrag = () => {
+                        if (typeof document !== "undefined") {
+                            document.removeEventListener("mousemove", onMove);
+                            document.removeEventListener("mouseup", onUp);
+                        }
+                        if (this.headerDragCleanup === cleanupHeaderDrag) {
+                            this.headerDragCleanup = null;
+                        }
                     };
+                    const onUp = () => cleanupHeaderDrag();
+                    this.headerDragCleanup?.();
+                    this.headerDragCleanup = cleanupHeaderDrag;
                     document.addEventListener("mousemove", onMove);
                     document.addEventListener("mouseup", onUp);
                 });
@@ -633,6 +659,19 @@ export class CommonSearchDialog {
             ptNewBtn.textContent = "+ 收藏常用";
             ptNewBtn.addEventListener("click", () => this.deps.newItem());
 
+            const ptSettingsBtn = document.createElement("button");
+            ptSettingsBtn.type = "button";
+            ptSettingsBtn.className = "xlc-gm-phone-icon-btn";
+            ptSettingsBtn.dataset.xlcControl = "search.mobile.settings";
+            ptSettingsBtn.title = this.deps.t("openSettings") || "偏好设置";
+            ptSettingsBtn.setAttribute("aria-label", this.deps.t("openSettings") || "偏好设置");
+            ptSettingsBtn.appendChild(createGmSvg("settings", "xlc-gm-svg"));
+            ptSettingsBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.destroy();
+                this.deps.openSetup();
+            });
+
             const ptCloseBtn = document.createElement("button");
             ptCloseBtn.type = "button";
             ptCloseBtn.className = "xlc-mobile-close-btn";
@@ -644,7 +683,7 @@ export class CommonSearchDialog {
                 e.stopPropagation();
                 this.destroy();
             });
-            ptActions.append(ptNewBtn, ptCloseBtn);
+            ptActions.append(ptNewBtn, ptSettingsBtn, ptCloseBtn);
             phoneTopbar.append(ptLeft, ptActions);
             root.appendChild(phoneTopbar);
         }
@@ -746,9 +785,20 @@ export class CommonSearchDialog {
                 moreMenu.hidden = !this.gmHeaderMoreOpen;
                 moreBtn.setAttribute("aria-expanded", String(this.gmHeaderMoreOpen));
             });
-            root.addEventListener("click", () => {
-                if (this.gmHeaderMoreOpen) closeHeaderMore();
-            });
+            const onDocMoreClick = (ev: MouseEvent) => {
+                if (this.gmHeaderMoreOpen && !moreWrap.contains(ev.target as Node)) {
+                    closeHeaderMore();
+                }
+            };
+            this.gmHeaderMoreCleanup?.();
+            if (typeof document !== "undefined") {
+                document.addEventListener("click", onDocMoreClick, true);
+            }
+            this.gmHeaderMoreCleanup = () => {
+                if (typeof document !== "undefined") {
+                    document.removeEventListener("click", onDocMoreClick, true);
+                }
+            };
 
             moreWrap.append(moreBtn, moreMenu);
             headActions.append(addBtn, moreWrap);
@@ -796,9 +846,18 @@ export class CommonSearchDialog {
                 this.miniPosition = {x: Math.round(newX), y: Math.round(newY)};
             };
 
+            const cleanupMiniDrag = () => {
+                if (typeof document !== "undefined") {
+                    document.removeEventListener("mousemove", onMouseMove);
+                    document.removeEventListener("mouseup", onMouseUp);
+                }
+                if (this.miniDragCleanup === cleanupMiniDrag) {
+                    this.miniDragCleanup = null;
+                }
+            };
+
             const onMouseUp = () => {
-                document.removeEventListener("mousemove", onMouseMove);
-                document.removeEventListener("mouseup", onMouseUp);
+                cleanupMiniDrag();
                 const containerRect = container.getBoundingClientRect();
                 const curLeft = parseFloat(container.style.left) || rect.left;
                 const curTop = parseFloat(container.style.top) || rect.top;
@@ -821,6 +880,8 @@ export class CommonSearchDialog {
                 }
             };
 
+            this.miniDragCleanup?.();
+            this.miniDragCleanup = cleanupMiniDrag;
             document.addEventListener("mousemove", onMouseMove);
             document.addEventListener("mouseup", onMouseUp);
         });
@@ -1870,6 +1931,64 @@ export class CommonSearchDialog {
         this.gmPinnedGridEl = pinnedGrid;
         listCol.appendChild(pinnedSection);
 
+        const recentClipSection = document.createElement("section");
+        recentClipSection.className = "xlc-gm-recent-clip-section";
+        recentClipSection.dataset.xlcControl = "gm.recent-clip.section";
+        recentClipSection.setAttribute("aria-label", "最近剪贴板");
+        recentClipSection.hidden = true;
+        const recentClipHeader = document.createElement("div");
+        recentClipHeader.className = "xlc-gm-section-label-row xlc-gm-recent-clip-head";
+        const recentClipLabelWrap = document.createElement("div");
+        recentClipLabelWrap.className = "xlc-gm-recent-clip-title-wrap";
+        const recentClipLabel = document.createElement("b");
+        recentClipLabel.appendChild(createGmSvg("clipboard", "xlc-gm-svg xlc-gm-svg--xs"));
+        const recentClipLabelText = document.createElement("span");
+        recentClipLabelText.textContent = "最近剪贴板";
+        recentClipLabel.appendChild(recentClipLabelText);
+        const recentClipCount = document.createElement("span");
+        recentClipCount.className = "xlc-gm-recent-clip-count";
+        this.gmRecentClipCountEl = recentClipCount;
+        recentClipLabelWrap.append(recentClipLabel, recentClipCount);
+
+        const recentClipHeadActions = document.createElement("div");
+        recentClipHeadActions.className = "xlc-gm-recent-clip-head-actions";
+        const recentClipToggleBtn = document.createElement("button");
+        recentClipToggleBtn.type = "button";
+        recentClipToggleBtn.className = "xlc-gm-btn-link";
+        recentClipToggleBtn.dataset.xlcControl = "gm.recent-clip.toggle";
+        recentClipToggleBtn.addEventListener("click", () => {
+            this.homeRecentClipCollapsed = !this.homeRecentClipCollapsed;
+            this.deps.onHomeRecentClipCollapsedChange?.(this.homeRecentClipCollapsed);
+            this.renderGmRecentClipStrip();
+        });
+        const recentClipViewAllBtn = document.createElement("button");
+        recentClipViewAllBtn.type = "button";
+        recentClipViewAllBtn.className = "xlc-gm-btn-link xlc-gm-btn-link--accent";
+        recentClipViewAllBtn.dataset.xlcControl = "gm.recent-clip.view-all";
+        recentClipViewAllBtn.textContent = "查看全部 →";
+        recentClipViewAllBtn.addEventListener("click", () => {
+            this.featuredViewActive = false;
+            this.activeCategoryPath = "";
+            this.currentScope = "clipboard";
+            this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+            const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+            if (categorySelect) categorySelect.value = "";
+            this.syncScopeChips();
+            this.syncCategoryTreeActive();
+            void this.refresh();
+        });
+        recentClipHeadActions.append(recentClipToggleBtn, recentClipViewAllBtn);
+        recentClipHeader.append(recentClipLabelWrap, recentClipHeadActions);
+
+        const recentClipList = document.createElement("div");
+        recentClipList.className = "xlc-gm-recent-clip-card";
+        recentClipSection.append(recentClipHeader, recentClipList);
+        this.gmRecentClipSectionEl = recentClipSection;
+        this.gmRecentClipListEl = recentClipList;
+        this.gmRecentClipToggleBtn = recentClipToggleBtn;
+        this.gmRecentClipViewAllBtn = recentClipViewAllBtn;
+        listCol.appendChild(recentClipSection);
+
         const listHeader = document.createElement("div");
         listHeader.className = "xlc-gm-section-label-row";
         const listLabel = document.createElement("b");
@@ -2153,7 +2272,7 @@ export class CommonSearchDialog {
             phoneNav.className = "xlc-gm-phone-bottom-nav";
             phoneNav.setAttribute("role", "tablist");
             phoneNav.setAttribute("aria-label", "移动端视图导航");
-            const navDefs: Array<{key: string; icon: "all" | "star" | "search" | "settings"; label: string; onClick: () => void}> = [
+            const navDefs: Array<{key: string; icon: "all" | "star" | "clipboard" | "search"; label: string; onClick: () => void}> = [
                 {
                     key: "all", icon: "all", label: "全部常用",
                     onClick: () => {
@@ -2176,16 +2295,20 @@ export class CommonSearchDialog {
                     },
                 },
                 {
-                    key: "search", icon: "search", label: "极速搜",
+                    key: "clipboard", icon: "clipboard", label: "剪贴板",
                     onClick: () => {
-                        this.focusInput();
+                        this.featuredViewActive = false;
+                        this.activeCategoryPath = "";
+                        this.currentScope = "clipboard";
+                        this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+                        this.syncScopeChips();
+                        void this.refresh();
                     },
                 },
                 {
-                    key: "settings", icon: "settings", label: "设置",
+                    key: "search", icon: "search", label: "极速搜",
                     onClick: () => {
-                        this.destroy();
-                        this.deps.openSetup();
+                        this.focusInput();
                     },
                 },
             ];
@@ -2239,11 +2362,36 @@ export class CommonSearchDialog {
     /** 打开一页内置使用说明（不离开搜索弹窗，适合首次使用与移动端）。 */
     private openUsageGuide(): void {
         const isMobileModal = isMobileDialogViewport();
+        const surfaceId = `xlc-usage-guide-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
+        let closed = false;
+        let surfacePopped = false;
+        const popSurface = (): void => {
+            if (surfacePopped) return;
+            surfacePopped = true;
+            lvSurfaceStack.pop(surfaceId);
+        };
         const guideDialog = new Dialog({
             title: this.deps.t("usageGuideTitle"),
             content: "",
             width: isMobileModal ? "100vw" : "min(600px, 92vw)",
             height: isMobileModal ? "100dvh" : "min(680px, 88vh)",
+            destroyCallback: () => {
+                closed = true;
+                popSurface();
+            },
+        });
+        lvSurfaceStack.push({
+            id: surfaceId,
+            type: "dialog",
+            dismiss: () => {
+                if (closed) {
+                    popSurface();
+                    return false;
+                }
+                guideDialog.destroy();
+                popSurface();
+                return "keep";
+            },
         });
         mountPlatformDialogTitleWrap(guideDialog.element, this.deps.t("usageGuideTitle"));
         guideDialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host");
@@ -3885,7 +4033,6 @@ export class CommonSearchDialog {
             if (entry.id.startsWith("xlc-clip-")) {
                 const actionsWrap = document.createElement("div");
                 actionsWrap.className = "xlc-row-action-wrap";
-                actionsWrap.style.cssText = "display:flex; align-items:center; gap:4px;";
 
                 const isCaptured = this.capturedOmniIds.has(entry.id);
                 const saveBtn = document.createElement("button");
@@ -4006,7 +4153,6 @@ export class CommonSearchDialog {
             } else {
                 const actionsWrap = document.createElement("div");
                 actionsWrap.className = "xlc-row-action-wrap";
-                actionsWrap.style.cssText = "display:flex; align-items:center; gap:4px;";
 
                 const insertBtn = document.createElement("button");
                 insertBtn.type = "button";
@@ -5471,9 +5617,12 @@ export class CommonSearchDialog {
         if (!entry.isOmni && isBlockId(entry.blockId)) {
             const libBlockBtn = document.createElement("button");
             libBlockBtn.type = "button";
-            libBlockBtn.className = "xlc-meta-chip xlc-meta-chip--path";
+            libBlockBtn.className = "xlc-meta-chip xlc-meta-chip--path xlc-gm-chip-with-icon";
             libBlockBtn.dataset.xlcControl = "preview.open-lib-block";
-            libBlockBtn.textContent = "📦 库内原块";
+            libBlockBtn.appendChild(createGmSvg("block", "xlc-gm-svg xlc-gm-svg--xs"));
+            const libBlockLabel = document.createElement("span");
+            libBlockLabel.textContent = "库内原块";
+            libBlockBtn.appendChild(libBlockLabel);
             libBlockBtn.title = "点击在思源常用库文档中直接定位此条目的本体块";
             libBlockBtn.addEventListener("click", () => {
                 if (!this.pinWindow) this.destroy();
@@ -5521,9 +5670,12 @@ export class CommonSearchDialog {
         if (this.deps.getAdjacentBlocks && isBlockId(resolveEntryBlockId(entry)) && isBlockId(entry.sourceDocId || entry.libraryDocId)) {
             const probeBtn = document.createElement("button");
             probeBtn.type = "button";
-            probeBtn.className = "xlc-meta-chip";
+            probeBtn.className = "xlc-meta-chip xlc-gm-chip-with-icon";
             probeBtn.dataset.xlcControl = "preview.adjacent-probe";
-            probeBtn.textContent = "🔍 前后文 (Alt+J)";
+            probeBtn.appendChild(createGmSvg("search", "xlc-gm-svg xlc-gm-svg--xs"));
+            const probeLabel = document.createElement("span");
+            probeLabel.textContent = "前后文 (Alt+J)";
+            probeBtn.appendChild(probeLabel);
             probeBtn.title = "就地展开源文档中的前后相邻上下文块 (Alt+J)";
             probeBtn.addEventListener("click", () => void this.toggleAdjacentContextProbe());
             meta.appendChild(probeBtn);
@@ -8544,23 +8696,11 @@ export class CommonSearchDialog {
             this.toggleMultiSelectMode();
             return;
         } else if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "m" || e.key === "M")) {
-            // Alt+M: 切换极窄迷你模式；若在折叠状态则秒级展开唤醒
+            // Alt+M: 切换极速搜索浮条 / 极窄迷你模式；若在折叠状态则秒级展开唤醒
             e.preventDefault();
-            if (this.miniMode) {
-                if (this.miniCollapsed) {
-                    this.setMiniCollapsed(false);
-                } else {
-                    this.toggleMiniMode();
-                }
-                return;
-            }
             if (this.quickLookOpen) this.closeQuickLook();
-            const entry = this.results[this.activeIndex];
-            if (entry) {
-                const text = entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id);
-                await this.deps.copyProviderPayload(text || entry.summary || "");
-                if (!this.pinWindow) this.destroy();
-                this.deps.notify?.("info", this.pinWindow ? "已复制原始 Markdown（窗口已固定，可连续取用）" : "已复制原始 Markdown 语法到剪贴板");
+            if (this.miniMode && this.miniCollapsed) {
+                this.setMiniCollapsed(false);
             } else {
                 this.toggleMiniMode();
             }
@@ -8608,6 +8748,10 @@ export class CommonSearchDialog {
             e.preventDefault();
             if (this.quickLookOpen) {
                 this.closeQuickLook();
+                return;
+            }
+            if (this.gmHeaderMoreOpen && this.gmHeaderMoreDismiss) {
+                this.gmHeaderMoreDismiss();
                 return;
             }
             if (this.multiSelectMode) {
@@ -10409,12 +10553,23 @@ export class CommonSearchDialog {
         }
         this.surfaceUnregister?.();
         this.surfaceUnregister = undefined;
+        this.headerDragCleanup?.();
+        this.headerDragCleanup = null;
+        this.miniDragCleanup?.();
+        this.miniDragCleanup = null;
+        this.gmHeaderMoreCleanup?.();
+        this.gmHeaderMoreCleanup = null;
         this.gmHeaderMoreDismiss?.();
         this.gmHeaderMoreDismiss = null;
         this.gmRailEl = null;
         this.gmRailGroupsEl = null;
         this.gmPinnedSectionEl = null;
         this.gmPinnedGridEl = null;
+        this.gmRecentClipSectionEl = null;
+        this.gmRecentClipListEl = null;
+        this.gmRecentClipCountEl = null;
+        this.gmRecentClipToggleBtn = null;
+        this.gmRecentClipViewAllBtn = null;
         this.gmListCountEl = null;
         this.gmListLabelEl = null;
         this.gmMainHeadingEl = null;
@@ -12024,6 +12179,148 @@ export class CommonSearchDialog {
         }
     }
 
+    /** 通过捕获表单预填剪贴板正文并存为常用语 */
+    private saveClipToCommonViaForm(text: string): void {
+        const clean = (text ?? "").trim();
+        if (!clean) return;
+        const parsed = parseSnippetAnnotations(clean);
+        const cleanText = parsed.cleanText || clean;
+        const firstLine = cleanText.split(/[\r\n]+/)[0]?.slice(0, 60).trim() || "剪贴板条目";
+        const entry: SearchEntry = {
+            id: `xlc-clip-home-${Date.now()}`,
+            blockId: "",
+            libraryDocId: "",
+            title: parsed.title || firstLine,
+            content: clean,
+            summary: cleanText.slice(0, 100).replace(/[\s\r\n]+/g, " "),
+            itemType: inferTypeFromText(cleanText),
+            category: "常用",
+            tags: Array.from(new Set(["剪贴板", ...parsed.tags].filter(Boolean))),
+            alias: "",
+            createdAt: Date.now(),
+            updatedAt: Date.now(),
+            isOmni: true,
+        };
+        if (this.deps.captureOmniWithForm) {
+            this.deps.captureOmniWithForm(entry);
+        } else if (this.deps.newWithContent) {
+            this.deps.newWithContent(cleanText, {title: parsed.title || firstLine});
+        } else {
+            this.deps.newItem(parsed.title || firstLine);
+        }
+    }
+
+    /** 渲染首页中栏紧凑「最近剪贴板」速用区（方案 1：默认最新 3 条 + 插入/复制/存为常用 + 折叠/查看全部） */
+    private renderGmRecentClipStrip(): void {
+        if (!this.gmRecentClipSectionEl || !this.gmRecentClipListEl) return;
+        const typeVal = this.deps.getFilters().type;
+        const showStrip = !this.miniMode
+            && this.currentScope === "all"
+            && !this.lastQueryText
+            && !this.activeCategoryPath
+            && !this.featuredViewActive
+            && !typeVal;
+
+        if (!showStrip) {
+            this.gmRecentClipSectionEl.hidden = true;
+            this.gmRecentClipListEl.replaceChildren();
+            return;
+        }
+
+        const history = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
+        this.gmRecentClipSectionEl.hidden = false;
+        if (this.gmRecentClipCountEl) {
+            this.gmRecentClipCountEl.textContent = history.length > 0 ? `${Math.min(history.length, 3)} / ${history.length}` : "";
+        }
+        if (this.gmRecentClipViewAllBtn) {
+            this.gmRecentClipViewAllBtn.textContent = history.length > 0 ? `查看全部 (${history.length}) →` : "查看全部 →";
+        }
+        if (this.gmRecentClipToggleBtn) {
+            this.gmRecentClipToggleBtn.textContent = this.homeRecentClipCollapsed ? "展开 ▾" : "折叠 ▴";
+            this.gmRecentClipToggleBtn.setAttribute("aria-expanded", String(!this.homeRecentClipCollapsed));
+        }
+
+        this.gmRecentClipListEl.hidden = this.homeRecentClipCollapsed;
+        this.gmRecentClipListEl.replaceChildren();
+        if (this.homeRecentClipCollapsed) return;
+
+        if (history.length === 0) {
+            const emptyLine = document.createElement("div");
+            emptyLine.className = "xlc-gm-recent-clip-empty";
+            emptyLine.dataset.xlcControl = "gm.recent-clip.empty";
+            emptyLine.textContent = "暂无剪贴板记录，复制文本后将自动出现于此";
+            this.gmRecentClipListEl.appendChild(emptyLine);
+            return;
+        }
+
+        const latestThree = history.slice(0, 3);
+        latestThree.forEach((item, idx) => {
+            const row = document.createElement("div");
+            row.className = "xlc-gm-recent-clip-row";
+            row.dataset.xlcControl = `gm.recent-clip.row.${idx}`;
+
+            const summaryWrap = document.createElement("div");
+            summaryWrap.className = "xlc-gm-recent-clip-main";
+            const textSpan = document.createElement("span");
+            textSpan.className = "xlc-gm-recent-clip-text";
+            const singleLine = item.text.trim().replace(/[\r\n]+/g, " ") || item.text;
+            textSpan.textContent = singleLine;
+            textSpan.title = item.text.length > 300 ? item.text.slice(0, 300) + "…" : item.text;
+            const timeSpan = document.createElement("span");
+            timeSpan.className = "xlc-gm-recent-clip-time";
+            timeSpan.textContent = formatRelativeTime(item.copiedAt);
+            summaryWrap.append(textSpan, timeSpan);
+
+            const ops = document.createElement("div");
+            ops.className = "xlc-gm-recent-clip-ops";
+
+            const insertBtn = document.createElement("button");
+            insertBtn.type = "button";
+            insertBtn.className = "b3-button b3-button--small xlc-gm-row-insert";
+            insertBtn.dataset.xlcControl = `gm.recent-clip.insert.${idx}`;
+            insertBtn.textContent = "插入";
+            insertBtn.title = "直接插入到当前思源文档光标处";
+            insertBtn.setAttribute("aria-label", "插入剪贴板内容");
+            insertBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                void this.insertClipDirect(item.text);
+            });
+
+            const copyBtn = document.createElement("button");
+            copyBtn.type = "button";
+            copyBtn.className = "b3-button b3-button--text b3-button--small xlc-gm-row-copy";
+            copyBtn.dataset.xlcControl = `gm.recent-clip.copy.${idx}`;
+            copyBtn.textContent = "复制";
+            copyBtn.title = "复制到系统剪贴板";
+            copyBtn.setAttribute("aria-label", "复制剪贴板内容");
+            copyBtn.addEventListener("click", async (ev) => {
+                ev.stopPropagation();
+                const ok = await this.deps.copyText(item.text);
+                if (ok) {
+                    lvNotify.inline(copyBtn, "已复制");
+                } else {
+                    this.deps.notify?.("error", this.deps.t("copyFailed") || "复制失败");
+                }
+            });
+
+            const saveBtn = document.createElement("button");
+            saveBtn.type = "button";
+            saveBtn.className = "b3-button b3-button--text b3-button--small xlc-gm-recent-clip-save";
+            saveBtn.dataset.xlcControl = `gm.recent-clip.save.${idx}`;
+            saveBtn.textContent = "存为常用";
+            saveBtn.title = "打开捕获表单并预填该剪贴板正文";
+            saveBtn.setAttribute("aria-label", "存为常用");
+            saveBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.saveClipToCommonViaForm(item.text);
+            });
+
+            ops.append(insertBtn, copyBtn, saveBtn);
+            row.append(summaryWrap, ops);
+            this.gmRecentClipListEl!.appendChild(row);
+        });
+    }
+
     /** 同步石墨清雾外框状态（导航激活态、标题文案、计数、置顶区与手机底栏） */
     private syncGmChrome(): void {
         const headingMap: Record<string, [string, string]> = {
@@ -12084,12 +12381,15 @@ export class CommonSearchDialog {
         }
 
         if (this.gmPhoneNavEl) {
-            const key = this.currentScope === "favorites" ? "favorites" : "all";
+            const key = this.currentScope === "favorites"
+                ? "favorites"
+                : (this.currentScope === "clipboard" ? "clipboard" : "all");
             this.gmPhoneNavEl.querySelectorAll<HTMLButtonElement>(".xlc-gm-phone-nav-item").forEach((b) => {
                 b.classList.toggle("is-active", b.dataset.gmPhoneNav === key);
             });
         }
 
         this.renderGmPinnedStrip();
+        this.renderGmRecentClipStrip();
     }
 }
