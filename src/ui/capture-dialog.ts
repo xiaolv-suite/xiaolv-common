@@ -316,7 +316,7 @@ export function openCaptureFormDialog(
 
     const shortcodeEl = field(t("shortcode") || "快捷简码 (:shortcode)", overrides?.shortcode ?? "", false, "xlc-form-shortcode", shortcutTwoCol);
     shortcodeEl.dataset.xlcControl = "capture.shortcode";
-    (shortcodeEl as HTMLInputElement).placeholder = t("shortcodePlaceholder") || "如 :zb、:bx（选填，搜索框输入即置顶直达）";
+    (shortcodeEl as HTMLInputElement).placeholder = t("shortcodePlaceholder") || "如 :wk、:bug（选填）";
     const shortcodeFeedback = document.createElement("div");
     shortcodeFeedback.className = "xlc-gm-alias-feedback";
     shortcodeFeedback.textContent = "可填简短字母组合（如 :zb），日后输入即秒搜";

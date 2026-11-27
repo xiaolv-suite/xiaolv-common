@@ -445,30 +445,38 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
     line-height: var(--xlc-line-body);
   }
 
-  // 设置面板快速导航胶囊条（置顶吸顶，便捷跳转各配置卡片）
+  // 设置面板快速导航胶囊条（置顶吸顶，单行紧凑横排，便捷跳转各配置卡片）
   .xlc-settings-nav-bar {
     display: flex;
-    flex-wrap: wrap;
-    gap: var(--xlc-space-2);
-    padding: var(--xlc-space-2) var(--xlc-space-0);
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    scrollbar-width: none;
+    gap: 6px;
+    padding: 6px 0 8px;
     margin: var(--xlc-space-2) 0;
     position: sticky;
     top: 0;
     z-index: 5;
     background: var(--xlc-canvas);
     border-bottom: 1px solid var(--xlc-line);
+
+    &::-webkit-scrollbar {
+      display: none;
+    }
   }
 
   .xlc-settings-nav-pill {
     display: inline-flex;
     align-items: center;
-    padding: var(--xlc-space-1) var(--xlc-space-3);
+    padding: 5px 11px;
     border: 1px solid var(--xlc-line);
     border-radius: var(--xlc-radius-pill);
     background: var(--xlc-surface);
     color: var(--xlc-muted);
     font-size: var(--xlc-font-xs);
-    font-weight: var(--xlc-weight-semibold);
+    font-weight: var(--xlc-weight-medium);
+    white-space: nowrap;
+    flex-shrink: 0;
     cursor: pointer;
     box-shadow: none;
     transition: transform var(--xlc-dur-fast) ease, background var(--xlc-dur-fast) ease, border-color var(--xlc-dur-fast) ease, box-shadow var(--xlc-dur-fast) ease, color var(--xlc-dur-fast) ease, opacity var(--xlc-dur-fast) ease;

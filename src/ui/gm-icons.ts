@@ -19,7 +19,9 @@ export type GmIconKind =
     | "bolt"
     | "chevron-down"
     | "more"
-    | "close";
+    | "close"
+    | "refresh"
+    | "tag";
 
 const SVG_PATHS: Record<GmIconKind, string[]> = {
     snippet: ["M4 7h16", "M4 12h12", "M4 17h8"],
@@ -45,6 +47,8 @@ const SVG_PATHS: Record<GmIconKind, string[]> = {
     "chevron-down": ["m6 9 6 6 6-6"],
     more: [],
     close: ["M18 6 6 18", "M6 6l12 12"],
+    refresh: ["M21 12a9 9 0 1 1-2.64-6.36", "M21 3v6h-6"],
+    tag: ["M20.59 13.41l-7.17 7.17a2 2 0 0 1-2.83 0L2 12V2h10l8.59 8.59a2 2 0 0 1 0 2.82z"],
 };
 
 export function mapItemTypeToIconKind(itemType: ItemType | string | undefined): GmIconKind {
@@ -125,6 +129,8 @@ export function createGmSvg(kind: GmIconKind, className = "xlc-gm-svg"): HTMLEle
         mk("circle", {cx: "5", cy: "12", r: "1.4", fill: "currentColor", stroke: "none"});
         mk("circle", {cx: "12", cy: "12", r: "1.4", fill: "currentColor", stroke: "none"});
         mk("circle", {cx: "19", cy: "12", r: "1.4", fill: "currentColor", stroke: "none"});
+    } else if (kind === "tag") {
+        mk("circle", {cx: "7", cy: "7", r: "1.3", fill: "currentColor", stroke: "none"});
     }
 
     for (const d of SVG_PATHS[kind] || []) {

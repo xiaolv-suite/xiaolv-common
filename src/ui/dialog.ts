@@ -473,11 +473,13 @@ export class CommonSearchDialog {
         if (!isMobile) {
             adaptSecondaryDialogForMobile(this.dialog, this.deps.t("close") || "关闭");
             const headerEl = this.dialog.element.querySelector<HTMLElement>(".b3-dialog__header");
-            if (headerEl && container && typeof headerEl.addEventListener === "function") {
-                headerEl.classList?.add?.("xlc-dialog-header-draggable");
-                headerEl.addEventListener("mousedown", (ev: MouseEvent) => {
+            const viewHeadEl = this.dialog.element.querySelector<HTMLElement>(".xlc-gm-view-head");
+            const attachDragHandle = (handleEl: HTMLElement | null) => {
+                if (!handleEl || !container || typeof handleEl.addEventListener !== "function") return;
+                handleEl.classList?.add?.("xlc-dialog-header-draggable");
+                handleEl.addEventListener("mousedown", (ev: MouseEvent) => {
                     if (ev.button !== 0) return;
-                    if ((ev.target as HTMLElement | null)?.closest?.("button, .b3-dialog__close, .xlc-dialog-close-btn")) return;
+                    if ((ev.target as HTMLElement | null)?.closest?.("button, a, input, select, .b3-dialog__close, .xlc-dialog-close-btn, .xlc-gm-more-menu")) return;
                     ev.preventDefault();
                     const rect = container.getBoundingClientRect();
                     const shiftX = ev.clientX - rect.left;
@@ -507,7 +509,9 @@ export class CommonSearchDialog {
                     document.addEventListener("mousemove", onMove);
                     document.addEventListener("mouseup", onUp);
                 });
-            }
+            };
+            attachDragHandle(headerEl);
+            attachDragHandle(viewHeadEl);
         }
         this.applyMiniMode();
         this.syncScopeChips();
@@ -800,8 +804,20 @@ export class CommonSearchDialog {
                 }
             };
 
+            const closeBtn = document.createElement("button");
+            closeBtn.type = "button";
+            closeBtn.className = "xlc-gm-view-head-close";
+            closeBtn.dataset.xlcControl = "search.desktop.close";
+            closeBtn.title = (this.deps.t("close") || "关闭") + " (Esc)";
+            closeBtn.setAttribute("aria-label", this.deps.t("close") || "关闭");
+            closeBtn.appendChild(createGmSvg("close", "xlc-gm-svg"));
+            closeBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.destroy();
+            });
+
             moreWrap.append(moreBtn, moreMenu);
-            headActions.append(addBtn, moreWrap);
+            headActions.append(addBtn, moreWrap, closeBtn);
             viewHead.append(headTitleWrap, headActions);
             workspace.appendChild(viewHead);
         }

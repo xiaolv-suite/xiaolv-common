@@ -1131,3 +1131,94 @@ test("GM-08: WCAG >= 4.5:1 对比度令牌、Alt+M 一致切换、捕获焦点�
     assert.equal(hiddenSelect.getAttribute("aria-hidden"), "true");
     Dialog.instances[Dialog.instances.length - 1].destroy();
 });
+
+test("GM-09: 石墨清雾家族像素对齐、移动端全宽 Sheet 零灰边/零溢出、单顶栏、简码占位与 Dock 单色矢量图标", async (t) => {
+    installGlobalDom(t);
+    const Dialog = makeDialogClass(t);
+    const sovereignScss = fs.readFileSync(path.join(ROOT, "src", "styles", "_sovereign.scss"), "utf8");
+    const indexScss = fs.readFileSync(path.join(ROOT, "src", "styles", "index.scss"), "utf8");
+    const tokensScss = fs.readFileSync(path.join(ROOT, "src", "styles", "tokens-r187.scss"), "utf8");
+    const settingsSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "settings-dialog.ts"), "utf8");
+    const dockSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "dock-view.ts"), "utf8");
+
+    // 1. P0 移动端 Sheet 不受 calc(100vw - 20px) 限制，且 resize 手柄不产生 4px 横向溢出
+    assert.match(sovereignScss, /\.b3-dialog__container:not\(\.xlc-dialog--fullscreen\):not\(\.xlc-sheet\):not\(\.xlc-mobile-modal\)/);
+    assert.match(sovereignScss, />\s*\.resize__r\s*\{\s*right:\s*0\s*!important;\s*\}/);
+
+    // 2. P1 桌面搜索弹窗隐藏外层 .b3-dialog__header，保留单枚关闭按钮，h3 为 20px / 650，主按钮 36px / 8px，tabular-nums
+    assert.match(indexScss, /\.b3-dialog__container\.xlc-dialog-host\.xlc-gm-surface:not\(\.xlc-dialog--mini\):not\(\.xlc-sheet\)\s*\{[\s\S]*?>\s*\.b3-dialog__header/);
+    assert.match(indexScss, /\.xlc-gm-view-head-title\s*\{[\s\S]*?h3\s*\{[^}]*font-size:\s*20px;[^}]*font-weight:\s*650;/);
+    assert.match(indexScss, /\.xlc-gm-rail-count\s*\{[^}]*font-variant-numeric:\s*tabular-nums;/);
+    assert.match(indexScss, /\.xlc-gm-btn-sm\s*\{[^}]*height:\s*36px\s*!important;[^}]*border-radius:\s*8px\s*!important;/);
+
+    // 3. P1 简码 placeholder 精简防截断 & 设置 7 标签去 Emoji 单行
+    assert.equal(tZh("shortcodePlaceholder"), "如 :wk、:bug（选填）");
+    assert.equal(settingsSrc.includes("📦 库配置"), false);
+    assert.equal(settingsSrc.includes("💾 数据导入导出"), false);
+    assert.match(tokensScss, /\.xlc-settings-nav-bar\s*\{[^}]*flex-wrap:\s*nowrap;/);
+
+    // 4. P2 Dock 顶栏去彩色 Emoji，全量改用 createGmSvg，且移动端剪贴板行按钮 >= 36px
+    assert.equal(dockSrc.includes('"📄"'), false);
+    assert.equal(dockSrc.includes('"📁"'), false);
+    assert.equal(dockSrc.includes('"🏷️"'), false);
+    assert.equal(dockSrc.includes('"🔍"'), false);
+    assert.match(dockSrc, /createGmSvg\("block"/);
+    assert.match(dockSrc, /createGmSvg\(this\.groupBy === "category" \? "folder" : "tag"/);
+    assert.match(indexScss, /@media \(max-width: 600px\)\s*\{[\s\S]*?\.xlc-gm-recent-clip-ops[\s\S]*?min-height:\s*36px\s*!important;/);
+
+    // 5. 编译产物 0 :has( 且桌面搜索弹窗渲染内联关闭按钮
+    const compiled = sass.compile(path.join(ROOT, "src", "styles", "index.scss"), {silenceDeprecations: ["import"]});
+    assert.equal(/:has\(/.test(compiled.css), false, "编译后 CSS 必须保持 0 :has(");
+
+    const {CommonSearchDialog} = loadModule("src/ui/dialog.ts", Dialog);
+    const dlg = new CommonSearchDialog({
+        t: tZh,
+        notify: () => {},
+        search: async () => ({entries: [], truncated: false, total: 0}),
+        searchDocs: async () => [],
+        insertToDoc: async () => true,
+        duplicateItem: async () => {},
+        saveTransformed: async () => {},
+        getTags: async () => [],
+        getCategories: async () => [],
+        preview: async () => "",
+        runAction: async () => ({ok: true, message: "ok"}),
+        runActionWithFills: async () => ({ok: true, message: "ok"}),
+        openSource: async () => ({ok: true, message: "ok"}),
+        editItem: async () => {},
+        deleteItem: async () => {},
+        toggleFavorite: () => false,
+        isFavorite: () => false,
+        isSourceMissing: () => false,
+        getFilters: () => ({type: "", tag: "", category: ""}),
+        setFilters: () => {},
+        getLastQuery: () => "",
+        setLastQuery: () => {},
+        getSort: () => "frequent",
+        setSort: () => {},
+        promptVariables: () => false,
+        newItem: () => {},
+        insertRaw: async () => true,
+        copyText: async () => true,
+        insertProviderPayload: async () => true,
+        copyProviderPayload: async () => true,
+        providerSearch: async () => [],
+        openSetup: () => {},
+        close: () => {},
+        isMobile: () => false,
+        aiEnabled: () => false,
+        aiSemantic: async () => ({ok: false, message: "off"}),
+        aiTransform: async () => ({ok: false, message: "off"}),
+        aiTransformCustom: async () => ({ok: false, message: "off"}),
+        listCustomTransforms: () => [],
+        getUsage: () => ({}),
+    });
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 20));
+    const dlgInst = dlg.dialog;
+    const closeBtn = dlgInst.element.querySelector('[data-xlc-control="search.desktop.close"]');
+    assert.ok(closeBtn, "桌面搜索弹窗内联头栏必须渲染单枚关闭按钮");
+    closeBtn.click();
+    assert.equal(dlgInst.destroyed, true);
+    assert.equal(dlg.dialog, null);
+});
