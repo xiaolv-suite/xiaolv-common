@@ -18,6 +18,7 @@ import {queryEcosystemItems} from "./ecosystem";
 import {pushRecentQuery, removeRecentQuery} from "../model/storage";
 import {SearchMetaEntry, TransformKind} from "./ai";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
+import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "../ui/gm-icons";
 
 function shortTitle(title: string): string {
     return title.length > 48 ? `${title.slice(0, 48)}…` : title;
@@ -52,7 +53,7 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     closeQuickAccessPopover(plugin);
 
     const popover = document.createElement("div");
-    popover.className = "xlc-quick-popover";
+    popover.className = "xlc-quick-popover xlc-gm-surface";
     popover.dataset.xlcControl = "host.quick-popover";
     if (typeof popover.setAttribute === "function") {
         popover.setAttribute("role", "dialog");
@@ -64,11 +65,11 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     const rect = anchorRect ?? {
         left: e?.clientX ?? 0,
         bottom: (e?.clientY ?? 0) + 8,
-        right: (e?.clientX ?? 0) + 220,
+        right: (e?.clientX ?? 0) + 280,
     };
-    const popW = typeof window !== "undefined" ? Math.min(250, Math.max(180, window.innerWidth - 16)) : 250;
+    const popW = typeof window !== "undefined" ? Math.min(300, Math.max(220, window.innerWidth - 16)) : 300;
     const posX = typeof window !== "undefined" ? Math.max(8, Math.min(rect.right - popW, window.innerWidth - popW - 8)) : 100;
-    const posY = typeof window !== "undefined" ? Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 280)) : 100;
+    const posY = typeof window !== "undefined" ? Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - 320)) : 100;
 
     popover.style.position = "fixed";
     popover.style.left = `${posX}px`;
@@ -82,13 +83,24 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
 
     const head = document.createElement("div");
     head.className = "xlc-quick-popover-head";
-    const safeHeadTitle = escapeHtml("🐴 极速常用 (Top 5)");
-    head.innerHTML = `<strong>${safeHeadTitle}</strong><button type="button" class="xlc-quick-popover-close" aria-label="关闭">×</button>`;
-    head.querySelector(".xlc-quick-popover-close")?.addEventListener("click", () => closeQuickAccessPopover(plugin));
+    const headLeft = document.createElement("strong");
+    headLeft.className = "xlc-quick-popover-head-title";
+    headLeft.appendChild(createGmSvg("star", "xlc-gm-svg xlc-gm-svg--sm"));
+    const headLabel = document.createElement("span");
+    headLabel.textContent = "极速常用 · Top 5";
+    headLeft.appendChild(headLabel);
+    const closeBtn = document.createElement("button");
+    closeBtn.type = "button";
+    closeBtn.className = "xlc-quick-popover-close";
+    closeBtn.setAttribute("aria-label", "关闭");
+    closeBtn.textContent = "关闭";
+    closeBtn.addEventListener("click", () => closeQuickAccessPopover(plugin));
+    head.append(headLeft, closeBtn);
     popover.appendChild(head);
 
     const list = document.createElement("div");
     list.className = "xlc-quick-popover-list";
+    const usageSnapshot = plugin.state?.usage ?? {};
 
     if (entries.length === 0) {
         const emptyTip = document.createElement("div");
@@ -100,9 +112,36 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
             const item = document.createElement("div");
             item.className = "xlc-quick-popover-item";
             item.dataset.id = entry.id;
+            item.dataset.xlcControl = `host.quick-popover.item.${idx}`;
             const titleStr = entry.title || "未命名常用语";
             const numKey = idx + 1;
-            item.innerHTML = `<span class="xlc-quick-popover-num">${escapeHtml(String(numKey))}</span><span class="xlc-quick-popover-title">${escapeHtml(titleStr)}</span>`;
+            const typeLabel = getGmTypeLabel(entry.itemType);
+            const countVal = usageSnapshot[entry.id]?.count ?? 0;
+            const subParts = [entry.shortcode ? entry.shortcode.trim() : "", typeLabel, `${countVal} 次`].filter(Boolean).join(" · ");
+            item.innerHTML = `<span class="xlc-quick-popover-num">${escapeHtml(String(numKey))}</span><span class="xlc-gm-type-ic-box xlc-gm-type-ic-box--sm" aria-hidden="true"></span><span class="xlc-quick-popover-main"><span class="xlc-quick-popover-title">${escapeHtml(titleStr)}</span><span class="xlc-quick-popover-sub">${escapeHtml(subParts)}</span></span><button type="button" class="xlc-quick-popover-copy" aria-label="复制">复制</button>`;
+            const icSlot = item.querySelector(".xlc-gm-type-ic-box");
+            if (icSlot) {
+                icSlot.appendChild(createGmSvg(mapItemTypeToIconKind(entry.itemType), "xlc-gm-svg xlc-gm-svg--xs"));
+            }
+            const copyBtn = item.querySelector(".xlc-quick-popover-copy");
+            copyBtn?.addEventListener("click", async (ev) => {
+                ev.stopPropagation();
+                closeQuickAccessPopover(plugin);
+                const got = await plugin.library.getItem(entry.id);
+                if (!got.ok) {
+                    plugin.notify("error", got.message);
+                    return;
+                }
+                const receipt = await plugin.executor.run(got.data, "copy");
+                if (receipt.ok) {
+                    plugin.service.touchRecent(entry.id);
+                    plugin.recordUsage(entry.id);
+                    plugin.notify("info", receiptText(plugin, receipt.message, got.data.title, receipt.pendingVerification));
+                    plugin.notifyExternalDataChange();
+                } else {
+                    plugin.notify("error", receipt.message);
+                }
+            });
             item.addEventListener("click", async () => {
                 closeQuickAccessPopover(plugin);
                 const got = await plugin.library.getItem(entry.id);
@@ -124,6 +163,23 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
         });
     }
     popover.appendChild(list);
+
+    const foot = document.createElement("div");
+    foot.className = "xlc-quick-popover-foot";
+    const footHint = document.createElement("span");
+    footHint.className = "xlc-quick-popover-foot-hint";
+    footHint.textContent = "点外部或按 Esc 立即关闭";
+    const manageAllBtn = document.createElement("button");
+    manageAllBtn.type = "button";
+    manageAllBtn.className = "xlc-quick-popover-all-btn";
+    manageAllBtn.dataset.xlcControl = "host.quick-popover.manage-all";
+    manageAllBtn.textContent = "管理全部";
+    manageAllBtn.addEventListener("click", () => {
+        closeQuickAccessPopover(plugin);
+        openSearchModal(plugin);
+    });
+    foot.append(footHint, manageAllBtn);
+    popover.appendChild(foot);
 
     let dismissed = false;
     let listenersAttached = false;

@@ -7,7 +7,7 @@
 import {Dialog, Menu, confirm} from "siyuan";
 import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openTextPromptDialog} from "./dialog-dom";
-import {ITEM_TYPES, ItemType, getCategoryColorVariant, deriveSmartSummary, isBlockId, kramdownToPlainText, parseSnippetAnnotations, extractCleanPayload} from "../model/item";
+import {ITEM_TYPES, ItemType, deriveSmartSummary, isBlockId, kramdownToPlainText, parseSnippetAnnotations, extractCleanPayload} from "../model/item";
 import {ItemSortMode, ColumnWidths} from "../model/storage";
 import {cleanClipboardText, formatPanguSpacing, tsvToMarkdownTable, formatJsonText, compactJsonText, stripUrlTrackingParams, normalizeListFormatting, deduplicateLines, compactWhitespaceAndLines, convertWidth, encodeBase64, decodeBase64, encodeUrlText, decodeUrlText, toggleMarkdownBlockquote, escapeHtmlEntities, unescapeHtmlEntities, formatMarkdownTable, csvToJson, toggleMarkdownTaskStatus, extractMarkdownLinks, generateTextHash, titleCaseLines, reverseLines, sortLinesByLength, numberLines, trimLinesAdvanced, normalizeObjectQuotes, truncateText, stripAffixes, propertiesToJson, jsonToProperties, maskSensitiveText, joinLinesWithDelimiter, splitTextToLines, formatChineseCurrency, extractInitials, stripMarkdownFormatting, formatByteSize, shuffleLines, filterLines, reverseText, romanToArabic, arabicToRoman, padLines, explainCronExpression, convertChineseVariant, compactBlankLines, formatRelativeTime, countWordFrequency, surroundEachLine, extractExecutiveSummary, convertIndentation, sumNumericLines, getChineseZodiacAndStemBranch, extractRepeatedPhrases, extractColumnFromLines, pickWeightedOption, pluralizeText, transposeMatrixText, numberToEnglishWords, expandEnglishContractions, diffLinesQuick, convertColorFormat, humanizeIdentifier, zipLines, calculateStats, slugifyText, setOperationsOnLines, convertRadix, stripAffixWords, parseKeyValuePairs, sortLinesByColumn, formatByRegexGroups, indentLines, outdentLines, validateFormat, filterMarkdownTable, swapLineParts, parsePathParts, deduplicateWithCount, normalizeSmartQuotes, interleaveLines, convertObjectKeysCase, formatUnitSpacing, filterCharacterSet, generateNanoId, toggleLineComments, renderSimpleTemplate, checkBracketsBalance, normalizePunctuationAdaptive, obfuscateText, wrapTextLines, shiftMarkdownHeadings, ensureLineAffixes, regexReplaceMultiline, detectCodeLanguage, scrambleText, compactRepeatedCharacters, calculateTaskProgress, sliceLinesByPattern, formatNumberGrouping, shiftMarkdownBlockquotes, calculateChecksum, alignDelimitedColumns, stripCodeComments, groupLinesByPattern, normalizeHorizontalRules, alignMarkdownTableColumns, padOrTruncate, sanitizeLineEndingsAndSpaces, convertIdentifierNamingStyle, generateNumericSequence, markdownTableToDelimited, convertListStyle, generateShortHash, filterTaskItems, filterLinesByAffix, generateRandomColor, renumberOrderedList, convertMarkdownLinks, truncateByBytes, formatPunctuationSpacing, markdownTableToKeyValue, extractChinesePinyinInitials, normalizeBlankLinesStrict, keyValueToMarkdownTable, generateMarkdownToc, setMarkdownCodeFenceLang, escapeMacroPipe, formatTextColumnsGrid, sortMarkdownList, repeatText, sortLinesByVisualWidth, invertTaskStatus, centerText, convertListDelimiter, normalizeMarkdownFootnotes, escapeBackslash, chunkLinesByDelimiter, flattenMarkdownBlockquotes, reverseWords, stripInlineMarkdownFormatting, formatKpiSummaryCard, generateRandomName, groupLinesByAlphabet, measureVisualWidth, shiftListIndentation, flattenNestedList, formatCJKSpacingComprehensive, convertNumberSymbols, extractCodeBlocksFromMarkdown, convertHeadingsToList, filterNumericRangeLines, numberMarkdownHeadings, formatTaskProgressBar, transposeMarkdownTable, beautifyMarkdownTable, queryJsonPath, formatMarkdownCallout} from "../model/clipboard-cleaner";
 import {inferTypeFromText} from "../model/item";
@@ -45,6 +45,7 @@ import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, DEFAULT
 import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
 import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee} from "../model/mini-mode";
 import {DesktopFloatHandle, isElectronFloatAvailable, openDesktopFloatWindow} from "./desktop-float-window";
+import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "./gm-icons";
 
 /**
  * 提取条目关联的真实 22 位思源物理块 ID（T-0757 / FN-02）：
@@ -328,6 +329,21 @@ export class CommonSearchDialog {
     private collapsedTreeNodes = new Set<string>();
     /** 精选示范视图（✨ 系统置顶分类）：新老用户均可一键查看开箱精选模板并装入 */
     private featuredViewActive = false;
+    /** 石墨清雾三屏重构 DOM 引用 */
+    private gmRailEl: HTMLElement | null = null;
+    private gmRailGroupsEl: HTMLElement | null = null;
+    private gmHeaderMoreOpen = false;
+    private gmHeaderMoreDismiss: (() => void) | null = null;
+    private gmPinnedSectionEl: HTMLElement | null = null;
+    private gmPinnedGridEl: HTMLElement | null = null;
+    private gmListCountEl: HTMLElement | null = null;
+    private gmListLabelEl: HTMLElement | null = null;
+    private gmMainHeadingEl: HTMLElement | null = null;
+    private gmMainSubEl: HTMLElement | null = null;
+    private gmPhoneTitleEl: HTMLElement | null = null;
+    private gmPhoneNavEl: HTMLElement | null = null;
+    private gmTypeSelectEl: HTMLSelectElement | null = null;
+    private gmSortSelectEl: HTMLSelectElement | null = null;
 
     constructor(private readonly deps: DialogDeps) {
         if (deps.density) this.density = deps.density;
@@ -433,7 +449,7 @@ export class CommonSearchDialog {
             });
         }
         const container = this.dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
-        if (container) container.classList.add(isMobile ? "xlc-sheet" : "xlc-dialog-host");
+        if (container) container.classList.add(isMobile ? "xlc-sheet" : "xlc-dialog-host", "xlc-gm-surface");
         this.bindMobileVisualViewport(isMobile, container, content);
         mountPlatformDialogTitleWrap(this.dialog.element, this.deps.t("pluginName"));
         if (!isMobile) {
@@ -587,20 +603,171 @@ export class CommonSearchDialog {
 
     private buildDom(isMobile: boolean): HTMLElement {
         const root = document.createElement("div");
-        root.className = "xlc-dialog" + (isMobile ? " xlc-dialog--mobile" : "");
+        root.className = "xlc-dialog xlc-gm-surface" + (isMobile ? " xlc-dialog--mobile" : "");
+
+        // 桌面端左侧精简导航（风格 A · 石墨清雾：置顶常用 / 最近使用 / 剪贴板 / 分组 / 偏好与维护）
+        if (!isMobile) {
+            const rail = this.buildGmRail();
+            this.gmRailEl = rail;
+            root.appendChild(rail);
+        } else {
+            const phoneTopbar = document.createElement("div");
+            phoneTopbar.className = "xlc-gm-phone-topbar";
+            const ptLeft = document.createElement("div");
+            ptLeft.className = "xlc-gm-phone-topbar-title";
+            const ptMark = document.createElement("span");
+            ptMark.className = "xlc-gm-rail-mark xlc-gm-rail-mark--sm";
+            ptMark.setAttribute("aria-hidden", "true");
+            ptMark.textContent = "常";
+            const ptTitle = document.createElement("span");
+            ptTitle.textContent = "全部常用";
+            this.gmPhoneTitleEl = ptTitle;
+            ptLeft.append(ptMark, ptTitle);
+
+            const ptActions = document.createElement("div");
+            ptActions.className = "xlc-gm-phone-topbar-actions";
+            const ptNewBtn = document.createElement("button");
+            ptNewBtn.type = "button";
+            ptNewBtn.className = "b3-button xlc-btn-primary xlc-gm-btn-sm xlc-gm-btn-touch";
+            ptNewBtn.dataset.xlcControl = "search.mobile.gm-new";
+            ptNewBtn.textContent = "+ 收藏常用";
+            ptNewBtn.addEventListener("click", () => this.deps.newItem());
+
+            const ptCloseBtn = document.createElement("button");
+            ptCloseBtn.type = "button";
+            ptCloseBtn.className = "xlc-mobile-close-btn";
+            ptCloseBtn.dataset.xlcControl = "search.mobile.close";
+            ptCloseBtn.textContent = "✕";
+            ptCloseBtn.title = this.deps.t("close") || "关闭";
+            ptCloseBtn.setAttribute("aria-label", this.deps.t("close") || "关闭搜索弹窗");
+            ptCloseBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                this.destroy();
+            });
+            ptActions.append(ptNewBtn, ptCloseBtn);
+            phoneTopbar.append(ptLeft, ptActions);
+            root.appendChild(phoneTopbar);
+        }
+
+        const workspace = document.createElement("div");
+        workspace.className = "xlc-gm-workspace";
+        root.appendChild(workspace);
+
+        if (!isMobile) {
+            const viewHead = document.createElement("div");
+            viewHead.className = "xlc-gm-view-head";
+            const headTitleWrap = document.createElement("div");
+            headTitleWrap.className = "xlc-gm-view-head-title";
+            const heading = document.createElement("h3");
+            heading.textContent = "全部常用";
+            this.gmMainHeadingEl = heading;
+            const sub = document.createElement("p");
+            sub.textContent = "高频项置顶一键直达，其余按分组清爽收纳";
+            this.gmMainSubEl = sub;
+            headTitleWrap.append(heading, sub);
+
+            const headActions = document.createElement("div");
+            headActions.className = "xlc-gm-view-head-actions";
+            const addBtn = document.createElement("button");
+            addBtn.type = "button";
+            addBtn.className = "b3-button xlc-btn-primary xlc-gm-btn-sm";
+            addBtn.dataset.xlcControl = "search.gm-new";
+            addBtn.textContent = "+ 收藏常用";
+            addBtn.addEventListener("click", () => this.deps.newItem());
+
+            const moreWrap = document.createElement("div");
+            moreWrap.className = "xlc-gm-more-wrap";
+            const moreBtn = document.createElement("button");
+            moreBtn.type = "button";
+            moreBtn.className = "b3-button xlc-gm-btn-sm";
+            moreBtn.dataset.xlcControl = "search.more-menu-toggle";
+            moreBtn.setAttribute("aria-haspopup", "menu");
+            moreBtn.setAttribute("aria-expanded", "false");
+            moreBtn.textContent = "更多 ▾";
+
+            const moreMenu = document.createElement("div");
+            moreMenu.className = "xlc-gm-more-menu";
+            moreMenu.setAttribute("role", "menu");
+            moreMenu.hidden = true;
+
+            const closeHeaderMore = () => {
+                this.gmHeaderMoreOpen = false;
+                moreMenu.hidden = true;
+                moreBtn.setAttribute("aria-expanded", "false");
+            };
+            this.gmHeaderMoreDismiss = closeHeaderMore;
+
+            const mkMenuItem = (label: string, onClick: () => void) => {
+                const b = document.createElement("button");
+                b.type = "button";
+                b.setAttribute("role", "menuitem");
+                b.textContent = label;
+                b.addEventListener("click", (ev) => {
+                    ev.stopPropagation();
+                    closeHeaderMore();
+                    onClick();
+                });
+                return b;
+            };
+
+            moreMenu.append(
+                mkMenuItem("批量整理分组与标签", () => this.toggleMultiSelectMode()),
+                mkMenuItem("导入与导出常用包", () => {
+                    this.destroy();
+                    this.deps.openSetup();
+                }),
+                mkMenuItem("浏览行业精选模板", () => {
+                    if (this.deps.importStarterPackDirect) {
+                        openStarterPacksHubDialog({
+                            t: this.deps.t,
+                            notify: this.deps.notify,
+                            importStarterPackDirect: this.deps.importStarterPackDirect,
+                            createStarterPackDedicatedDoc: this.deps.createStarterPackDedicatedDoc,
+                            onImportSuccess: () => void this.refresh(),
+                        });
+                    }
+                }),
+                mkMenuItem("切换极速搜索浮条 (Alt+M)", () => this.toggleMiniMode()),
+                mkMenuItem("使用帮助与实操指引", () => this.openUsageGuide()),
+            );
+            const menuSep = document.createElement("div");
+            menuSep.className = "xlc-gm-more-menu-sep";
+            moreMenu.appendChild(menuSep);
+            moreMenu.appendChild(
+                mkMenuItem("偏好设置与内容体检", () => {
+                    this.destroy();
+                    this.deps.openSetup();
+                })
+            );
+
+            moreBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                this.gmHeaderMoreOpen = !this.gmHeaderMoreOpen;
+                moreMenu.hidden = !this.gmHeaderMoreOpen;
+                moreBtn.setAttribute("aria-expanded", String(this.gmHeaderMoreOpen));
+            });
+            root.addEventListener("click", () => {
+                if (this.gmHeaderMoreOpen) closeHeaderMore();
+            });
+
+            moreWrap.append(moreBtn, moreMenu);
+            headActions.append(addBtn, moreWrap);
+            viewHead.append(headTitleWrap, headActions);
+            workspace.appendChild(viewHead);
+        }
 
         // 顶部：搜索框。把普通搜索与 ? 语义搜索拆成可读提示，避免用户只看到一个神秘符号。
         const top = document.createElement("div");
         top.className = "xlc-top";
 
-        // 极窄迷你悬浮条统一紧凑顶栏（合并标题 + 钉住 + 独立悬浮窗 + 切完整版 + 折叠 + 关闭为单行 ~36px）
+        // 极窄迷你悬浮条统一紧凑顶栏（单色极细，去玩具 Emoji）
         const miniDragBar = document.createElement("div");
         miniDragBar.className = "xlc-mini-drag-bar";
         miniDragBar.dataset.xlcControl = "search.mini.drag-bar";
 
         const handleText = document.createElement("span");
         handleText.className = "xlc-mini-drag-handle";
-        handleText.textContent = "⠿ " + (this.deps.t("pluginName") || "小驴常用");
+        handleText.textContent = "极速搜索 · " + (this.deps.t("pluginName") || "小驴常用");
         handleText.title = "按住拖拽移动悬浮窗位置，双击折叠/展开";
         handleText.addEventListener("dblclick", () => {
             this.toggleMiniCollapse();
@@ -665,7 +832,7 @@ export class CommonSearchDialog {
         miniPinBtn.type = "button";
         miniPinBtn.className = "xlc-mini-bar-btn" + (this.pinWindow ? " xlc-mini-bar-btn--active" : "");
         miniPinBtn.dataset.xlcControl = "search.mini.pin";
-        miniPinBtn.textContent = "📌";
+        miniPinBtn.appendChild(createGmSvg("star", "xlc-gm-svg xlc-gm-svg--xs"));
         miniPinBtn.title = "应用内固定（插入后保持打开，Alt+P 切换）";
         miniPinBtn.setAttribute("aria-label", "应用内固定");
         miniPinBtn.setAttribute("aria-pressed", String(this.pinWindow));
@@ -754,6 +921,7 @@ export class CommonSearchDialog {
         const qMark = document.createElement("span");
         qMark.className = "xlc-search-icon";
         qMark.setAttribute("aria-hidden", "true");
+        qMark.appendChild(createGmSvg("search", "xlc-gm-svg xlc-gm-svg--sm"));
         const input = document.createElement("input");
         input.className = "b3-text-field xlc-search-input";
         input.dataset.xlcControl = "search.input";
@@ -848,35 +1016,6 @@ export class CommonSearchDialog {
         search.appendChild(input);
         search.appendChild(clearBtn);
 
-        if (isMobile) {
-            const mobileNewBtn = document.createElement("button");
-            mobileNewBtn.type = "button";
-            mobileNewBtn.className = "xlc-mobile-new-btn";
-            mobileNewBtn.dataset.xlcControl = "search.mobile.new";
-            mobileNewBtn.textContent = "＋";
-            mobileNewBtn.title = this.deps.t("newItem");
-            mobileNewBtn.setAttribute("aria-label", this.deps.t("newItem"));
-            mobileNewBtn.addEventListener("click", (e) => {
-                e.stopPropagation();
-                this.deps.newItem();
-            });
-            search.appendChild(mobileNewBtn);
-
-            // 审计 1: 消除 Esc-only 隐患，手机端提供可见 ✕ 关闭按钮
-            const mobileCloseBtn = document.createElement("button");
-            mobileCloseBtn.type = "button";
-            mobileCloseBtn.className = "xlc-mobile-close-btn";
-            mobileCloseBtn.dataset.xlcControl = "search.mobile.close";
-            mobileCloseBtn.textContent = "✕";
-            mobileCloseBtn.title = this.deps.t("close") || "关闭";
-            mobileCloseBtn.setAttribute("aria-label", this.deps.t("close") || "关闭搜索弹窗");
-            mobileCloseBtn.addEventListener("click", (e) => {
-                e.stopPropagation();
-                this.destroy();
-            });
-            search.appendChild(mobileCloseBtn);
-        }
-
         if (!isMobile) {
             // 应用内固定按钮（悬浮于思源编辑区之上，连续取用时不自动关闭，支持 Alt+P 快捷切换 · G50）
             const pinBtn = document.createElement("button");
@@ -945,10 +1084,10 @@ export class CommonSearchDialog {
         miniViewTabs.setAttribute("role", "tablist");
         miniViewTabs.setAttribute("aria-label", "迷你视图切换");
         const tabDefs: Array<{key: "home" | "common" | "clipboard" | "favorites"; label: string}> = [
-            {key: "home", label: "🏠 首页"},
-            {key: "common", label: "💬 常用语"},
-            {key: "clipboard", label: "📋 剪贴板"},
-            {key: "favorites", label: "⭐ 星标"},
+            {key: "home", label: "全部常用"},
+            {key: "common", label: "常用语"},
+            {key: "clipboard", label: "最近剪贴板"},
+            {key: "favorites", label: "置顶"},
         ];
         for (const tabDef of tabDefs) {
             const tabBtn = document.createElement("button");
@@ -1263,9 +1402,56 @@ export class CommonSearchDialog {
             topActions.appendChild(topNew);
             topMain.appendChild(topActions);
         }
+        const gmFilterControls = document.createElement("div");
+        gmFilterControls.className = "xlc-gm-filter-controls";
+        const gmTypeSelect = document.createElement("select");
+        gmTypeSelect.className = "xlc-gm-select";
+        gmTypeSelect.dataset.xlcControl = "gm.filter.type";
+        gmTypeSelect.setAttribute("aria-label", "按类型筛选");
+        const gmTypeOpts: Array<{value: string; label: string}> = [
+            {value: "", label: "类型：全部"},
+            {value: "text", label: "片段模板"},
+            {value: "blockref", label: "文档与块"},
+            {value: "url", label: "常用网址"},
+            {value: "code", label: "快捷命令"},
+            {value: "markdown", label: "Markdown"},
+            {value: "image", label: "图片素材"},
+            {value: "asset", label: "文档附件"},
+        ];
+        for (const optDef of gmTypeOpts) {
+            const opt = document.createElement("option");
+            opt.value = optDef.value;
+            opt.textContent = optDef.label;
+            gmTypeSelect.appendChild(opt);
+        }
+        const savedTypeFilter = this.deps.getFilters().type;
+        if (savedTypeFilter) gmTypeSelect.value = savedTypeFilter;
+        this.gmTypeSelectEl = gmTypeSelect;
+
+        const gmSortSelect = document.createElement("select");
+        gmSortSelect.className = "xlc-gm-select";
+        gmSortSelect.dataset.xlcControl = "gm.filter.sort";
+        gmSortSelect.setAttribute("aria-label", "排序方式");
+        const gmSortOpts: Array<{value: ItemSortMode; label: string}> = [
+            {value: "frequent", label: "按使用频次"},
+            {value: "recent", label: "按最近使用"},
+            {value: "title", label: "按名称排序"},
+            {value: "manual", label: "默认置顶顺序"},
+        ];
+        for (const sOpt of gmSortOpts) {
+            const opt = document.createElement("option");
+            opt.value = sOpt.value;
+            opt.textContent = sOpt.label;
+            gmSortSelect.appendChild(opt);
+        }
+        gmSortSelect.value = this.deps.getSort();
+        this.gmSortSelectEl = gmSortSelect;
+
+        gmFilterControls.append(gmTypeSelect, gmSortSelect);
+        topMain.appendChild(gmFilterControls);
         top.appendChild(topMain);
         if (kbdRow) top.appendChild(kbdRow);
-        root.appendChild(top);
+        workspace.appendChild(top);
 
         // 筛选 chips 行：每个控件的首项都带上语义前缀，避免「标签/分类」被误解成当前值。
         const filters = document.createElement("div");
@@ -1288,12 +1474,29 @@ export class CommonSearchDialog {
         const savedFilters = this.deps.getFilters();
         if (savedFilters.type) typeSelect.value = savedFilters.type;
         typeSelect.addEventListener("change", () => {
+            if (this.gmTypeSelectEl) this.gmTypeSelectEl.value = typeSelect.value;
             this.deps.setFilters({
                 type: typeSelect.value,
                 tag: tagSelect?.value ?? "",
                 category: categorySelect?.value ?? "",
             });
             this.syncMobileFilterToggleRef?.();
+            void this.refresh();
+        });
+        gmTypeSelect.addEventListener("change", () => {
+            typeSelect.value = gmTypeSelect.value;
+            this.deps.setFilters({
+                type: gmTypeSelect.value,
+                tag: tagSelect?.value ?? "",
+                category: categorySelect?.value ?? "",
+            });
+            this.syncMobileFilterToggleRef?.();
+            void this.refresh();
+        });
+        gmSortSelect.addEventListener("change", () => {
+            const nextSort = gmSortSelect.value as ItemSortMode;
+            this.deps.setSort(nextSort);
+            paintSort();
             void this.refresh();
         });
         filters.appendChild(typeSelect);
@@ -1497,19 +1700,19 @@ export class CommonSearchDialog {
             targetBanner.setAttribute("aria-label", this.deps.t(fallbackKey));
             filters.insertBefore(targetBanner, filters.firstChild);
         }
-        root.appendChild(filters);
+        workspace.appendChild(filters);
 
         // 热门标签快速筛选胶囊行（桌面与平板快捷直达）
         const quickPills = document.createElement("div");
         quickPills.className = "xlc-quick-filter-pills";
         quickPills.style.display = "none";
-        root.appendChild(quickPills);
+        workspace.appendChild(quickPills);
 
         // 状态行（aria-live）
         const status = document.createElement("div");
         status.className = "xlc-status";
         status.setAttribute("aria-live", "polite");
-        root.appendChild(status);
+        workspace.appendChild(status);
 
         // 主体：剪贴板专属面板 + 易歪歪话术分类树 + 常用语列表 + 预览（桌面大视窗四栏）
         const bodyWrap = document.createElement("div");
@@ -1643,7 +1846,44 @@ export class CommonSearchDialog {
             }, {passive: true});
         }
 
-        bodyWrap.appendChild(list);
+        const listCol = document.createElement("div");
+        listCol.className = "xlc-gm-list-col";
+
+        const pinnedSection = document.createElement("div");
+        pinnedSection.className = "xlc-gm-pinned-section";
+        pinnedSection.hidden = true;
+        const pinnedHeader = document.createElement("div");
+        pinnedHeader.className = "xlc-gm-section-label-row";
+        const pinnedLabel = document.createElement("b");
+        pinnedLabel.appendChild(createGmSvg("star", "xlc-gm-svg xlc-gm-svg--xs"));
+        const pinnedLabelText = document.createElement("span");
+        pinnedLabelText.textContent = "置顶常用（一键直达）";
+        pinnedLabel.appendChild(pinnedLabelText);
+        const pinnedHint = document.createElement("span");
+        pinnedHint.className = "xlc-gm-section-hint";
+        pinnedHint.textContent = "点击卡片预览，点「插入」一键复用";
+        pinnedHeader.append(pinnedLabel, pinnedHint);
+        const pinnedGrid = document.createElement("div");
+        pinnedGrid.className = "xlc-gm-pinned-grid";
+        pinnedSection.append(pinnedHeader, pinnedGrid);
+        this.gmPinnedSectionEl = pinnedSection;
+        this.gmPinnedGridEl = pinnedGrid;
+        listCol.appendChild(pinnedSection);
+
+        const listHeader = document.createElement("div");
+        listHeader.className = "xlc-gm-section-label-row";
+        const listLabel = document.createElement("b");
+        listLabel.textContent = "全部分组清单";
+        this.gmListLabelEl = listLabel;
+        const listCount = document.createElement("span");
+        listCount.className = "xlc-gm-section-count";
+        listCount.textContent = "共 0 项";
+        this.gmListCountEl = listCount;
+        listHeader.append(listLabel, listCount);
+        listCol.appendChild(listHeader);
+
+        listCol.appendChild(list);
+        bodyWrap.appendChild(listCol);
 
         // 参考图同款：移动端右下角深色悬浮快捷新建加号键（FAB）
         if (isMobile) {
@@ -1701,8 +1941,8 @@ export class CommonSearchDialog {
             bodyWrap.appendChild(pane);
             this.setupColumnResizers(bodyWrap);
         }
-        root.appendChild(bodyWrap);
-        root.appendChild(this.buildBatchBar());
+        workspace.appendChild(bodyWrap);
+        workspace.appendChild(this.buildBatchBar());
 
         // 常用语购物车暂存托盘栏（CAND-019 / TODO-FEAT-018）
         const trayEl = document.createElement("div");
@@ -1710,7 +1950,7 @@ export class CommonSearchDialog {
         trayEl.dataset.xlcControl = "search.paste-tray";
         trayEl.style.display = "none";
         this.pasteTrayEl = trayEl;
-        root.appendChild(trayEl);
+        workspace.appendChild(trayEl);
 
         // 底栏（原型：左计数 / 右真源声明 + 设置入口；移动端=操作钮行 + 点按提示）
         const footer = document.createElement("div");
@@ -1872,7 +2112,98 @@ export class CommonSearchDialog {
         });
         footRight.appendChild(gear);
         footer.appendChild(footRight);
-        root.appendChild(footer);
+        workspace.appendChild(footer);
+
+        // 极速搜索弹窗底部快捷键提示条（Raycast / Linear Command Palette）
+        const cmdFooter = document.createElement("div");
+        cmdFooter.className = "xlc-gm-cmd-footer";
+        cmdFooter.dataset.xlcControl = "search.mini.cmd-footer";
+        const hintsWrap = document.createElement("div");
+        hintsWrap.className = "xlc-gm-cmd-hints";
+        const isApple = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || "");
+        const hintsPairs: ReadonlyArray<readonly [string, string]> = [
+            ["↑↓", "选择"],
+            ["Enter", "插入"],
+            [isApple ? "⌘Enter" : "Ctrl+Enter", "复制"],
+            ["Tab", "更多动作"],
+            ["Esc", "关闭"],
+        ];
+        for (const [kbd, lbl] of hintsPairs) {
+            const hItem = document.createElement("span");
+            hItem.className = "xlc-gm-cmd-hint-item";
+            const cap = document.createElement("span");
+            cap.className = "xlc-gm-kbd-cap";
+            cap.textContent = kbd;
+            const txt = document.createElement("span");
+            txt.textContent = lbl;
+            hItem.append(cap, txt);
+            hintsWrap.appendChild(hItem);
+        }
+        const cmdNewBtn = document.createElement("button");
+        cmdNewBtn.type = "button";
+        cmdNewBtn.className = "b3-button b3-button--text xlc-gm-btn-xs";
+        cmdNewBtn.dataset.xlcControl = "search.mini.new";
+        cmdNewBtn.textContent = "+ 新建常用";
+        cmdNewBtn.addEventListener("click", () => this.deps.newItem());
+        cmdFooter.append(hintsWrap, cmdNewBtn);
+        workspace.appendChild(cmdFooter);
+
+        if (isMobile) {
+            const phoneNav = document.createElement("div");
+            phoneNav.className = "xlc-gm-phone-bottom-nav";
+            phoneNav.setAttribute("role", "tablist");
+            phoneNav.setAttribute("aria-label", "移动端视图导航");
+            const navDefs: Array<{key: string; icon: "all" | "star" | "search" | "settings"; label: string; onClick: () => void}> = [
+                {
+                    key: "all", icon: "all", label: "全部常用",
+                    onClick: () => {
+                        this.featuredViewActive = false;
+                        this.activeCategoryPath = "";
+                        this.currentScope = "all";
+                        this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+                        this.syncScopeChips();
+                        void this.refresh();
+                    },
+                },
+                {
+                    key: "favorites", icon: "star", label: "置顶",
+                    onClick: () => {
+                        this.featuredViewActive = false;
+                        this.activeCategoryPath = "";
+                        this.currentScope = "favorites";
+                        this.syncScopeChips();
+                        void this.refresh();
+                    },
+                },
+                {
+                    key: "search", icon: "search", label: "极速搜",
+                    onClick: () => {
+                        this.focusInput();
+                    },
+                },
+                {
+                    key: "settings", icon: "settings", label: "设置",
+                    onClick: () => {
+                        this.destroy();
+                        this.deps.openSetup();
+                    },
+                },
+            ];
+            for (const nd of navDefs) {
+                const btn = document.createElement("button");
+                btn.type = "button";
+                btn.className = "xlc-gm-phone-nav-item" + (nd.key === "all" ? " is-active" : "");
+                btn.dataset.gmPhoneNav = nd.key;
+                btn.appendChild(createGmSvg(nd.icon, "xlc-gm-svg xlc-gm-svg--sm"));
+                const lbl = document.createElement("span");
+                lbl.textContent = nd.label;
+                btn.appendChild(lbl);
+                btn.addEventListener("click", nd.onClick);
+                phoneNav.appendChild(btn);
+            }
+            this.gmPhoneNavEl = phoneNav;
+            workspace.appendChild(phoneNav);
+        }
 
         // 迷你模式贴边折叠灵动药丸胶囊（CAND-023 / TODO-FEAT-021 / 20261121-01）
         const pill = document.createElement("div");
@@ -1880,7 +2211,7 @@ export class CommonSearchDialog {
         pill.dataset.xlcControl = "search.mini.collapsed-pill";
         const pillIcon = document.createElement("span");
         pillIcon.className = "xlc-pill-icon";
-        pillIcon.textContent = "🐴 常用语";
+        pillIcon.textContent = "常用语";
         const pillMarquee = document.createElement("div");
         pillMarquee.className = "xlc-pill-marquee";
         pillMarquee.style.display = "none";
@@ -3442,40 +3773,16 @@ export class CommonSearchDialog {
             row.appendChild(checkbox);
         }
 
+        const iconBox = document.createElement("div");
+        iconBox.className = "xlc-gm-type-ic-box";
+        iconBox.setAttribute("aria-hidden", "true");
+        iconBox.appendChild(createGmSvg(mapItemTypeToIconKind(entry.itemType), "xlc-gm-svg xlc-gm-svg--sm"));
+        row.appendChild(iconBox);
+
         const main = document.createElement("div");
         main.className = "xlc-row-main";
         const title = document.createElement("div");
         title.className = "xlc-row-title";
-        if (this.miniMode && index < 9) {
-            const miniNum = document.createElement("span");
-            miniNum.className = "xlc-mini-row-num";
-            miniNum.textContent = String(index + 1);
-            miniNum.title = `迷你直达：列表聚焦按 ${index + 1} 插入 / Shift+${index + 1} 复制；搜索输入时按 Alt+${index + 1} 插入`;
-            miniNum.setAttribute("aria-label", miniNum.title);
-            title.appendChild(miniNum);
-        } else if (!this.miniMode && index < 9) {
-            const ordinal = document.createElement("span");
-            ordinal.className = "xlc-row-ordinal";
-            const numStr = String(index + 1);
-            ordinal.textContent = numStr;
-            const hint = this.deps.t("ordinalShortcutHint", numStr, numStr);
-            ordinal.title = hint;
-            ordinal.setAttribute("aria-label", hint);
-            title.appendChild(ordinal);
-        }
-        const badge = document.createElement("span");
-        badge.className = `xlc-badge xlc-badge--${entry.itemType}`;
-        badge.textContent = TYPE_BADGES[entry.itemType] ?? "TXT";
-        badge.title = this.deps.t(`type.${entry.itemType}`);
-        badge.setAttribute("aria-label", this.deps.t(`type.${entry.itemType}`));
-        title.appendChild(badge);
-        if (entry.isOmni) {
-            const omniBadge = document.createElement("span");
-            omniBadge.className = "xlc-badge xlc-badge--omni";
-            omniBadge.textContent = entry.tags?.includes("全库块") ? "思源块" : (entry.tags?.includes("当前文档") ? "本文档" : (entry.category === "剪贴板" ? "剪贴板" : "思源"));
-            omniBadge.title = entry.category === "剪贴板" ? "剪贴板历史暂存条目，可一键复制或沉淀为常用语 (Alt+S)" : "思源全库检索条目，可直接复用或一键收录为常用语 (Alt+S)";
-            title.appendChild(omniBadge);
-        }
         // 标题文本前置独占主行：作为行内核心识别信息，必须拥有最高渲染优先级与弹性自适应空间
         const titleText = document.createElement("span");
         titleText.className = "xlc-row-titletext";
@@ -3486,14 +3793,29 @@ export class CommonSearchDialog {
         else titleText.textContent = entry.title || this.deps.t("unknownType");
         title.appendChild(titleText);
 
-        // G27 / ADR 0080 / TASK-20261031: 唯一简码或别名精确匹配金色直达徽标（命中状态强反馈保留在标题尾部）
+        if (entry.shortcode) {
+            const scTag = document.createElement("span");
+            scTag.className = "xlc-gm-code-tag";
+            scTag.textContent = entry.shortcode;
+            scTag.title = `简码：输入 ${entry.shortcode} 触发`;
+            title.appendChild(scTag);
+        }
+
+        if (entry.isOmni) {
+            const omniBadge = document.createElement("span");
+            omniBadge.className = "xlc-gm-pill-badge";
+            omniBadge.textContent = entry.tags?.includes("全库块") ? "思源块" : (entry.tags?.includes("当前文档") ? "本文档" : (entry.category === "剪贴板" ? "剪贴板" : "思源"));
+            title.appendChild(omniBadge);
+        }
+
+        // G27 / ADR 0080 / TASK-20261031: 唯一简码或别名精确匹配直达微标
         const cleanQuery = this.lastQueryText.trim().toLowerCase();
         const isShortcodeHit = Boolean(cleanQuery && entry.shortcode && (entry.shortcode.trim().toLowerCase() === cleanQuery || entry.shortcode.trim().toLowerCase() === ":" + cleanQuery));
         const isAliasHit = Boolean(cleanQuery && entry.alias && entry.alias.trim().toLowerCase() === cleanQuery);
         if (isShortcodeHit || isAliasHit) {
             const directBadge = document.createElement("span");
-            directBadge.className = "xlc-badge xlc-badge--direct";
-            directBadge.textContent = "⚡ Tab直达";
+            directBadge.className = "xlc-gm-pill-badge xlc-gm-pill-badge--accent";
+            directBadge.textContent = "Tab 直达";
             directBadge.title = isShortcodeHit ? "简码唯一命中：按 Tab 或 Enter 极速插入" : "唯一别名精确匹配：按 Tab 或 Enter 极速插入";
             title.appendChild(directBadge);
         }
@@ -3511,96 +3833,33 @@ export class CommonSearchDialog {
         const meta = document.createElement("div");
         meta.className = "xlc-row-meta";
 
-        // 次级属性徽标统一收敛至 meta 副行，彻底释放主标题行宽度，避免 flex 挤压导致标题 0px 隐形
-        if (entry.shortcode) {
-            const scBadge = document.createElement("span");
-            scBadge.className = "xlc-badge xlc-badge--shortcode";
-            scBadge.textContent = entry.shortcode;
-            scBadge.title = `简码：输入 ${entry.shortcode} 触发`;
-            meta.appendChild(scBadge);
-        }
-
-        // 当前若已处于该分类树节点，自动省略重复分类胶囊（避免整列重复占位挤占空间）
-        const isCurrentCategorySelected = Boolean(this.activeCategoryPath && entry.category?.trim() === this.activeCategoryPath);
-        if (entry.category && entry.category.trim() && !entry.isOmni && !isCurrentCategorySelected) {
-            const catBadge = document.createElement("span");
-            const variant = getCategoryColorVariant(entry.category);
-            catBadge.className = `xlc-badge xlc-badge--cat xlc-cat--${variant}`;
-            catBadge.textContent = entry.category.trim();
-            catBadge.title = `${this.deps.t("category")}：${entry.category.trim()}`;
-            catBadge.setAttribute("aria-label", `${this.deps.t("category")}：${entry.category.trim()}`);
-            meta.appendChild(catBadge);
-        }
-
-        const hasSelectionPlaceholder = Boolean(entry.content?.includes("{{xlc:selection}}") || entry.summary?.includes("{{xlc:selection}}"));
-        if (hasSelectionPlaceholder) {
-            const surroundBadge = document.createElement("span");
-            surroundBadge.className = "xlc-badge xlc-badge--surround";
-            surroundBadge.textContent = "✦ 包裹";
-            surroundBadge.title = "支持选区包裹：插入时自动将当前选区文本嵌入此模板";
-            meta.appendChild(surroundBadge);
-        }
-
-        if ((entry.varCount ?? 0) > 0) {
-            const varBadge = document.createElement("span");
-            varBadge.className = "xlc-badge xlc-badge--var";
-            varBadge.textContent = this.deps.t("varCountBadge", String(entry.varCount));
-            meta.appendChild(varBadge);
-        }
-
-        // 全域条目显示精细面包屑路径（手机端已有分组标题头，省略行内重复路径避免挤占摘要）
-        const isMobileRow = this.deps.isMobile();
-        if (entry.isOmni && entry.category && !isMobileRow) {
-            const breadcrumb = document.createElement("span");
-            breadcrumb.className = "xlc-row-breadcrumb";
+        const metaParts: string[] = [];
+        if (entry.category && entry.category.trim() && !entry.isOmni) {
+            metaParts.push(entry.category.trim());
+        } else if (entry.isOmni && entry.category) {
             const cleanPath = entry.category.replace(/^\/+/, "").replace(/\.sy$/, "");
             const parts = cleanPath.split("/").filter(Boolean);
-            breadcrumb.textContent = parts.length > 0 ? parts.join(" › ") : entry.category;
-            breadcrumb.title = `所属文档路径：${entry.category}`;
-            meta.appendChild(breadcrumb);
+            metaParts.push(parts.length > 0 ? parts.join(" › ") : entry.category);
         }
-
-        const currentFilters = this.deps.getFilters();
-        const cleanTags = entry.tags.filter((tg) => Boolean(tg) && !(isMobileRow && entry.isOmni && (tg === "全库块" || tg === "当前文档")));
-        const shownTags = cleanTags.slice(0, 3);
-        if (shownTags.length > 0) {
-            const tagsWrapper = document.createElement("span");
-            tagsWrapper.className = "xlc-row-tags";
-            for (const tag of shownTags) {
-                const isSelected = currentFilters.tag === tag;
-                const pill = document.createElement("button");
-                pill.type = "button";
-                pill.className = "xlc-tag-pill" + (isSelected ? " xlc-tag-pill--on" : "");
-                pill.dataset.xlcControl = "row.filter.tag";
-                pill.textContent = `#${tag}`;
-                const tip = this.deps.t(isSelected ? "clearThisTagFilter" : "filterByThisTag", tag);
-                pill.title = tip;
-                pill.setAttribute("aria-label", tip);
-                pill.setAttribute("aria-pressed", String(isSelected));
-                pill.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    this.filterByTag(tag);
-                });
-                tagsWrapper.appendChild(pill);
-            }
-            if (cleanTags.length > shownTags.length) {
-                const more = document.createElement("span");
-                more.className = "xlc-tag-pill xlc-tag-pill--more";
-                more.textContent = `+${cleanTags.length - shownTags.length}`;
-                tagsWrapper.appendChild(more);
-            }
-            meta.appendChild(tagsWrapper);
+        if (entry.alias && entry.alias.trim()) {
+            metaParts.push(entry.alias.trim());
+        }
+        if (metaParts.length > 0) {
+            const subSpan = document.createElement("span");
+            subSpan.className = "xlc-gm-row-subtext";
+            subSpan.textContent = metaParts.join(" · ");
+            meta.appendChild(subSpan);
         }
 
         const useCount = this.usageCounts.get(entry.id) ?? 0;
         const sourceTextForSummary = entry.content || entry.summary || "";
-        if (sourceTextForSummary) {
+        if (sourceTextForSummary && (this.miniMode || metaParts.length === 0)) {
             const summarySpan = document.createElement("span");
             summarySpan.className = "xlc-row-summary";
             const tokens = this.lastQueryText ? splitSearchTokens(this.lastQueryText) : [];
             const cleanSummarySource = (entry.itemType !== "code") ? extractCleanPayload(sourceTextForSummary) : sourceTextForSummary;
-            const summaryText = deriveSmartSummary(cleanSummarySource, tokens, 90);
-            const prefix = (shownTags.length > 0 || (entry.isOmni && entry.category)) ? " · " : "";
+            const summaryText = deriveSmartSummary(cleanSummarySource, tokens, 72);
+            const prefix = metaParts.length > 0 ? " · " : "";
             if (prefix) summarySpan.appendChild(document.createTextNode(prefix));
             if (this.lastQueryText && !this.lastQueryText.startsWith("?") && !this.aiResults) {
                 this.appendHighlighted(summarySpan, summaryText, this.lastQueryText);
@@ -3616,7 +3875,7 @@ export class CommonSearchDialog {
                 useSpan.setAttribute("role", "status");
                 useSpan.setAttribute("aria-label", this.deps.t("useCount", String(useCount)));
             }
-            useSpan.textContent = (shownTags.length > 0 || entry.summary ? " · " : "") + this.deps.t("useCount", String(useCount));
+            useSpan.textContent = (metaParts.length > 0 || (sourceTextForSummary && this.miniMode) ? " · " : "") + this.deps.t("useCount", String(useCount));
             meta.appendChild(useSpan);
         }
         main.appendChild(meta);
@@ -3848,83 +4107,72 @@ export class CommonSearchDialog {
                 row.appendChild(actionsWrap);
             }
         } else {
-            const actionsWrap = document.createElement("div");
-            actionsWrap.className = "xlc-row-action-wrap";
-            actionsWrap.style.cssText = "display:flex; align-items:center; gap:4px;";
-
-            // 桌面标准多栏模式下（!this.miniMode && !isMobile），右侧详情窗格已有大号「↵ 插入」与「复制」按钮；
-            // 列表中仅在移动端（isMobile）、迷你模式（miniMode）或极紧凑视图时在行内显示快捷动作，
-            // 避免在桌面 280~320px 列宽内常驻抢占 110px+ 宽度导致条目标题被挤压至 0px（GTP-小驴1号 终审截图实证）
-            if (this.miniMode || this.deps.isMobile()) {
-                const insertBtn = document.createElement("button");
-                insertBtn.type = "button";
-                insertBtn.className = "b3-button b3-button--small xlc-row-action xlc-row-action--pill xlc-row-action--primary";
-                insertBtn.dataset.xlcControl = "item.insert-common";
-                insertBtn.textContent = this.mobilePrimaryIsCopy() ? this.deps.t("copy") : "↵ 插入";
-                insertBtn.title = this.mobilePrimaryIsCopy() ? this.deps.t("insertMobileActionHint") : "将此常用语插入到当前光标处 (Enter)";
-                insertBtn.setAttribute("aria-label", this.mobilePrimaryIsCopy() ? this.deps.t("copy") : "插入常用语");
-                insertBtn.addEventListener("click", (e) => {
-                    e.stopPropagation();
-                    void this.runPrimary(entry);
-                });
-                actionsWrap.appendChild(insertBtn);
-
-                if (!this.mobilePrimaryIsCopy()) {
-                    const copyBtn = document.createElement("button");
-                    copyBtn.type = "button";
-                    copyBtn.className = "b3-button b3-button--small xlc-row-action xlc-row-action--pill";
-                    copyBtn.dataset.xlcControl = "item.copy-common";
-                    copyBtn.textContent = "复制";
-                    copyBtn.title = "复制此常用语到剪贴板 (Ctrl+Enter)";
-                    copyBtn.addEventListener("click", (e) => {
-                        e.stopPropagation();
-                        void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
-                            if (ok) {
-                                copyBtn.textContent = "✓ 已复制";
-                                lvNotify.inline(copyBtn, "已复制");
-                                setTimeout(() => { copyBtn.textContent = "复制"; }, 1400);
-                            }
-                        });
-                    });
-                    actionsWrap.appendChild(copyBtn);
+            if (this.miniMode && !this.deps.isMobile()) {
+                const cmdRight = document.createElement("div");
+                cmdRight.className = "xlc-gm-cmd-right";
+                const typePill = document.createElement("span");
+                typePill.className = "xlc-gm-pill-badge";
+                typePill.textContent = getGmTypeLabel(entry.itemType);
+                cmdRight.appendChild(typePill);
+                if (index >= 0 && index < 9) {
+                    const isApple = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || "");
+                    const kbdCap = document.createElement("span");
+                    kbdCap.className = "xlc-gm-kbd-cap";
+                    kbdCap.textContent = `${isApple ? "⌥" : "Alt+"}${index + 1}`;
+                    cmdRight.appendChild(kbdCap);
                 }
+                row.appendChild(cmdRight);
             }
 
-            const star = document.createElement("button");
-            star.type = "button";
-            star.className = "b3-button b3-button--small xlc-row-action";
-            star.dataset.xlcControl = "item.favorite";
-            star.textContent = fav ? "★" : "☆";
-            star.setAttribute("aria-label", fav ? this.deps.t("unfavorite") : this.deps.t("favorite"));
-            star.addEventListener("click", (e) => {
+            const actionsWrap = document.createElement("div");
+            actionsWrap.className = "xlc-row-action-wrap xlc-gm-row-ops";
+
+            const insertBtn = document.createElement("button");
+            insertBtn.type = "button";
+            insertBtn.className = "b3-button b3-button--small xlc-row-action xlc-gm-row-insert";
+            insertBtn.dataset.xlcControl = "item.insert-common";
+            insertBtn.textContent = this.mobilePrimaryIsCopy() ? this.deps.t("copy") : "插入";
+            insertBtn.title = this.mobilePrimaryIsCopy() ? this.deps.t("insertMobileActionHint") : "将此常用语插入到当前光标处 (Enter)";
+            insertBtn.setAttribute("aria-label", this.mobilePrimaryIsCopy() ? this.deps.t("copy") : "插入常用语");
+            insertBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
-                this.deps.toggleFavorite(entry.id);
-                const isFav = this.deps.isFavorite(entry.id);
-                star.textContent = isFav ? "★" : "☆";
-                lvNotify.inline(star, isFav ? "已收藏" : "已取消收藏");
-                void this.refreshPreservingPosition().then(() => this.restoreFocusToSearch());
+                void this.runPrimary(entry);
             });
-            actionsWrap.appendChild(star);
+            actionsWrap.appendChild(insertBtn);
 
-            // 常用语购物车暂存托盘按钮（仅桌面端展示，手机端隐藏 · CAND-019 / Mobile Spec v1）
-            if (!this.deps.isMobile()) {
-                const trayBtn = document.createElement("button");
-                trayBtn.type = "button";
-                trayBtn.className = "b3-button b3-button--small xlc-row-action xlc-row-action-tray";
-                trayBtn.dataset.xlcControl = "item.add-tray";
-                const inTray = this.pasteTrayItems.some((it) => it.id === entry.id);
-                trayBtn.textContent = inTray ? "✓" : "🛒";
-                trayBtn.title = inTray ? "已加入暂存托盘" : "加入暂存托盘 (Alt+A)";
-                trayBtn.setAttribute("aria-label", trayBtn.title);
-                trayBtn.addEventListener("click", (e) => {
+            if (!this.mobilePrimaryIsCopy()) {
+                const copyBtn = document.createElement("button");
+                copyBtn.type = "button";
+                copyBtn.className = "b3-button b3-button--text b3-button--small xlc-row-action xlc-gm-row-copy";
+                copyBtn.dataset.xlcControl = "item.copy-common";
+                copyBtn.textContent = "复制";
+                copyBtn.title = "复制此常用语到剪贴板 (Ctrl+Enter)";
+                copyBtn.setAttribute("aria-label", "复制常用语");
+                copyBtn.addEventListener("click", (e) => {
                     e.stopPropagation();
-                    this.togglePasteTrayItem(entry);
-                    const nowIn = this.pasteTrayItems.some((it) => it.id === entry.id);
-                    trayBtn.textContent = nowIn ? "✓" : "🛒";
-                    lvNotify.inline(trayBtn, nowIn ? "已暂存" : "已移出");
+                    void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
+                        if (ok) {
+                            copyBtn.textContent = "✓ 已复制";
+                            lvNotify.inline(copyBtn, "已复制");
+                            setTimeout(() => { copyBtn.textContent = "复制"; }, 1400);
+                        }
+                    });
                 });
-                actionsWrap.appendChild(trayBtn);
+                actionsWrap.appendChild(copyBtn);
             }
+
+            const moreBtn = document.createElement("button");
+            moreBtn.type = "button";
+            moreBtn.className = "b3-button b3-button--text b3-button--small xlc-row-action xlc-gm-row-more";
+            moreBtn.dataset.xlcControl = "item.more";
+            moreBtn.textContent = "···";
+            moreBtn.title = "更多操作（置顶 / 编辑 / 打开来源 / 移出）";
+            moreBtn.setAttribute("aria-label", "更多操作");
+            moreBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                void this.showActionMenu(entry);
+            });
+            actionsWrap.appendChild(moreBtn);
             row.appendChild(actionsWrap);
         }
         return row;
@@ -3935,9 +4183,10 @@ export class CommonSearchDialog {
         this.virtualListCleanup = null;
         this.virtualEnsureIndex = null;
         list.innerHTML = "";
+        this.syncGmChrome();
         // 空库态独占整宽（R431 截图实证）：空库下右预览栏无条目可预览，只剩大片灰白空白，
         // 与左侧 330px 空态卡片形成割裂。此时隐藏右栏让空态居中铺满。
-        const bodyWrapEl = list.parentElement;
+        const bodyWrapEl = this.dialog?.element.querySelector<HTMLElement>(".xlc-body") ?? list.parentElement;
         if (bodyWrapEl) {
             const soloEmpty = this.results.length === 0 && this.providerRows.length === 0
                 && this.emptyMessage === this.deps.t("emptyLibrary");
@@ -8739,10 +8988,10 @@ export class CommonSearchDialog {
         }
         if (containerEl) {
             if (effectiveMini) {
-                containerEl.style.width = "min(380px, 92vw)";
-                containerEl.style.maxWidth = "380px";
+                containerEl.style.width = "min(520px, 94vw)";
+                containerEl.style.maxWidth = "520px";
                 containerEl.style.minWidth = "0";
-                containerEl.style.height = "min(560px, 82vh)";
+                containerEl.style.height = "min(580px, 84vh)";
                 containerEl.style.position = "fixed";
                 if (this.miniPosition) {
                     containerEl.style.left = `${this.miniPosition.x}px`;
@@ -8793,6 +9042,7 @@ export class CommonSearchDialog {
         }
 
         this.applyMiniCollapse();
+        this.syncGmChrome();
     }
 
     public toggleMiniCollapse(): boolean {
@@ -10159,6 +10409,20 @@ export class CommonSearchDialog {
         }
         this.surfaceUnregister?.();
         this.surfaceUnregister = undefined;
+        this.gmHeaderMoreDismiss?.();
+        this.gmHeaderMoreDismiss = null;
+        this.gmRailEl = null;
+        this.gmRailGroupsEl = null;
+        this.gmPinnedSectionEl = null;
+        this.gmPinnedGridEl = null;
+        this.gmListCountEl = null;
+        this.gmListLabelEl = null;
+        this.gmMainHeadingEl = null;
+        this.gmMainSubEl = null;
+        this.gmPhoneTitleEl = null;
+        this.gmPhoneNavEl = null;
+        this.gmTypeSelectEl = null;
+        this.gmSortSelectEl = null;
         this.categoryTreeEl = null;
         this.categoryTreeBodyEl = null;
         const wasNonModal = this.isNonModalMode();
@@ -10653,6 +10917,7 @@ export class CommonSearchDialog {
             emptyHint.textContent = this.dualT("dualPanel.emptyGroups", "暂无自定义分组");
             body.appendChild(emptyHint);
         }
+        this.renderGmRailGroups();
     }
 
     private syncCategoryTreeActive(): void {
@@ -11481,5 +11746,350 @@ export class CommonSearchDialog {
         await this.deps.copyText(cleanedText);
         this.deps.notify?.("info", this.dualT("dualPanel.cleanResultCopied", "{action}，已复制到剪贴板，可直接粘贴或点按插入", {action: actionDesc}));
         this.renderClipPanelContent();
+    }
+
+    /** 构建石墨清雾左侧静谧导航栏 */
+    private buildGmRail(): HTMLElement {
+        const rail = document.createElement("aside");
+        rail.className = "xlc-gm-rail";
+        rail.setAttribute("aria-label", "常用分类与导航");
+        rail.dataset.xlcControl = "gm.rail";
+
+        const brand = document.createElement("div");
+        brand.className = "xlc-gm-rail-brand";
+        const brandLeft = document.createElement("div");
+        brandLeft.className = "xlc-gm-rail-brand-left";
+        const mark = document.createElement("div");
+        mark.className = "xlc-gm-rail-mark";
+        mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "常";
+        const brandText = document.createElement("div");
+        brandText.className = "xlc-gm-rail-brand-text";
+        const brandTitle = document.createElement("b");
+        brandTitle.textContent = this.deps.t("pluginName") || "小驴常用";
+        const brandSub = document.createElement("small");
+        brandSub.textContent = "高频内容库";
+        brandText.append(brandTitle, brandSub);
+        brandLeft.append(mark, brandText);
+
+        const paletteSwitchBtn = document.createElement("button");
+        paletteSwitchBtn.type = "button";
+        paletteSwitchBtn.className = "b3-button b3-button--text xlc-gm-btn-xs";
+        paletteSwitchBtn.dataset.xlcControl = "gm.rail.palette";
+        paletteSwitchBtn.title = "打开极速搜索面板 (Alt+M)";
+        paletteSwitchBtn.setAttribute("aria-label", "打开极速搜索面板");
+        paletteSwitchBtn.appendChild(createGmSvg("search", "xlc-gm-svg xlc-gm-svg--sm"));
+        paletteSwitchBtn.addEventListener("click", () => this.toggleMiniMode());
+        brand.append(brandLeft, paletteSwitchBtn);
+        rail.appendChild(brand);
+
+        const quickBtn = document.createElement("button");
+        quickBtn.type = "button";
+        quickBtn.className = "xlc-gm-rail-quick-btn";
+        quickBtn.dataset.xlcControl = "gm.rail.new";
+        quickBtn.appendChild(createGmSvg("plus", "xlc-gm-svg xlc-gm-svg--sm"));
+        const quickBtnLbl = document.createElement("span");
+        quickBtnLbl.textContent = "收藏常用";
+        quickBtn.appendChild(quickBtnLbl);
+        quickBtn.addEventListener("click", () => this.deps.newItem());
+        rail.appendChild(quickBtn);
+
+        const quickSecHead = document.createElement("div");
+        quickSecHead.className = "xlc-gm-rail-sec-head";
+        quickSecHead.textContent = "快速视图";
+        rail.appendChild(quickSecHead);
+
+        const mkRailBtn = (
+            key: string,
+            icon: "all" | "star" | "clock" | "clipboard" | "folder",
+            label: string,
+            onClick: () => void,
+        ): HTMLButtonElement => {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "xlc-gm-rail-btn";
+            btn.dataset.gmNav = key;
+            btn.dataset.xlcControl = `gm.rail.${key}`;
+            const mainSpan = document.createElement("span");
+            mainSpan.className = "xlc-gm-rail-btn-main";
+            mainSpan.appendChild(createGmSvg(icon, "xlc-gm-svg xlc-gm-svg--sm"));
+            const textSpan = document.createElement("span");
+            textSpan.textContent = label;
+            mainSpan.appendChild(textSpan);
+            const countSpan = document.createElement("span");
+            countSpan.className = "xlc-gm-rail-count";
+            countSpan.dataset.gmCountFor = key;
+            btn.append(mainSpan, countSpan);
+            btn.addEventListener("click", onClick);
+            return btn;
+        };
+
+        const switchView = (scope: SearchScope, catPath = "", featured = false) => {
+            this.featuredViewActive = featured;
+            this.activeCategoryPath = catPath;
+            this.currentScope = scope;
+            this.deps.setFilters({ ...this.deps.getFilters(), category: catPath });
+            const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+            if (categorySelect) categorySelect.value = catPath;
+            this.syncScopeChips();
+            this.syncCategoryTreeActive();
+            void this.refresh();
+        };
+
+        rail.appendChild(mkRailBtn("all", "all", "全部常用", () => switchView("all")));
+        rail.appendChild(mkRailBtn("favorites", "star", "置顶常用", () => switchView("favorites")));
+        rail.appendChild(mkRailBtn("recent", "clock", "最近使用", () => switchView("recent")));
+        rail.appendChild(mkRailBtn("clipboard", "clipboard", "剪贴板历史", () => switchView("clipboard")));
+
+        const groupSecRow = document.createElement("div");
+        groupSecRow.className = "xlc-gm-rail-sec-row";
+        const groupSecHead = document.createElement("div");
+        groupSecHead.className = "xlc-gm-rail-sec-head";
+        groupSecHead.textContent = "内容分组";
+        const groupAddBtn = document.createElement("button");
+        groupAddBtn.type = "button";
+        groupAddBtn.className = "xlc-gm-rail-add-btn";
+        groupAddBtn.dataset.xlcControl = "gm.rail.add-group";
+        groupAddBtn.title = "新建内容分组";
+        groupAddBtn.setAttribute("aria-label", "新建内容分组");
+        groupAddBtn.textContent = "+";
+        groupAddBtn.addEventListener("click", () => {
+            openTextPromptDialog({
+                title: this.dualT("dualPanel.addGroupTitle", "新建常用语分类"),
+                label: this.dualT("dualPanel.groupNameLabel", "分类名称（支持层级路径，例如：工作模板 或 售后/退款）"),
+                placeholder: this.dualT("dualPanel.groupNamePlaceholder", "例如：工作模板"),
+                confirmText: this.dualT("dualPanel.createAndEnter", "创建并进入"),
+                cancelText: this.dualT("dualPanel.cancel", "取消"),
+                onConfirm: (catName) => {
+                    const cleanName = catName.trim();
+                    if (!cleanName) return false;
+                    if (!this.cachedCategories.includes(cleanName)) {
+                        this.cachedCategories.push(cleanName);
+                    }
+                    switchView("all", cleanName);
+                    this.renderGmRailGroups();
+                    return true;
+                },
+            });
+        });
+        groupSecRow.append(groupSecHead, groupAddBtn);
+        rail.appendChild(groupSecRow);
+
+        const groupsHost = document.createElement("div");
+        groupsHost.className = "xlc-gm-rail-groups";
+        this.gmRailGroupsEl = groupsHost;
+        rail.appendChild(groupsHost);
+
+        const spacer = document.createElement("div");
+        spacer.className = "xlc-gm-rail-spacer";
+        rail.appendChild(spacer);
+
+        const foot = document.createElement("div");
+        foot.className = "xlc-gm-rail-foot";
+        const settingsBtn = document.createElement("button");
+        settingsBtn.type = "button";
+        settingsBtn.className = "xlc-gm-rail-btn";
+        settingsBtn.dataset.xlcControl = "gm.rail.settings";
+        const sMain = document.createElement("span");
+        sMain.className = "xlc-gm-rail-btn-main";
+        sMain.appendChild(createGmSvg("settings", "xlc-gm-svg xlc-gm-svg--sm"));
+        const sTxt = document.createElement("span");
+        sTxt.textContent = "偏好与维护";
+        sMain.appendChild(sTxt);
+        settingsBtn.appendChild(sMain);
+        settingsBtn.addEventListener("click", () => {
+            this.destroy();
+            this.deps.openSetup();
+        });
+        foot.appendChild(settingsBtn);
+        rail.appendChild(foot);
+
+        this.renderGmRailGroups();
+        return rail;
+    }
+
+    /** 渲染石墨清雾左侧内容分组清单 */
+    private renderGmRailGroups(): void {
+        if (!this.gmRailGroupsEl) return;
+        this.gmRailGroupsEl.replaceChildren();
+        const rawCats = this.cachedCategories || [];
+        const cats = rawCats.length > 0 ? rawCats : DEFAULT_PRESET_CATEGORIES;
+        for (const cat of cats) {
+            const btn = document.createElement("button");
+            btn.type = "button";
+            btn.className = "xlc-gm-rail-btn";
+            btn.dataset.gmCat = cat;
+            btn.dataset.xlcControl = `gm.rail.cat.${cat}`;
+            const mainSpan = document.createElement("span");
+            mainSpan.className = "xlc-gm-rail-btn-main";
+            mainSpan.appendChild(createGmSvg("folder", "xlc-gm-svg xlc-gm-svg--sm"));
+            const textSpan = document.createElement("span");
+            textSpan.textContent = cat;
+            textSpan.title = cat;
+            mainSpan.appendChild(textSpan);
+            btn.appendChild(mainSpan);
+            btn.addEventListener("click", () => {
+                this.featuredViewActive = false;
+                this.activeCategoryPath = cat;
+                this.currentScope = "all";
+                this.deps.setFilters({ ...this.deps.getFilters(), category: cat });
+                const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+                if (categorySelect) categorySelect.value = cat;
+                this.syncScopeChips();
+                this.syncCategoryTreeActive();
+                void this.refresh();
+            });
+            this.gmRailGroupsEl.appendChild(btn);
+        }
+        this.syncGmChrome();
+    }
+
+    /** 渲染主管理面板「置顶常用（一键直达）」两列网格 */
+    private renderGmPinnedStrip(): void {
+        if (!this.gmPinnedSectionEl || !this.gmPinnedGridEl) return;
+        const typeVal = this.deps.getFilters().type;
+        const showPinned = !this.miniMode
+            && this.currentScope === "all"
+            && !this.lastQueryText
+            && !this.activeCategoryPath
+            && !this.featuredViewActive
+            && !typeVal;
+
+        const pinnedEntries = showPinned
+            ? this.results.filter((e) => !e.isOmni && this.deps.isFavorite(e.id)).slice(0, 6)
+            : [];
+
+        if (!showPinned || pinnedEntries.length === 0) {
+            this.gmPinnedSectionEl.hidden = true;
+            this.gmPinnedGridEl.replaceChildren();
+            return;
+        }
+
+        this.gmPinnedSectionEl.hidden = false;
+        this.gmPinnedGridEl.replaceChildren();
+        for (const entry of pinnedEntries) {
+            const idx = this.results.indexOf(entry);
+            const card = document.createElement("div");
+            card.className = "xlc-gm-pin-card" + (idx === this.activeIndex ? " is-selected" : "");
+            card.dataset.xlcControl = `gm.pinned.${entry.id}`;
+
+            const left = document.createElement("div");
+            left.className = "xlc-gm-pin-card-left";
+            const icBox = document.createElement("div");
+            icBox.className = "xlc-gm-type-ic-box";
+            icBox.appendChild(createGmSvg(mapItemTypeToIconKind(entry.itemType), "xlc-gm-svg xlc-gm-svg--sm"));
+            const textWrap = document.createElement("div");
+            textWrap.className = "xlc-gm-pin-card-text";
+            const titleEl = document.createElement("div");
+            titleEl.className = "xlc-gm-pin-card-title";
+            titleEl.textContent = entry.title || this.deps.t("unknownType");
+            const subEl = document.createElement("div");
+            subEl.className = "xlc-gm-pin-card-sub";
+            if (entry.shortcode) {
+                const scTag = document.createElement("span");
+                scTag.className = "xlc-gm-code-tag";
+                scTag.textContent = entry.shortcode;
+                subEl.appendChild(scTag);
+            }
+            const useCount = this.usageCounts.get(entry.id) ?? 0;
+            const subParts = [entry.alias || entry.category || getGmTypeLabel(entry.itemType)];
+            if (useCount > 0) subParts.push(`${useCount} 次`);
+            const subTxt = document.createElement("span");
+            subTxt.textContent = subParts.filter(Boolean).join(" · ");
+            subEl.appendChild(subTxt);
+            textWrap.append(titleEl, subEl);
+            left.append(icBox, textWrap);
+
+            const insertBtn = document.createElement("button");
+            insertBtn.type = "button";
+            insertBtn.className = "b3-button b3-button--text xlc-gm-btn-xs";
+            insertBtn.textContent = this.mobilePrimaryIsCopy() ? "复制" : "插入";
+            insertBtn.title = "一键使用";
+            insertBtn.addEventListener("click", (ev) => {
+                ev.stopPropagation();
+                void this.runPrimary(entry);
+            });
+
+            card.append(left, insertBtn);
+            card.addEventListener("click", () => {
+                if (idx >= 0) {
+                    this.activeIndex = idx;
+                    this.activeProvider = -1;
+                    this.paintActive();
+                    this.updatePreview(entry.id);
+                    this.renderGmPinnedStrip();
+                }
+            });
+            this.gmPinnedGridEl.appendChild(card);
+        }
+    }
+
+    /** 同步石墨清雾外框状态（导航激活态、标题文案、计数、置顶区与手机底栏） */
+    private syncGmChrome(): void {
+        const headingMap: Record<string, [string, string]> = {
+            all: ["全部常用", "高频项置顶一键直达，其余按分组清爽收纳"],
+            favorites: ["置顶常用", "固定在最前端的高频内容，打开面板即可直达"],
+            recent: ["最近使用", "按最近取用时间顺序列出，随时接着复用"],
+            clipboard: ["剪贴板历史", "最近复制内容按需查看，一键插入或沉淀为常用"],
+            "current-doc": ["当前文档", "当前打开文档内的内容块"],
+            "all-notes": ["全库笔记", "思源全部笔记本与文档内容检索"],
+        };
+        const [headingText, subText]: [string, string] = this.activeCategoryPath
+            ? [this.activeCategoryPath, "按分组整理收纳，支持快速筛选与直达"]
+            : (headingMap[this.currentScope] ?? ["全部常用", "高频项置顶一键直达，其余按分组清爽收纳"]);
+
+        if (this.gmMainHeadingEl) this.gmMainHeadingEl.textContent = headingText;
+        if (this.gmMainSubEl) this.gmMainSubEl.textContent = subText;
+        if (this.gmPhoneTitleEl) this.gmPhoneTitleEl.textContent = headingText;
+        if (this.gmListLabelEl) {
+            this.gmListLabelEl.textContent = (this.currentScope === "all" && !this.activeCategoryPath && !this.lastQueryText)
+                ? "全部分组清单"
+                : headingText;
+        }
+        if (this.gmListCountEl) {
+            this.gmListCountEl.textContent = `共 ${this.results.length} 项`;
+        }
+
+        if (this.gmTypeSelectEl) {
+            this.gmTypeSelectEl.value = this.deps.getFilters().type || "";
+        }
+        if (this.gmSortSelectEl) {
+            this.gmSortSelectEl.value = this.deps.getSort();
+        }
+
+        if (this.gmRailEl) {
+            this.gmRailEl.querySelectorAll<HTMLButtonElement>(".xlc-gm-rail-btn").forEach((btn) => {
+                const nav = btn.dataset.gmNav;
+                const cat = btn.dataset.gmCat;
+                let active = false;
+                if (cat) {
+                    active = this.currentScope === "all" && this.activeCategoryPath === cat;
+                } else if (nav === "all") {
+                    active = this.currentScope === "all" && !this.activeCategoryPath && !this.featuredViewActive;
+                } else if (nav) {
+                    active = this.currentScope === nav;
+                }
+                btn.classList.toggle("is-active", active);
+            });
+            const clipsCount = this.deps.getClipboardHistory ? this.deps.getClipboardHistory().length : 0;
+            const clipBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="clipboard"]');
+            if (clipBadge) clipBadge.textContent = clipsCount > 0 ? String(clipsCount) : "";
+            if (this.currentScope === "all" && !this.activeCategoryPath && !this.lastQueryText) {
+                const allBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="all"]');
+                if (allBadge) allBadge.textContent = String(this.results.length);
+                const favCount = this.results.filter((r) => !r.isOmni && this.deps.isFavorite(r.id)).length;
+                const favBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="favorites"]');
+                if (favBadge) favBadge.textContent = favCount > 0 ? String(favCount) : "";
+            }
+        }
+
+        if (this.gmPhoneNavEl) {
+            const key = this.currentScope === "favorites" ? "favorites" : "all";
+            this.gmPhoneNavEl.querySelectorAll<HTMLButtonElement>(".xlc-gm-phone-nav-item").forEach((b) => {
+                b.classList.toggle("is-active", b.dataset.gmPhoneNav === key);
+            });
+        }
+
+        this.renderGmPinnedStrip();
     }
 }

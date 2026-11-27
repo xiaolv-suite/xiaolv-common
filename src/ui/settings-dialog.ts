@@ -187,7 +187,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
         dialog.element.addEventListener("keydown", onDialogKeydown);
         escCleanup = () => dialog.element?.removeEventListener?.("keydown", onDialogKeydown);
     }
-    dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host", "xlc-settings-host", "xlc-settings-root-host");
+    dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host", "xlc-settings-host", "xlc-settings-root-host", "xlc-gm-surface");
     if (isMobileModal && typeof window !== "undefined" && window.visualViewport) {
         const vv = window.visualViewport;
         let baseHeight = Math.max(window.innerHeight || 0, Math.round(vv.height || 0));
@@ -216,7 +216,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     if (!body) return;
     body.innerHTML = "";
     const root = document.createElement("div");
-    root.className = "xlc-form xlc-settings";
+    root.className = "xlc-form xlc-settings xlc-gm-surface";
     const intro = document.createElement("p");
     intro.className = "xlc-page-intro";
     intro.textContent = t("settingsIntro");

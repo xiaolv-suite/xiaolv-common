@@ -114,7 +114,7 @@ export class DockView {
 
     private buildLayout(): void {
         this.container.innerHTML = "";
-        this.container.classList.add("xlc-dock");
+        this.container.classList.add("xlc-dock", "xlc-gm-surface");
 
         // 1. 顶栏
         const head = document.createElement("div");
@@ -122,7 +122,14 @@ export class DockView {
 
         const titleBox = document.createElement("div");
         titleBox.className = "xlc-dock-title";
-        titleBox.innerHTML = `<span class="xlc-dock-icon" aria-hidden="true">🐴</span><strong>${escapeDockHtml(this.deps.t("pluginName") || "小驴常用")}</strong>`;
+        const mark = document.createElement("span");
+        mark.className = "xlc-gm-rail-mark xlc-gm-rail-mark--sm";
+        if (typeof mark.setAttribute === "function") mark.setAttribute("aria-hidden", "true");
+        mark.textContent = "常";
+        const strongTitle = document.createElement("strong");
+        strongTitle.textContent = this.deps.t("pluginName") || "小驴常用";
+        titleBox.appendChild(mark);
+        titleBox.appendChild(strongTitle);
         head.appendChild(titleBox);
 
         const actions = document.createElement("div");

@@ -45,13 +45,13 @@ export function isMobileDialogViewport(): boolean {
  */
 export function markSovereignDialog(dialogElement: HTMLElement | null | undefined): void {
     if (!dialogElement) return;
-    dialogElement.classList?.add?.("xlc-sovereign-dialog");
+    dialogElement.classList?.add?.("xlc-sovereign-dialog", "xlc-gm-surface");
     try {
         const inner = typeof dialogElement.querySelector === "function"
             ? dialogElement.querySelector<HTMLElement>(".b3-dialog")
             : null;
         if (inner && inner !== dialogElement) {
-            inner.classList?.add?.("xlc-sovereign-dialog");
+            inner.classList?.add?.("xlc-sovereign-dialog", "xlc-gm-surface");
         }
     } catch {
         // ignore in minimal stubs
