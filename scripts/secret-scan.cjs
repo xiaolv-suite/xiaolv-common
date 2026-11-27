@@ -10,6 +10,25 @@ const ROOT = path.resolve(__dirname, "..");
 const SKIP_DIRS = new Set(["node_modules", ".git", "dist", ".github"]);
 const SKIP_FILES = new Set(["docs/design/harness-bundle.js", "package.zip"]);
 const TEXT_RE = /\.(ts|js|cjs|mjs|json|md|scss|html|txt)$/;
+// 只读跨仓同步测试夹具内的固定无害占位符，仅对该文件内精确字面量定向豁免，不跳过整文件。
+const FILE_LITERAL_ALLOWLIST = new Map([
+    ["tests/ecosystem-reliability.test.cjs", ["sk-" + "abcdef123456789012345678"]],
+]);
+
+function escapeRegExp(value) {
+    return value.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+}
+
+function stripAllowlistedLiterals(rel, text) {
+    const literals = FILE_LITERAL_ALLOWLIST.get(rel);
+    if (!literals?.length) return text;
+    let masked = text;
+    for (const literal of literals) {
+        const exactTokenRe = new RegExp(`(?<![A-Za-z0-9-])${escapeRegExp(literal)}(?![A-Za-z0-9])`, "g");
+        masked = masked.replace(exactTokenRe, " ");
+    }
+    return masked;
+}
 
 const PATTERNS = [
     [/api-[\w]{20,}/, "api-key-like"],
@@ -19,29 +38,48 @@ const PATTERNS = [
     [/-----BEGIN [A-Z ]*PRIVATE KEY-----/, "private-key-block"],
 ];
 
-const hits = [];
+function scanText(rel, rawText) {
+    const text = stripAllowlistedLiterals(rel, rawText);
+    const matched = [];
+    for (const [re, label] of PATTERNS) {
+        if (re.test(text)) matched.push(`${rel} :: ${label}`);
+    }
+    return matched;
+}
 
-function walk(dir) {
-    for (const name of fs.readdirSync(dir)) {
-        const p = path.join(dir, name);
-        const rel = path.relative(ROOT, p).split(path.sep).join("/");
-        const st = fs.statSync(p);
-        if (st.isDirectory()) {
-            if (!SKIP_DIRS.has(name)) walk(p);
-            continue;
-        }
-        if (SKIP_FILES.has(rel) || !TEXT_RE.test(name)) continue;
-        const text = fs.readFileSync(p, "utf8");
-        for (const [re, label] of PATTERNS) {
-            if (re.test(text)) hits.push(`${rel} :: ${label}`);
+function scanDirectory(rootDir = ROOT) {
+    const hits = [];
+    function walk(dir) {
+        for (const name of fs.readdirSync(dir)) {
+            const p = path.join(dir, name);
+            const rel = path.relative(rootDir, p).split(path.sep).join("/");
+            const st = fs.statSync(p);
+            if (st.isDirectory()) {
+                if (!SKIP_DIRS.has(name)) walk(p);
+                continue;
+            }
+            if (SKIP_FILES.has(rel) || !TEXT_RE.test(name)) continue;
+            hits.push(...scanText(rel, fs.readFileSync(p, "utf8")));
         }
     }
+    walk(rootDir);
+    return hits;
 }
 
-walk(ROOT);
-if (hits.length > 0) {
-    console.error("密钥扫描命中：");
-    console.error(hits.join("\n"));
-    process.exit(1);
+module.exports = {
+    FILE_LITERAL_ALLOWLIST,
+    PATTERNS,
+    stripAllowlistedLiterals,
+    scanText,
+    scanDirectory,
+};
+
+if (require.main === module) {
+    const hits = scanDirectory(ROOT);
+    if (hits.length > 0) {
+        console.error("密钥扫描命中：");
+        console.error(hits.join("\n"));
+        process.exit(1);
+    }
+    console.log("密钥扫描：未发现可疑字面量");
 }
-console.log("密钥扫描：未发现可疑字面量");

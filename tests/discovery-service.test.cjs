@@ -1483,3 +1483,72 @@ test("笔记本内单文档读取失败不会丢弃此前成功发现的候选",
     assert.equal(scan.data.errors.length, 1);
     assert.match(scan.data.errors[0].message, /one document failed/);
 });
+
+test("批量复制 3 候选（含真实思源 4 空格嵌套列表 IAL）绝不残留源块物理 ID", async () => {
+    const {kramdown} = require("./.build/entry.cjs");
+    const B1 = "20261128010100-aaaaaaa";
+    const B2 = "20261128010100-bbbbbbb";
+    const B3 = "20261128010100-ccccccc";
+    const nestedChildItemId = "20261128010100-ddddddd";
+    const nestedChildParaId = "20261128010100-upos7h9";
+    const nestedOuterParaId = "20261128010100-eeeeeee";
+    const nestedOuterItemId = "20261128010100-fffffff";
+    const nestedSubListId = "20261128010100-ggggggg";
+    const bodies = new Map([
+        [B1, `普通段落一\n{: id="${B1}" updated="20261128010100"}`],
+        [B2, `普通段落二\n{: id="${B2}" updated="20261128010100"}`],
+        [B3, [
+            `- {: id="${nestedOuterItemId}" updated="20261128010100"}外层结构`,
+            `  {: id="${nestedOuterParaId}" updated="20261128010100"}`,
+            `  - {: id="${nestedChildItemId}" updated="20261128010100"}内层子项`,
+            `    {: id="${nestedChildParaId}" updated="20261128010100"}`,
+            `  {: id="${nestedSubListId}" updated="20261128010100"}`,
+            `{: id="${B3}" updated="20261128010100"}`,
+        ].join("\n")],
+    ]);
+    const submittedPayloads = [];
+    let seq = 0;
+    const {service} = makeHarness({
+        children: [
+            {id: B1, type: "p", subType: "", content: "普通段落一"},
+            {id: B2, type: "p", subType: "", content: "普通段落二"},
+            {id: B3, type: "l", subType: "u", content: "外层结构 内层子项"},
+        ],
+        getBlockKramdown: ({id}) => ({id, kramdown: bodies.get(id)}),
+        createItem: async (input) => {
+            seq++;
+            submittedPayloads.push(kramdown.toItemStorageMarkdown(input.markdown));
+            return {ok: true, data: {item: commonItem({
+                id: `xlc-batchcopy00${seq}`,
+                blockId: `20261128010200-new000${seq}`,
+                itemType: input.itemType,
+                title: input.title,
+                source: input.source,
+            })}};
+        },
+    });
+
+    const scan = await service.discoverCurrentDocument(DOC);
+    assert.equal(scan.ok, true);
+    assert.equal(scan.data.candidates.length, 3);
+    const batch = service.beginAddBatch(scan.data.id);
+    assert.equal(batch.ok, true);
+
+    for (const candidate of scan.data.candidates) {
+        assert.equal((await service.previewCandidate(scan.data.id, candidate.key)).ok, true);
+        const added = await service.addCandidate(scan.data.id, candidate.key, {batchId: batch.data.batchId});
+        assert.equal(added.ok, true);
+    }
+    const finished = service.finishAddBatch(scan.data.id, batch.data.batchId);
+    assert.equal(finished.ok, true);
+    assert.equal(finished.data.added, 3);
+
+    const forbiddenIds = [B1, B2, B3, nestedOuterItemId, nestedOuterParaId, nestedChildItemId, nestedChildParaId, nestedSubListId];
+    for (const payload of submittedPayloads) {
+        for (const id of forbiddenIds) {
+            assert.equal(payload.includes(id), false, `appendBlock payload must not leak source block ID ${id}: ${payload}`);
+        }
+        assert.doesNotMatch(payload, /\bid="/);
+        assert.doesNotMatch(payload, /\bupdated="/);
+    }
+});

@@ -94,6 +94,38 @@ function resolveE2eKernel(kernelArg = "", {env = process.env, fsOps = fs} = {}) 
     return resolveVerifiedSiYuanKernel();
 }
 
+function prepareHermeticKernelHome(canonicalWs, {env = process.env, fsOps = fs} = {}) {
+    const homeDir = assertSafeManagedTargetPath(path.join(canonicalWs, ".xlc-hermetic-home"), canonicalWs, {
+        fsOps,
+        checkExistingTree: false,
+    });
+    const tmpDir = assertSafeManagedTargetPath(path.join(canonicalWs, ".xlc-hermetic-tmp"), canonicalWs, {
+        fsOps,
+        checkExistingTree: false,
+    });
+    for (const dir of [
+        homeDir,
+        path.join(homeDir, ".config", "siyuan"),
+        path.join(homeDir, "AppData", "Roaming"),
+        path.join(homeDir, "AppData", "Local"),
+        tmpDir,
+    ]) {
+        fsOps.mkdirSync(dir, {recursive: true});
+    }
+    const hermeticEnv = {
+        ...env,
+        USERPROFILE: homeDir,
+        HOME: homeDir,
+        XDG_CONFIG_HOME: path.join(homeDir, ".config"),
+        APPDATA: path.join(homeDir, "AppData", "Roaming"),
+        LOCALAPPDATA: path.join(homeDir, "AppData", "Local"),
+        TEMP: tmpDir,
+        TMP: tmpDir,
+        TMPDIR: tmpDir,
+    };
+    return {homeDir, tmpDir, hermeticEnv};
+}
+
 function assertE2eWorkspaceTargetsSafe(canonicalWs, fsOps = fs) {
     assertSafeManagedTargetPath(path.join(canonicalWs, "conf", "conf.json"), canonicalWs, {fsOps, checkExistingTree: false});
     assertSafeManagedTargetPath(path.join(canonicalWs, "conf.json"), canonicalWs, {fsOps, checkExistingTree: false});
@@ -353,12 +385,22 @@ async function runE2eIsolated(deps = {}) {
         kernelPath: kernel,
     }, {managedRoots, allowExactManagedRoot, fsOps});
 
+    const {homeDir, hermeticEnv} = prepareHermeticKernelHome(canonicalWs, {env, fsOps});
+
     console.log(`[isolated] 启动隔离内核：${kernel}`);
     console.log(`[isolated]   工作区 ${canonicalWs}`);
+    console.log(`[isolated]   隔离家 ${homeDir}`);
     console.log(`[isolated]   端口   ${cfg.portStr}（日志 ${logPath}）`);
 
-    const child = spawnFn(kernel, ["serve", "-w", canonicalWs, "--port", cfg.portStr], {
+    const child = spawnFn(kernel, [
+        "serve",
+        "-w", canonicalWs,
+        "--home-dir", homeDir,
+        "--port", cfg.portStr,
+        "--fixed-port=false",
+    ], {
         stdio: ["ignore", logFd, logFd],
+        env: hermeticEnv,
         windowsHide: true,
     });
     const spawnedPid = Number(child?.pid);

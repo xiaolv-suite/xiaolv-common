@@ -2953,6 +2953,7 @@ export class CommonSearchDialog {
         const changed = (tagsResult.status === "fulfilled" && nextTag !== current.tag)
             || (categoriesResult.status === "fulfilled" && nextCategory !== current.category);
         if (changed) {
+            if (categoriesResult.status === "fulfilled") this.activeCategoryPath = nextCategory;
             this.deps.setFilters({type: current.type, tag: nextTag, category: nextCategory});
         }
         if (this.miniMode) {
@@ -4573,9 +4574,11 @@ export class CommonSearchDialog {
                 clear.textContent = this.deps.t("clearFilters");
                 clear.setAttribute("aria-label", this.deps.t("clearFilters"));
                 clear.addEventListener("click", () => {
+                    this.activeCategoryPath = "";
                     this.deps.setFilters({type: "", tag: "", category: ""});
                     this.dialog?.element.querySelectorAll<HTMLSelectElement>(".xlc-type-select, .xlc-tag-select, .xlc-category-select")
                         .forEach((select) => { select.value = ""; });
+                    this.syncCategoryTreeActive();
                     void this.refresh();
                 });
                 empty.appendChild(clear);

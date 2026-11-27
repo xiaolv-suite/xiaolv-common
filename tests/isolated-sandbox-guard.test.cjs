@@ -761,3 +761,96 @@ test("e2e-isolated 纯 mock 负例：外部非受管 SIYUAN_E2E_WS、子目录 j
     assert.equal(httpWriteCalls, 1);
     assert.equal(assertSafeManagedTargetPath(path.join(ws, "conf", "conf.json"), ws, { fsOps: validFs }), path.resolve(ws, "conf", "conf.json"));
 });
+
+test("e2e-isolated 与 e2e-real-checklist 强制隔离 --home-dir 与 HOME/USERPROFILE/APPDATA，绝不触碰宿主 .config/siyuan", async () => {
+    const root = path.join(os.tmpdir(), "xlc-e2e-hermetic-test");
+    const ws = path.join(root, "ws");
+    const kernelPath = "D:\\RJ\\SiYuan\\resources\\kernel\\SiYuan-Kernel.exe";
+    const port = 16899;
+    const spawnedPid = 66222;
+    const createdAtMs = 1764000000000;
+    const mockFs = createInMemoryFsMock({
+        root,
+        ws,
+        dirs: new Set([path.join(ws, "conf")]),
+        files: {
+            [path.join(ws, OWNER_MARKER_FILE)]: JSON.stringify({
+                owner: XLC_E2E_OWNER,
+                workspace: ws,
+                port,
+                pid: process.pid,
+                kernelPid: spawnedPid,
+                kernelCreatedAtMs: createdAtMs,
+                kernelPath,
+            }),
+            [path.join(ws, "conf", "conf.json")]: JSON.stringify({ api: { token: "tok-hermetic" } }),
+        },
+    });
+    let capturedSpawn = null;
+    let probeCount = 0;
+    const code = await runE2eIsolated({
+        argv: ["--port", String(port), "--keep"],
+        env: {
+            SIYUAN_E2E_WS: ws,
+            HOME: "C:\\Users\\Admin",
+            USERPROFILE: "C:\\Users\\Admin",
+            APPDATA: "C:\\Users\\Admin\\AppData\\Roaming",
+        },
+        managedRoots: [root],
+        allowExactManagedRoot: false,
+        fsOps: mockFs,
+        platform: "win32",
+        sleepFn: async () => {},
+        resolveKernelFn: () => ({ kernel: kernelPath, appDir: "D:\\RJ\\SiYuan\\resources" }),
+        spawnFn: (exe, args, opts) => {
+            capturedSpawn = { exe, args, opts };
+            return { pid: spawnedPid };
+        },
+        portProbeFn: () => {
+            probeCount += 1;
+            return probeCount === 1
+                ? "TCP 127.0.0.1:1 0.0.0.0:0 LISTENING 1\n"
+                : `  TCP    127.0.0.1:${port}    0.0.0.0:0    LISTENING    ${spawnedPid}\n`;
+        },
+        processInspectorFn: () => ({
+            pid: spawnedPid,
+            name: "SiYuan-Kernel.exe",
+            executablePath: kernelPath,
+            creationTimeMs: createdAtMs,
+            commandLine: `"${kernelPath}" serve -w "${ws}" --home-dir "${path.join(ws, ".xlc-hermetic-home")}" --port ${port} --fixed-port=false`,
+        }),
+        fetchImpl: async (url) => {
+            if (!capturedSpawn && String(url).endsWith("/api/system/version")) {
+                return { ok: false, json: async () => null };
+            }
+            if (String(url).endsWith("/api/notebook/lsNotebooks")) {
+                return { ok: true, json: async () => ({ code: 0, data: { notebooks: [{ id: "20261128010000-nb00001", closed: false }] } }) };
+            }
+            if (String(url).endsWith("/api/filetree/createDocWithMd")) {
+                return { ok: true, json: async () => ({ code: 0, data: "20261128010000-doc0001" }) };
+            }
+            return { ok: true, json: async () => ({ code: 0, data: "3.8.12" }) };
+        },
+        runChildSuiteFn: async () => 0,
+    });
+    assert.equal(code, 0);
+    assert.ok(capturedSpawn);
+    const homeFlagIdx = capturedSpawn.args.indexOf("--home-dir");
+    assert.ok(homeFlagIdx >= 0, "must pass --home-dir");
+    const expectedHome = path.resolve(ws, ".xlc-hermetic-home");
+    assert.equal(path.resolve(capturedSpawn.args[homeFlagIdx + 1]), expectedHome);
+    assert.ok(capturedSpawn.args.includes("--fixed-port=false"), "must pass --fixed-port=false");
+    assert.equal(path.resolve(capturedSpawn.opts.env.HOME), expectedHome);
+    assert.equal(path.resolve(capturedSpawn.opts.env.USERPROFILE), expectedHome);
+    assert.equal(path.resolve(capturedSpawn.opts.env.XDG_CONFIG_HOME), path.join(expectedHome, ".config"));
+    assert.equal(path.resolve(capturedSpawn.opts.env.APPDATA), path.join(expectedHome, "AppData", "Roaming"));
+    assert.equal(path.resolve(capturedSpawn.opts.env.LOCALAPPDATA), path.join(expectedHome, "AppData", "Local"));
+    assert.equal(path.resolve(capturedSpawn.opts.env.TEMP), path.resolve(ws, ".xlc-hermetic-tmp"));
+
+    // 静态源码门禁：e2e-real-checklist.cjs 同样必须传递 --home-dir 与 --fixed-port=false 及 HOME/USERPROFILE 隔离
+    const checklistSrc = fs.readFileSync(path.join(__dirname, "..", "scripts", "e2e-real-checklist.cjs"), "utf8");
+    assert.match(checklistSrc, /"--home-dir"/);
+    assert.match(checklistSrc, /"--fixed-port=false"/);
+    assert.match(checklistSrc, /USERPROFILE:\s*homeDir/);
+    assert.match(checklistSrc, /HOME:\s*homeDir/);
+});

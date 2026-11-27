@@ -165,10 +165,41 @@ async function main() {
     fs.cpSync(DIST, pluginDest, {recursive: true});
     console.log(`[real-e2e] 已准备隔离工作区 ${WS} 并安装插件产物`);
 
+    const homeDir = path.join(WS, ".xlc-hermetic-home");
+    const tmpDir = path.join(WS, ".xlc-hermetic-tmp");
+    for (const dir of [
+        homeDir,
+        path.join(homeDir, ".config", "siyuan"),
+        path.join(homeDir, "AppData", "Roaming"),
+        path.join(homeDir, "AppData", "Local"),
+        tmpDir,
+    ]) {
+        fs.mkdirSync(dir, {recursive: true});
+    }
+    const hermeticEnv = {
+        ...process.env,
+        USERPROFILE: homeDir,
+        HOME: homeDir,
+        XDG_CONFIG_HOME: path.join(homeDir, ".config"),
+        APPDATA: path.join(homeDir, "AppData", "Roaming"),
+        LOCALAPPDATA: path.join(homeDir, "AppData", "Local"),
+        TEMP: tmpDir,
+        TMP: tmpDir,
+        TMPDIR: tmpDir,
+    };
+
     const logFd = () => fs.openSync(path.join(WS, ".kernel.log"), "a");
-    let child = spawn(kernelExe, ["serve", "-w", WS, "--port", PORT_STR], {
+    let child = spawn(kernelExe, [
+        "serve",
+        "-w", WS,
+        "--home-dir", homeDir,
+        "--port", PORT_STR,
+        "--fixed-port=false",
+    ], {
         cwd: resourcesDir,
+        env: hermeticEnv,
         stdio: ["ignore", logFd(), logFd()],
+        windowsHide: true,
     });
     let procInfo = inspectProcessIdentity(child.pid);
     if (!procInfo || !isSiYuanKernelExecutablePath(procInfo.executablePath, kernelExe)) {
@@ -202,6 +233,14 @@ async function main() {
                 token: activeToken,
                 managedRoots: CHECKLIST_SANDBOX_ROOTS,
             });
+            // SiYuan 3.8.12 with plugins enabled creates a temp/install-shared junction that may persist after forced exit;
+            // unlink only that reparse point so the next run's assertSafeExistingTree does not trip on it.
+            const installSharedPath = path.join(WS, "temp", "install-shared");
+            try {
+                if (fs.lstatSync(installSharedPath).isSymbolicLink()) {
+                    fs.rmdirSync(installSharedPath);
+                }
+            } catch {}
         } else if (KEEP) {
             console.log(`[real-e2e] --keep：保留隔离实例 ${ORIGIN}（PID=${child?.pid}，工作区=${WS}）`);
         }
@@ -233,9 +272,17 @@ async function main() {
         conf.lang = "zh_CN";
         fs.writeFileSync(confPath, JSON.stringify(conf, null, 2));
 
-        child = spawn(kernelExe, ["serve", "-w", WS, "--port", PORT_STR], {
+        child = spawn(kernelExe, [
+            "serve",
+            "-w", WS,
+            "--home-dir", homeDir,
+            "--port", PORT_STR,
+            "--fixed-port=false",
+        ], {
             cwd: resourcesDir,
+            env: hermeticEnv,
             stdio: ["ignore", logFd(), logFd()],
+            windowsHide: true,
         });
         procInfo = inspectProcessIdentity(child.pid);
         if (!procInfo || !isSiYuanKernelExecutablePath(procInfo.executablePath, kernelExe)) {
@@ -336,10 +383,15 @@ async function main() {
         }, nbId);
         await page.locator("[data-xlc-control='setup.newdoc.create']").click();
         await sleep(500);
-        // 点击思源原生 confirm 弹窗的确定按钮
+        // 点击确认弹窗的确定/创建按钮（优先 openConfirmDialog 的 confirm.ok，兼容思源原生 confirm）
         await page.evaluate(() => {
+            const xlcConfirm = document.querySelector("[data-xlc-control='confirm.ok']");
+            if (xlcConfirm instanceof HTMLElement) {
+                xlcConfirm.click();
+                return;
+            }
             const btns = Array.from(document.querySelectorAll(".b3-dialog__action button, .b3-button"));
-            const ok = btns.find((b) => ["确定", "确认", "OK", "Confirm"].includes((b.textContent ?? "").trim()));
+            const ok = btns.find((b) => ["确定", "确认", "OK", "Confirm", "创建", "Create"].includes((b.textContent ?? "").trim()));
             ok?.click();
         });
         await page.waitForSelector(".xlc-dialog .xlc-search-input", {timeout: 15000});
@@ -371,7 +423,7 @@ async function main() {
             JSON.stringify(soloState));
 
         // ══════════ 第 2 步：内置示例包 25/25 导入 ══════════
-        await page.locator(".xlc-footer-gear").click();
+        await page.locator("[data-xlc-control='gm.rail.settings'], .xlc-footer-gear").first().click();
         await page.waitForSelector("[data-xlc-control='settings.data.templateImport']", {timeout: 10000});
         await page.locator("[data-xlc-control='settings.data.templateImport']").click();
         await page.waitForSelector("[data-xlc-control='settings.import.policy.skip']", {timeout: 10000});
@@ -421,9 +473,17 @@ async function main() {
         // ══════════ 第 3 步：多段正文新建与保存 + 第 7 步（捕获工具栏减法与搜索） ══════════
         await page.evaluate(() => {
             const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
-            p.capture.newManual();
+            (p.capture ?? p.getCapture()).newManual();
         });
         await page.waitForSelector("[data-xlc-control='capture.content']", {timeout: 10000});
+
+        // 展开次级折叠区（含变量条、标签与分类）
+        const advToggle = page.locator("[data-xlc-control='capture.advanced.toggle']");
+        if (await advToggle.count()) {
+            const expanded = await advToggle.getAttribute("aria-expanded");
+            if (expanded !== "true") await advToggle.click();
+        }
+        await page.waitForSelector("[data-xlc-control='capture.varbar.tools-toggle']", {timeout: 10000});
 
         // 验证第 7 步（捕获工具栏默认 10 核心变量 + 1 文本工具入口，点击展开可搜索）
         const varbarCheck = await page.evaluate(() => {
@@ -636,7 +696,7 @@ async function main() {
             const recorded = (p.state.clipboardHistory ?? []).some((x) => x.text === "默认开启后自动采集的剪贴板文本");
             return {defaultOn, defaultLimit, recorded};
         });
-        await page.locator(".xlc-footer-gear").click();
+        await page.locator("[data-xlc-control='gm.rail.settings'], .xlc-footer-gear").first().click();
         await page.waitForSelector("[data-xlc-control='settings.prefs.clipboardHistoryEnabled']", {state: "attached", timeout: 10000});
         // 验证容量设置与主动关闭
         await page.evaluate(() => {
@@ -793,9 +853,10 @@ async function main() {
             const row = document.querySelector(".xlc-list .xlc-row[data-xlc-index='0']");
             const title = row?.querySelector(".xlc-row-titletext")?.textContent?.trim() ?? "";
             const summary = row?.querySelector(".xlc-row-summary")?.textContent?.trim() ?? "";
+            const subtext = row?.querySelector(".xlc-gm-row-subtext")?.textContent?.trim() ?? "";
             const saveBtn = row?.querySelector("[data-xlc-control='item.save-to-common']");
             const btnText = saveBtn?.textContent?.trim() ?? "";
-            return {title, summary, btnText};
+            return {title, summary, subtext, btnText};
         });
         // 点击 ⭐ 打开转正微弹窗（预填纯净正文），再点「转正保存」完成入库（R432：步骤与真实交互对齐）
         await page.locator(".xlc-list .xlc-row[data-xlc-index='0'] [data-xlc-control='item.save-to-common']").click();
@@ -832,7 +893,9 @@ async function main() {
             };
         });
         check("步骤 10b：剪贴板条目一键沉淀为常用语，智能剥离尾部注解、提取纯净正文与标题标签",
-            clipRowVerify.title.includes("紧急报障电话") && clipRowVerify.summary.includes("18988889999") && clipRowVerify.btnText === "⭐"
+            clipRowVerify.title.includes("紧急报障电话")
+            && (clipRowVerify.summary.includes("18988889999") || clipRowVerify.subtext.includes("剪贴板"))
+            && clipRowVerify.btnText === "⭐"
             && prefilled.contentPrefilled
             && clipPromoteCheck.btnAfter === "✓" && clipPromoteCheck.btnDisabled && clipPromoteCheck.hasItem && clipPromoteCheck.isCleanNumber,
             JSON.stringify({clipRowVerify, prefilled, clipPromoteCheck}));
@@ -938,7 +1001,7 @@ async function main() {
                 host.style.cssText = "position:fixed;right:0;top:0;width:300px;height:600px;z-index:9999;background:#fff;";
                 document.body.appendChild(host);
             }
-            const dock = p.mountDockView(host);
+            const dock = await p.mountDockView(host);
             await new Promise((r) => setTimeout(r, 400));
             const search = host.querySelector(".xlc-dock-search-input");
             search.value = "真机多段致歉";
@@ -1010,7 +1073,9 @@ async function main() {
         const footAll = await checkFootNoOverflow("all");
 
         // 切到 current-doc 检索「雷切联动探针」，点击「✎ 就地修改块内容...」打开快编弹窗并保存回真实块
-        await page.locator("[data-xlc-control='filter.scope.current-doc']").click();
+        await page.evaluate(() => {
+            document.querySelector("[data-xlc-control='filter.scope.current-doc']")?.click();
+        });
         await page.locator(".xlc-search-input").fill("雷切联动探针");
         await sleep(450);
         const footCurrentDoc = await checkFootNoOverflow("current-doc");
@@ -1021,7 +1086,7 @@ async function main() {
         await page.waitForFunction(() => !document.querySelector("[data-xlc-control='quick-edit.textarea']"), null, {timeout: 10000});
 
         // 切到 clipboard 范围，多选 2 条并点击「⊞ 合并收录」，保存为多段超级块
-        await page.locator("[data-xlc-control='filter.scope.clipboard']").click();
+        await page.locator("[data-xlc-control='gm.rail.clipboard'], [data-xlc-control='filter.scope.clipboard']").first().click();
         await page.locator(".xlc-search-input").fill("");
         await sleep(350);
         const footClipboard = await checkFootNoOverflow("clipboard");
@@ -1088,7 +1153,7 @@ async function main() {
                 }
                 return {barSel, ok: overlaps === 0, count: kids.length, overlaps};
             };
-            const bars = [".xlc-top-main", ".xlc-filters", ".xlc-pane-foot", ".xlc-footer"].map(checkBarAlignment);
+            const bars = [".xlc-top-main", ".xlc-filters", ".xlc-pane-foot", ".xlc-gm-rail-foot"].map(checkBarAlignment);
 
             // 2. 检查 .xlc-pane-meta 不再把分类「客服」伪造为第二个「📄 客服」路径胶囊
             const metaTexts = Array.from(document.querySelectorAll(".xlc-pane-meta .xlc-meta-chip")).map((el) => (el.textContent ?? "").trim());
@@ -1130,12 +1195,18 @@ async function main() {
                 host.style.cssText = "position:fixed;right:0;top:0;width:300px;height:600px;z-index:9999;background:#fff;";
                 document.body.appendChild(host);
             }
-            const dock = p.mountDockView(host);
+            const dock = await p.mountDockView(host);
             await new Promise((r) => setTimeout(r, 350));
 
-            // 1. 在主搜索点击星标收藏，核验 Dock 侧栏同步变为已收藏 ★
+            // 1. 在主搜索点击星标收藏或按 Alt+F 置顶，核验 Dock 侧栏同步变为已收藏 ★
             const starBtn = document.querySelector(".xlc-list .xlc-row[data-xlc-index='0'] [data-xlc-control='item.favorite']");
-            starBtn?.click();
+            if (starBtn) {
+                starBtn.click();
+            } else {
+                const listEl = document.querySelector(".xlc-list");
+                document.querySelector(".xlc-list .xlc-row[data-xlc-index='0']")?.click();
+                listEl?.dispatchEvent(new KeyboardEvent("keydown", {key: "f", altKey: true, bubbles: true, cancelable: true}));
+            }
             await new Promise((r) => setTimeout(r, 350));
             const dockSearch = host.querySelector(".xlc-dock-search-input");
             dockSearch.value = "真机多段致歉";
@@ -1164,8 +1235,9 @@ async function main() {
             if (dupEntry) {
                 void p.searchDialog.deps.deleteItem(dupEntry.id);
                 await new Promise((r) => setTimeout(r, 250));
-                const confirmBtn = Array.from(document.querySelectorAll(".b3-dialog__action button, .b3-button"))
-                    .find((b) => ["确定", "确认", "OK", "Confirm"].includes((b.textContent ?? "").trim()));
+                const confirmBtn = document.querySelector("[data-xlc-control='confirm.ok']")
+                    ?? Array.from(document.querySelectorAll(".b3-dialog__action button, .b3-button"))
+                        .find((b) => ["确定", "确认", "OK", "Confirm", "删除", "Delete"].includes((b.textContent ?? "").trim()));
                 confirmBtn?.click();
                 await new Promise((r) => setTimeout(r, 900));
                 let idxAfterDel = await p.library.ensureIndex(0);
@@ -1253,7 +1325,7 @@ async function main() {
             const host = document.createElement("div");
             host.style.cssText = "position:fixed;right:0;top:0;width:300px;height:680px;z-index:9990;background:#fff;";
             document.body.appendChild(host);
-            const dock = p.mountDockView(host);
+            const dock = await p.mountDockView(host);
             await dock.refresh();
 
             const firstDockRow = host.querySelector(".xlc-dock-row");
@@ -1397,7 +1469,7 @@ async function main() {
             const host = document.createElement("div");
             host.style.cssText = "position:fixed;right:0;top:0;width:300px;height:680px;z-index:9990;background:#fff;";
             document.body.appendChild(host);
-            const dock = p.mountDockView(host);
+            const dock = await p.mountDockView(host);
             await dock.refresh();
 
             void p.protocolCommands["xiaolv.common.open"]();
@@ -1606,9 +1678,14 @@ async function main() {
             const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
             void p.protocolCommands["xiaolv.common.open"]();
         });
-        await page.waitForSelector(".xlc-dialog .xlc-footer-starter-packs", {timeout: 10000});
-        // 1. 点击底栏「📦 开箱套件」入口打开套件市场
-        await page.locator("[data-xlc-control='footer.starter-packs']").click();
+        // 1. 打开套件市场（桌面 Graphite Mist 经由「更多 ▾ → 浏览行业精选模板」，兼容旧底栏）
+        const directStarterBtn = page.locator("[data-xlc-control='footer.starter-packs']");
+        if (await directStarterBtn.isVisible().catch(() => false)) {
+            await directStarterBtn.click();
+        } else {
+            await page.locator("[data-xlc-control='search.more-menu-toggle']").click();
+            await page.getByRole("menuitem", {name: "浏览行业精选模板"}).click();
+        }
         await page.waitForSelector("[data-xlc-control='starter-hub.container']", {timeout: 10000});
 
         // 2. 验证行业套件卡片挂载，点击商务与财务套件「👁 查看内容」展开抽屉预览
@@ -1825,15 +1902,20 @@ async function main() {
             const p = window.siyuan.ws.app.plugins.find((x) => x.name === "xiaolv-common");
             void p.protocolCommands["xiaolv.common.open"]();
         });
-        await page.waitForSelector(".xlc-search-mini-btn", {timeout: 10000});
+        await page.waitForSelector("[data-xlc-control='gm.rail.palette'], .xlc-search-mini-btn", {timeout: 10000});
 
-        // 1. 开启极窄迷你模式（R432：自诊断断言——四条件逐项上报，不再裸超时）
-        await page.locator("[data-xlc-control='search.mini.toggle']").click();
+        // 1. 开启极窄迷你模式（桌面 Graphite Mist 经左侧栏 gm.rail.palette，兼容旧 mini toggle）
+        const legacyMiniToggle = page.locator("[data-xlc-control='search.mini.toggle']");
+        if (await legacyMiniToggle.isVisible().catch(() => false)) {
+            await legacyMiniToggle.click();
+        } else {
+            await page.locator("[data-xlc-control='gm.rail.palette']").click();
+        }
         await sleep(800);
         const miniState = await page.evaluate(() => {
             const dlg = document.querySelector(".b3-dialog__container.xlc-dialog--mini, .xlc-dialog--mini");
-            const btn = document.querySelector(".xlc-search-mini-btn--active");
-            const num = document.querySelector(".xlc-mini-row-num");
+            const btn = document.querySelector(".xlc-search-mini-btn--active") ?? document.querySelector("[data-xlc-control='search.mini.expand']");
+            const num = document.querySelector(".xlc-mini-row-num, .xlc-list .xlc-row .xlc-gm-kbd-cap");
             const dragBar = document.querySelector("[data-xlc-control='search.mini.drag-bar']");
             const list = document.querySelector(".xlc-list");
             const rows = document.querySelectorAll(".xlc-list .xlc-row[data-xlc-index]").length;
@@ -1846,7 +1928,7 @@ async function main() {
                 rows,
                 listEmpty: Boolean(listEmpty),
                 emptyText: (document.querySelector(".xlc-empty-text")?.textContent ?? "").slice(0, 20),
-                miniToggleOn: (document.querySelector("[data-xlc-control='search.mini.toggle']")?.textContent ?? "").includes("退出"),
+                miniToggleOn: (document.querySelector("[data-xlc-control='search.mini.toggle']")?.textContent ?? "").includes("退出") || Boolean(dlg),
             };
         });
         const miniModeActive = miniState.dlg && miniState.btnActive && miniState.miniRowNum && miniState.dragBar;
@@ -1867,8 +1949,13 @@ async function main() {
             return Boolean(dragBar && getComputedStyle(dragBar).display !== "none");
         });
 
-        // 4. 再次点击 mini toggle 恢复为标准双栏模式
-        await page.locator("[data-xlc-control='search.mini.toggle']").click();
+        // 4. 点击展开/退出迷你模式按钮恢复为标准双栏模式
+        const expandBtn = page.locator("[data-xlc-control='search.mini.expand']");
+        if (await expandBtn.isVisible().catch(() => false)) {
+            await expandBtn.click();
+        } else {
+            await page.locator("[data-xlc-control='search.mini.toggle']").click();
+        }
         await sleep(200);
         const restoredStandard = await page.evaluate(() => {
             const isMini = Boolean(document.querySelector(".xlc-dialog--mini"));
@@ -1891,8 +1978,8 @@ async function main() {
             const [ghostId] = ghostEntry;
             const delRes = await p.library.removeItem(ghostId);
             await new Promise((r) => setTimeout(r, 400));
-            // 打开设置面板（当前面板处于标准双栏模式）
-            const gear = document.querySelector(".xlc-footer-gear");
+            // 打开设置面板（桌面 Graphite Mist 左侧栏按钮，兼容旧底栏）
+            const gear = document.querySelector("[data-xlc-control='gm.rail.settings']") ?? document.querySelector(".xlc-footer-gear");
             gear?.click();
             await new Promise((r) => setTimeout(r, 1200));
             // 等待洞察区渲染（paintInsights 异步 ensureIndex）

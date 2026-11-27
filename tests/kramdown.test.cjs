@@ -11,7 +11,7 @@ const loadedModule = new Module(modulePath, module);
 loadedModule.filename = modulePath;
 loadedModule.paths = Module._nodeModulePaths(path.dirname(modulePath));
 loadedModule._compile(compiled.outputFiles[0].text, modulePath);
-const {normalizeKramdownIal} = loadedModule.exports;
+const {normalizeKramdownIal, storedKramdownToBody, toItemStorageMarkdown} = loadedModule.exports;
 
 test("四空格缩进代码中的 IAL 样文本保持字面", () => {
     const source = [
@@ -93,4 +93,50 @@ test("IAL 属性值中的反引号不参与行内代码配对", () => {
     const expected = "前缀 `代码 {: custom-style=\"`\"} 结束` 后续 {: custom-style=\"keep\"}";
 
     assert.equal(normalizeKramdownIal(source), expected);
+});
+
+test("思源多层嵌套无序列表 4/6 空格缩进 IAL 必须全部剥离物理 ID", () => {
+    const source = [
+        "- {: id=\"20261128010141-a000001\" updated=\"20261128010141\"}外层结构",
+        "  {: id=\"20261128010141-a000002\" updated=\"20261128010141\"}",
+        "  - {: id=\"20261128010141-a000003\" updated=\"20261128010141\"}二层子项",
+        "    {: id=\"20261128010141-a000004\" updated=\"20261128010141\" custom-xlc-id=\"xlc-nested001\" custom-style=\"keep\"}",
+        "    - {: id=\"20261128010141-a000005\" updated=\"20261128010141\"}三层子项",
+        "      {: id=\"20261128010141-a000006\" updated=\"20261128010141\"}",
+        "    {: id=\"20261128010141-a000007\" updated=\"20261128010141\"}",
+        "  {: id=\"20261128010141-a000008\" updated=\"20261128010141\"}",
+        "{: id=\"20261128010141-a000009\" updated=\"20261128010141\"}",
+    ].join("\n");
+
+    const normalized = normalizeKramdownIal(source);
+    assert.doesNotMatch(normalized, /\bid="/);
+    assert.doesNotMatch(normalized, /\bupdated="/);
+    assert.doesNotMatch(normalized, /custom-xlc-/);
+    assert.match(normalized, /^\s*\{: custom-style="keep"\}/m);
+
+    const stored = toItemStorageMarkdown(normalized);
+    assert.doesNotMatch(stored, /20261128010141-/);
+
+    const body = storedKramdownToBody(source);
+    assert.doesNotMatch(body, /\bid="/);
+    assert.doesNotMatch(body, /\bupdated="/);
+});
+
+test("有序列表与列表内代码围栏/缩进代码块边界正确区分", () => {
+    const source = [
+        "10. {: id=\"20261128010141-b000001\" updated=\"20261128010141\"}第十项",
+        "    {: id=\"20261128010141-b000002\" updated=\"20261128010141\"}",
+        "    ```js",
+        "    {: id=\"20260101000001-fence01\"}",
+        "    ```",
+        "",
+        "        {: id=\"20260101000001-indent1\"}",
+        "    {: id=\"20261128010141-b000003\" updated=\"20261128010141\"}",
+        "{: id=\"20261128010141-b000004\" updated=\"20261128010141\"}",
+    ].join("\n");
+
+    const normalized = normalizeKramdownIal(source);
+    assert.doesNotMatch(normalized, /20261128010141-b/);
+    assert.ok(normalized.includes("{: id=\"20260101000001-fence01\"}"));
+    assert.ok(normalized.includes("{: id=\"20260101000001-indent1\"}"));
 });
