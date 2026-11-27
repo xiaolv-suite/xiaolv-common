@@ -4892,6 +4892,10 @@ export function buildVariableBar(t: (key: string, ...args: string[]) => string, 
         }
     });
     toolsSearch.addEventListener("keydown", (e) => {
+        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+            e.stopPropagation();
+            return;
+        }
         if (e.key === "Escape") {
             e.preventDefault();
             e.stopPropagation();

@@ -60,17 +60,41 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
         popover.setAttribute("aria-label", "小驴常用极速气泡卡片");
     }
 
-    const anchorRect = (e?.currentTarget as HTMLElement | null)?.getBoundingClientRect?.()
-        ?? (plugin.topBarElement as HTMLElement | null)?.getBoundingClientRect?.();
-    const rect = anchorRect ?? {
-        left: e?.clientX ?? 0,
-        bottom: (e?.clientY ?? 0) + 8,
-        right: (e?.clientX ?? 0) + 280,
-    };
-    const popW = typeof window !== "undefined" ? Math.min(300, Math.max(220, window.innerWidth - 16)) : 300;
-    const estimatedPopH = typeof window !== "undefined" ? Math.min(380, Math.max(180, window.innerHeight - 16)) : 380;
-    const posX = typeof window !== "undefined" ? Math.max(8, Math.min(rect.right - popW, window.innerWidth - popW - 8)) : 100;
-    const posY = typeof window !== "undefined" ? Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - estimatedPopH - 8)) : 100;
+    const isVisibleRect = (r: {width?: number; height?: number} | null | undefined): r is DOMRect =>
+        Boolean(r && typeof r.width === "number" && r.width > 0 && typeof r.height === "number" && r.height > 0);
+    const eventTargetRect = (e?.currentTarget as HTMLElement | null)?.getBoundingClientRect?.();
+    const topBarRect = (plugin.topBarElement as HTMLElement | null)?.getBoundingClientRect?.();
+    const launchpadEl = typeof document !== "undefined"
+        ? (document.getElementById("lvLaunchpadDesktopEntry")
+            ?? document.getElementById("lv-launchpad-mobile-entry")
+            ?? document.getElementById("lv-launchpad-mobile-ball"))
+        : null;
+    const launchpadRect = launchpadEl?.getBoundingClientRect?.();
+    const anchorRect = isVisibleRect(eventTargetRect)
+        ? eventTargetRect
+        : isVisibleRect(topBarRect)
+            ? topBarRect
+            : isVisibleRect(launchpadRect)
+                ? launchpadRect
+                : null;
+    const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
+    const vh = typeof window !== "undefined" ? window.innerHeight : 720;
+    const hasPointerCoords = typeof e?.clientX === "number" && typeof e?.clientY === "number" && (e.clientX > 0 || e.clientY > 0);
+    const rect = anchorRect ?? (hasPointerCoords
+        ? {
+            left: e!.clientX,
+            bottom: e!.clientY + 8,
+            right: e!.clientX + 280,
+        }
+        : {
+            left: Math.max(8, vw - 316),
+            bottom: 46,
+            right: Math.max(288, vw - 16),
+        });
+    const popW = typeof window !== "undefined" ? Math.min(300, Math.max(220, vw - 16)) : 300;
+    const estimatedPopH = typeof window !== "undefined" ? Math.min(380, Math.max(180, vh - 16)) : 380;
+    const posX = typeof window !== "undefined" ? Math.max(8, Math.min(rect.right - popW, vw - popW - 8)) : 100;
+    const posY = typeof window !== "undefined" ? Math.max(8, Math.min(rect.bottom + 6, vh - estimatedPopH - 8)) : 100;
 
     popover.style.position = "fixed";
     popover.style.left = `${posX}px`;

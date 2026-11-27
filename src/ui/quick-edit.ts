@@ -291,7 +291,10 @@ export function openQuickEditDialog(
 
     saveBtn.addEventListener("click", () => void doSave());
     textarea.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;
+        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+            e.stopPropagation();
+            return;
+        }
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
             if (e.repeat) return;
             e.preventDefault();
@@ -299,14 +302,20 @@ export function openQuickEditDialog(
         } else if (e.key === "Escape") {
             if (saving) return;
             e.preventDefault();
+            e.stopPropagation();
             dialog.destroy();
         }
     });
 
     container.addEventListener("keydown", (e) => {
+        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+            e.stopPropagation();
+            return;
+        }
         if (e.key === "Escape") {
             if (saving) return;
             e.preventDefault();
+            e.stopPropagation();
             dialog.destroy();
             return;
         }

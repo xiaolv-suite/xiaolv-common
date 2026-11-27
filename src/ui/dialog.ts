@@ -879,8 +879,10 @@ export class CommonSearchDialog {
             const onMouseUp = () => {
                 cleanupMiniDrag();
                 const containerRect = container.getBoundingClientRect();
-                const curLeft = parseFloat(container.style.left) || rect.left;
-                const curTop = parseFloat(container.style.top) || rect.top;
+                const parsedLeft = parseFloat(container.style.left);
+                const parsedTop = parseFloat(container.style.top);
+                const curLeft = Number.isFinite(parsedLeft) ? parsedLeft : rect.left;
+                const curTop = Number.isFinite(parsedTop) ? parsedTop : rect.top;
                 const snap = calculateMagneticSnap(
                     curLeft,
                     curTop,
@@ -8485,9 +8487,20 @@ export class CommonSearchDialog {
         const list = this.dialog?.element.querySelector<HTMLElement>(".xlc-list");
         const input = this.dialog?.element.querySelector<HTMLInputElement>(".xlc-search-input");
         const isInputFocused = e.target === input || document.activeElement === input;
+        const isInteractiveTarget = (node: EventTarget | null | undefined): boolean => {
+            if (!node || typeof node !== "object") return false;
+            const el = node as HTMLElement;
+            if (typeof el.closest === "function") {
+                return Boolean(el.closest('button, select, textarea, input, [contenteditable="true"]'));
+            }
+            const tag = typeof el.tagName === "string" ? el.tagName.toLowerCase() : "";
+            if (tag === "button" || tag === "select" || tag === "textarea" || tag === "input") return true;
+            return typeof el.getAttribute === "function" && el.getAttribute("contenteditable") === "true";
+        };
+        const isInteractiveControl = isInteractiveTarget(e.target) || isInteractiveTarget(document.activeElement);
 
         // 空格键极速大卡片预览（G21 / ADR 0073）：浮层已开时空格关闭；
-        // 非输入态且有条目选中时空格打开；输入框内打空格一律归还输入（不拦截）。
+        // 非输入态/非交互控件聚焦态且有条目选中时空格打开；输入框及按钮/下拉等交互控件按空格一律归还原生操作（不拦截）。
         if (e.key === " " && !e.ctrlKey && !e.metaKey && !e.altKey) {
             if (this.quickLookOpen) {
                 e.preventDefault();
@@ -8495,7 +8508,7 @@ export class CommonSearchDialog {
                 return;
             }
             if (!list) return;
-            if (!isInputFocused && this.hasActiveEntry() && this.openQuickLook()) {
+            if (!isInputFocused && !isInteractiveControl && this.hasActiveEntry() && this.openQuickLook()) {
                 e.preventDefault();
                 return;
             }
@@ -8815,8 +8828,7 @@ export class CommonSearchDialog {
             }
             this.destroy();
         } else if (
-            e.key === " " && !isInputFocused && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey
-            && !(e.target as HTMLElement | null)?.closest?.("input, textarea, select, button")
+            e.key === " " && !isInputFocused && !isInteractiveControl && !e.ctrlKey && !e.metaKey && !e.altKey && !e.shiftKey
         ) {
             if (e.repeat) return;
             e.preventDefault();
