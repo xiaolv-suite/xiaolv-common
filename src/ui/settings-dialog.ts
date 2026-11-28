@@ -2385,6 +2385,65 @@ function buildSearchSection(ctx: SettingsUiContext, root: HTMLElement): void {
         ctx.persistSoon();
     });
     searchSec.appendChild(phRow);
+
+    // 主力范式：库文档标题分段自动聚合
+    const docSectionRow = buildSwitchRow(t("docSectionToggle"), t("docSectionToggleSub"), ctx.state.search.docSectionEnabled !== false, (value) => {
+        ctx.state.search.docSectionEnabled = value;
+        ctx.persistSoon();
+        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch(() => {});
+    });
+    const docSectionInput = docSectionRow.querySelector<HTMLInputElement>("input[type='checkbox']");
+    if (docSectionInput) docSectionInput.dataset.xlcControl = "settings.search.docSectionEnabled";
+    searchSec.appendChild(docSectionRow);
+
+    // 触发标题层级选择 (## H2 / ### H3)
+    const levelRow = document.createElement("div");
+    levelRow.className = "xlc-setting-row";
+    const levelMeta = document.createElement("div");
+    levelMeta.className = "xlc-setting-meta";
+    const levelLabel = document.createElement("span");
+    levelLabel.className = "xlc-setting-title";
+    levelLabel.textContent = t("docSectionLevelLabel");
+    levelMeta.appendChild(levelLabel);
+    const levelSelect = document.createElement("select");
+    levelSelect.className = "b3-select";
+    levelSelect.dataset.xlcControl = "settings.search.docSectionHeadingLevel";
+    levelSelect.setAttribute("aria-label", t("docSectionLevelLabel"));
+    const optH2 = document.createElement("option");
+    optH2.value = "2";
+    optH2.textContent = t("docSectionLevelH2");
+    const optH3 = document.createElement("option");
+    optH3.value = "3";
+    optH3.textContent = t("docSectionLevelH3");
+    levelSelect.append(optH2, optH3);
+    levelSelect.value = String(ctx.state.search.docSectionHeadingLevel === 3 ? 3 : 2);
+    levelSelect.addEventListener("change", () => {
+        ctx.state.search.docSectionHeadingLevel = levelSelect.value === "3" ? 3 : 2;
+        ctx.persistSoon();
+        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch(() => {});
+    });
+    levelRow.append(levelMeta, levelSelect);
+    searchSec.appendChild(levelRow);
+
+    // 补充范式：全库 #常用语 标签只读投影
+    const tagProjRow = buildSwitchRow(t("tagProjectionToggle"), t("tagProjectionToggleSub"), ctx.state.search.tagProjectionEnabled !== false, (value) => {
+        ctx.state.search.tagProjectionEnabled = value;
+        ctx.persistSoon();
+        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch(() => {});
+    });
+    const tagProjInput = tagProjRow.querySelector<HTMLInputElement>("input[type='checkbox']");
+    if (tagProjInput) tagProjInput.dataset.xlcControl = "settings.search.tagProjectionEnabled";
+    searchSec.appendChild(tagProjRow);
+
+    // 可选：Protyle 行内 :简码 实时展开（默认关闭）
+    const inlineExpandRow = buildSwitchRow(t("inlineShortcodeExpandToggle"), t("inlineShortcodeExpandToggleSub"), ctx.state.search.inlineShortcodeExpand === true, (value) => {
+        ctx.state.search.inlineShortcodeExpand = value;
+        ctx.persistSoon();
+    });
+    const inlineExpandInput = inlineExpandRow.querySelector<HTMLInputElement>("input[type='checkbox']");
+    if (inlineExpandInput) inlineExpandInput.dataset.xlcControl = "settings.search.inlineShortcodeExpand";
+    searchSec.appendChild(inlineExpandRow);
+
     root.appendChild(searchSec);
 }
 

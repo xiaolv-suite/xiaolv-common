@@ -10,6 +10,7 @@ import {
     parseDocId,
     parseDocSearch,
     parseExistingMap,
+    parseFullTextSearch,
     parseKramdown,
     parseNotebookId,
     parseString,
@@ -21,6 +22,7 @@ import {
     cleanTagList,
     deriveSummary,
     deriveTitle,
+    extractCleanPayload,
     extractKramdownNativeTags,
     inferItemType,
     parseSnippetAnnotations,
@@ -40,11 +42,18 @@ import {
     applyBatchTagCategoryOps,
 } from "../model/batch-ops";
 import {LibraryConfig} from "../model/storage";
-import {SearchEntry} from "../model/search";
+import {SearchEntry, fuzzyMatchHaystack} from "../model/search";
 import {itemBodyRestriction, normalizeKramdownIal, storedKramdownToBody, toItemStorageMarkdown} from "../model/kramdown";
 import {getPinyinAdapter} from "../model/pinyin";
-import {countAskFields, SNIPPET_PATTERN} from "../model/variables";
+import {countAskFields, hasDynamicMacros, SNIPPET_PATTERN} from "../model/variables";
 import {getErrorProperty, toErrorMessage} from "../model/errors";
+import {
+    DocSectionInputBlock,
+    getHeadingLevel,
+    groupDocumentSections,
+    parseCommonTagProjection,
+    stripCommonProjectionTags,
+} from "../model/doc-sections";
 import {buildInitialLibraryDocMarkdown} from "./initial-doc";
 
 export interface IndexBuildResult {
@@ -195,7 +204,7 @@ function toFailureReceipt(err: unknown): Receipt<never> {
 }
 
 function toSearchEntry(item: CommonItem): SearchEntry {
-    return {
+    const entry: SearchEntry = {
         id: item.id,
         blockId: item.blockId,
         libraryDocId: item.libraryDocId,
@@ -212,6 +221,59 @@ function toSearchEntry(item: CommonItem): SearchEntry {
         sourceBlockId: item.source.sourceBlockId,
         varCount: item.varCount,
     };
+    if (item.targetBlockId) entry.targetBlockId = item.targetBlockId;
+    if (item.origin) entry.origin = item.origin;
+    return entry;
+}
+
+function populateSearchEntryPinyinAndInstant(
+    searchEntry: SearchEntry,
+    item: Pick<CommonItem, "itemType" | "title" | "alias" | "varCount">,
+    bodyForInstant?: string,
+): void {
+    const adapter = getPinyinAdapter();
+    if (adapter.capabilities.initials) {
+        const anno = adapter.annotate({title: item.title, alias: item.alias});
+        if (anno) {
+            searchEntry.py = anno.py;
+            searchEntry.pyi = anno.pyi;
+        }
+        if (item.title) {
+            const titleAnno = adapter.annotate({title: item.title, alias: ""});
+            if (titleAnno) {
+                searchEntry.titlePy = titleAnno.py;
+                searchEntry.titlePyi = titleAnno.pyi;
+            }
+        }
+        if (item.alias) {
+            const aliasAnno = adapter.annotate({title: "", alias: item.alias});
+            if (aliasAnno) {
+                searchEntry.aliasPy = aliasAnno.py;
+                searchEntry.aliasPyi = aliasAnno.pyi;
+            }
+        }
+    }
+    if (
+        typeof bodyForInstant === "string"
+        && bodyForInstant
+        && bodyForInstant.length <= 4096
+        && (item.varCount ?? 0) === 0
+        && item.itemType !== "image"
+        && item.itemType !== "asset"
+        && !hasDynamicMacros(bodyForInstant)
+        && !bodyForInstant.includes("{{xlc:snippet:")
+    ) {
+        searchEntry.instantText = item.itemType === "text" ? extractCleanPayload(bodyForInstant) : bodyForInstant;
+    }
+}
+
+export interface RelinkCandidate {
+    blockId: string;
+    docId: string;
+    hPath: string;
+    title: string;
+    content: string;
+    score: number;
 }
 
 export interface NewItemInput {
@@ -241,6 +303,8 @@ export interface LibraryServiceOptions {
     probeAsset?: (path: string) => Promise<boolean>;
     /** 写操作成功后通知受影响的逻辑条目；用于精确失效 UI 侧可丢弃缓存。 */
     onItemsChanged?: (itemIds: readonly string[]) => void;
+    /** 读取文档原生分段与全库标签投影选项 */
+    getDocSectionOptions?: () => {enabled: boolean; headingLevel: 2 | 3; tagProjectionEnabled: boolean};
 }
 
 /** 写入操作选项：UI 锁按钮只是第一道防线，服务层用 key 把同一提交去重。 */
@@ -253,6 +317,7 @@ export interface WriteOptions {
 export class LibraryService {
     private config: LibraryConfig | null = null;
     private index: IndexBuildResult | null = null;
+    private knownDocIds = new Set<string>();
     /**
      * 写操作按条目/逻辑 ID 串行化。UI 已经锁按钮，但协议调用方、重复快捷键和
      * 两个弹窗仍可能同时写同一块；队列保证失败不会让后一个请求覆盖回滚状态。
@@ -313,6 +378,10 @@ export class LibraryService {
 
     getConfig(): LibraryConfig | null {
         return this.config ? {...this.config} : null;
+    }
+
+    getKnownDocIds(): ReadonlySet<string> {
+        return this.knownDocIds;
     }
 
     setConfig(config: LibraryConfig): void {
@@ -721,10 +790,16 @@ export class LibraryService {
     async buildIndex(maxItems: number = LIMITS.maxItems, options: IndexBuildOptions = {}): Promise<IndexBuildResult> {
         const resolved = await this.resolveDocIds(options);
         const {docIds, errors} = resolved;
+        this.knownDocIds = new Set(docIds);
         const items = new Map<string, CommonItem>();
         const entries: SearchEntry[] = [];
         const searchEntryById = new Map<string, SearchEntry>();
         const referenceItems: CommonItem[] = [];
+        const docSectionOpts = this.options.getDocSectionOptions?.() ?? {
+            enabled: true,
+            headingLevel: 2 as const,
+            tagProjectionEnabled: true,
+        };
         let stopped = resolved.stopped;
         let truncated = stopped;
         let docsScanned = 0;
@@ -762,7 +837,10 @@ export class LibraryService {
         };
         if (!stopped) await Promise.all(Array.from({length: workerCount}, () => worker()));
 
-        // 单遍按原 doc 顺序落位；无 custom-xlc-id 的块不是条目（用户普通内容混排安全）
+        const managedPartIdsPerDoc: Array<Set<string>> = docIds.map(() => new Set<string>());
+        const managedBodiesById = new Map<string, string>();
+
+        // 单遍按原 doc 顺序落位；无 custom-xlc-id 的普通散落块不是条目（混排安全）
         outer: for (let d = 0; d < perDoc.length && !stopped; d++) {
             for (const {child, attrs} of perDoc[d] ?? []) {
                 if (options.shouldStop?.()) { stopped = true; truncated = true; break outer; }
@@ -770,7 +848,7 @@ export class LibraryService {
                     truncated = true;
                     break outer;
                 }
-                // 无 custom-xlc-id 的块不是条目：混排内容不发起逐块 getBlockKramdown（N+1，R139）
+                // 无 custom-xlc-id 的块不进入显式属性扫描（后续仅对含 ## 标题的库文档做分段聚合）
                 if (!attrs[ATTR.id]) continue;
                 let kramdown = "";
                 try {
@@ -790,14 +868,22 @@ export class LibraryService {
                     kramdown,
                 });
                 if (!item) continue;
+                item.origin = "managed";
+                let bodyForInstant = kramdown;
                 if (item.partsCorrupt) {
                     errors.push(`block ${child.id}: custom-xlc-parts is invalid`);
                 } else if (item.partBlockIds && item.partBlockIds.length > 1) {
+                    for (const pid of item.partBlockIds) managedPartIdsPerDoc[d]!.add(pid);
                     // 多块条目用锚块上的有序 ID 清单恢复完整摘要；旧条目没有清单，不能猜邻接块。
                     const full = await this.readManagedPartKramdown(item);
-                    if (full.ok) item.summary = deriveSummary(full.data);
-                    else errors.push(`block ${child.id}: ${full.message}`);
+                    if (full.ok) {
+                        item.summary = deriveSummary(full.data);
+                        bodyForInstant = full.data;
+                    } else {
+                        errors.push(`block ${child.id}: ${full.message}`);
+                    }
                 }
+                managedBodiesById.set(item.id, bodyForInstant);
                 // 引用入口的库块只保存 marker；稍后批量读取源块，为摘要/变量徽标建立可重建缓存。
                 const targetBlockId = resolveBlockRefTarget(item);
                 if (item.itemType === "blockref") {
@@ -805,16 +891,8 @@ export class LibraryService {
                     item.varCount = 0;
                     if (targetBlockId && targetBlockId !== child.id) referenceItems.push(item);
                 }
-                // 拼音注解（仅当适配器具备首字母能力；noop 适配器零开销零字段）
                 const searchEntry = toSearchEntry(item);
-                const adapter = getPinyinAdapter();
-                if (adapter.capabilities.initials) {
-                    const anno = adapter.annotate({title: item.title, alias: item.alias});
-                    if (anno) {
-                        searchEntry.py = anno.py;
-                        searchEntry.pyi = anno.pyi;
-                    }
-                }
+                populateSearchEntryPinyinAndInstant(searchEntry, item, item.itemType === "blockref" ? undefined : bodyForInstant);
                 items.set(item.id, item);
                 entries.push(searchEntry);
                 searchEntryById.set(item.id, searchEntry);
@@ -837,6 +915,7 @@ export class LibraryService {
                     if (entry) {
                         entry.summary = item.summary;
                         entry.varCount = item.varCount;
+                        populateSearchEntryPinyinAndInstant(entry, item, body);
                     }
                 }
                 if (missing) errors.push(`blockref targets unavailable: ${missing}`);
@@ -846,6 +925,168 @@ export class LibraryService {
                 errors.push(`blockref targets: ${toErrorMessage(err)}`);
             }
         }
+
+        // 主力新范式：指定库文档 ## / ### 标题分段自动聚合（纯内存只读索引，绝不回写源文档）
+        if (docSectionOpts.enabled && !stopped && items.size < maxItems) {
+            const targetLevel = docSectionOpts.headingLevel === 3 ? 3 : 2;
+            for (let d = 0; d < perDoc.length && !stopped; d++) {
+                if (items.size >= maxItems) { truncated = true; break; }
+                const docChildren = perDoc[d] ?? [];
+                const docId = docIds[d]!;
+                const hasSectionCandidate = docChildren.some(({child, attrs}) => {
+                    if (attrs[ATTR.id] || child.type !== "h") return false;
+                    if (!child.subtype) return true;
+                    return getHeadingLevel({type: child.type, subtype: child.subtype, kramdown: ""}) === targetLevel;
+                });
+                if (!hasSectionCandidate) continue;
+
+                const unmanagedIds = docChildren
+                    .filter(({child, attrs}) => !attrs[ATTR.id] && !managedPartIdsPerDoc[d]!.has(child.id))
+                    .map(({child}) => child.id);
+                let kdMap: Record<string, string> = {};
+                if (unmanagedIds.length > 0) {
+                    try {
+                        kdMap = parseBatchKramdowns(await this.kernel.request("getBlockKramdowns", {ids: unmanagedIds, mode: "md"}));
+                    } catch {
+                        // 兼容仅实现了 getBlockKramdown 的内核测试桩
+                        for (const bid of unmanagedIds) {
+                            if (options.shouldStop?.()) { stopped = true; truncated = true; break; }
+                            try {
+                                const single = parseKramdown(await this.kernel.request("getBlockKramdown", {id: bid}));
+                                if (single?.kramdown) kdMap[bid] = single.kramdown;
+                            } catch {}
+                        }
+                    }
+                }
+                if (stopped) break;
+                const inputBlocks: DocSectionInputBlock[] = docChildren.map(({child, attrs}) => ({
+                    id: child.id,
+                    type: child.type,
+                    subtype: child.subtype,
+                    kramdown: kdMap[child.id] ?? "",
+                    attrs,
+                }));
+                const sections = groupDocumentSections(inputBlocks, {
+                    docId,
+                    headingLevel: targetLevel,
+                    managedPartIds: managedPartIdsPerDoc[d],
+                });
+                for (const sec of sections) {
+                    if (items.size >= maxItems) { truncated = true; break; }
+                    if (items.has(sec.logicalId)) continue;
+                    const secItem: CommonItem = {
+                        id: sec.logicalId,
+                        blockId: sec.headingBlockId,
+                        libraryDocId: sec.libraryDocId,
+                        itemType: sec.itemType,
+                        title: sec.title,
+                        alias: sec.alias,
+                        ...(sec.shortcode ? {shortcode: sec.shortcode} : {}),
+                        tags: sec.tags,
+                        category: sec.category,
+                        summary: sec.summary,
+                        varCount: sec.varCount,
+                        source: {
+                            sourceDocId: sec.libraryDocId,
+                            sourceBlockId: sec.headingBlockId,
+                            sourceType: "block",
+                        },
+                        url: "",
+                        targetBlockId: "",
+                        createdAt: 0,
+                        updatedAt: 0,
+                        droppedFields: [],
+                        origin: "doc-section",
+                        sectionBlockIds: sec.sectionBlockIds,
+                    };
+                    const searchEntry = toSearchEntry(secItem);
+                    populateSearchEntryPinyinAndInstant(searchEntry, secItem, sec.bodyMarkdown);
+                    items.set(secItem.id, secItem);
+                    entries.push(searchEntry);
+                    searchEntryById.set(secItem.id, searchEntry);
+                }
+            }
+        }
+
+        // 补充新范式：全库 #常用语# / #常用语/分类# 标签只读投影（零 SQL，绝不改写原笔记）
+        if (docSectionOpts.tagProjectionEnabled && !stopped && items.size < maxItems) {
+            try {
+                const rawFts = await this.kernel.request("fullTextSearchBlock", {
+                    query: "#常用语",
+                    method: 0,
+                    orderBy: 7,
+                    page: 1,
+                    pageSize: 100,
+                });
+                const ftsHits = parseFullTextSearch(rawFts);
+                const libDocSet = new Set(docIds);
+                const existingRefTargets = new Set(
+                    Array.from(items.values())
+                        .filter((it) => it.itemType === "blockref")
+                        .map((it) => resolveBlockRefTarget(it))
+                        .filter(Boolean),
+                );
+                const candidates = ftsHits.filter((h) => {
+                    if (libDocSet.has(h.rootId)) return false;
+                    if (h.type === "c") return false;
+                    if (existingRefTargets.has(h.id)) return false;
+                    return true;
+                });
+                if (candidates.length > 0) {
+                    let kdMap: Record<string, string> = {};
+                    try {
+                        kdMap = parseBatchKramdowns(await this.kernel.request("getBlockKramdowns", {
+                            ids: candidates.map((c) => c.id),
+                            mode: "md",
+                        }));
+                    } catch {}
+                    for (const hit of candidates) {
+                        if (items.size >= maxItems) { truncated = true; break; }
+                        const rawBody = kdMap[hit.id] ?? hit.content
+                            .replace(/<br\s*\/?>/gi, "\n")
+                            .replace(/<\/?mark\b[^>]*>/gi, "");
+                        const parsed = parseCommonTagProjection(rawBody);
+                        if (!parsed.matched || !parsed.cleanText) continue;
+                        const logicalId = `xlc-tag${hit.id.replace(/-/g, "")}`;
+                        if (items.has(logicalId)) continue;
+                        const itemType = inferItemType(hit.type, hit.subType ?? "", parsed.cleanText);
+                        const title = deriveTitle(parsed.cleanText, itemType, {});
+                        const varCount = itemType === "code" ? 0 : countAskFields(parsed.cleanText);
+                        const projItem: CommonItem = {
+                            id: logicalId,
+                            blockId: hit.id,
+                            libraryDocId: hit.rootId,
+                            itemType: "blockref",
+                            title,
+                            alias: "",
+                            tags: parsed.extraTags,
+                            category: parsed.category,
+                            summary: deriveSummary(parsed.cleanText),
+                            varCount: Math.min(varCount, LIMITS.maxAskFields),
+                            source: {
+                                sourceDocId: hit.rootId,
+                                sourceBlockId: hit.id,
+                                sourceType: "block",
+                            },
+                            url: "",
+                            targetBlockId: hit.id,
+                            createdAt: 0,
+                            updatedAt: 0,
+                            droppedFields: [],
+                            origin: "tag-projection",
+                        };
+                        const searchEntry = toSearchEntry(projItem);
+                        populateSearchEntryPinyinAndInstant(searchEntry, projItem, parsed.cleanText);
+                        items.set(projItem.id, projItem);
+                        entries.push(searchEntry);
+                        searchEntryById.set(projItem.id, searchEntry);
+                    }
+                }
+            } catch {
+                // FTS 不可用或未实现时静默降级，绝不阻断主库索引
+            }
+        }
+
         return {entries, items, truncated, ...(stopped ? {stopped: true} : {}), docsScanned, errors, builtAt: Date.now()};
     }
 
@@ -855,6 +1096,9 @@ export class LibraryService {
         const idx = await this.ensureIndex();
         const known = idx.items.get(itemId);
         if (!known) return fail("not-found", `item ${itemId} not in index`);
+        if (known.origin === "doc-section" || known.origin === "tag-projection") {
+            return ok(known);
+        }
         const refreshed = await this.loadItemByBlockId(known.blockId, known.libraryDocId);
         if (!refreshed) return fail("not-found", `block ${known.blockId} no longer carries item attrs`);
         return ok(refreshed);
@@ -995,6 +1239,38 @@ export class LibraryService {
 
     /** 读取条目在专用库中的物理正文（编辑、导出、撤销恢复使用）。 */
     async getStoredItemKramdown(item: CommonItem): Promise<Receipt<string>> {
+        if (item.origin === "doc-section") {
+            const ids = (item.sectionBlockIds && item.sectionBlockIds.length > 0)
+                ? item.sectionBlockIds
+                : [item.blockId];
+            try {
+                let kdMap: Record<string, string> = {};
+                try {
+                    kdMap = parseBatchKramdowns(await this.kernel.request("getBlockKramdowns", {ids, mode: "md"}));
+                } catch {
+                    for (const bid of ids) {
+                        const single = parseKramdown(await this.kernel.request("getBlockKramdown", {id: bid}));
+                        if (single?.kramdown) kdMap[bid] = single.kramdown;
+                    }
+                }
+                const parts: string[] = [];
+                for (const bid of ids) {
+                    const raw = kdMap[bid];
+                    if (typeof raw !== "string") continue;
+                    const body = storedKramdownToBody(normalizeKramdownIal(raw)).trim();
+                    if (body) parts.push(body);
+                }
+                if (parts.length === 0) return fail("not-found", `doc-section ${item.id} blocks unavailable`);
+                let joined = parts.join("\n\n").slice(0, LIMITS.contentChars);
+                if (item.itemType !== "code") {
+                    const anno = parseSnippetAnnotations(joined);
+                    if (anno.cleanText && anno.cleanText !== joined) joined = anno.cleanText;
+                }
+                return ok(joined);
+            } catch (err) {
+                return toFailureReceipt(err);
+            }
+        }
         return this.readManagedPartKramdown(item);
     }
 
@@ -1006,7 +1282,8 @@ export class LibraryService {
         try {
             const data = parseKramdown(await this.kernel.request("getBlockKramdown", {id: target}));
             if (!data) return fail("not-found", `target block ${target} kramdown unavailable`);
-            return ok(storedKramdownToBody(normalizeKramdownIal(data.kramdown)));
+            const body = storedKramdownToBody(normalizeKramdownIal(data.kramdown));
+            return ok(item.origin === "tag-projection" ? stripCommonProjectionTags(body) : body);
         } catch (err) {
             return toFailureReceipt(err);
         }
@@ -1584,6 +1861,9 @@ export class LibraryService {
             [ATTR.srcBlock]: source.sourceBlockId && isBlockId(source.sourceBlockId) ? source.sourceBlockId : "",
             [ATTR.updated]: String(Date.now()),
         };
+        if (got.data.itemType === "blockref" && source.sourceBlockId && isBlockId(source.sourceBlockId)) {
+            attrs[ATTR.target] = source.sourceBlockId;
+        }
         try {
             await this.kernel.request("setBlockAttrs", {id: got.data.blockId, attrs});
         } catch (err) {
@@ -1593,6 +1873,99 @@ export class LibraryService {
         this.notifyItemsChanged([itemId]);
         const refreshed = await this.getItem(itemId);
         return refreshed.ok ? ok({item: refreshed.data}) : {ok: false, reason: refreshed.reason, message: refreshed.message};
+    }
+
+    /**
+     * 断链块智能重连候选探测：当来源块被删除或迁移产生新 ID 时，
+     * 基于标题/别名/摘要在全库发起只读检索（零 SQL）并按模糊相似度排序返回前 5 个候选块。
+     */
+    async findRelinkCandidates(item: {id: string; title: string; alias?: string; summary?: string}): Promise<Receipt<RelinkCandidate[]>> {
+        const cleanKeyword = (raw: string): string => raw
+            .replace(/[`*_#>\[\]()]/g, " ")
+            .replace(/\s+/g, " ")
+            .trim()
+            .slice(0, 48);
+        const queryTitle = cleanKeyword(item.title || "");
+        const queryAlias = cleanKeyword(item.alias || "");
+        const querySummary = cleanKeyword((item.summary || "").slice(0, 32));
+        const primaryQuery = queryTitle || queryAlias || querySummary;
+        if (!primaryQuery) return ok([]);
+
+        const candidates: RelinkCandidate[] = [];
+        const seenBlockIds = new Set<string>();
+        const libDocs = this.knownDocIds;
+
+        const scoreText = (text: string, hPath: string): number => {
+            const normCand = text.toLowerCase().trim();
+            const normTarget = queryTitle.toLowerCase();
+            if (!normTarget || !normCand) return 10;
+            if (normCand === normTarget) return 100;
+            if (normCand.startsWith(normTarget) || normTarget.startsWith(normCand)) return 82;
+            if (normCand.includes(normTarget)) return 70;
+            const docName = (hPath.split("/").pop() || "").toLowerCase();
+            if (docName === normTarget) return 85;
+            if (docName.includes(normTarget)) return 65;
+            const fuzzy = fuzzyMatchHaystack(normCand.slice(0, 80), normTarget.slice(0, 32), 1);
+            if (fuzzy.matched) return 55;
+            const tokens = normTarget.split(/\s+/).filter(Boolean);
+            let hits = 0;
+            for (const tok of tokens) {
+                if (normCand.includes(tok) || docName.includes(tok)) hits++;
+            }
+            return tokens.length > 0 ? Math.round((hits / tokens.length) * 50) + 15 : 15;
+        };
+
+        try {
+            const raw = await this.kernel.request("fullTextSearchBlock", {
+                query: primaryQuery,
+                method: 0,
+                orderBy: 7,
+                page: 1,
+                pageSize: 20,
+            });
+            const hits = parseFullTextSearch(raw);
+            for (const hit of hits) {
+                if (seenBlockIds.has(hit.id) || libDocs.has(hit.rootId)) continue;
+                seenBlockIds.add(hit.id);
+                const clean = hit.content
+                    .replace(/<br\s*\/?>/gi, " ")
+                    .replace(/<\/?(?:mark|span)\b[^>]*>/gi, "")
+                    .trim();
+                if (!clean) continue;
+                const candTitle = clean.split("\n")[0]?.slice(0, 64) || hit.hPath.split("/").pop() || hit.id;
+                candidates.push({
+                    blockId: hit.id,
+                    docId: hit.rootId,
+                    hPath: hit.hPath || hit.rootId,
+                    title: candTitle,
+                    content: clean.slice(0, 140),
+                    score: scoreText(clean, hit.hPath),
+                });
+            }
+        } catch {}
+
+        // 若块搜索无果，回退文档标题检索
+        if (candidates.length === 0) {
+            try {
+                const docs = parseDocSearch(await this.kernel.request("searchDocs", {k: primaryQuery}));
+                for (const d of docs) {
+                    if (seenBlockIds.has(d.id) || libDocs.has(d.id)) continue;
+                    seenBlockIds.add(d.id);
+                    const candTitle = d.name || d.hPath.split("/").pop() || d.id;
+                    candidates.push({
+                        blockId: d.id,
+                        docId: d.id,
+                        hPath: d.hPath || candTitle,
+                        title: candTitle,
+                        content: d.hPath || candTitle,
+                        score: scoreText(candTitle, d.hPath),
+                    });
+                }
+            } catch {}
+        }
+
+        candidates.sort((a, b) => b.score - a.score);
+        return ok(candidates.slice(0, 5));
     }
 
     /**

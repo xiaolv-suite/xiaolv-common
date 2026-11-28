@@ -69,3 +69,102 @@ export function cleanExpansionBuffer(buffer: string, maxLen = 32): string {
     }
     return activeSlice;
 }
+
+/**
+ * 纯函数：判断键盘事件是否处于 IME 输入法组合态（中文/日韩组词未上屏时必须让路，严禁抢插）
+ */
+export function isImeComposingEvent(ev: {isComposing?: boolean; keyCode?: number} | null | undefined): boolean {
+    return Boolean(ev && (ev.isComposing === true || ev.keyCode === 229));
+}
+
+export interface MinimalElementLike {
+    tagName?: string;
+    closest?: (selector: string) => unknown;
+}
+
+const RESTRICTED_EDITOR_SELECTOR = [
+    ".code-block",
+    '[data-type="NodeCodeBlock"]',
+    "pre",
+    "code",
+    '[data-subtype="code"]',
+    '[data-type="NodeMathBlock"]',
+    '[data-type="inline-math"]',
+    '.render-node[data-subtype="math"]',
+    ".katex",
+    ".MathJax",
+    ".b3-dialog",
+    ".xlc-dialog",
+].join(", ");
+
+/**
+ * 纯函数：判断光标宿主元素是否处于 Protyle 正文且不在代码块/数学公式/弹窗内（防误触）
+ */
+export function isInsideRestrictedEditorContext(target: MinimalElementLike | null | undefined): boolean {
+    if (!target || typeof target.closest !== "function") return true;
+    const tag = (target.tagName ?? "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    if (target.closest(RESTRICTED_EDITOR_SELECTOR)) return true;
+    // 必须位于思源 Protyle 编辑器可编辑块内
+    const inProtyle = Boolean(target.closest('.protyle-wysiwyg [data-node-id] [contenteditable="true"]'));
+    return !inProtyle;
+}
+
+/**
+ * 检查同一行光标前文本是否处于未闭合的行内代码（`...`）或行内公式（$...$）中
+ */
+export function isInsideInlineCodeOrMathText(textBeforeCaret: string): boolean {
+    if (!textBeforeCaret) return false;
+    const lastNl = Math.max(textBeforeCaret.lastIndexOf("\n"), textBeforeCaret.lastIndexOf("\r"));
+    const line = lastNl >= 0 ? textBeforeCaret.slice(lastNl + 1) : textBeforeCaret;
+
+    let backticks = 0;
+    let dollars = 0;
+    for (let i = 0; i < line.length; i++) {
+        const ch = line[i]!;
+        if (ch === "\\" && i + 1 < line.length) {
+            i++;
+            continue;
+        }
+        if (ch === "`") backticks++;
+        else if (ch === "$") dollars++;
+    }
+    return (backticks % 2 === 1) || (dollars % 2 === 1);
+}
+
+/**
+ * 边界安全的光标前 `:简码` 匹配器：
+ * 1. 必须位于行首或空白符之后（排除 URL `https://`、时间 `12:30` 等拼接误触）
+ * 2. 不能位于未闭合的行内代码 `` `...` `` 或行内公式 `$...$` 内
+ * 3. 若多个条目绑定了同一 `:简码` 产生歧义，放弃自动展开以免插错
+ */
+export function matchInlineShortcodeAtCaret(
+    textBeforeCaret: string,
+    dictionary: readonly ExpansionDictionaryItem[],
+): ExpansionMatchResult | null {
+    if (!textBeforeCaret || dictionary.length === 0) return null;
+    if (isInsideInlineCodeOrMathText(textBeforeCaret)) return null;
+
+    const tail = cleanExpansionBuffer(textBeforeCaret, 48);
+    const m = tail.match(/(?:^|\s)([:;][a-zA-Z0-9_-]{1,32})$/);
+    if (!m || !m[1]) return null;
+    const token = m[1].toLowerCase();
+
+    let matchedEntry: ExpansionDictionaryItem | null = null;
+    let matchCount = 0;
+    for (const entry of dictionary) {
+        const trig = entry.trigger.trim().toLowerCase();
+        if (!trig || trig.length < 2) continue;
+        if (trig === token) {
+            matchCount++;
+            if (matchCount === 1) matchedEntry = entry;
+            else return null; // 同名简码歧义不抢插
+        }
+    }
+    if (!matchedEntry) return null;
+    return {
+        trigger: matchedEntry.trigger.trim(),
+        item: matchedEntry.item,
+        matchLength: token.length,
+    };
+}

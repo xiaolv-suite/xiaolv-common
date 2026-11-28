@@ -166,6 +166,18 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
             copyBtn?.addEventListener("click", async (ev) => {
                 ev.stopPropagation();
                 closeQuickAccessPopover(plugin);
+                if (typeof entry.instantText === "string" && entry.instantText.length > 0) {
+                    const html = isMarkdownFormattingPresent(entry.instantText) ? renderSafeHtmlFromMarkdown(entry.instantText) : undefined;
+                    const copied = await plugin.host.writeClipboard(entry.instantText, html);
+                    if (copied) {
+                        plugin.service.touchRecent(entry.id);
+                        plugin.recordUsage(entry.id);
+                        plugin.notify("info", receiptText(plugin, "copied", entry.title || "", []));
+                    } else {
+                        plugin.notify("error", plugin.i18nFn()("copyFailed"));
+                    }
+                    return;
+                }
                 const got = await plugin.library.getItem(entry.id);
                 if (!got.ok) {
                     plugin.notify("error", got.message);
@@ -746,7 +758,7 @@ export function openSearchModal(
                     }
                 }
                 const insertTargetAvailable = Boolean(snapshot && plugin.host.canInsertAtTarget(snapshot));
-                if (insertTargetAvailable && snapshot && !plugin.host.isMobile()) {
+                if (insertTargetAvailable && snapshot) {
                     const targetDocId = snapshot.docId || "";
                     let rejectedByTargetSwitch = false;
                     const inserted = await withDocLock(targetDocId, async () => {
@@ -1070,7 +1082,7 @@ export function openSearchModal(
                     return inserted;
                 }
                 const insertTargetAvailable = Boolean(snapshot && plugin.host.canInsertAtTarget(snapshot));
-                if (insertTargetAvailable && snapshot && !plugin.host.isMobile()) {
+                if (insertTargetAvailable && snapshot) {
                     const targetDocId = snapshot.docId || "";
                     let rejectedByTargetSwitch = false;
                     const inserted = await withDocLock(targetDocId, async () => {
@@ -1158,12 +1170,56 @@ export function openSearchModal(
             isSourceMissing: (entry) => {
                 const block = entry.sourceBlockId;
                 const doc = entry.sourceDocId;
-                return (!!block && plugin.missingSources.has(block)) || (!!doc && plugin.missingSources.has(doc) && !entry.sourceBlockId);
+                const target = entry.itemType === "blockref" ? entry.targetBlockId : "";
+                return (!!block && plugin.missingSources.has(block))
+                    || (!!target && plugin.missingSources.has(target))
+                    || (!!doc && plugin.missingSources.has(doc) && !entry.sourceBlockId);
+            },
+            findRelinkCandidates: async (entry) => {
+                const res = await plugin.library.findRelinkCandidates({
+                    id: entry.id,
+                    title: entry.title,
+                    alias: entry.alias,
+                    summary: entry.summary,
+                });
+                if (!res.ok) return [];
+                return res.data;
+            },
+            relinkSource: async (itemId: string, source: {sourceDocId: string; sourceBlockId?: string}) => {
+                const res = await plugin.library.relinkSource(itemId, source);
+                if (!res.ok) {
+                    plugin.notify("error", res.message);
+                    return false;
+                }
+                if (source.sourceBlockId) plugin.missingSources.delete(source.sourceBlockId);
+                plugin.missingSources.delete(source.sourceDocId);
+                plugin.invalidatePreviewCache([itemId]);
+                plugin.notify("info", "已智能重连到新来源块");
+                plugin.notifyExternalDataChange();
+                return true;
+            },
+            isClipboardPaused: () => Boolean(plugin.clipboardMonitor?.isPaused?.()),
+            getClipboardPausedRemainingMs: () => plugin.clipboardMonitor?.getPausedRemainingMs?.() ?? 0,
+            toggleClipboardPause15m: () => {
+                if (!plugin.clipboardMonitor) return {paused: false, pausedUntil: 0};
+                if (plugin.clipboardMonitor.isPaused()) {
+                    plugin.clipboardMonitor.resumeRecording();
+                    return {paused: false, pausedUntil: 0};
+                }
+                const until = plugin.clipboardMonitor.pauseRecording(15 * 60 * 1000);
+                return {paused: true, pausedUntil: until};
             },
             editItem: async (itemId: any) => {
                 const got = await plugin.library.getItem(itemId);
                 if (!got.ok) {
                     plugin.notify("error", got.message);
+                    return;
+                }
+                if (got.data.origin === "doc-section" || got.data.origin === "tag-projection") {
+                    plugin.openLibraryDocument(got.data.blockId);
+                    plugin.notify("info", got.data.origin === "tag-projection"
+                        ? "标签收录条目为全库只读投影，已为您定位到原笔记块直接编辑"
+                        : "已为您定位到库文档对应小节，直接修改文档即可自动同步");
                     return;
                 }
                 plugin.openEditDialog(got.data);
@@ -1172,6 +1228,15 @@ export function openSearchModal(
                 const got = await plugin.library.getItem(itemId);
                 if (!got.ok) {
                     plugin.notify("error", got.message);
+                    return;
+                }
+                if (got.data.origin === "tag-projection") {
+                    plugin.notify("info", "「#常用语」标签收录为只读投影，移除原笔记块中的 #常用语 标签即可自动退出收录");
+                    return;
+                }
+                if (got.data.origin === "doc-section") {
+                    plugin.openLibraryDocument(got.data.blockId);
+                    plugin.notify("info", "文档分段条目受源文档管理，已定位到对应小节；删除或加 #忽略# 标签即可移除");
                     return;
                 }
                 confirmDelete(plugin.i18nFn(), got.data.title, async () => {

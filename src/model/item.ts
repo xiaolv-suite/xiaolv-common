@@ -77,6 +77,10 @@ export interface CommonItem {
     updatedAt: number;
     /** 归一化时被丢弃的未知字段名（诊断用，不持久化） */
     droppedFields: string[];
+    /** 条目来源形态：显式 custom-xlc-id 块 / 库文档 ## 标题分段 / 全库 #常用语 标签只读投影 */
+    origin?: "managed" | "doc-section" | "tag-projection";
+    /** 文档分段条目的正文物料物理块 ID 列表（纯内存聚合，不回写块属性） */
+    sectionBlockIds?: string[];
 }
 
 export interface CommonItemRef {
@@ -183,9 +187,106 @@ export function cleanShortcode(v: unknown): string {
 export function parseSnippetAnnotations(text: string): { cleanText: string; tags: string[]; title: string } {
     if (!text || typeof text !== "string") return { cleanText: text || "", tags: [], title: "" };
     const trimmed = text.trim();
-    // 多行长文本、代码围栏、表格、超级块或超过400字符的内容不自动提取注解（高频长文本 O(1) 早退保护，杜绝正则回溯）
-    if (trimmed.length > 400 || trimmed.includes("\n") || trimmed.includes("\r") || trimmed.startsWith("```") || trimmed.startsWith("{{{")) {
+    if (!trimmed || trimmed.startsWith("```") || trimmed.startsWith("{{{")) {
         return { cleanText: text, tags: [], title: "" };
+    }
+    const isMultiline = trimmed.includes("\n") || trimmed.includes("\r");
+    // 单行超过400字符或整篇多行超过2000字符时 O(1) 早退，杜绝长文本正则回溯
+    if ((!isMultiline && trimmed.length > 400) || (isMultiline && trimmed.length > 2000)) {
+        return { cleanText: text, tags: [], title: "" };
+    }
+
+    if (isMultiline) {
+        const lines = trimmed.split(/\r?\n/);
+        const firstIdx = lines.findIndex((l) => l.trim().length > 0);
+        let lastIdx = -1;
+        for (let i = lines.length - 1; i >= 0; i--) {
+            if (lines[i]!.trim().length > 0) { lastIdx = i; break; }
+        }
+        if (firstIdx < 0 || lastIdx < 0) return { cleanText: text, tags: [], title: "" };
+        const firstLine = lines[firstIdx]!.trim();
+        const lastLine = lines[lastIdx]!.trim();
+        if (firstLine.length > 400 || lastLine.length > 400) {
+            return { cleanText: text, tags: [], title: "" };
+        }
+
+        const tags: string[] = [];
+        let title = "";
+        let changed = false;
+
+        // 首行前置 [标题] 内容（排除任务复选框 [ ]/[x]、Callout [!NOTE]、Markdown 链接 [text](url)）
+        if (!firstLine.startsWith("[!") && !/^\[[ xX]?\]/.test(firstLine)) {
+            const leadingBracket = firstLine.match(/^\[([^\]\n]{1,64})\]\s*([^\n]+)$/);
+            if (leadingBracket && !/^\(https?:\/\//.test(leadingBracket[2]!)) {
+                title = leadingBracket[1]!.trim();
+                tags.push(title);
+                lines[firstIdx] = leadingBracket[2]!.trim();
+                changed = true;
+            }
+        }
+
+        // 末行尾部注解（仅当末行不是代码围栏/表格分隔行时解析，避免误伤代码块与表格）
+        const activeLastRaw = lines[lastIdx]!.trim();
+        if (!activeLastRaw.startsWith("```") && !activeLastRaw.startsWith("|")) {
+            let tail = activeLastRaw;
+            const tailTags: string[] = [];
+            let tailTitle = "";
+
+            const slashComment = tail.match(/^(?:([^\n]+?)\s+)?\/\/\s*([^\n\r]+)$/);
+            if (slashComment && !(slashComment[1] ?? "").endsWith(":")) {
+                tail = (slashComment[1] ?? "").trim();
+                const comment = slashComment[2]!.trim();
+                if (comment) {
+                    tailTags.push(comment);
+                    if (!tailTitle) tailTitle = comment;
+                }
+            }
+
+            const atPattern = /(?:^|\s)@([^\s@\n]{1,64})(?=\s|$)/g;
+            let m: RegExpExecArray | null;
+            const atMatches: string[] = [];
+            while ((m = atPattern.exec(tail)) !== null) {
+                if (m[1]) atMatches.push(m[1]);
+            }
+            if (atMatches.length > 0) {
+                for (const t of atMatches) {
+                    const ct = t.trim();
+                    if (ct && !tailTags.includes(ct)) tailTags.push(ct);
+                    if (!tailTitle) tailTitle = ct;
+                }
+                tail = tail.replace(/(?:^|\s)@([^\s@\n]{1,64})(?=\s|$)/g, "").trim();
+            }
+
+            const hashPattern = /(?:^|\s)#([^\s#`\n]{1,32})#(?=\s|$)/g;
+            const hashMatches: string[] = [];
+            while ((m = hashPattern.exec(tail)) !== null) {
+                if (m[1]) hashMatches.push(m[1]);
+            }
+            if (hashMatches.length > 0) {
+                for (const t of hashMatches) {
+                    const ct = t.trim();
+                    if (ct && !tailTags.includes(ct)) tailTags.push(ct);
+                    if (!tailTitle) tailTitle = ct;
+                }
+                tail = tail.replace(/(?:^|\s)#([^\s#`\n]{1,32})#(?=\s|$)/g, "").trim();
+            }
+
+            if (tailTags.length > 0) {
+                for (const t of tailTags) {
+                    if (!tags.includes(t)) tags.push(t);
+                }
+                if (!title && tailTitle) title = tailTitle;
+                if (tail) {
+                    lines[lastIdx] = tail;
+                } else {
+                    lines.splice(lastIdx, 1);
+                }
+                changed = true;
+            }
+        }
+
+        if (!changed) return { cleanText: text, tags: [], title: "" };
+        return { cleanText: lines.join("\n").trim(), tags: cleanTagList(tags), title };
     }
 
     let clean = trimmed;

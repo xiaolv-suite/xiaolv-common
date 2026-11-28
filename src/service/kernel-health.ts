@@ -18,6 +18,14 @@ export function handleKernelAccessFailure(plugin: XiaolvCommonPluginContext, kin
     }
 }
 
+function sameStringSet(a: ReadonlySet<string>, b: ReadonlySet<string>): boolean {
+    if (a.size !== b.size) return false;
+    for (const item of a) {
+        if (!b.has(item)) return false;
+    }
+    return true;
+}
+
 export async function prefetchSourceHealth(plugin: XiaolvCommonPluginContext, entries: SearchEntry[]): Promise<void> {
     const now = Date.now();
     if (now - plugin.lastHealthPrefetch < 5_000) return;
@@ -26,11 +34,16 @@ export async function prefetchSourceHealth(plugin: XiaolvCommonPluginContext, en
     for (const e of entries.slice(0, 100)) {
         if (e.sourceBlockId && isBlockId(e.sourceBlockId)) ids.add(e.sourceBlockId);
         if (e.sourceDocId && isBlockId(e.sourceDocId)) ids.add(e.sourceDocId);
+        if (e.itemType === "blockref" && e.targetBlockId && isBlockId(e.targetBlockId)) ids.add(e.targetBlockId);
     }
     if (ids.size === 0) return;
     try {
         const map = parseExistingMap(await plugin.kernelClient.request("checkBlocksExist", {ids: Array.from(ids)}));
-        plugin.missingSources = new Set(Object.entries(map).filter(([, ok]) => !ok).map(([id]) => id));
-        plugin.notifyExternalDataChange();
+        const nextMissing = new Set(Object.entries(map).filter(([, ok]) => !ok).map(([id]) => id));
+        // 仅当缺失来源集合真正发生变化时才触发外部数据刷新与 UI 重绘，消除 5 秒静默同步风暴
+        if (!sameStringSet(plugin.missingSources, nextMissing)) {
+            plugin.missingSources = nextMissing;
+            plugin.notifyExternalDataChange();
+        }
     } catch {}
 }

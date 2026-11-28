@@ -237,6 +237,13 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
                 const idx = plugin.library.getIndex();
                 const libDocIds = new Set<string>(plugin.config.containerDocIds);
                 const watchedIds = new Set<string>(plugin.config.containerDocIds);
+                const knownDocs = plugin.library.getKnownDocIds?.();
+                if (knownDocs) {
+                    for (const docId of knownDocs) {
+                        libDocIds.add(docId);
+                        watchedIds.add(docId);
+                    }
+                }
                 if (idx) {
                     for (const e of idx.entries) {
                         if (e.libraryDocId) {
@@ -276,7 +283,7 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
                 plugin.library?.invalidateIndex();
                 plugin.invalidatePreviewCache();
                 plugin.notifyExternalDataChange();
-            }, 320);
+            }, 450);
         };
         bind("ws-main", plugin.wsMainHandler);
     } catch {}

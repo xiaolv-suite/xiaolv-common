@@ -18,6 +18,7 @@ import {closeQuickAccessPopover, searchContext as searchContextHelper, receiptTe
 import {setupPluginCommands} from "./service/commands-setup"; import {setupSecondaryMenuHandlers} from "./service/menu-handlers"; import {setupEcosystemIntegrations} from "./service/ecosystem-setup";
 import {DockAndSlashService} from "./service/dock-and-slash"; import {createCaptureDeps} from "./service/capture-deps"; import {handleKernelAccessFailure, prefetchSourceHealth} from "./service/kernel-health";
 import {setupScrimDismiss} from "./service/scrim-dismiss"; import {IdleWarmupManager} from "./service/idle-warmup";
+import {InlineShortcodeExpander} from "./service/inline-expansion";
 import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode} from "./model/actions"; import type {XiaolvCommonPluginContext} from "./service/plugin-context";
 import {closeAllDesktopFloatWindows} from "./ui/desktop-float-window";
 
@@ -91,6 +92,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.registerEntries();
         this.registerCommands();
 
+        let lastSensitiveToastAt = 0;
         this.clipboardMonitor = new ClipboardMonitor({
             isEnabled: () => Boolean(this.state.clipboardHistoryEnabled),
             getHistory: () => this.state.clipboardHistory || [],
@@ -98,8 +100,27 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
             getLimit: () => this.state.clipboardHistoryLimit ?? 30,
             persistSoon: () => this.storageManager?.persistStateSoon(this.state),
             shouldReadOnFocus: () => Boolean(this.searchDialog?.isOpen?.() || this.dockView?.isVisible?.()),
+            onSensitiveBlocked: (_reason, label) => {
+                const now = Date.now();
+                if (now - lastSensitiveToastAt < 8000) return;
+                lastSensitiveToastAt = now;
+                this.notify("info", `隐私盾已自动拦截高敏内容（${label}），未写入剪贴板历史`);
+            },
         });
         this.disposer.add(this.clipboardMonitor);
+
+        const inlineExpander = new InlineShortcodeExpander({
+            isEnabled: () => Boolean(this.state?.search?.inlineShortcodeExpand),
+            getDictionary: () => (this.library?.getIndex()?.entries ?? [])
+                .filter((e) => Boolean(e.shortcode))
+                .map((e) => ({
+                    trigger: e.shortcode!,
+                    item: {id: e.id, title: e.title, content: e.instantText, varCount: e.varCount},
+                })),
+            onTriggerExpand: (match) => this.quickInsertById(match.item.id),
+        });
+        inlineExpander.start();
+        this.disposer.add(inlineExpander);
 
         const CLIPBOARD_TRACKING_DELAY_MS = 5000;
         this.clipboardTrackingTimer = setTimeout(() => {
@@ -139,7 +160,15 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         const kernel = createKernelClient({ syncPost: hostSyncPost, onAuthFailure: () => handleKernelAccessFailure(this, "auth"), onPermissionFailure: () => handleKernelAccessFailure(this, "permission") });
         this.kernelClient = kernel;
         this.applyPinyinAdapter();
-        this.library = new LibraryService(kernel, { probeAsset: async (p) => (await this.fetchAssetBytes(p)) !== null, onItemsChanged: (ids) => this.invalidatePreviewCache(ids) });
+        this.library = new LibraryService(kernel, {
+            probeAsset: async (p) => (await this.fetchAssetBytes(p)) !== null,
+            onItemsChanged: (ids) => this.invalidatePreviewCache(ids),
+            getDocSectionOptions: () => ({
+                enabled: this.state?.search?.docSectionEnabled !== false,
+                headingLevel: this.state?.search?.docSectionHeadingLevel === 3 ? 3 : 2,
+                tagProjectionEnabled: this.state?.search?.tagProjectionEnabled !== false,
+            }),
+        });
         if (this.config) this.library.setConfig(this.config);
         this.discovery = new DiscoveryService(kernel, this.library);
         this.discoveryCoordinator = new DiscoveryCoordinator({ discovery: this.discovery, library: this.library, notify: (k, m) => this.notify(k, m) });

@@ -20,7 +20,19 @@ import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
 import {TransformKind} from "../service/ai";
 import {ProviderRow} from "../model/provider-section";
 import {AskField, askFieldTag, hasCursorToken, listAskFields, listSnippetRefs, expandAsks, applyAskDefaults, LiteralVault, stripCursorToken, stripAllVariables, hasDynamicMacros, expandMacroPreview} from "../model/variables";
-import {openVariableFillCard} from "./variable-form";
+import type {VariableFillOptions} from "./variable-form";
+
+async function loadOpenVariableFillCard(): Promise<(opts: VariableFillOptions) => void> {
+    if (typeof (globalThis as any).__webpack_require__ === "undefined") {
+        try {
+            const req = (0, eval)("require");
+            const mod = typeof req === "function" ? req("./variable-form") : null;
+            if (typeof mod?.openVariableFillCard === "function") return mod.openVariableFillCard;
+        } catch {}
+    }
+    const mod = await import(/* webpackChunkName: "variable-form" */ "./variable-form");
+    return mod.openVariableFillCard;
+}
 import {formatScopeFallbackQuery, shouldShowOmniSearchFallback, shouldShowScopeFallback, SearchScope} from "./empty-state";
 import {getPinyinAdapter} from "../model/pinyin";
 import {findPinyinMatches} from "../model/pinyin-tiny";
@@ -215,6 +227,13 @@ export interface DialogDeps {
     promoteClipboardEntry?: (entry: SearchEntry, payload: PromoteClipPayload) => Promise<boolean>;
     /** 获取完整常用语库索引条目（用于剪贴板转正时检测全库简码冲突与悬浮窗全量数据） */
     getAllEntries?: () => readonly SearchEntry[];
+    /** 剪贴板暂停 15 分钟隐私盾状态与切换 */
+    isClipboardPaused?: () => boolean;
+    getClipboardPausedRemainingMs?: () => number;
+    toggleClipboardPause15m?: () => {paused: boolean; pausedUntil: number};
+    /** 断链块智能重连候选检索与执行重连 */
+    findRelinkCandidates?: (entry: SearchEntry) => Promise<Array<{blockId: string; docId: string; hPath: string; title: string; content: string; score: number}>>;
+    relinkSource?: (itemId: string, source: {sourceDocId: string; sourceBlockId?: string}) => Promise<boolean>;
 }
 
 const TYPE_BADGES: Record<ItemType, string> = {
@@ -278,6 +297,12 @@ export class CommonSearchDialog {
     private varFormOpen = false;
     /** 大结果集只保留视口附近的行；窗口回调由 renderList 安装并在销毁/重绘时清理。 */
     private virtualListCleanup: (() => void) | null = null;
+    /** Top-5 无变量条目真 0ms 瞬拷纯文本缓存 */
+    private readonly instantPlainCache = new Map<string, string>();
+    /** 手机端增量分页渲染上限（破除 50 条硬截断） */
+    private mobilePageLimit = 50;
+    private mobileScrollBound = false;
+    private readonly clipboardPauseButtons = new Set<HTMLButtonElement>();
     private virtualEnsureIndex: ((index: number) => void) | null = null;
     private visualViewportCleanup: (() => void) | null = null;
     private syncMobileFilterToggleRef: (() => void) | null = null;
@@ -1331,7 +1356,7 @@ export class CommonSearchDialog {
             const hasText = input.value.trim().length > 0;
             if (this.currentScope === "clipboard") {
                 const clips = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
-                if (clips.length === 0 || hasText) {
+                if (hasText) {
                     historyBar.style.display = "none";
                     return;
                 }
@@ -1343,10 +1368,15 @@ export class CommonSearchDialog {
 
                 const tip = document.createElement("span");
                 tip.style.cssText = "font-size:11px; opacity:0.8; margin-right:8px;";
-                tip.textContent = "仅侧车暂存，不污染思源块";
+                tip.textContent = "已启用高敏隐私盾（不入库/不传云）";
                 historyBar.appendChild(tip);
 
-                if (this.deps.clearClipboardHistory) {
+                if (this.deps.toggleClipboardPause15m) {
+                    const pauseBtn = this.buildClipboardPauseButton(false);
+                    historyBar.appendChild(pauseBtn);
+                }
+
+                if (this.deps.clearClipboardHistory && clips.length > 0) {
                     const clearBtn = document.createElement("button");
                     clearBtn.type = "button";
                     clearBtn.className = "xlc-history-clear";
@@ -3110,6 +3140,7 @@ export class CommonSearchDialog {
 
     private async refresh(): Promise<void> {
         const seq = ++this.searchSeq;
+        this.mobilePageLimit = 50;
         this.cleanupSemanticThinking();
         this.accessIssueMessage = null;
         this.syncMobileFilterToggleRef?.();
@@ -4028,6 +4059,20 @@ export class CommonSearchDialog {
             directBadge.textContent = "Tab 直达";
             directBadge.title = isShortcodeHit ? "简码唯一命中：按 Tab 或 Enter 极速插入" : "唯一别名精确匹配：按 Tab 或 Enter 极速插入";
             title.appendChild(directBadge);
+        }
+
+        if (entry.origin === "tag-projection") {
+            const originBadge = document.createElement("span");
+            originBadge.className = "xlc-gm-pill-badge xlc-badge--tagproj";
+            originBadge.textContent = "🏷️ 标签收录";
+            originBadge.title = "来自全库 #常用语# 标签只读投影，修改原笔记自动同步";
+            title.appendChild(originBadge);
+        } else if (entry.origin === "doc-section") {
+            const originBadge = document.createElement("span");
+            originBadge.className = "xlc-gm-pill-badge xlc-badge--docsec";
+            originBadge.textContent = "📑 文档小节";
+            originBadge.title = "由库文档 ## 标题分段自动聚合";
+            title.appendChild(originBadge);
         }
 
         if (this.deps.isSourceMissing(entry)) {
@@ -4962,8 +5007,21 @@ export class CommonSearchDialog {
                 }
             }
 
+            this.warmTopInstantCopyCache();
             const totalCount = this.results.length;
-            const renderCount = this.deps.isMobile() ? Math.min(totalCount, 50) : totalCount;
+            const renderCount = this.deps.isMobile() ? Math.min(totalCount, this.mobilePageLimit) : totalCount;
+            if (this.deps.isMobile() && !this.mobileScrollBound && typeof list.addEventListener === "function") {
+                this.mobileScrollBound = true;
+                list.addEventListener("scroll", () => {
+                    if (!this.deps.isMobile() || this.isDestroying) return;
+                    if (this.mobilePageLimit >= this.results.length) return;
+                    const remain = (list.scrollHeight ?? 0) - ((list.scrollTop ?? 0) + (list.clientHeight ?? 0));
+                    if (remain <= 140) {
+                        this.mobilePageLimit = Math.min(this.results.length, this.mobilePageLimit + 50);
+                        this.renderList(list);
+                    }
+                }, {passive: true});
+            }
             for (let i = 0; i < renderCount; i++) {
                 while (headCursor + 1 < groupLabels.length && i === headStarts[headCursor + 1]) {
                     headCursor++;
@@ -5014,13 +5072,22 @@ export class CommonSearchDialog {
                 }
                 if (entry) list.appendChild(this.createEntryRow(entry, i));
             }
-            if (this.deps.isMobile() && totalCount > 50) {
+            if (this.deps.isMobile() && totalCount > renderCount) {
                 const limitNotice = document.createElement("div");
                 limitNotice.className = "xlc-list-end-divider";
                 limitNotice.dataset.xlcControl = "search.mobile.limit-notice";
-                const noticeSpan = document.createElement("span");
-                noticeSpan.textContent = `已显示前 50 条高频结果（共 ${totalCount} 条），输入关键词可精准查找`;
-                limitNotice.appendChild(noticeSpan);
+                const loadMoreBtn = document.createElement("button");
+                loadMoreBtn.type = "button";
+                loadMoreBtn.className = "b3-button b3-button--outline xlc-mobile-load-more";
+                loadMoreBtn.dataset.xlcControl = "search.mobile.load-more";
+                loadMoreBtn.textContent = `继续加载更多（已显示 ${renderCount} / ${totalCount} 条）`;
+                loadMoreBtn.setAttribute("aria-label", `加载更多常用语，当前已显示 ${renderCount} 条，共 ${totalCount} 条`);
+                loadMoreBtn.addEventListener("click", (e) => {
+                    e.stopPropagation();
+                    this.mobilePageLimit = Math.min(totalCount, this.mobilePageLimit + 50);
+                    this.renderList(list);
+                });
+                limitNotice.appendChild(loadMoreBtn);
                 list.appendChild(limitNotice);
             }
         }
@@ -5211,10 +5278,11 @@ export class CommonSearchDialog {
     }
 
     private mobilePrimaryIsCopy(): boolean {
-        // R432 门禁实证：移动端带插入目标时标签曾显示「插入选中」而点击行为仍是复制
-        // ——标签与行为不一致。移动端插入尚未在真实宿主验收（R430 决策：一律诚实降级），
-        // 故移动端主操作恒为复制并携带降级提示。
-        return this.deps.isMobile();
+        if (!this.deps.isMobile()) return false;
+        if (this.insertTarget) return false;
+        const hasEditor = this.deps.hasActiveEditor?.() ?? false;
+        const hasTarget = this.deps.hasInsertTarget?.() ?? false;
+        return !(hasEditor && hasTarget);
     }
 
     private async showProviderMenu(row: ProviderRow, anchor: HTMLElement): Promise<void> {
@@ -5842,7 +5910,84 @@ export class CommonSearchDialog {
             } else {
                 paneWarn.style.display = missing ? "" : "none";
                 paneWarn.style.color = "";
-                if (missing) paneWarn.textContent = "⚠ " + this.deps.t("sourceGone");
+                paneWarn.replaceChildren();
+                if (missing && entry) {
+                    const warnMsg = document.createElement("span");
+                    warnMsg.textContent = "⚠ " + this.deps.t("sourceGone");
+                    paneWarn.appendChild(warnMsg);
+                    if (
+                        this.deps.findRelinkCandidates
+                        && this.deps.relinkSource
+                        && entry.origin !== "doc-section"
+                        && entry.origin !== "tag-projection"
+                    ) {
+                        const relinkBtn = document.createElement("button");
+                        relinkBtn.type = "button";
+                        relinkBtn.className = "b3-button b3-button--outline xlc-relink-btn";
+                        relinkBtn.dataset.xlcControl = "preview.relink-candidates";
+                        relinkBtn.textContent = "🔍 智能重连候选";
+                        relinkBtn.style.marginLeft = "8px";
+                        const candHost = document.createElement("div");
+                        candHost.className = "xlc-relink-candidates";
+                        candHost.hidden = true;
+                        relinkBtn.addEventListener("click", async (ev) => {
+                            ev.stopPropagation();
+                            relinkBtn.disabled = true;
+                            relinkBtn.textContent = "匹配中…";
+                            candHost.hidden = false;
+                            candHost.replaceChildren();
+                            try {
+                                const cands = await this.deps.findRelinkCandidates!(entry);
+                                if (seq !== this.previewSeq || this.isDestroying) return;
+                                if (!cands.length) {
+                                    const empty = document.createElement("div");
+                                    empty.className = "xlc-relink-empty";
+                                    empty.textContent = "未找到相似候选块，请编辑条目手动指定来源";
+                                    candHost.appendChild(empty);
+                                } else {
+                                    for (const cand of cands) {
+                                        const rowEl = document.createElement("div");
+                                        rowEl.className = "xlc-relink-cand-row";
+                                        const info = document.createElement("div");
+                                        info.className = "xlc-relink-cand-info";
+                                        const pathEl = document.createElement("div");
+                                        pathEl.className = "xlc-relink-cand-path";
+                                        pathEl.textContent = `${cand.hPath}（匹配度 ${cand.score}%）`;
+                                        const bodyEl = document.createElement("div");
+                                        bodyEl.className = "xlc-relink-cand-body";
+                                        bodyEl.textContent = cand.content;
+                                        info.append(pathEl, bodyEl);
+                                        const applyBtn = document.createElement("button");
+                                        applyBtn.type = "button";
+                                        applyBtn.className = "b3-button xlc-btn-primary xlc-gm-btn-sm";
+                                        applyBtn.dataset.xlcControl = "preview.relink-apply";
+                                        applyBtn.textContent = "一键重连";
+                                        applyBtn.addEventListener("click", async (applyEv) => {
+                                            applyEv.stopPropagation();
+                                            applyBtn.disabled = true;
+                                            const ok = await this.deps.relinkSource!(entry.id, {
+                                                sourceDocId: cand.docId,
+                                                sourceBlockId: cand.blockId,
+                                            });
+                                            if (ok) {
+                                                this.lastPreviewId = null;
+                                                void this.refresh();
+                                            } else {
+                                                applyBtn.disabled = false;
+                                            }
+                                        });
+                                        rowEl.append(info, applyBtn);
+                                        candHost.appendChild(rowEl);
+                                    }
+                                }
+                            } finally {
+                                relinkBtn.disabled = false;
+                                relinkBtn.textContent = "🔍 智能重连候选";
+                            }
+                        });
+                        paneWarn.append(relinkBtn, candHost);
+                    }
+                }
             }
         }
         this.paintPaneVars(null, entry?.itemType);
@@ -5920,10 +6065,115 @@ export class CommonSearchDialog {
         return Boolean(this.dialog && !this.isDestroying && this.dialog.element?.isConnected !== false);
     }
 
+    private buildClipboardPauseButton(compact = false): HTMLButtonElement {
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = compact ? "b3-button b3-button--text xlc-clip-tool-btn xlc-clip-pause-btn" : "xlc-history-clear xlc-clip-pause-btn";
+        btn.dataset.xlcControl = "clipboard.pause-15m";
+        btn.addEventListener("click", (e) => {
+            e.stopPropagation();
+            const res = this.deps.toggleClipboardPause15m?.();
+            this.syncClipboardPauseButtons();
+            if (res?.paused) {
+                this.deps.notify?.("info", "已暂停剪贴板历史记录 15 分钟（期间复制内容不会入库）");
+            } else {
+                this.deps.notify?.("info", "已恢复剪贴板历史记录");
+            }
+        });
+        this.clipboardPauseButtons.add(btn);
+        this.updateClipboardPauseButtonState(btn, compact);
+        return btn;
+    }
+
+    private updateClipboardPauseButtonState(btn: HTMLButtonElement, compact: boolean): void {
+        const paused = Boolean(this.deps.isClipboardPaused?.());
+        const remMs = this.deps.getClipboardPausedRemainingMs?.() ?? 0;
+        const mins = Math.max(1, Math.ceil(remMs / 60_000));
+        btn.setAttribute("aria-pressed", paused ? "true" : "false");
+        if (paused) {
+            btn.textContent = compact ? "▶" : `▶ 已暂停 (${mins}分) · 点击恢复`;
+            btn.title = `剪贴板记录已暂停（剩余约 ${mins} 分钟），点击立即恢复`;
+            btn.setAttribute("aria-label", btn.title);
+        } else {
+            btn.textContent = compact ? "⏸" : "⏸ 暂停记录 15 分钟";
+            btn.title = "暂停记录剪贴板历史 15 分钟（保护敏感复制）";
+            btn.setAttribute("aria-label", btn.title);
+        }
+        btn.classList.toggle("xlc-clip-pause-btn--active", paused);
+    }
+
+    private syncClipboardPauseButtons(): void {
+        for (const btn of this.clipboardPauseButtons) {
+            if (!btn.isConnected) {
+                this.clipboardPauseButtons.delete(btn);
+                continue;
+            }
+            const compact = btn.classList.contains("xlc-clip-tool-btn");
+            this.updateClipboardPauseButtonState(btn, compact);
+        }
+    }
+
+    /**
+     * Top-5 无变量条目真 0ms 瞬拷预缓存：
+     * 优先同步收录索引期已提取的 entry.instantText，对未预填的 Top-5 无变量条目在后台按需预热。
+     */
+    private warmTopInstantCopyCache(): void {
+        const candidates = (this.results || []).filter((r) => !r.isOmni && !(r as any).isSample);
+        for (const e of candidates) {
+            if (typeof e.instantText === "string" && e.instantText.length > 0 && (e.varCount ?? 0) === 0) {
+                this.instantPlainCache.set(e.id, e.instantText);
+            }
+        }
+        if (typeof this.deps.preview !== "function") return;
+        const usage = this.usageCounts;
+        const pinnedIds = new Set(this.deps.getPinnedTopChips?.() ?? []);
+        const top5 = candidates
+            .filter((e) => (e.varCount ?? 0) === 0 && !this.instantPlainCache.has(e.id))
+            .sort((a, b) => {
+                const pa = pinnedIds.has(a.id) ? 1 : 0;
+                const pb = pinnedIds.has(b.id) ? 1 : 0;
+                if (pb !== pa) return pb - pa;
+                const ua = usage.get(a.id) ?? 0;
+                const ub = usage.get(b.id) ?? 0;
+                if (ub !== ua) return ub - ua;
+                return (b.updatedAt || 0) - (a.updatedAt || 0);
+            })
+            .slice(0, 5);
+        for (const entry of top5) {
+            if (entry.content && !hasDynamicMacros(entry.content) && !entry.content.includes("{{xlc:snippet:")) {
+                const clean = entry.itemType === "text" ? extractCleanPayload(entry.content) : entry.content;
+                this.instantPlainCache.set(entry.id, clean);
+                continue;
+            }
+            void Promise.resolve(this.deps.preview(entry.id)).then((full) => {
+                if (this.isDestroying || !full) return;
+                if (!hasDynamicMacros(full) && !full.includes("{{xlc:snippet:")) {
+                    const clean = entry.itemType === "text" ? extractCleanPayload(full) : full;
+                    this.instantPlainCache.set(entry.id, clean);
+                }
+            }).catch(() => {});
+        }
+    }
+
     private async quickCopyEntry(entry: SearchEntry): Promise<boolean> {
+        const isLibItem = !entry.isOmni && !(entry as any).isSample;
+        const cachedInstant = this.instantPlainCache.get(entry.id) ?? entry.instantText;
+        if (
+            isLibItem
+            && typeof cachedInstant === "string"
+            && cachedInstant.length > 0
+            && (entry.varCount ?? 0) === 0
+            && !hasDynamicMacros(cachedInstant)
+            && !cachedInstant.includes("{{xlc:snippet:")
+        ) {
+            const ok = await this.deps.copyText(cachedInstant);
+            if (ok) {
+                try { this.deps.recordUsage?.(entry.id); } catch {}
+            }
+            return ok;
+        }
         const raw = await this.resolveEntryFullText(entry);
         let text = raw;
-        const isLibItem = !entry.isOmni && !(entry as any).isSample;
         if (isLibItem && (hasDynamicMacros(raw) || raw.includes("{{xlc:snippet:"))) {
             if (this.deps.expandMacrosForCopy) {
                 text = await this.deps.expandMacrosForCopy(entry, raw);
@@ -5940,6 +6190,9 @@ export class CommonSearchDialog {
                 );
                 text = vault.unseal(expanded);
             }
+        } else if (isLibItem && (entry.varCount ?? 0) === 0 && raw) {
+            const clean = entry.itemType === "text" ? extractCleanPayload(raw) : raw;
+            this.instantPlainCache.set(entry.id, clean);
         }
         const ok = await this.deps.copyText(text);
         if (ok && isLibItem) {
@@ -6001,10 +6254,22 @@ export class CommonSearchDialog {
             this.primaryBusy = true;
             this.syncPaneActions();
             try {
-                const raw = entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id);
-                const plain = kramdownToPlainText(raw || entry.summary || "");
+                const cachedInstant = this.instantPlainCache.get(entry.id) ?? entry.instantText;
+                const useInstant = !entry.isOmni
+                    && typeof cachedInstant === "string"
+                    && cachedInstant.length > 0
+                    && (entry.varCount ?? 0) === 0
+                    && !hasDynamicMacros(cachedInstant)
+                    && !cachedInstant.includes("{{xlc:snippet:");
+                const raw = useInstant
+                    ? cachedInstant
+                    : (entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id));
+                const plain = useInstant ? cachedInstant : kramdownToPlainText(raw || entry.summary || "");
                 const ok = await this.deps.copyProviderPayload(plain);
                 if (ok) {
+                    if (!entry.isOmni) {
+                        try { this.deps.recordUsage?.(entry.id); } catch {}
+                    }
                     if (this.deps.autoMinimizeOnDone) {
                         this.destroy();
                         this.deps.notify?.("info", this.deps.t("globalQuickMiniDone"));
@@ -6142,7 +6407,21 @@ export class CommonSearchDialog {
         this.syncPaneActions();
         const labels = fields.map((f) => f.name);
         const defaults = this.deps.getVariableDefaults ? this.deps.getVariableDefaults(labels) : undefined;
-        openVariableFillCard({
+        let openVarCard: (opts: VariableFillOptions) => void;
+        try {
+            openVarCard = await loadOpenVariableFillCard();
+        } catch (err) {
+            this.varFormOpen = false;
+            releaseBusy();
+            this.deps.notify?.("error", toErrorMessage(err));
+            return;
+        }
+        if (this.isDestroying || !this.dialog) {
+            this.varFormOpen = false;
+            releaseBusy();
+            return;
+        }
+        openVarCard({
             t: this.deps.t,
             itemType: entry.itemType,
             title: entry.title,
@@ -10797,6 +11076,9 @@ export class CommonSearchDialog {
         this.cleanupTransformThinking();
         this.hideMiniPreviewPopover();
         this.miniPreviewCache.clear();
+        this.instantPlainCache.clear();
+        this.clipboardPauseButtons.clear();
+        this.mobileScrollBound = false;
         if (this.inputDebounce) {
             clearTimeout(this.inputDebounce);
             this.inputDebounce = null;
@@ -11597,7 +11879,11 @@ export class CommonSearchDialog {
         collapseBtn.setAttribute("aria-label", this.dualT("dualPanel.collapseClipPanel", "收起剪贴板面板"));
         collapseBtn.addEventListener("click", () => this.toggleClipPanelCollapse(true));
 
-        toolsWrap.append(refreshBtn, clearBtn, collapseBtn);
+        if (this.deps.toggleClipboardPause15m) {
+            toolsWrap.append(this.buildClipboardPauseButton(true), refreshBtn, clearBtn, collapseBtn);
+        } else {
+            toolsWrap.append(refreshBtn, clearBtn, collapseBtn);
+        }
         head.append(titleWrap, toolsWrap);
         expandWrap.appendChild(head);
 

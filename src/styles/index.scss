@@ -11793,6 +11793,75 @@
   }
 }
 
+.xlc-badge--tagproj,
+.xlc-badge--docsec {
+  font-size: 11px;
+  padding: 1px 6px;
+  border-radius: 6px;
+  background: var(--b3-theme-surface);
+  color: var(--b3-theme-on-surface);
+  border: 1px solid var(--b3-border-color);
+  flex-shrink: 0;
+}
+
+.xlc-clip-pause-btn--active {
+  background: var(--xlc-accent-soft, var(--b3-theme-primary-lightest)) !important;
+  color: var(--xlc-accent, var(--b3-theme-primary)) !important;
+  border-color: var(--xlc-accent, var(--b3-theme-primary)) !important;
+}
+
+.xlc-relink-btn {
+  min-height: 26px;
+  padding: 2px 8px;
+  font-size: 11px;
+}
+
+.xlc-relink-candidates {
+  margin-top: 8px;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.xlc-relink-cand-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 6px 8px;
+  border-radius: 8px;
+  background: var(--b3-theme-surface);
+  border: 1px solid var(--b3-border-color);
+}
+
+.xlc-relink-cand-info {
+  min-width: 0;
+  flex: 1;
+}
+
+.xlc-relink-cand-path {
+  font-size: 11px;
+  font-weight: 600;
+  color: var(--b3-theme-on-surface);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xlc-relink-cand-body {
+  font-size: 11px;
+  color: var(--b3-theme-on-surface-light);
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xlc-mobile-load-more {
+  width: 100%;
+  min-height: 44px;
+  margin-top: 4px;
+}
+
 @media print {
   .xlc-dock,
   .xlc-dock-menu,

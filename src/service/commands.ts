@@ -531,6 +531,28 @@ export class HostBridge implements IHostBridge {
                 if (!activeBlock) return;
 
                 const editable = activeBlock.querySelector('[contenteditable="true"]') || activeBlock;
+                const firstLen = (editable.textContent ?? "").length;
+                if (cursorOffset <= firstLen || !wysiwygEl) {
+                    setCaretAtOffset(editable, cursorOffset);
+                    return;
+                }
+                // 多段落/代码块混合模板插入后，从起始块向后跨块累计字符偏移投送光标
+                const allBlocks = Array.from(wysiwygEl.querySelectorAll("[data-node-id]")) as HTMLElement[];
+                const startIdx = allBlocks.indexOf(activeBlock);
+                if (startIdx >= 0) {
+                    let remaining = cursorOffset;
+                    for (let i = startIdx; i < allBlocks.length; i++) {
+                        const blockEl = allBlocks[i]!;
+                        const ed = (blockEl.querySelector('[contenteditable="true"]') as HTMLElement | null) || blockEl;
+                        const len = (ed.textContent ?? "").length;
+                        if (remaining <= len || i === allBlocks.length - 1) {
+                            setCaretAtOffset(ed, Math.max(0, Math.min(remaining, len)));
+                            return;
+                        }
+                        // 段落间换行符计 1~2 字符偏移（按 \n\n / \n 保守扣除 1）
+                        remaining = Math.max(0, remaining - len - 1);
+                    }
+                }
                 setCaretAtOffset(editable, cursorOffset);
             } catch {
                 // 静默防御
@@ -1215,8 +1237,10 @@ export class ActionExecutor {
             }
             return {text: cleanFinal, cursorOffset};
         };
-        // 移动端插入未验证：诚实降级为复制（B-002 解除后复核）
-        if ((plan.mode === "insert" || plan.mode === "insert-content" || plan.mode === "insert-ref" || plan.mode === "insert-embed") && this.host.isMobile()) {
+        // 移动端：若存在已校验的活动文档编辑器目标（如手机端打开思源文档编辑态），允许直接插入；
+        // 仅当无可用编辑器目标或未捕获编辑选区时，诚实降级为复制。
+        const hasVerifiedMobileTarget = Boolean(editorTarget && this.host.canInsertAtTarget?.(editorTarget));
+        if ((plan.mode === "insert" || plan.mode === "insert-content" || plan.mode === "insert-ref" || plan.mode === "insert-embed") && this.host.isMobile() && !hasVerifiedMobileTarget) {
             const rendered = await insertRenderWithCursor(plan.markdown);
             const text = rendered.text ?? "";
             let html: string | undefined;

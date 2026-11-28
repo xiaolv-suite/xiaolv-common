@@ -813,5 +813,14 @@
   "dualPanel.cleanStripMarkdown": "Strip Markdown formatting (plain text)",
   "dualPanel.cleanedStripMarkdown": "Removed Markdown formatting",
   "dualPanel.cleanResultCopied": "{action}; copied to clipboard. Paste it directly or click to insert.",
-  "dualPanel.deleteGroupConfirm": "Are you sure you want to delete group \"{name}\"{childHint}? The {n} entries under it will keep all their content and only be moved to \"Uncategorized\"; you can regroup them at any time."
+  "dualPanel.deleteGroupConfirm": "Are you sure you want to delete group \"{name}\"{childHint}? The {n} entries under it will keep all their content and only be moved to \"Uncategorized\"; you can regroup them at any time.",
+  "docSectionToggle": "Auto-aggregate library doc heading sections",
+  "docSectionToggleSub": "Automatically aggregates blocks under each ## heading up to the next heading or --- divider into a snippet (in-memory index only, never mutates docs)",
+  "docSectionLevelLabel": "Section heading trigger level",
+  "docSectionLevelH2": "## Heading 2 (default, H1 becomes category)",
+  "docSectionLevelH3": "### Heading 3 (H1/H2 become category path)",
+  "tagProjectionToggle": "Auto-collect #常用语 tagged blocks",
+  "tagProjectionToggleSub": "Projects blocks tagged with #常用语# or #常用语/Category# across the vault as read-only references without altering source notes",
+  "inlineShortcodeExpandToggle": "Inline :shortcode expansion in Protyle (off by default)",
+  "inlineShortcodeExpandToggleSub": "Type :shortcode followed by Space or Tab in editor to expand; skips IME composition, code blocks, and math formulas"
 }

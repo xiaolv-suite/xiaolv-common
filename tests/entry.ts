@@ -83,6 +83,10 @@ import * as vaultAdapter from "../src/service/vault-adapter";
 import * as miniMode from "../src/model/mini-mode";
 import * as dialog from "../src/ui/dialog";
 import * as perf from "../src/model/perf";
+import * as docSections from "../src/model/doc-sections";
+import * as clipboardPrivacy from "../src/model/clipboard-privacy";
+import * as inlineExpansion from "../src/service/inline-expansion";
+import * as kernelHealth from "../src/service/kernel-health";
 
 export {
     item,
@@ -166,4 +170,8 @@ export {
     miniMode,
     dialog,
     perf,
+    docSections,
+    clipboardPrivacy,
+    inlineExpansion,
+    kernelHealth,
 };

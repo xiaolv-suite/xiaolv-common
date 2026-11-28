@@ -143,6 +143,14 @@ export interface SearchPrefs {
     homeRecentClipCollapsed?: boolean;
     /** 桌面四栏大视窗自定义列宽记忆（像素值） */
     columnWidths?: ColumnWidths;
+    /** 指定常用语文档 ## 标题分段自动聚合（默认 true 开启） */
+    docSectionEnabled?: boolean;
+    /** 文档分段触发标题层级（默认 2 即 ## 标题，可选 3 即 ### 标题） */
+    docSectionHeadingLevel?: 2 | 3;
+    /** 全库 #常用语# 标签只读投影（默认 true 开启） */
+    tagProjectionEnabled?: boolean;
+    /** Protyle 编辑器行内 :简码 轻量自展开（默认 false 关闭，按需开启） */
+    inlineShortcodeExpand?: boolean;
 }
 
 export interface ColumnWidths {
@@ -395,6 +403,10 @@ export function normalizeState(raw: unknown): PluginState {
             clipPanelCollapsed: (obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).clipPanelCollapsed === true),
             homeRecentClipCollapsed: (obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).homeRecentClipCollapsed === true),
             columnWidths: normalizeColumnWidths((obj.search as SearchPrefs)?.columnWidths),
+            docSectionEnabled: !(obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).docSectionEnabled === false),
+            docSectionHeadingLevel: (obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).docSectionHeadingLevel === 3) ? 3 : 2,
+            tagProjectionEnabled: !(obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).tagProjectionEnabled === false),
+            inlineShortcodeExpand: (obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).inlineShortcodeExpand === true),
         },
         // 插入偏好默认开（F1/F3）；显式 false 才关
         insert: {

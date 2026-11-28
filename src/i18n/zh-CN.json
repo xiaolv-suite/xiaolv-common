@@ -813,5 +813,14 @@
   "dualPanel.cleanStripMarkdown": "清除 Markdown 格式 (纯文本化)",
   "dualPanel.cleanedStripMarkdown": "已清除 Markdown 格式",
   "dualPanel.cleanResultCopied": "{action}，已复制到剪贴板，可直接粘贴或点按插入",
-  "dualPanel.deleteGroupConfirm": "确定删除分组「{name}」？{childHint}下的 {n} 个条目将保留全部正文，仅移入「未分类」，之后可随时重新分组。"
+  "dualPanel.deleteGroupConfirm": "确定删除分组「{name}」？{childHint}下的 {n} 个条目将保留全部正文，仅移入「未分类」，之后可随时重新分组。",
+  "docSectionToggle": "库文档标题分段自动聚合",
+  "docSectionToggleSub": "将常用语库文档中每个 ## 标题到下个标题或 --- 分割线之间的全部块自动聚合成一条常用语（纯内存索引，不改写文档）",
+  "docSectionLevelLabel": "分段触发标题层级",
+  "docSectionLevelH2": "## 二级标题（默认，H1 自动作为分类）",
+  "docSectionLevelH3": "### 三级标题（H1/H2 自动作为层级分类）",
+  "tagProjectionToggle": "全库 #常用语 标签自动收录",
+  "tagProjectionToggleSub": "自动把全库任意笔记中带 #常用语# 或 #常用语/分类# 的块以只读引用投影入库，不改写原笔记",
+  "inlineShortcodeExpandToggle": "编辑器行内 :简码 实时展开（默认关闭）",
+  "inlineShortcodeExpandToggleSub": "在思源编辑区直接输入「:简码」并按空格或 Tab 展开；输入法组词态及代码块/公式内自动让路防误触"
 }
