@@ -9,14 +9,16 @@
 
 ---
 
-## 🚀 What's New in v0.10.92 (2026-11-28 Maintenance Release)
+## 🚀 What's New in v0.10.93 (2026-11-28 V2 Release)
 
-- **Cross-Device Snapshot Vault**: Integrated the shared ecosystem disaster-recovery vault to back up common items, templates, trigger rules, and preferences with one-click backup and cross-device merge restore (strictly excluding clipboard history passwords, API keys, and tokens);
-- **Unified AI Privacy Gate & Destination Clarity**: All AI polish, semantic search, snippet variants, and template expansion paths enforce the unified AI privacy gate, display exact destination labels on wait cards, and hard-block external models when SiYuan-only AI mode is active;
-- **Graphite-Mist Polish & Ergonomics**: Zero-macro instant copy with usage counting on row click / inline copy / Top-5 chips, instant `:shortcode + Tab` trigger during the 200ms debounce window, clipboard focus reading scoped to visible UI, and IME composition + focus-trap protection across variable forms and quick-pick lists.
+- **Shared `lv-kit` v200 Slimming & Litheness Compass Icon**: Adopted deterministic 5-chunk on-demand loading, unified Block Assistant governance (off by default, native menu integration), and restored SiYuan 3.8+ `litheness` 24×24 outline compass icon with `fill:none!important` guards across all inline outline SVGs;
+- **Cross-Device Vault & AI Privacy Gate**: Integrated `lvSnapshotVault` disaster recovery (strictly stripping clipboard history and secrets, with fail-closed pointer checks) and mandatory `lvAiGate` privacy confirmation with destination labels;
+- **Wave 2 Ergonomics**: Preserved zero-macro instant copy, `:shortcode + Tab` debounce fix, and IME guards with zero `:has(` and zero heavy blur.
 
 <details>
-<summary>View Historical Release Highlights (v0.10.91 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.10.92 and earlier)</summary>
+
+- **v0.10.92 (2026-11-27 Maintenance Release)**: Graphite-Mist 3-screen redesign, home recent clipboard strip, and multi-round walkthrough polish.
 
 - **v0.10.91 (2026-11-26 Milestone Release)**: Compact topbar & unmasked floating, high-density cards, standalone always-on-top desktop float window, shared Launchpad/AI Router/Block Assistant hubs, `.lv-ai-thinking` AI wait UX, and zero `:has()` / zero heavy-blur 60fps polish.
 </details>
@@ -59,7 +61,7 @@ Traditional solutions fall short:
 
 1. **SiYuan Marketplace (Recommended)**: Open `Settings → Marketplace → Plugins` in SiYuan, search for **"Lv Common"** (`小驴常用`), and click Install & Enable.
 2. **Manual Offline Install / Rollback**:
-   - Extract `package.zip` (or rollback archive `package-v0.10.92.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
+   - Extract `package.zip` (or rollback archive `package-v0.10.93.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
    - Enable **Lv Common** in `Settings → Plugins`.
 
 ---

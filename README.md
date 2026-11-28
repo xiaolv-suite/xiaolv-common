@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v0.10.92** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v0.10.93** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,14 +25,16 @@
 
 ---
 
-## 🚀 本次更新要点（v0.10.92 · 2026-11-28 稳定优化版）
+## 🚀 本次更新要点（v0.10.93 · 2026-11-28 第二版正式版）
 
-- **全生态跨机容灾快照**：接入全生态共享的跨机容灾中心，自动备份常用条目、模板、触发词与偏好配置，支持设置页一键备份与跨机恢复向导（自动剥离本地剪贴板历史与任何密钥凭证）；
-- **AI 隐私统一闸门与去向明示**：所有 AI 润色、语义找、变体与模板展开统一受全生态 AI 隐私闸门管控，外发等待卡片明示目标去向，开启「仅思源本体 AI」时 100% 阻断外部外发；
-- **石墨雾灰三屏极简与极速交互**：行点击 / 行内复制 / Top-5 零宏直走极速复制并自动计数，修复快敲 `:简码 + Tab` 防抖期失灵，剪贴板自动读取仅在弹窗或侧栏可见时触发，全面加固变量表单与快选列表的中文输入法合成期保护。
+- **全生态底座 v200 瘦身与原生罗盘图标**：接入 5 件根平铺确定性分包按需加载与唯一块助手收编（默认关闭、原生菜单融合、400ms 点选防抖），恢复小驴罗盘思源 3.8+ `litheness` 24×24 线性四宫格图标并全量加固内联线性 SVG；
+- **跨机容灾快照与 AI 隐私统一闸门**：接入 `lvSnapshotVault` 联合灾备中心（自动剥离剪贴板历史与任何密钥凭证），全链路 AI 润色/语义找/模板展开经 `lvAiGate` 隐私闸门与去向明示管控；
+- **Wave 2 保守微创与极速复制**：保持零宏行点击极速复制与自动计数、`:简码 + Tab` 即时触发与 IME 合成期保护，严守零 `:has(` 与 60fps 渲染。
 
 <details>
-<summary>展开查看历史版本更新记录（v0.10.91 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v0.10.92 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v0.10.92**：石墨雾灰三屏极简重构、首页最近剪贴板条带与多轮走查盲区清零。
 
 - **v0.10.91**：全生态大重构里程碑正式版，紧凑顶栏无遮罩悬浮、高密度卡片、桌面置顶独立窗、`.lv-ai-thinking` 等待卡与 60fps 优化。
 - **v0.10.90**：启动剪贴板自动监听静默 5 秒、CaptureDialog 惰性单例与卸载生命周期守卫。
@@ -147,7 +149,7 @@
 
 1. **思源集市安装（推荐）**：在思源笔记中打开 `设置 → 集市 → 插件`，搜索 **「小驴常用」**（或 `xiaolv-common`）点击下载并启用。
 2. **离线包手动安装 / 回滚升级**：
-   - 获取项目根目录产出的 `package.zip`（或回滚包 `package-v0.10.92.zip`）；
+   - 获取项目根目录产出的 `package.zip`（或回滚包 `package-v0.10.93.zip`）；
    - 解压到思源工作空间 `<workspace>/data/plugins/xiaolv-common/` 目录（确保 `plugin.json`、`index.js`、`index.css` 位于该目录根层）；
    - 在思源笔记 `设置 → 插件` 中开启「小驴常用」。
 
