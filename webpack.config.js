@@ -32,6 +32,8 @@ module.exports = (env, argv) => {
         new CopyPlugin({
             patterns: [
                 ...packageFilePatterns,
+                {from: "public/lv-kit-*.js", to: "./[name][ext]"},
+                {from: "public/lv-sponsor-card.png", to: "./[name][ext]"},
                 {from: "src/i18n", to: "./i18n"},
                 {from: "src/i18n/zh-CN.json", to: "./i18n/zh_CN.json"},
                 {from: "src/i18n/en.json", to: "./i18n/en_US.json"},
