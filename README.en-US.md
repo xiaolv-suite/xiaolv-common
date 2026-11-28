@@ -9,11 +9,11 @@
 
 ---
 
-## 🚀 What's New in v0.10.92 (2026-11-27 Maintenance Release)
+## 🚀 What's New in v0.10.92 (2026-11-28 Maintenance Release)
 
-- **Graphite-Mist Three-Screen Redesign**: Redesigned the Common panel, Quick Palette, and Capture form with aligned family pixel metrics, single header, `390×844` mobile sheet width, and native Dock SVG icons;
-- **Home Recent-Clipboard Strip & Walkthrough Polish**: Added home recent-clipboard strip; fixed Top-5 layout, Esc handling, light/dark contrast, quick-popover close listener, explicit cancel draft clear, and `aliasCheckTimer` cleanup on dialog destroy;
-- **Ecosystem `lv-kit` Alignment**: Synced zero-Protyle-DOM-residue fixes and Batch 1 A1–A4 updates with zero `:has(` and zero heavy blur.
+- **Cross-Device Snapshot Vault**: Integrated the shared ecosystem disaster-recovery vault to back up common items, templates, trigger rules, and preferences with one-click backup and cross-device merge restore (strictly excluding clipboard history passwords, API keys, and tokens);
+- **Unified AI Privacy Gate & Destination Clarity**: All AI polish, semantic search, snippet variants, and template expansion paths enforce the unified AI privacy gate, display exact destination labels on wait cards, and hard-block external models when SiYuan-only AI mode is active;
+- **Graphite-Mist Polish & Ergonomics**: Zero-macro instant copy with usage counting on row click / inline copy / Top-5 chips, instant `:shortcode + Tab` trigger during the 200ms debounce window, clipboard focus reading scoped to visible UI, and IME composition + focus-trap protection across variable forms and quick-pick lists.
 
 <details>
 <summary>View Historical Release Highlights (v0.10.91 and earlier)</summary>
@@ -134,6 +134,11 @@ Upon first launch, an onboarding dialog will appear:
 ### 6. Cross-Application Ecosystem & Protocol Bridges
 - **Global External Launcher Direct Access**: Support external tools (Quicker, Raycast, Alfred, AutoHotkey) invoking `window.xiaolvCommon.insertCommonItem()` or protocol commands.
 - **Lv Plugin Family Interoperability**: Seamlessly bridges with Lv SpeedSwitch, Lv Checkin, Lv Contacts, Lv Glean, and Lv Exam via the standardized `xiaolv-common/v1` protocol.
+
+### 7. Local-First Privacy, AI Gate & Snapshot Vault
+- **100% Local-First**: All snippets and settings live in your SiYuan workspace and local plugin storage — **zero telemetry, zero tracking, zero analytics SDKs**.
+- **Unified AI Privacy Gate**: AI features are off by default. Wait cards explicitly label the real destination (`SiYuan Built-in AI`, `User Custom Domain`, or `Local Ollama`). Enabling SiYuan-only AI mode or revoking shared-key permission hard-blocks external AI requests.
+- **Cross-Device Snapshot Vault**: Backups include your common library, templates, trigger rules, and preferences while **strictly excluding clipboard history and stripping any passwords, API keys, or tokens**.
 
 ---
 

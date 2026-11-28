@@ -17,6 +17,8 @@ import {buildProviderRows} from "../model/provider-section";
 import {queryEcosystemItems} from "./ecosystem";
 import {pushRecentQuery, removeRecentQuery} from "../model/storage";
 import {SearchMetaEntry, TransformKind} from "./ai";
+import {applyPlaceholders} from "../model/placeholders";
+import {LiteralVault} from "../model/variables";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "../ui/gm-icons";
 
@@ -148,6 +150,7 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
             item.setAttribute("aria-label", `${titleStr}${subParts ? ` (${subParts})` : ""}`);
             item.innerHTML = `<span class="xlc-quick-popover-num">${escapeHtml(String(numKey))}</span><span class="xlc-gm-type-ic-box xlc-gm-type-ic-box--sm" aria-hidden="true"></span><span class="xlc-quick-popover-main"><span class="xlc-quick-popover-title">${escapeHtml(titleStr)}</span><span class="xlc-quick-popover-sub">${escapeHtml(subParts)}</span></span><button type="button" class="xlc-quick-popover-copy" aria-label="复制">复制</button>`;
             item.addEventListener("keydown", (ev) => {
+                if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229) return;
                 if (ev.target !== item) return;
                 if (ev.key === "Enter" || ev.key === " ") {
                     ev.preventDefault();
@@ -235,6 +238,10 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     };
     const onKeydown = (ev: KeyboardEvent) => {
         if (dismissed) return;
+        if (ev.isComposing || ev.keyCode === 229) {
+            ev.stopPropagation?.();
+            return;
+        }
         if (ev.key === "Escape") {
             ev.preventDefault?.();
             ev.stopPropagation?.();
@@ -987,6 +994,29 @@ export function openSearchModal(
                     .map((e: any) => e.id);
             },
             getUsage: () => plugin.state.usage,
+            recordUsage: (itemId: string) => {
+                plugin.service.touchRecent(itemId);
+                plugin.recordUsage(itemId);
+                plugin.notifyExternalDataChange();
+            },
+            placeholdersEnabled: () => Boolean(plugin.state.search?.placeholders ?? true),
+            expandMacrosForCopy: async (entry: SearchEntry, raw: string) => {
+                let text = raw;
+                if (entry.itemType !== "code" && text.includes("{{xlc:snippet:") && plugin.library) {
+                    try { text = await plugin.library.expandSnippetRefs(text); } catch {}
+                }
+                const vault = new LiteralVault(text);
+                const enabled = Boolean(plugin.state.search?.placeholders ?? true);
+                const expanded = applyPlaceholders(
+                    text,
+                    new Date(),
+                    enabled,
+                    null,
+                    (v) => vault.seal(v),
+                    (v) => vault.unseal(v),
+                );
+                return vault.unseal(expanded);
+            },
             resetItemUsage: (itemId: string) => resetItemUsage(plugin, itemId),
             newItem: (titleCandidate?: string) => plugin.captureCoordinator.newManual(titleCandidate),
             newWithContent: (content: string, options?: {title?: string}) => plugin.captureCoordinator.newWithContent(content, options),

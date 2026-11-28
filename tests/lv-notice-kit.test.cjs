@@ -94,6 +94,11 @@ function setupMockDom() {
 
     global.document = mockDoc;
     global.window = {
+        __LV_KIT_CHUNKS__: {
+            "lv-kit-ai-hub": require("../public/lv-kit-ai-hub.js"),
+            "lv-kit-compass": require("../public/lv-kit-compass.js"),
+            "lv-kit-vault": require("../public/lv-kit-vault.js"),
+        },
         addEventListener(evt, fn, useCapture) {
             const list = eventListeners.get(evt) || [];
             list.push({fn, useCapture});
@@ -579,6 +584,24 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
 
     await t.test("aiSmartExpandTemplate · 模版根据上下文智能展开与补全", async () => {
         const originalFetch = global.fetch;
+        let fetchResponder = async (url, opts) => {
+            const reqBody = JSON.parse(opts.body);
+            assert.ok(reqBody.messages);
+            return {
+                ok: true,
+                status: 200,
+                async json() {
+                    return {
+                        choices: [{
+                            message: {
+                                content: "尊敬的项目组：请于 2026-11-05 前提交 核心功能开发周报，谢谢！"
+                            }
+                        }],
+                        model: "deepseek-chat"
+                    };
+                }
+            };
+        };
         try {
             lvAi.setConfig({
                 apiKey: "sk-test-ai-key",
@@ -586,24 +609,7 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
                 model: "deepseek-chat",
             });
 
-            global.fetch = async (url, opts) => {
-                const reqBody = JSON.parse(opts.body);
-                assert.ok(reqBody.messages);
-                return {
-                    ok: true,
-                    status: 200,
-                    async json() {
-                        return {
-                            choices: [{
-                                message: {
-                                    content: "尊敬的项目组：请于 2026-11-05 前提交 核心功能开发周报，谢谢！"
-                                }
-                            }],
-                            model: "deepseek-chat"
-                        };
-                    }
-                };
-            };
+            global.fetch = (url, opts) => fetchResponder(url, opts);
 
             const template = "尊敬的{{xlc:ask:team}}：请于 {{xlc:ask:deadline}} 前提交 {{xlc:ask:reportName}}，谢谢！";
             const expanded = await aiSmartExpandTemplate(template, {
@@ -615,7 +621,7 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
             assert.ok(expanded.includes("2026-11-05"));
 
             // 智能变量推断键值对测试
-            global.fetch = async () => ({
+            fetchResponder = async () => ({
                 ok: true,
                 status: 200,
                 async json() {

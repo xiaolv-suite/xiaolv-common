@@ -83,6 +83,7 @@ export interface XiaolvCommonPluginContext {
 
     noticeHubCleaner?: () => void;
     backupCleaner?: () => void;
+    vaultBackupCleaner?: () => void;
     launchpadCleaner?: () => void;
     mobileEntryCleaner?: () => void;
     searchCleaner?: () => void;
@@ -149,6 +150,7 @@ export interface XiaolvCommonPluginContext {
     notify: (kind: "info" | "error", message: string) => void;
     notifyExternalDataChange(): void;
     persistSoon(): void;
+    scheduleVaultBackup?(): void;
     persistSidecar(key: string, value: unknown, notifyFailure?: boolean): Promise<boolean> | void;
     invalidatePreviewCache(itemIds?: readonly string[]): void;
     recordUsage(itemId: string): void;

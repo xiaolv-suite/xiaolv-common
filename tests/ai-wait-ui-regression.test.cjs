@@ -195,6 +195,9 @@ function installGlobalDom(t) {
         removeEventListener: () => {},
     };
     const win = {
+        __LV_KIT_CHUNKS__: {
+            "lv-kit-ai-hub": require(path.join(ROOT, "public", "lv-kit-ai-hub.js")),
+        },
         document: doc,
         localStorage: {
             _map: new Map(),

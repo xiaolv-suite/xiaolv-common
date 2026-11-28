@@ -121,22 +121,34 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         const prevDoc = globalThis.document;
         const prevWin = globalThis.window;
 
+        const makeEl = (tag) => {
+            const node = {
+                tagName: tag,
+                id: "",
+                style: {},
+                children: [],
+                classList: { add() {}, remove() {} },
+                setAttribute() {},
+                getAttribute() { return ""; },
+                addEventListener() {},
+                appendChild(c) { this.children.push(c); return c; },
+                append(...cs) { this.children.push(...cs); },
+                querySelector() { return null; },
+                querySelectorAll() { return []; },
+                remove() { createdElement = null; },
+            };
+            return node;
+        };
+
         globalThis.document = {
+            head: { appendChild() {} },
             getElementById(id) {
                 if (id === "lv-desktop-launchpad-popover") return createdElement;
                 if (id === "lvLaunchpadDesktopEntry") return { getBoundingClientRect: () => ({ top: 0, bottom: 32, right: 100 }) };
                 return null;
             },
             createElement(tag) {
-                createdElement = {
-                    tagName: tag,
-                    id: "",
-                    style: {},
-                    classList: { add() {} },
-                    setAttribute() {},
-                    addEventListener() {},
-                    remove() { createdElement = null; },
-                };
+                createdElement = makeEl(tag);
                 return createdElement;
             },
             body: {
@@ -145,6 +157,7 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         };
 
         globalThis.window = { __LV_LAUNCHPAD_REGISTRY__: new Map(),
+            __LV_KIT_CHUNKS__: { "lv-kit-compass": require("../public/lv-kit-compass.js") },
             innerWidth: 1920,
             addEventListener() {},
             removeEventListener() {},
@@ -299,6 +312,7 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         const prevWin = globalThis.window;
 
         globalThis.document = {
+            head: { appendChild() {} },
             getElementById(id) {
                 if (id === "lv-desktop-launchpad-popover") return createdPopover;
                 if (id === "lvLaunchpadDesktopEntry") return { getBoundingClientRect: () => ({ top: 0, bottom: 32, right: 100 }) };
@@ -309,9 +323,14 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
                     tagName: tag,
                     id: "",
                     style: {},
+                    children: [],
                     classList: { add() {}, remove() {} },
                     setAttribute() {},
+                    getAttribute() { return ""; },
                     addEventListener() {},
+                    appendChild(c) { this.children.push(c); return c; },
+                    append(...cs) { this.children.push(...cs); },
+                    querySelector() { return null; },
                     querySelectorAll(sel) {
                         if (sel === ".lv-pop-tile") return [mockTile0, mockTile1];
                         return [];
@@ -326,6 +345,7 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         };
 
         globalThis.window = { __LV_LAUNCHPAD_REGISTRY__: new Map(),
+            __LV_KIT_CHUNKS__: { "lv-kit-compass": require("../public/lv-kit-compass.js") },
             innerWidth: 1920,
             innerHeight: 1080,
             addEventListener(ev, fn) {

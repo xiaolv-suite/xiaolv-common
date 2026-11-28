@@ -12,6 +12,7 @@ import {applyPlaceholders, transformCase} from "../model/placeholders";
 import {escapeHtml} from "../model/clipboard";
 import {matchProfilePreset} from "../model/storage";
 import {lvSurfaceStack, openNativeAssetPicker} from "../libs/lv-notice-kit";
+import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
 
 const TYPE_BADGES: Partial<Record<ItemType, string>> = {
     text: "TXT", markdown: "MD", url: "URL", code: "CODE",
@@ -118,6 +119,7 @@ export function openVariableFillCard(options: VariableFillOptions): void {
     const surfaceId = `xlc-varform-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     let closed = false;
     let surfacePopped = false;
+    let focusTrap: FocusTrapInstance | null = null;
     const popSurface = (): void => {
         if (surfacePopped) return;
         surfacePopped = true;
@@ -132,6 +134,8 @@ export function openVariableFillCard(options: VariableFillOptions): void {
         // 按钮确认/取消已自行结算，不在此重复触发（R138 结算语义）
         destroyCallback: () => {
             closed = true;
+            focusTrap?.release();
+            focusTrap = null;
             popSurface();
             if (liveDebounceTimer) {
                 clearTimeout(liveDebounceTimer);
@@ -743,6 +747,8 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             if (liveDebounceTimer) clearTimeout(liveDebounceTimer);
             if (settled) return;
             settled = true;
+            focusTrap?.release();
+            focusTrap = null;
             dialog.destroy();
             options.onCopy?.(collect());
         });
@@ -765,15 +771,25 @@ export function openVariableFillCard(options: VariableFillOptions): void {
         if (liveDebounceTimer) clearTimeout(liveDebounceTimer);
         if (settled) return;
         settled = true;
+        focusTrap?.release();
+        focusTrap = null;
         dialog.destroy();
         options.onConfirm(collect());
     };
     insertBtn.addEventListener("click", confirm);
     cancelBtn.addEventListener("click", doCancel);
+    dialog.element.addEventListener?.("keydown", (ev: KeyboardEvent) => {
+        if (ev.isComposing || ev.keyCode === 229) {
+            ev.stopPropagation();
+        }
+    });
     // Enter=插入（焦点在输入框时）；焦点在按钮上时由原生激活该按钮（取消=取消）
     root.addEventListener("keydown", (ev) => {
-        // IME 组合态（中文组词候选未上屏）：Enter 属选词，不得触发插入（对齐 dialog.ts 惯例，R138）
-        if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229) return;
+        // IME 组合态（中文组词候选未上屏）：Enter/Esc 属输入法内部操作，不得触发插入或关闭
+        if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229) {
+            ev.stopPropagation();
+            return;
+        }
         if (ev.key === "Escape") {
             ev.preventDefault();
             ev.stopPropagation();
@@ -783,6 +799,8 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             }
             if (settled) return;
             settled = true;
+            focusTrap?.release();
+            focusTrap = null;
             dialog.destroy();
             options.onCancel?.();
             return;
@@ -805,6 +823,8 @@ export function openVariableFillCard(options: VariableFillOptions): void {
                 }
                 if (settled) return;
                 settled = true;
+                focusTrap?.release();
+                focusTrap = null;
                 dialog.destroy();
                 options.onCopy(collect());
                 return;
@@ -825,19 +845,13 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             confirm();
             return;
         }
-        if (ev.key === "Tab") {
-            const focusables = Array.from(
-                root.querySelectorAll<HTMLElement>("input, textarea, select, button"),
-            ).filter((el) => !el.hasAttribute("disabled") && el.offsetParent !== null);
-            if (focusables.length === 0) return;
-            const index = focusables.indexOf(document.activeElement as HTMLElement);
-            ev.preventDefault();
-            const next = ev.shiftKey
-                ? (index - 1 + focusables.length) % focusables.length
-                : (index + 1) % focusables.length;
-            focusables[next]?.focus();
-        }
     });
+    focusTrap = createFocusTrap(dialog.element, {
+        initialFocus: inputs[0] ?? root,
+        restoreFocus: true,
+        fallbackToContainer: true,
+    });
+    focusTrap.activate();
     inputs[0]?.focus();
 }
 

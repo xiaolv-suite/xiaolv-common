@@ -19,7 +19,7 @@ import {openCsvTsvImportWizard} from "./csv-tsv-wizard";
 import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doctor";
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
-import {lvEcosystem, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
+import {lvEcosystem, lvSnapshotVault, lvSurfaceStack, mountLvAiThinkingCard, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
 import type {SanitizerOptions} from "../model/export-sanitizer";
 import {openSyncDiffModal} from "./sync-diff-modal";
@@ -2205,7 +2205,8 @@ function buildAiSection(ctx: SettingsUiContext, root: HTMLElement): void {
     aiSec.className = "xlc-form-field xlc-card";
     const aiLabel = document.createElement("span");
     aiLabel.className = "xlc-form-label";
-    aiLabel.textContent = t("aiSection");
+    const siyuanAiLabel = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
+    aiLabel.textContent = `${t("aiSection")}（${siyuanAiLabel}）`;
     aiSec.appendChild(aiLabel);
     const aiRow = (key: "enabled" | "shareContent", text: string, sub: string): HTMLInputElement => {
         const row = buildSwitchRow(text, sub, ctx.state.ai[key], (value) => {
@@ -3321,6 +3322,49 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
         fileInput.click();
     });
     dataBtns.appendChild(syncDiffBtn);
+
+    const vaultBackupBtn = mkBtn("🛡️ 立即备份到容灾中心", undefined, "settings.data.vaultBackupNow");
+    withFlight(vaultBackupBtn, async () => {
+        const res = await lvSnapshotVault.runBackupNow("xiaolv-common");
+        if (res?.ok) {
+            const msg = `已备份到跨机容灾中心（${res.recordCount ?? 0} 条记录${res.snapshotRevision ? ` · r${res.snapshotRevision}` : ""}）`;
+            ctx.notify("info", msg);
+            return {message: msg};
+        }
+        const reason = res?.reason || "unknown";
+        if (reason === "no_data_skip") {
+            const msg = "当前常用库为空，暂无可备份的数据";
+            ctx.notify("info", msg);
+            return {status: "empty" as const, message: msg};
+        }
+        if (reason === "empty_store_refused") {
+            throw new Error("本地常用库为空，已阻止覆盖云端已有快照");
+        }
+        if (reason === "revision_conflict") {
+            throw new Error("另一台设备已更新快照，请先打开全生态跨机恢复向导核对");
+        }
+        if (reason === "plaintext_secret_detected") {
+            throw new Error("检测到疑似明文密钥或密码，已拦截写入快照");
+        }
+        if (reason === "no_open_notebook") {
+            throw new Error("请先打开至少一个思源笔记本后再执行备份");
+        }
+        throw new Error(`容灾备份未完成：${reason}`);
+    }, {
+        flightLabel: "备份中…",
+        loading: "正在压缩并写入全生态跨机容灾中心…",
+        formatError: (err) => (err instanceof Error ? err.message : toErrorMessage(err)),
+    });
+
+    const vaultWizardBtn = mkBtn("🔄 全生态跨机恢复向导", undefined, "settings.data.vaultRestoreWizard");
+    withFlight(vaultWizardBtn, async () => {
+        await lvSnapshotVault.openRestoreWizardDialog();
+        return {message: "已打开全生态跨机恢复向导"};
+    }, {
+        flightLabel: "打开中…",
+        loading: "正在扫描云端跨机快照…",
+    });
+
     dataSec.appendChild(dataBtns);
     
     // 开箱即用套件市场直达入口（CAND-038 / TODO-FEAT-033）
@@ -3799,10 +3843,11 @@ async function runTagAudit(ctx: SettingsUiContext): Promise<"empty" | "shown" | 
         const waitHost = document.createElement("div");
         waitHost.className = "xlc-ai-thinking-host";
         body.appendChild(waitHost);
+        const siyuanAiLabel = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
         thinkingHandle = mountLvAiThinkingCard(waitHost, {
             scenario: "doc-judge",
             title: t("tagAuditTitle"),
-            subtitle: t("aiWorking"),
+            subtitle: `${t("aiWorking")} · 去向：${siyuanAiLabel}`,
             cancelLabel: `⏹ ${t("cancel")}`,
             signal: activeCtrl.signal,
             onCancel: () => {

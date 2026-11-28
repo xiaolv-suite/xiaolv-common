@@ -1153,6 +1153,16 @@ export class DockView {
         this.updateActiveRow();
     }
 
+    public isVisible(): boolean {
+        if (this.isDestroyed || !this.container) return false;
+        if (this.container.isConnected === false) return false;
+        if ("offsetParent" in this.container && this.container.offsetParent === null) return false;
+        try {
+            if (typeof this.container.closest === "function" && this.container.closest(".fn__none")) return false;
+        } catch {}
+        return true;
+    }
+
     public destroy(): void {
         this.isDestroyed = true;
         this.closeContextMenu();

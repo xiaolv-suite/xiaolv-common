@@ -1,5 +1,6 @@
 // 全生态基础设施套件注册（EcosystemSetup · S10）
-import {lvNotify, lvBackup, lvLaunchpad, lvOmnisearch, lvTicker} from "../libs/lv-notice-kit";
+import {lvNotify, lvBackup, lvSnapshotVault, lvLaunchpad, lvOmnisearch, lvTicker} from "../libs/lv-notice-kit";
+import {createXiaolvCommonVaultAdapter} from "./vault-adapter";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): void {
@@ -13,6 +14,10 @@ export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): v
             async () => plugin.dumpData(),
             async (data: any) => plugin.restoreData(data)
         );
+    } catch {}
+
+    try {
+        plugin.vaultBackupCleaner = lvSnapshotVault.register(createXiaolvCommonVaultAdapter(plugin));
     } catch {}
 
     plugin.syncLaunchpadRegistry();

@@ -2,6 +2,7 @@ import * as siyuan from "siyuan";
 import {Dialog, confirm} from "siyuan";
 import {PLUGIN_DISPLAY_VERSION} from "../constants";
 import {isMobileFrontend, lvSurfaceStack} from "../libs/lv-notice-kit";
+import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
 
 /**
  * 判定当前弹窗是否运行于移动端或窄屏（<=640px）视口环境。
@@ -192,6 +193,7 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
     const surfaceId = `xlc-text-prompt-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     let closed = false;
     let surfacePopped = false;
+    let focusTrap: FocusTrapInstance | null = null;
     const popSurface = (): void => {
         if (surfacePopped) return;
         surfacePopped = true;
@@ -203,6 +205,8 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
         width: isMobile ? "100vw" : "min(440px, 92vw)",
         destroyCallback: () => {
             closed = true;
+            focusTrap?.release();
+            focusTrap = null;
             popSurface();
         },
     });
@@ -265,6 +269,17 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
     actions.append(cancelBtn, submitBtn);
 
     form.append(field, actions);
+    form.addEventListener("keydown", (e) => {
+        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+            e.stopPropagation();
+            return;
+        }
+        if (e.key === "Escape") {
+            e.preventDefault();
+            e.stopPropagation();
+            dialog.destroy();
+        }
+    });
     form.addEventListener("submit", (e) => {
         e.preventDefault();
         const val = input.value;
@@ -276,6 +291,12 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
         options.onConfirm(val);
     });
     body.appendChild(form);
+    focusTrap = createFocusTrap(dialog.element, {
+        initialFocus: input,
+        restoreFocus: true,
+        fallbackToContainer: true,
+    });
+    focusTrap.activate();
     setTimeout(() => {
         input.focus();
         if (typeof input.select === "function") input.select();
@@ -414,11 +435,14 @@ export function openConfirmDialog(options: ConfirmDialogOptions): Dialog | null 
     const isMobile = isMobileDialogViewport();
     let confirmed = false;
     let surface: {onDestroy: () => void} | null = null;
+    let focusTrap: FocusTrapInstance | null = null;
     const dialog = new Dialog({
         title: options.title,
         content: "",
         width: isMobile ? "100vw" : "min(420px, 92vw)",
         destroyCallback: () => {
+            focusTrap?.release();
+            focusTrap = null;
             surface?.onDestroy();
             if (!confirmed) options.onCancel?.();
         },
@@ -468,6 +492,12 @@ export function openConfirmDialog(options: ConfirmDialogOptions): Dialog | null 
     actions.append(cancelBtn, confirmBtn);
     wrap.append(msgEl, actions);
     body.appendChild(wrap);
+    focusTrap = createFocusTrap(dialog.element, {
+        initialFocus: options.danger ? cancelBtn : confirmBtn,
+        restoreFocus: true,
+        fallbackToContainer: true,
+    });
+    focusTrap.activate();
     setTimeout(() => (options.danger ? cancelBtn : confirmBtn).focus(), 0);
     return dialog;
 }

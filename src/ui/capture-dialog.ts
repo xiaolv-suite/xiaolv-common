@@ -8,7 +8,7 @@ import {deriveOmniItemMetadata} from "../service/omni-search";
 import {itemBodyRestriction} from "../model/kramdown";
 import {newWriteKey, type CaptureDeps, type ICaptureDialogHost} from "./capture-types";
 import {getSessionDraft, setSessionDraft} from "../model/capture-draft";
-import {lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
+import {lvSurfaceStack, mountLvAiThinkingCard, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
 import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
 
 export function openCaptureFormDialog(
@@ -766,10 +766,12 @@ export function openCaptureFormDialog(
                 const ctrl = new AbortController();
                 tidyAbort = ctrl;
                 tidyThinkingHost.hidden = false;
+                const siyuanAiDest = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
                 const handle = mountLvAiThinkingCard(tidyThinkingHost, {
                     scenario: "transform",
                     compact: true,
                     title: `✦ ${t("aiTidy")}`,
+                    subtitle: `去向：${siyuanAiDest}`,
                     cancelLabel: `⏹ ${t("cancel")}`,
                     signal: ctrl.signal,
                     onCancel: () => {
@@ -912,10 +914,12 @@ export function openCaptureFormDialog(
             const ctrl = new AbortController();
             draftAbort = ctrl;
             draftThinkingHost.hidden = false;
+            const siyuanAiDest = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
             const handle = mountLvAiThinkingCard(draftThinkingHost, {
                 scenario: "transform",
                 compact: true,
                 title: `✦ ${t("aiDraft")}`,
+                subtitle: `去向：${siyuanAiDest}`,
                 cancelLabel: `⏹ ${t("cancel")}`,
                 signal: ctrl.signal,
                 onCancel: () => {

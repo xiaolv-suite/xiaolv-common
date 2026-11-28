@@ -5,7 +5,7 @@
 // 触控：44px 命中区、长按 550ms（移动 <10px 判定）弹动作菜单；不依赖 hover、不做坐标猜测。
 // AI：? 前缀语义找条目（默认仅元数据出域）；动作菜单 AI 变换（预览后选插入，原文永不被改写）。
 import {Dialog, Menu} from "siyuan";
-import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
+import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack, mountLvAiThinkingCard, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog, openTextPromptDialog} from "./dialog-dom";
 import {ITEM_TYPES, ItemType, deriveSmartSummary, isBlockId, kramdownToPlainText, parseSnippetAnnotations, extractCleanPayload} from "../model/item";
 import {ItemSortMode, ColumnWidths} from "../model/storage";
@@ -30,7 +30,7 @@ import {formatPlatformShortcut, detectShortcutConflicts} from "../model/hotkeys"
 import {calculateVirtualScrollWindow} from "./performance-utils";
 import {buildBundle, serializeCompactBundle, deserializeCompactBundle, COMPACT_BUNDLE_PREFIX, ExportBundle} from "../model/transfer";
 import {renderWechatArticleHtml, writeRichClipboard, formatItemContent, ItemCopyFormat, mergeTrayContents, TraySeparatorKind} from "../model/clipboard";
-import {transformCase} from "../model/placeholders";
+import {applyPlaceholders, transformCase} from "../model/placeholders";
 import {evaluateMathExpression} from "../model/calculator";
 
 import {AdjacentBlocksContext} from "../service/omni-search";
@@ -174,6 +174,12 @@ export interface DialogDeps {
     copyProviderPayload: (payload: string) => Promise<boolean>;
     /** 使用计数（F3 展示：行 meta 与预览徽标；侧车只读） */
     getUsage: () => Record<string, {count: number; lastAt: number}>;
+    /** 极速复制成功后同步计数与最近使用 */
+    recordUsage?: (itemId: string) => void;
+    /** 是否启用动态占位符（宏）展开 */
+    placeholdersEnabled?: () => boolean;
+    /** 含宏条目静默展开复制 */
+    expandMacrosForCopy?: (entry: SearchEntry, raw: string) => Promise<string>;
     /** 重置单条条目使用频次（ADR 0045 / T-0072） */
     resetItemUsage?: (itemId: string) => boolean;
     /** 一键极速灌入开箱即用行业套件（CAND-034 / TODO-FEAT-029） */
@@ -449,6 +455,10 @@ export class CommonSearchDialog {
         });
         this.dialog = dialog;
         dialog.element.addEventListener("keydown", (e) => {
+            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+                e.stopPropagation();
+                return;
+            }
             if (e.defaultPrevented) return;
             if (e.altKey && !e.ctrlKey && !e.metaKey && (e.key === "m" || e.key === "M")) {
                 void this.onKeydown(e);
@@ -1891,7 +1901,7 @@ export class CommonSearchDialog {
                 this.paintActive();
                 // 规范 5: 手机核心场景点击即复制 + 轻触感 haptic(12) + inline 打勾，坚决不弹窗
                 lvLaunchpad.haptic(12);
-                void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
+                void this.quickCopyEntry(entry).then((ok) => {
                     if (ok) {
                         lvNotify.inline(row, "已复制");
                         this.trackCopyCombo(entry);
@@ -2189,7 +2199,7 @@ export class CommonSearchDialog {
                 const entry = this.results[this.activeIndex];
                 if (entry) {
                     lvLaunchpad.haptic(12);
-                    void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
+                    void this.quickCopyEntry(entry).then((ok) => {
                         if (ok) {
                             lvNotify.inline(insertBtn, "已复制");
                             this.trackCopyCombo(entry);
@@ -3160,11 +3170,12 @@ export class CommonSearchDialog {
                 this.semanticWaitHost = waitHost;
                 list.innerHTML = "";
                 list.appendChild(waitHost);
+                const siyuanAiLabel = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
                 const thinkingHandle = mountLvAiThinkingCard(waitHost, {
                     scenario: "general",
                     compact: true,
                     title: this.deps.t("aiFound"),
-                    subtitle: text.slice(1).trim(),
+                    subtitle: `${text.slice(1).trim()} · 去向：${siyuanAiLabel}`,
                     cancelLabel: `⏹ ${this.deps.t("cancel")}`,
                     signal: controller.signal,
                     onCancel: () => {
@@ -3650,8 +3661,7 @@ export class CommonSearchDialog {
                 e.stopPropagation();
                 if (chipMoved) return;
                 lvLaunchpad.haptic(12);
-                const text = await this.resolveEntryFullText(entry);
-                const ok = await this.deps.copyText(text);
+                const ok = await this.quickCopyEntry(entry);
                 if (ok) {
                     iconSpan.textContent = "✓";
                     lvNotify.inline(chip, "已复制");
@@ -4350,7 +4360,7 @@ export class CommonSearchDialog {
                 copyBtn.setAttribute("aria-label", "复制常用语");
                 copyBtn.addEventListener("click", (e) => {
                     e.stopPropagation();
-                    void this.resolveEntryFullText(entry).then((text) => this.deps.copyText(text)).then((ok) => {
+                    void this.quickCopyEntry(entry).then((ok) => {
                         if (ok) {
                             copyBtn.textContent = "✓ 已复制";
                             lvNotify.inline(copyBtn, "已复制");
@@ -5265,6 +5275,10 @@ export class CommonSearchDialog {
         document.addEventListener("pointerdown", dismiss, true);
         // Esc 关闭提供方菜单（隔离宿主全局 Esc，防整弹窗连带关闭；R112）
         menu.addEventListener("keydown", (e) => {
+            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+                e.stopPropagation();
+                return;
+            }
             if (e.key === "Escape") {
                 e.preventDefault();
                 e.stopPropagation();
@@ -5516,6 +5530,10 @@ export class CommonSearchDialog {
         document.addEventListener("pointerdown", dismiss, true);
         // 键盘无障碍漫游：Esc 关闭、↑↓ 项间循环切换、Home/End 直达首尾
         menu.addEventListener("keydown", (e) => {
+            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+                e.stopPropagation();
+                return;
+            }
             if (e.key === "Escape") {
                 e.preventDefault();
                 e.stopPropagation();
@@ -5898,6 +5916,38 @@ export class CommonSearchDialog {
     private tempQueryBeforeHistory = "";
     private navigatingHistory = false;
 
+    public isOpen(): boolean {
+        return Boolean(this.dialog && !this.isDestroying && this.dialog.element?.isConnected !== false);
+    }
+
+    private async quickCopyEntry(entry: SearchEntry): Promise<boolean> {
+        const raw = await this.resolveEntryFullText(entry);
+        let text = raw;
+        const isLibItem = !entry.isOmni && !(entry as any).isSample;
+        if (isLibItem && (hasDynamicMacros(raw) || raw.includes("{{xlc:snippet:"))) {
+            if (this.deps.expandMacrosForCopy) {
+                text = await this.deps.expandMacrosForCopy(entry, raw);
+            } else {
+                const vault = new LiteralVault(raw);
+                const enabled = this.deps.placeholdersEnabled?.() ?? true;
+                const expanded = applyPlaceholders(
+                    raw,
+                    new Date(),
+                    enabled,
+                    null,
+                    (v) => vault.seal(v),
+                    (v) => vault.unseal(v),
+                );
+                text = vault.unseal(expanded);
+            }
+        }
+        const ok = await this.deps.copyText(text);
+        if (ok && isLibItem) {
+            try { this.deps.recordUsage?.(entry.id); } catch {}
+        }
+        return ok;
+    }
+
     private async resolveEntryFullText(entry: SearchEntry): Promise<string> {
         if ((entry as any).isSample) return entry.content || entry.summary || entry.title || "";
         if (entry.content) return entry.content;
@@ -6270,6 +6320,7 @@ export class CommonSearchDialog {
             }
         };
         const onDocKey = (ev: KeyboardEvent) => {
+            if (ev.isComposing || ev.keyCode === 229) return;
             if (ev.key === "Escape") {
                 this.menuDismiss?.();
             }
@@ -6659,6 +6710,10 @@ export class CommonSearchDialog {
                 textToolsSearch.placeholder = "搜索文本工具…";
                 textToolsSearch.setAttribute("aria-label", "搜索文本工具");
                 textToolsSearch.addEventListener("keydown", (ev) => {
+                    if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229) {
+                        ev.stopPropagation();
+                        return;
+                    }
                     if (ev.key !== "Escape") ev.stopPropagation();
                 });
 
@@ -8358,10 +8413,12 @@ export class CommonSearchDialog {
             if (box) {
                 box.classList.add("xlc-menu-preview--thinking");
                 box.classList.remove("xlc-status--error");
+                const siyuanAiLabel = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
                 thinkingHandle = mountLvAiThinkingCard(box, {
                     scenario: "transform",
                     compact: true,
                     title: label,
+                    subtitle: `去向：${siyuanAiLabel}`,
                     cancelLabel: `⏹ ${this.deps.t("cancel")}`,
                     signal: controller.signal,
                     onCancel: () => {
@@ -8422,6 +8479,10 @@ export class CommonSearchDialog {
         // Esc 关闭动作菜单（键盘可达性）；stopPropagation 隔离宿主 Dialog 的全局 Esc，
         // 防止「只想关菜单」时整个弹窗被连带关闭（R112）
         const escHandler = (e: KeyboardEvent) => {
+            if (e.isComposing || e.keyCode === 229) {
+                e.stopPropagation();
+                return;
+            }
             if (e.key === "Escape") {
                 e.preventDefault();
                 e.stopPropagation();
@@ -8440,6 +8501,10 @@ export class CommonSearchDialog {
             next?.focus();
         };
         menu.addEventListener("keydown", (e) => {
+            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+                e.stopPropagation();
+                return;
+            }
             if (e.key === "ArrowDown") {
                 e.preventDefault();
                 e.stopPropagation();
@@ -8484,8 +8549,11 @@ export class CommonSearchDialog {
     }
 
     private async onKeydown(e: KeyboardEvent): Promise<void> {
-        // IME 组合态（中文组词）：Enter/方向键属选词与候选导航，不得触发插入或移动选中（R138）
-        if (e.isComposing || e.keyCode === 229) return;
+        // IME 组合态（中文组词）：Enter/Esc/方向键属选词与候选导航，不得触发插入、关闭或移动选中（R138）
+        if (e.isComposing || e.keyCode === 229) {
+            e.stopPropagation();
+            return;
+        }
         // 键盘可能在搜索框、结果行或列表容器任一层触发：统一由 this.dialog 根节点定位
         const list = this.dialog?.element.querySelector<HTMLElement>(".xlc-list");
         const input = this.dialog?.element.querySelector<HTMLInputElement>(".xlc-search-input");
@@ -8906,19 +8974,45 @@ export class CommonSearchDialog {
         } else if (e.key === "Tab") {
             const root = this.dialog?.element;
             if (!root) return;
+            const active = document.activeElement as HTMLElement | null;
+            // 与 lv-focus-trap.ts 对齐：焦点在悬浮菜单/提示内时放行；非最顶层弹窗时让路
+            if (active && typeof active.closest === "function" && active.closest('.b3-menu, #commonMenu, .protyle-hint, [role="menu"]')) {
+                return;
+            }
+            if (typeof document !== "undefined" && typeof document.querySelectorAll === "function") {
+                const dialogs = Array.from(document.querySelectorAll<HTMLElement>(".b3-dialog__container")).filter((d) =>
+                    d && d.isConnected !== false && !d.classList?.contains?.("fn__none") && d.style?.display !== "none"
+                );
+                const ownDialog = typeof root.querySelector === "function" ? root.querySelector<HTMLElement>(".b3-dialog__container") : null;
+                if (dialogs.length > 0 && ownDialog) {
+                    const topDialog = dialogs[dialogs.length - 1]!;
+                    if (topDialog !== ownDialog && !topDialog.contains(ownDialog) && !ownDialog.contains(topDialog)) {
+                        return;
+                    }
+                }
+            }
             const focusables = Array.from(root.querySelectorAll<HTMLElement>(
                 'input:not([disabled]):not([type="hidden"]), select:not([disabled]), button:not([disabled]), [tabindex="0"]:not([disabled])'
             )).filter((el) => el.offsetParent !== null);
             if (focusables.length === 0) return;
             const first = focusables[0];
             const last = focusables[focusables.length - 1];
-            const active = document.activeElement as HTMLElement | null;
 
             // 搜索输入框按 Tab 时：
             const input = root.querySelector<HTMLInputElement>(".xlc-search-input");
             if (input && active === input && !e.shiftKey) {
+                // 修复快敲 :简码 + Tab 在 200ms 防抖期失灵：立即冲洗防抖并同步匹配
+                if (this.inputDebounce) {
+                    clearTimeout(this.inputDebounce);
+                    this.inputDebounce = null;
+                    await this.refresh();
+                }
                 // G27 / ADR 0080 / TASK-20261031: 若输入框存在唯一精确简码或别名匹配项，按 Tab 闪电直达插入
-                const exactMatch = findExactShortcodeMatch(this.results, input.value) || findExactAliasMatch(this.results, input.value);
+                let exactMatch = findExactShortcodeMatch(this.results, input.value) || findExactAliasMatch(this.results, input.value);
+                if (!exactMatch) {
+                    const pool = this.getPromoteLibraryEntries();
+                    exactMatch = findExactShortcodeMatch(pool, input.value) || findExactAliasMatch(pool, input.value);
+                }
                 if (exactMatch && !this.primaryBusy && !this.varFormOpen) {
                     e.preventDefault();
                     await this.runPrimary(exactMatch);

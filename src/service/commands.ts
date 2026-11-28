@@ -12,7 +12,7 @@ import {LibraryService, SourceHealth} from "./library";
 import {isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown, writeRichClipboard} from "../model/clipboard";
 import {callBridge} from "../ecosystem-bridge-kit";
 import {lvActivity, withDocLock, withLvAiWait} from "../libs/lv-notice-kit";
-import {aiSmartExpandTemplate, type AiSettings} from "./ai";
+import {aiSmartExpandTemplate, assertCommonExternalAiAllowed, isAiPolicyBlockedError, resolveCommonAiDestination, type AiSettings} from "./ai";
 import {
     detectMobileHost,
     getSelectionInfo,
@@ -1114,16 +1114,21 @@ export class ActionExecutor {
             if (fills) {
                 kramdown = expandAsks(kramdown, fills, vault ? (v) => vault.seal(v) : undefined);
             } else if (context?.smartExpand) {
+                assertCommonExternalAiAllowed();
+                const dest = resolveCommonAiDestination("external");
                 try {
                     kramdown = await withLvAiWait({
                         scenario: "transform",
                         title: `AI 模板智能展开 · ${item.title || "常用模版"}`,
-                        subtitle: context?.docTitle ? `上下文：${context.docTitle}` : "正在结合上下文智能填充变量",
+                        subtitle: context?.docTitle ? `去向：${dest.label} · 上下文：${context.docTitle}` : `去向：${dest.label}`,
                         cancelLabel: "⏹ 取消生成",
                     }, async (signal) => {
                         return aiSmartExpandTemplate(kramdown, context, this.getAiSettings?.(), signal);
                     });
-                } catch {
+                } catch (err) {
+                    if (isAiPolicyBlockedError(err)) {
+                        throw err;
+                    }
                     // 降级使用普通展开
                 }
             }

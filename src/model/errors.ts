@@ -44,6 +44,10 @@ export function formatAiError(
     maxContentChars = 4000,
 ): string {
     const name = getErrorProperty(error, "name");
+    const code = getErrorProperty(error, "code");
+    if (name === "LvAiPolicyBlockedError" || code === "LV_AI_POLICY_BLOCKED") {
+        return toErrorMessage(error, t("aiDisabled"));
+    }
     if (name === "AiUnavailableError") {
         const reason = getErrorProperty(error, "reason");
         switch (reason) {

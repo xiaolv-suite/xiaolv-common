@@ -9,6 +9,8 @@ export interface ClipboardMonitorOptions {
     setHistory: (history: ClipboardHistoryEntry[]) => void;
     getLimit: () => number;
     persistSoon: () => void;
+    /** 仅当搜索弹窗打开或侧栏 Dock 可见时才在 focus 时主动读取系统剪贴板，消除后台权限弹窗 */
+    shouldReadOnFocus?: () => boolean;
 }
 
 export class ClipboardMonitor implements IDisposable {
@@ -17,6 +19,7 @@ export class ClipboardMonitor implements IDisposable {
     private readonly setHistory: (history: ClipboardHistoryEntry[]) => void;
     private readonly getLimit: () => number;
     private readonly persistSoon: () => void;
+    private readonly shouldReadOnFocus?: () => boolean;
 
     private trackingTimer: ReturnType<typeof setTimeout> | null = null;
     private listenerCleanup: (() => void) | null = null;
@@ -30,6 +33,7 @@ export class ClipboardMonitor implements IDisposable {
         this.setHistory = options.setHistory;
         this.getLimit = options.getLimit;
         this.persistSoon = options.persistSoon;
+        this.shouldReadOnFocus = options.shouldReadOnFocus;
     }
 
     /**
@@ -90,6 +94,7 @@ export class ClipboardMonitor implements IDisposable {
 
         const onWindowFocus = async () => {
             if (this.disposed || !this.isEnabled()) return;
+            if (this.shouldReadOnFocus && !this.shouldReadOnFocus()) return;
             const now = Date.now();
             if (now - this.lastFocusReadAt < 1500) return;
             this.lastFocusReadAt = now;

@@ -13,7 +13,7 @@ import {ClipboardMonitor} from "./service/clipboard-monitor"; import {PreviewCac
 import {DiscoveryCoordinator} from "./service/discovery-coordinator"; import {DiscoveryReceipt, DiscoveryService, DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService} from "./service/omni-search"; import type {CommonSearchDialog} from "./ui/dialog"; import type {SearchScope} from "./ui/empty-state"; import type {DiscoveryDialogController} from "./ui/discovery-dialog";
 import {CaptureDialog} from "./ui/capture"; import {safePerfMark, safePerfMeasure} from "./model/perf"; import {BridgeRegistry} from "./service/bridge-registry"; import type {DockView, DockViewDeps} from "./ui/dock-view";
-import type {StarterPackMeta} from "./service/prompt-pack"; import {lvNotify} from "./libs/lv-notice-kit"; import {DiscoveryViewsHelper} from "./service/discovery-views";
+import type {StarterPackMeta} from "./service/prompt-pack"; import {lvNotify, lvSnapshotVault} from "./libs/lv-notice-kit"; import {DiscoveryViewsHelper} from "./service/discovery-views";
 import {closeQuickAccessPopover, searchContext as searchContextHelper, receiptText as receiptTextHelper, resetItemUsage as resetItemUsageHelper} from "./service/search-context"; import {EcosystemHandlers} from "./service/ecosystem-handlers";
 import {setupPluginCommands} from "./service/commands-setup"; import {setupSecondaryMenuHandlers} from "./service/menu-handlers"; import {setupEcosystemIntegrations} from "./service/ecosystem-setup";
 import {DockAndSlashService} from "./service/dock-and-slash"; import {createCaptureDeps} from "./service/capture-deps"; import {handleKernelAccessFailure, prefetchSourceHealth} from "./service/kernel-health";
@@ -70,7 +70,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     public lastHealthPrefetch = 0; public providerFailureSeen = new Set<string>();
     public accessFailureNoticeAt: Record<"auth" | "permission", number> = {auth: 0, permission: 0};
     private scrimClickCleaner?: (() => void); private secondaryMenuCleaner?: (() => void);
-    public noticeHubCleaner?: (() => void); public backupCleaner?: (() => void); public launchpadCleaner?: (() => void);
+    public noticeHubCleaner?: (() => void); public backupCleaner?: (() => void); public vaultBackupCleaner?: (() => void); public launchpadCleaner?: (() => void);
     public mobileEntryCleaner?: (() => void); public searchCleaner?: (() => void); public dateCrossCleaner?: (() => void);
 
     async onload(): Promise<void> {
@@ -96,7 +96,8 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
             getHistory: () => this.state.clipboardHistory || [],
             setHistory: (history) => { this.state.clipboardHistory = history; },
             getLimit: () => this.state.clipboardHistoryLimit ?? 30,
-            persistSoon: () => this.persistSoon(),
+            persistSoon: () => this.storageManager?.persistStateSoon(this.state),
+            shouldReadOnFocus: () => Boolean(this.searchDialog?.isOpen?.() || this.dockView?.isVisible?.()),
         });
         this.disposer.add(this.clipboardMonitor);
 
@@ -275,23 +276,40 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         else lvNotify.capsule({ source: "小驴常用", message, duration: 2500 });
     };
 
+    public scheduleVaultBackup(): void {
+        if (this.unloading || !this.sidecarReady) return;
+        try { lvSnapshotVault.scheduleAutoBackup("xiaolv-common"); } catch {}
+    }
+
     public notifyExternalDataChange(): void {
         this.cachedWatchedIds = null; this.cachedLibDocIds = null;
         this.searchDialog?.refreshAfterExternalChange();
         void this.dockView?.refresh(); void this.updateProtyleSlash(true);
         this.syncLaunchpadRegistry();
+        this.scheduleVaultBackup();
     }
 
-    public persistSoon(): void { this.storageManager.persistStateSoon(this.state); }
+    public persistSoon(): void {
+        this.storageManager.persistStateSoon(this.state);
+        this.scheduleVaultBackup();
+    }
 
-    public persistSidecar(key: string, value: unknown, notifyFailure = true): Promise<boolean> {
+    public async persistSidecar(key: string, value: unknown, notifyFailure = true): Promise<boolean> {
         if (key === STORAGE_KEYS.state && (!this.storageManager || !this.storageManager.isStateWritable())) {
             if (notifyFailure) this.notify("error", this.i18nFn()("sidecarReadOnly"));
-            return Promise.resolve(false);
+            return false;
         }
-        if (key === STORAGE_KEYS.state) return this.storageManager?.saveStateNow(value as PluginState, notifyFailure) ?? Promise.resolve(false);
-        if (key === STORAGE_KEYS.config) return this.storageManager?.saveConfig(value as LibraryConfig, notifyFailure) ?? Promise.resolve(false);
-        return Promise.resolve(false);
+        if (key === STORAGE_KEYS.state) {
+            const ok = await (this.storageManager?.saveStateNow(value as PluginState, notifyFailure) ?? Promise.resolve(false));
+            if (ok) this.scheduleVaultBackup();
+            return ok;
+        }
+        if (key === STORAGE_KEYS.config) {
+            const ok = await (this.storageManager?.saveConfig(value as LibraryConfig, notifyFailure) ?? Promise.resolve(false));
+            if (ok) this.scheduleVaultBackup();
+            return ok;
+        }
+        return false;
     }
 
     public invalidatePreviewCache(itemIds?: readonly string[]): void { this.cachedWatchedIds = null; this.cachedLibDocIds = null; this.searchCoordinator?.invalidatePreview(itemIds); }
@@ -381,6 +399,8 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.unloading = true;
         try { this.noticeHubCleaner?.(); } catch {} this.noticeHubCleaner = undefined;
         try { this.backupCleaner?.(); } catch {} this.backupCleaner = undefined;
+        try { this.vaultBackupCleaner?.(); } catch {} this.vaultBackupCleaner = undefined;
+        try { lvSnapshotVault.unregister("xiaolv-common"); } catch {}
         try { this.launchpadCleaner?.(); } catch {} this.launchpadCleaner = undefined;
         try { this.mobileEntryCleaner?.(); } catch {} this.mobileEntryCleaner = undefined;
         try { this.searchCleaner?.(); } catch {} this.searchCleaner = undefined;

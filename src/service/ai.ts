@@ -9,7 +9,8 @@
 import {LIMITS} from "../constants";
 import {formatAiError as formatAiErrorBase, getErrorProperty} from "../model/errors";
 import {listAskFields} from "../model/variables";
-import {lvAi} from "../libs/lv-notice-kit";
+import {assertLvAiChannelAllowed, lvAi, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
+import {LvAiPolicyBlockedError, type LvAiDestinationInfo} from "../libs/lv-ai-gate";
 
 export interface IKernelTransport {
     request<T = unknown>(endpoint: AiEndpointName, payload?: Record<string, unknown>, options?: {signal?: AbortSignal}): Promise<T>;
@@ -30,6 +31,35 @@ export class AiUnavailableError extends Error {
         super(`ai unavailable: ${reason}`);
         this.name = "AiUnavailableError";
     }
+}
+
+export function isAiPolicyBlockedError(err: unknown): boolean {
+    if (err instanceof LvAiPolicyBlockedError) return true;
+    const name = getErrorProperty(err, "name");
+    const code = getErrorProperty(err, "code");
+    return name === "LvAiPolicyBlockedError" || code === "LV_AI_POLICY_BLOCKED";
+}
+
+export function resolveCommonAiDestination(mode: "siyuan" | "external" = "external"): LvAiDestinationInfo {
+    if (mode === "siyuan") {
+        return resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"});
+    }
+    const cfg = lvAi.getConfig();
+    const endpoint = cfg?.endpoint || "https://api.deepseek.com/v1";
+    return resolveLvAiDestinationLabel({channel: "user_custom", endpoint});
+}
+
+export function assertCommonExternalAiAllowed(): LvAiDestinationInfo & {pluginId: string} {
+    const cfg = lvAi.getConfig();
+    const endpoint = cfg?.endpoint || "https://api.deepseek.com/v1";
+    const usesSharedKey = !(cfg?.apiKey && cfg.apiKey.trim());
+    return assertLvAiChannelAllowed({
+        pluginId: "xiaolv-common",
+        source: "小驴常用",
+        channel: "user_custom",
+        endpoint,
+        usesSharedKey,
+    });
 }
 
 export function formatAiError(err: unknown, t: (key: string, ...args: string[]) => string): string {
@@ -234,6 +264,12 @@ export class AiAssistant {
     /** 可用性预检：未启用 → disabled；模型清单为空 → not-configured；预检失败视为未配置（上游吞错）。 */
     async preflight(): Promise<{ok: true} | {ok: false; reason: "disabled" | "not-configured" | "transport"}> {
         if (!this.settings.enabled) return {ok: false, reason: "disabled"};
+        assertLvAiChannelAllowed({
+            pluginId: "xiaolv-common",
+            source: "小驴常用",
+            channel: "siyuan",
+            endpoint: "/api/ai/listModels",
+        });
         try {
             const models = await this.transport.request<Array<unknown>>("listModels", {});
             return Array.isArray(models) && models.length > 0 ? {ok: true} : {ok: false, reason: "not-configured"};
@@ -249,11 +285,18 @@ export class AiAssistant {
             // 与 prompt 截断阈值统一：不再存在「>4000 字静默截断出域」的诚实性盲区（R138）
             throw new AiUnavailableError("content-too-long");
         }
+        assertLvAiChannelAllowed({
+            pluginId: "xiaolv-common",
+            source: "小驴常用",
+            channel: "siyuan",
+            endpoint: "/api/ai/chatGPT",
+        });
         if (signal?.aborted) throw new AiUnavailableError("cancelled");
         let raw: unknown;
         try {
             raw = await this.transport.request<string>("chatGPT", {msg: prompt}, signal ? {signal} : undefined);
         } catch (err) {
+            if (isAiPolicyBlockedError(err)) throw err;
             if (
                 signal?.aborted
                 || getErrorProperty(err, "kind") === "cancelled"
@@ -347,6 +390,7 @@ export async function aiSmartExpandTemplate(
     signal?: AbortSignal,
 ): Promise<string> {
     assertAiContentAllowed(settings, templateText.length);
+    const dest = assertCommonExternalAiAllowed();
     if (signal?.aborted) throw new AiUnavailableError("cancelled");
     const fields = listAskFields(templateText);
     const prompt = [
@@ -363,15 +407,17 @@ export async function aiSmartExpandTemplate(
     try {
         const res = await lvAi.chat({
             source: "小驴常用",
+            expectedOrigin: dest.origin || undefined,
             messages: [
                 { role: "system", content: "你是一个专业的高效写作与排版助手。严格按照用户的上下文对模板进行变量填充与展开，保持原有 Markdown 排版格式，直接输出结果。" },
                 { role: "user", content: prompt }
             ],
             temperature: 0.3,
             signal,
-        });
+        } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
         return res.content.trim() || templateText;
     } catch (err) {
+        if (isAiPolicyBlockedError(err)) throw err;
         if (signal?.aborted || getErrorProperty(err, "name") === "AbortError") {
             throw new AiUnavailableError("cancelled");
         }
@@ -389,6 +435,7 @@ export async function aiSmartFillVariables(
     settings: AiSettings = DEFAULT_AI_SETTINGS,
 ): Promise<Record<string, string>> {
     assertAiContentAllowed(settings, templateText.length);
+    const dest = assertCommonExternalAiAllowed();
     const fields = listAskFields(templateText);
     if (fields.length === 0) return {};
     const prompt = [
@@ -403,17 +450,19 @@ export async function aiSmartFillVariables(
     try {
         const res = await lvAi.chat({
             source: "小驴常用",
+            expectedOrigin: dest.origin || undefined,
             messages: [
                 { role: "system", content: "你是一个智能表单变量分析助手。分析上下文并只输出形如 {\"varName\": \"value\"} 的 JSON 键值对。" },
                 { role: "user", content: prompt }
             ],
             temperature: 0.2
-        });
+        } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
         const jsonStr = res.content.match(/\{[\s\S]*\}/)?.[0];
         if (jsonStr) {
             return JSON.parse(jsonStr);
         }
     } catch (err) {
+        if (isAiPolicyBlockedError(err)) throw err;
         console.warn("[lvAi] 智能填充变量失败:", err);
     }
     return {};
@@ -429,6 +478,7 @@ export async function aiGenerateSnippetVariants(
     signal?: AbortSignal,
 ): Promise<SnippetVariant[]> {
     assertAiContentAllowed(settings, content.length);
+    const dest = assertCommonExternalAiAllowed();
     if (signal?.aborted) throw new AiUnavailableError("cancelled");
     const prompt = [
         `请为常用文本片段「${title}」生成 3 个不同语气的变体版本：`,
@@ -451,14 +501,16 @@ export async function aiGenerateSnippetVariants(
     try {
         res = await lvAi.chat({
             source: "小驴常用",
+            expectedOrigin: dest.origin || undefined,
             messages: [
                 { role: "system", content: "你是一个专业的文本重构与文案润色大师。严格按要求的格式输出三个语气的变体 JSON。" },
                 { role: "user", content: prompt }
             ],
             temperature: 0.4,
             signal,
-        });
+        } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
     } catch (err) {
+        if (isAiPolicyBlockedError(err)) throw err;
         if (signal?.aborted || getErrorProperty(err, "name") === "AbortError") {
             throw new AiUnavailableError("cancelled");
         }
