@@ -9,6 +9,7 @@ import {
 } from "../model/storage";
 import {STORAGE_KEYS, SIDECAR_LOAD_TIMEOUT_MS} from "../constants";
 import {readWithTimeout} from "../model/startup";
+import {isLvSyncLockError, lvWithSyncRetry} from "../libs/lv-notice-kit";
 
 export interface IStorageBackend {
     loadData(key: string): Promise<unknown>;
@@ -97,7 +98,10 @@ export class StorageManager {
     public async loadConfig(): Promise<ConfigLoadResult> {
         this.clearCache(STORAGE_KEYS.config);
         const res = await readWithTimeout(
-            () => this.backend.loadData(STORAGE_KEYS.config),
+            () => lvWithSyncRetry(
+                () => this.backend.loadData(STORAGE_KEYS.config),
+                {maxRetries: this.maxRetries, baseDelayMs: this.retryDelayMs},
+            ),
             this.loadTimeoutMs
         );
         if (!res.ok) {
@@ -115,7 +119,10 @@ export class StorageManager {
     public async loadState(): Promise<StateLoadResult> {
         this.clearCache(STORAGE_KEYS.state);
         const res = await readWithTimeout(
-            () => this.backend.loadData(STORAGE_KEYS.state),
+            () => lvWithSyncRetry(
+                () => this.backend.loadData(STORAGE_KEYS.state),
+                {maxRetries: this.maxRetries, baseDelayMs: this.retryDelayMs},
+            ),
             this.loadTimeoutMs
         );
         if (!res.ok) {
@@ -206,7 +213,7 @@ export class StorageManager {
                 } catch (err: any) {
                     const isLockConflict = this.isTransientLockError(err);
                     if (isLockConflict && attempt <= this.maxRetries) {
-                        await new Promise((r) => setTimeout(r, this.retryDelayMs * attempt));
+                        await new Promise((r) => setTimeout(r, this.retryDelayMs * 2 ** (attempt - 1)));
                         continue;
                     }
 
@@ -263,6 +270,7 @@ export class StorageManager {
 
     private isTransientLockError(err: unknown): boolean {
         if (!err) return false;
+        if (isLvSyncLockError(err)) return true;
         const msg = String((err as any)?.message || err).toLowerCase();
         return (
             msg.includes("lock") ||

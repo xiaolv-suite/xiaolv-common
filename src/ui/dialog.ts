@@ -5,7 +5,7 @@
 // 触控：44px 命中区、长按 550ms（移动 <10px 判定）弹动作菜单；不依赖 hover、不做坐标猜测。
 // AI：? 前缀语义找条目（默认仅元数据出域）；动作菜单 AI 变换（预览后选插入，原文永不被改写）。
 import {Dialog, Menu} from "siyuan";
-import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack, mountLvAiThinkingCard, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
+import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog, openTextPromptDialog} from "./dialog-dom";
 import {ITEM_TYPES, ItemType, deriveSmartSummary, isBlockId, kramdownToPlainText, parseSnippetAnnotations, extractCleanPayload} from "../model/item";
 import {ItemSortMode, ColumnWidths} from "../model/storage";
@@ -17,7 +17,7 @@ import {toErrorMessage} from "../model/errors";
 import {SearchEntry, SearchQuery, splitSearchTokens, findExactAliasMatch, findExactShortcodeMatch, parseSearchPrefix} from "../model/search";
 import {BatchTagCategoryPatch, BatchOperationReceipt} from "../model/batch-ops";
 import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
-import {TransformKind} from "../service/ai";
+import {resolveCommonAiDestination, TransformKind} from "../service/ai";
 import {ProviderRow} from "../model/provider-section";
 import {AskField, askFieldTag, hasCursorToken, listAskFields, listSnippetRefs, expandAsks, applyAskDefaults, LiteralVault, stripCursorToken, stripAllVariables, hasDynamicMacros, expandMacroPreview} from "../model/variables";
 import type {VariableFillOptions} from "./variable-form";
@@ -607,11 +607,19 @@ export class CommonSearchDialog {
             }
             const activeEl = typeof document !== "undefined" ? document.activeElement : null;
             const activeTag = activeEl ? activeEl.tagName : "";
+            const isEditable = Boolean(
+                activeEl
+                && (activeTag === "INPUT"
+                    || activeTag === "TEXTAREA"
+                    || activeTag === "SELECT"
+                    || activeEl.getAttribute?.("contenteditable") === "true"
+                    || (activeEl as HTMLElement).isContentEditable === true)
+            );
             const isInputFocused = Boolean(
                 activeEl
                 && typeof root.contains === "function"
                 && root.contains(activeEl)
-                && (activeTag === "INPUT" || activeTag === "TEXTAREA")
+                && isEditable
             );
             const shrunkVsWindow = curWinH > 0 && vvHeight > 0 && vvHeight < curWinH * 0.78;
             const shrunkVsBase = baseHeight > 540 && vvHeight > 0 && vvHeight < baseHeight * 0.78;
@@ -1018,7 +1026,7 @@ export class CommonSearchDialog {
         miniCloseBtn.className = "xlc-mini-bar-btn xlc-mini-bar-btn--close";
         miniCloseBtn.dataset.xlcControl = "search.mini.close";
         miniCloseBtn.textContent = "×";
-        miniCloseBtn.title = this.deps.t("close") || "关闭 (Esc)";
+        miniCloseBtn.title = isMobile ? (this.deps.t("close") || "关闭") : (this.deps.t("close") || "关闭 (Esc)");
         miniCloseBtn.setAttribute("aria-label", this.deps.t("close") || "关闭");
         miniCloseBtn.addEventListener("click", () => this.destroy());
 
@@ -1030,7 +1038,9 @@ export class CommonSearchDialog {
             const surroundBanner = document.createElement("div");
             surroundBanner.className = "xlc-surround-banner";
             surroundBanner.dataset.xlcControl = "search.surround-banner";
-            surroundBanner.textContent = `✦ 选区包裹模式（已选 ${this.deps.surroundText.length} 字符）· 选中下方模板按回车即可直接包裹替换`;
+            surroundBanner.textContent = isMobile
+                ? `✦ 选区包裹模式（已选 ${this.deps.surroundText.length} 字符）· 点选下方模板即可直接包裹替换`
+                : `✦ 选区包裹模式（已选 ${this.deps.surroundText.length} 字符）· 选中下方模板按回车即可直接包裹替换`;
             top.appendChild(surroundBanner);
         }
         const topMain = document.createElement("div");
@@ -3204,7 +3214,7 @@ export class CommonSearchDialog {
                 this.semanticWaitHost = waitHost;
                 list.innerHTML = "";
                 list.appendChild(waitHost);
-                const siyuanAiLabel = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
+                const siyuanAiLabel = resolveCommonAiDestination().label;
                 const thinkingHandle = mountLvAiThinkingCard(waitHost, {
                     scenario: "general",
                     compact: true,
@@ -4643,10 +4653,11 @@ export class CommonSearchDialog {
             }
             const query = this.lastQueryText.trim();
             if (this.currentScope === "all-notes" && /(?:in|path|book|box):/i.test(query)) {
+                const isMobile = this.deps.isMobile();
                 const clearScopeBtn = document.createElement("button");
                 clearScopeBtn.type = "button";
                 clearScopeBtn.className = "b3-button xlc-btn-primary xlc-empty-action";
-                clearScopeBtn.textContent = "🔍 清除路径限定，在全库无限制搜索 (Alt+⌫)";
+                clearScopeBtn.textContent = isMobile ? "🔍 清除路径限定，在全库无限制搜索" : "🔍 清除路径限定，在全库无限制搜索 (Alt+⌫)";
                 clearScopeBtn.setAttribute("aria-label", "清除路径限定，在全库无限制搜索");
                 clearScopeBtn.addEventListener("click", () => {
                     const input = this.dialog?.element.querySelector<HTMLInputElement>(".xlc-search-input");
@@ -6812,13 +6823,14 @@ export class CommonSearchDialog {
             }
 
             // 快捷插入块引用/嵌入块 + 复制块引用语法 (Alt+B / Alt+E / Alt+R)
+            const isMobile = this.deps.isMobile();
             const targetBlockId = resolveEntryBlockId(entry);
             if (isBlockId(targetBlockId)) {
                 if (entry.itemType !== "blockref") {
-                    addAction("((•))", (this.deps.t("insertBlockRef") || "插入为思源块引用") + " (Alt+B)", () => this.insertEntryEmbedOrRef(entry, "ref"), "xlc-menu-item", false);
-                    addAction("{{•}}", (this.deps.t("insertEmbed") || "插入为思源同步嵌入块") + " (Alt+E)", () => this.insertEntryEmbedOrRef(entry, "embed"), "xlc-menu-item", false);
+                    addAction("((•))", (this.deps.t("insertBlockRef") || "插入为思源块引用") + (isMobile ? "" : " (Alt+B)"), () => this.insertEntryEmbedOrRef(entry, "ref"), "xlc-menu-item", false);
+                    addAction("{{•}}", (this.deps.t("insertEmbed") || "插入为思源同步嵌入块") + (isMobile ? "" : " (Alt+E)"), () => this.insertEntryEmbedOrRef(entry, "embed"), "xlc-menu-item", false);
                 }
-                addAction("((•))", "复制块引用语法 (Alt+R)", async () => {
+                addAction("((•))", isMobile ? "复制块引用语法" : "复制块引用语法 (Alt+R)", async () => {
                     const anchor = (entry.title || entry.summary || "引用").slice(0, 50).replace(/[\r\n]+/g, " ");
                     const refCode = buildBlockRef(targetBlockId, anchor);
                     await this.deps.copyProviderPayload(refCode);
@@ -6826,7 +6838,7 @@ export class CommonSearchDialog {
             }
 
             // 快捷复制清洗纯文本 (Alt+Shift+R)
-            addAction("📄", "复制纯文本 (Alt+Shift+R)", async () => {
+            addAction("📄", isMobile ? "复制纯文本" : "复制纯文本 (Alt+Shift+R)", async () => {
                 const raw = entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id);
                 const plain = kramdownToPlainText(raw || entry.summary || "");
                 await this.deps.copyProviderPayload(plain);
@@ -6920,7 +6932,7 @@ export class CommonSearchDialog {
                             });
                         });
                     } else if (this.deps.createFromOmni) {
-                        addSilent("⭐", "一键沉淀为常用语 (Alt+S)", async () => {
+                        addSilent("⭐", isMobile ? "一键沉淀为常用语" : "一键沉淀为常用语 (Alt+S)", async () => {
                             const ok = await this.deps.createFromOmni!(entry);
                             if (ok) {
                                 this.capturedOmniIds.add(entry.id);
@@ -8547,7 +8559,7 @@ export class CommonSearchDialog {
                     }, "xlc-menu-item", this.deps.t("resetItemUsage", String(useCount)));
                 }
                 // 加入连续取用队列（解决单条必须进多选的断点）
-                addSilent("📋", "加入连续取用队列 (⌥⇧Q)", async () => {
+                addSilent("📋", isMobile ? "加入连续取用队列" : "加入连续取用队列 (⌥⇧Q)", async () => {
                     const content = await this.resolveEntryFullText(entry);
                     const queue = getActivePasteQueue();
                     queue.add({
@@ -8558,9 +8570,9 @@ export class CommonSearchDialog {
                     });
                     this.syncQueueChipRef?.();
                     this.deps.notify?.("info", `已加入连续取用队列（当前共 ${queue.size()} 项）`);
-                }, "xlc-menu-item", "加入连续取用队列，随后按 ⌥⇧Q 依次取用上屏");
+                }, "xlc-menu-item", isMobile ? "加入连续取用队列，可在菜单中依次取用" : "加入连续取用队列，随后按 ⌥⇧Q 依次出栈粘贴");
                 // 删除 = 危险动作，固定语义红（样式层区分；确认弹窗不变）
-                addSilent("🗑", this.deps.t("delete"), () => this.deps.deleteItem(entry.id), "xlc-menu-item xlc-menu-item--danger", `${this.deps.t("delete")} (Alt+Delete)`);
+                addSilent("🗑", this.deps.t("delete"), () => this.deps.deleteItem(entry.id), "xlc-menu-item xlc-menu-item--danger", isMobile ? this.deps.t("delete") : `${this.deps.t("delete")} (Alt+Delete)`);
             }
             // 插入到指定文档（菜单内联文档选择器；无活动编辑器场景的主路径）
             const toDocBtn = this.menuButton("⤓", this.deps.t("insertToDoc"), "xlc-menu-item", () => {
@@ -8748,7 +8760,7 @@ export class CommonSearchDialog {
             if (box) {
                 box.classList.add("xlc-menu-preview--thinking");
                 box.classList.remove("xlc-status--error");
-                const siyuanAiLabel = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
+                const siyuanAiLabel = resolveCommonAiDestination().label;
                 thinkingHandle = mountLvAiThinkingCard(box, {
                     scenario: "transform",
                     compact: true,
@@ -11086,7 +11098,7 @@ export class CommonSearchDialog {
         exitBtn.className = "b3-button xlc-btn-ghost";
         exitBtn.dataset.xlcControl = "search.batch.exit";
         exitBtn.setAttribute("aria-label", "退出多选模式");
-        exitBtn.textContent = "退出多选 (Esc)";
+        exitBtn.textContent = this.deps.isMobile() ? "退出多选" : "退出多选 (Esc)";
         exitBtn.addEventListener("click", () => this.exitMultiSelectMode());
 
         actions.append(batchCaptureBtn, batchMergeBtn, queueBtn, addTagBtn, removeTagBtn, setCatBtn, exitBtn);

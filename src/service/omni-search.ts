@@ -11,6 +11,7 @@ import {deriveTitle, deriveSummary, inferItemType, isBlockId, ItemType} from "..
 import {inferTypeFromText} from "../model/item";
 import {bodyWriteRestriction} from "../model/kramdown";
 import {getPinyinAdapter} from "../model/pinyin";
+import {formatKernelErrorForUser} from "../model/errors";
 import {safeDocTitleFromHPath} from "../libs/lv-notice-kit";
 
 export interface OmniSearchOptions {
@@ -571,7 +572,7 @@ export async function updateDocBlock(
         });
         return {success: true};
     } catch (e: any) {
-        return {success: false, error: e?.message || "kernel error updating block"};
+        return {success: false, error: formatKernelErrorForUser(e, "更新块失败，请稍后重试")};
     }
 }
 

@@ -2,6 +2,7 @@
 // 只允许本文件登记的官方端点；新增端点须先在上游 kernel/api/router.go 核对请求/响应结构。
 import {LIMITS} from "../constants";
 import {getErrorProperty, toErrorMessage} from "../model/errors";
+import {isLvSyncLockError} from "../libs/lv-notice-kit";
 
 export type KernelPayload = Record<string, unknown>;
 
@@ -102,8 +103,7 @@ export const ENDPOINTS = {
     batchGetBlockAttrs: "/api/attr/batchGetBlockAttrs",
     setBlockAttrs: "/api/attr/setBlockAttrs",
     exportMdContent: "/api/export/exportMdContent",
-    // AI（宿主「设置→人工智能」的模型；插件不存密钥。router.go L663/L673）
-    chatGPT: "/api/ai/chatGPT",
+    // AI 模型清单（用于可用性预检；对话补全已统一迁移至 lvAi.chat）
     listModels: "/api/ai/listModels",
 } as const;
 
@@ -149,10 +149,12 @@ function isAbortError(err: unknown): boolean {
 }
 
 function shouldRetry(err: unknown, endpoint: EndpointName): boolean {
+    if (isAbortError(err)) return false;
+    if (isLvSyncLockError(err)) return true;
     if (!RETRYABLE_ENDPOINTS.has(endpoint)) return false;
     if (err instanceof KernelTimeoutError) return true;
     if (err instanceof KernelError) return err.kind === "network" || err.kind === "timeout";
-    return !isAbortError(err);
+    return true;
 }
 
 function waitBeforeRetry(delayMs: number, signal: AbortSignal): Promise<void> {
@@ -209,23 +211,12 @@ export function createKernelClient(options: {
         const effectiveTimeout = Number.isFinite(requestedTimeout) ? Math.max(1, requestedTimeout) : LIMITS.kernelTimeoutMs;
         let timer: ReturnType<typeof setTimeout> | undefined;
         const targetUrl = ENDPOINTS[endpoint];
-        const isAi = (endpoint === "chatGPT" || targetUrl?.startsWith("/api/ai/")) && typeof window !== "undefined";
-        const requestPromise = isAi && typeof fetch === "function"
-            ? fetch(targetUrl, {
-                method: "POST",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify(payload ?? {}),
-                signal: controller.signal,
-            }).then(async (res) => {
-                const text = await res.text();
-                try { return JSON.parse(text); } catch { return { code: res.ok ? 0 : -1, msg: text, data: text }; }
-            })
-            : Promise.resolve().then(() => doFetch(targetUrl, payload, {
-                signal: controller.signal,
-                attempt,
-                timeoutMs: effectiveTimeout,
-                idempotencyKey: requestOptions.idempotencyKey,
-            }));
+        const requestPromise = Promise.resolve().then(() => doFetch(targetUrl, payload, {
+            signal: controller.signal,
+            attempt,
+            timeoutMs: effectiveTimeout,
+            idempotencyKey: requestOptions.idempotencyKey,
+        }));
         const timeoutPromise = new Promise<never>((_, reject) => {
             timer = setTimeout(() => {
                 controller.abort();

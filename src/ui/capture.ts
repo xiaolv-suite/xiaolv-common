@@ -5,7 +5,7 @@ import {openConfirmDialog} from "./dialog-dom";
 declare const __webpack_require__: unknown;
 declare const require: any;
 import {ItemType, inferTypeFromText, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
-import {toErrorMessage} from "../model/errors";
+import {formatKernelErrorForUser} from "../model/errors";
 import {type CaptureDraft, getSessionDraft, setSessionDraft} from "../model/capture-draft";
 import {newWriteKey, type CaptureDeps} from "./capture-types";
 export {newWriteKey, type CaptureDeps};
@@ -75,7 +75,7 @@ export class CaptureDialog {
         try {
             await action();
         } catch (err) {
-            this.deps.notify("error", this.deps.t("kernelError", toErrorMessage(err)));
+            this.deps.notify("error", formatKernelErrorForUser(err, "捕获失败，请稍后重试"));
         } finally {
             this.activeCaptures.delete(key);
         }
@@ -94,7 +94,7 @@ export class CaptureDialog {
         try {
             sel = this.deps.getSelectionText();
         } catch (err) {
-            this.deps.notify("error", this.deps.t("kernelError", toErrorMessage(err)));
+            this.deps.notify("error", formatKernelErrorForUser(err, "读取当前选区失败，请稍后重试"));
             return;
         }
         const text = sel.text.trim();
@@ -169,7 +169,7 @@ export class CaptureDialog {
         try {
             dup = await this.deps.findDuplicate(content);
         } catch (err) {
-            this.deps.notify("error", this.deps.t("kernelError", toErrorMessage(err)));
+            this.deps.notify("error", formatKernelErrorForUser(err, "查重校验失败，请稍后重试"));
             return;
         }
         if (dup) {
@@ -186,7 +186,7 @@ export class CaptureDialog {
                 source: {sourceType: "clipboard"},
             }, {idempotencyKey: newWriteKey("clipboard")});
         } catch (err) {
-            this.deps.notify("error", this.deps.t("kernelError", toErrorMessage(err)));
+            this.deps.notify("error", formatKernelErrorForUser(err, "保存失败，请稍后重试"));
             return;
         }
         if (created.ok) {
@@ -402,7 +402,7 @@ export class CaptureDialog {
         void import(/* webpackChunkName: "capture-dialog" */ "./capture-dialog").then(({openCaptureFormDialog}) => {
             openCaptureFormDialog(this, this.deps, defaultText, defaultType, sourceBlockId, overrides);
         }).catch((err) => {
-            this.deps.notify("error", this.deps.t("kernelError", toErrorMessage(err)));
+            this.deps.notify("error", formatKernelErrorForUser(err, "打开新建窗口失败，请稍后重试"));
         });
     }
 }

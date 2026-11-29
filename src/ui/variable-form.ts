@@ -3,7 +3,7 @@
 // 填充值仅作用于本次插入（草稿不回写库）；同名重复变量只询问一次（listAskFields 已去重）。
 // 安全：字段名/选项一律 textContent 注入，绝不 innerHTML。
 import {Dialog} from "siyuan";
-import {getDialogBody, isMobileDialogViewport, markSovereignDialog, openTextPromptDialog} from "./dialog-dom";
+import {bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, markSovereignDialog, openTextPromptDialog} from "./dialog-dom";
 import {AskField, askFieldTag, expandAsks, LiteralVault, stripCursorToken} from "../model/variables";
 import {ItemType} from "../model/item";
 import {applyPlaceholders} from "../model/placeholders";
@@ -94,30 +94,12 @@ export function openVariableFillCard(options: VariableFillOptions): void {
         }, 150);
     };
 
-    const handleViewport = () => {
-        if (!container || typeof window === "undefined" || !window.visualViewport) return;
-        const vv = window.visualViewport;
-        const isMobile = isMobileDialogViewport();
-        if (isMobile && typeof container.style?.setProperty === "function") {
-            container.style.setProperty("--xlc-vv-height", `${vv.height}px`);
-        }
-        const offset = Math.max(0, window.innerHeight - vv.height);
-        if (container.style) {
-            container.style.paddingBottom = offset > 0 ? `${offset + 8}px` : "";
-        }
-        if (isMobile && offset > 0 && typeof document !== "undefined") {
-            const active = document.activeElement as HTMLElement | null;
-            if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
-                ensureInputVisible(active);
-            }
-        }
-    };
-
     const isMobileModal = isMobileDialogViewport();
     const surfaceId = `xlc-varform-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     let closed = false;
     let surfacePopped = false;
     let focusTrap: FocusTrapInstance | null = null;
+    let viewportCleanup: (() => void) | null = null;
     const popSurface = (): void => {
         if (surfacePopped) return;
         surfacePopped = true;
@@ -139,12 +121,10 @@ export function openVariableFillCard(options: VariableFillOptions): void {
                 clearTimeout(liveDebounceTimer);
                 liveDebounceTimer = null;
             }
-            if (typeof window !== "undefined" && window.visualViewport) {
-                window.visualViewport.removeEventListener("resize", handleViewport);
-                window.visualViewport.removeEventListener("scroll", handleViewport);
-            }
-            if (typeof container?.style?.removeProperty === "function") {
-                container.style.removeProperty("--xlc-vv-height");
+            viewportCleanup?.();
+            viewportCleanup = null;
+            if (typeof dialog.element?.style?.removeProperty === "function") {
+                dialog.element.style.removeProperty("--lv-vv-h");
             }
             if (!settled) options.onCancel?.();
         },
@@ -170,9 +150,18 @@ export function openVariableFillCard(options: VariableFillOptions): void {
         if (isMobileModal) container.classList.add("xlc-mobile-modal");
     }
 
-    if (typeof window !== "undefined" && window.visualViewport) {
-        window.visualViewport.addEventListener("resize", handleViewport);
-        window.visualViewport.addEventListener("scroll", handleViewport, { passive: true });
+    if (isMobileModal) {
+        viewportCleanup = bindMobileKeyboardViewport(dialog.element, {
+            container,
+            onKeyboardOpen: () => {
+                if (typeof document !== "undefined") {
+                    const active = document.activeElement as HTMLElement | null;
+                    if (active && (active.tagName === "INPUT" || active.tagName === "TEXTAREA" || active.tagName === "SELECT")) {
+                        ensureInputVisible(active);
+                    }
+                }
+            },
+        });
     }
 
     const body = getDialogBody(dialog.element);

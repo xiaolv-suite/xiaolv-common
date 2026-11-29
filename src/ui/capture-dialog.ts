@@ -1,14 +1,15 @@
 // 捕获对话框表单渲染（CaptureDialog Surface · S8 动态分包）
 import {Dialog} from "siyuan";
-import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
+import {adaptSecondaryDialogForMobile, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
 import {ItemType, cleanShortcode, extractKramdownNativeTags, inferTypeFromText, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
-import {formatAiError, toErrorMessage} from "../model/errors";
+import {formatAiError, formatKernelErrorForUser} from "../model/errors";
 import {LIMITS} from "../constants";
 import {deriveOmniItemMetadata} from "../service/omni-search";
+import {resolveCommonAiDestination} from "../service/ai";
 import {itemBodyRestriction} from "../model/kramdown";
 import {newWriteKey, type CaptureDeps, type ICaptureDialogHost} from "./capture-types";
 import {getSessionDraft, setSessionDraft} from "../model/capture-draft";
-import {lvSurfaceStack, mountLvAiThinkingCard, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
+import {lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
 import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
 
 export function openCaptureFormDialog(
@@ -72,6 +73,7 @@ export function openCaptureFormDialog(
     const surfaceId = `xlc-capture-dialog-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     let surfacePopped = false;
     let focusTrap: FocusTrapInstance | null = null;
+    let viewportCleanup: (() => void) | null = null;
     const popSurface = (): void => {
         if (surfacePopped) return;
         surfacePopped = true;
@@ -108,10 +110,8 @@ export function openCaptureFormDialog(
             focusTrap = null;
             hostInstance.formOpen = false;
             hostInstance.currentDialog = null;
-            if (typeof window !== "undefined" && window.visualViewport) {
-                window.visualViewport.removeEventListener("resize", handleViewport);
-                window.visualViewport.removeEventListener("scroll", handleViewport);
-            }
+            viewportCleanup?.();
+            viewportCleanup = null;
             ++tidySeq;
             ++draftSeq;
             if (aliasInitTimer !== null) {
@@ -149,15 +149,9 @@ export function openCaptureFormDialog(
     mountPlatformDialogTitleWrap(dialog.element, t("newItem"));
     adaptSecondaryDialogForMobile(dialog, t("close"));
 
-    // 移动端虚拟键盘避让（动态计算高度偏移，防遮挡操作区）
-    const handleViewport = () => {
-        if (!container || typeof window === "undefined" || !window.visualViewport) return;
-        const offset = Math.max(0, window.innerHeight - window.visualViewport.height);
-        container.style.paddingBottom = offset > 0 ? `${offset + 12}px` : "";
-    };
-    if (typeof window !== "undefined" && window.visualViewport) {
-        window.visualViewport.addEventListener("resize", handleViewport);
-        window.visualViewport.addEventListener("scroll", handleViewport, { passive: true });
+    // 移动端虚拟键盘避让（基线高度 + --lv-vv-h + lv-keyboard-open，兼容 Android adjustResize）
+    if (isMobileModal) {
+        viewportCleanup = bindMobileKeyboardViewport(dialog.element, {container});
     }
     const body = getDialogBody(dialog.element);
     if (!body) {
@@ -766,7 +760,7 @@ export function openCaptureFormDialog(
                 const ctrl = new AbortController();
                 tidyAbort = ctrl;
                 tidyThinkingHost.hidden = false;
-                const siyuanAiDest = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
+                const siyuanAiDest = resolveCommonAiDestination().label;
                 const handle = mountLvAiThinkingCard(tidyThinkingHost, {
                     scenario: "transform",
                     compact: true,
@@ -914,7 +908,7 @@ export function openCaptureFormDialog(
             const ctrl = new AbortController();
             draftAbort = ctrl;
             draftThinkingHost.hidden = false;
-            const siyuanAiDest = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
+            const siyuanAiDest = resolveCommonAiDestination().label;
             const handle = mountLvAiThinkingCard(draftThinkingHost, {
                 scenario: "transform",
                 compact: true,
@@ -985,7 +979,9 @@ export function openCaptureFormDialog(
     }
     const footNote = document.createElement("span");
     footNote.className = "xlc-gm-cap-foot-note";
-    footNote.textContent = "点「取消」立即清空草稿；误按 Esc 或点遮罩自动保留防丢";
+    footNote.textContent = isMobileModal
+        ? "点「取消」立即清空草稿；误关弹窗将自动保留防丢"
+        : "点「取消」立即清空草稿；误按 Esc 或点遮罩自动保留防丢";
     actions.appendChild(footNote);
     const footBtns = document.createElement("div");
     footBtns.className = "xlc-gm-cap-foot-btns";
@@ -1170,7 +1166,7 @@ export function openCaptureFormDialog(
                 saveBtn.disabled = false;
                 saveBtn.textContent = t("save");
                 cancelBtn.disabled = false;
-                deps.notify("error", t("kernelError", toErrorMessage(err)));
+                deps.notify("error", formatKernelErrorForUser(err, "保存失败，请稍后重试"));
             });
         };
         void deps.findDuplicate(contentValue).then((dup) => {
@@ -1199,7 +1195,7 @@ export function openCaptureFormDialog(
             saveBtn.disabled = false;
             saveBtn.textContent = t("save");
             cancelBtn.disabled = false;
-            deps.notify("error", t("kernelError", toErrorMessage(err)));
+            deps.notify("error", formatKernelErrorForUser(err, "查重校验失败，请稍后重试"));
         });
     });
     footBtns.appendChild(cancelBtn);

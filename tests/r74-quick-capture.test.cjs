@@ -184,7 +184,7 @@ test("保存当前块：异步读取异常转换为可见错误回执", async ()
         },
     });
     await dialog.captureCurrentBlock();
-    assert.ok(calls.notified.some((n) => n.kind === "error" && n.message.includes("block unavailable")));
+    assert.ok(calls.notified.some((n) => n.kind === "error" && !n.message.includes("block unavailable") && !n.message.includes("/api/")));
 });
 
 test("快速捕获：剪贴板来源不错误绑定当前活动文档", async () => {

@@ -19,7 +19,8 @@ import {openCsvTsvImportWizard} from "./csv-tsv-wizard";
 import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doctor";
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
-import {lvEcosystem, lvSnapshotVault, lvSurfaceStack, mountLvAiThinkingCard, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
+import {lvEcosystem, lvSnapshotVault, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
+import {resolveCommonAiDestination} from "../service/ai";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
 import type {SanitizerOptions} from "../model/export-sanitizer";
 import {openSyncDiffModal} from "./sync-diff-modal";
@@ -1795,7 +1796,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
     nameRow.appendChild(nameInput);
     const createBtn = document.createElement("button");
     createBtn.type = "button";
-    createBtn.className = "b3-button xlc-btn-primary";
+    createBtn.className = "b3-button";
     createBtn.dataset.xlcControl = "setup.newdoc.create";
     createBtn.style.whiteSpace = "nowrap";
     createBtn.textContent = t("create");
@@ -1997,7 +1998,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
     }
     const nextBtn = document.createElement("button");
     nextBtn.type = "button";
-    nextBtn.className = "b3-button xlc-btn-primary";
+    nextBtn.className = "b3-button";
     nextBtn.dataset.xlcControl = "setup.next";
     nextBtn.textContent = t("setupNext");
     nextBtn.setAttribute("aria-label", t("setupNext"));
@@ -2156,6 +2157,8 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
             root.insertBefore(nextStepsEl, root.firstChild);
         }
         stepsEl = nextStepsEl;
+        oneClickCard.style.display = step === 1 ? "flex" : "none";
+        manualDivider.style.display = step === 1 ? "flex" : "none";
         step1.style.display = step === 1 ? "" : "none";
         hint.style.display = step === 1 ? "" : "none";
         usageGuide.style.display = step === 1 && !showQuickStart ? "" : "none";
@@ -2205,7 +2208,7 @@ function buildAiSection(ctx: SettingsUiContext, root: HTMLElement): void {
     aiSec.className = "xlc-form-field xlc-card";
     const aiLabel = document.createElement("span");
     aiLabel.className = "xlc-form-label";
-    const siyuanAiLabel = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
+    const siyuanAiLabel = resolveCommonAiDestination().label;
     aiLabel.textContent = `${t("aiSection")}（${siyuanAiLabel}）`;
     aiSec.appendChild(aiLabel);
     const aiRow = (key: "enabled" | "shareContent", text: string, sub: string): HTMLInputElement => {
@@ -3911,7 +3914,7 @@ async function runTagAudit(ctx: SettingsUiContext): Promise<"empty" | "shown" | 
         const waitHost = document.createElement("div");
         waitHost.className = "xlc-ai-thinking-host";
         body.appendChild(waitHost);
-        const siyuanAiLabel = resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"}).label;
+        const siyuanAiLabel = resolveCommonAiDestination().label;
         thinkingHandle = mountLvAiThinkingCard(waitHost, {
             scenario: "doc-judge",
             title: t("tagAuditTitle"),

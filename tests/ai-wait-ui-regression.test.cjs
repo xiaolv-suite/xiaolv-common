@@ -299,19 +299,26 @@ function loadSource(relativePath, siyuanOverrides = {}) {
 
 const bundle = require("./.build/entry.cjs");
 
-test("AIWAIT-COMMON-001: AiAssistant 透传 AbortSignal 并映射取消错误", async () => {
+test("AIWAIT-COMMON-001: AiAssistant 透传 AbortSignal 并映射取消错误", async (t) => {
+    installGlobalDom(t);
+    const {lvAi} = bundle.lvNoticeKit;
+    lvAi.setConfig({apiKey: "sk-test", endpoint: "https://api.example.com/v1", model: "test-model"});
     const captured = [];
+    global.fetch = (url, options) => {
+        if (String(url).startsWith("/api/")) {
+            return Promise.resolve({ok: true, status: 200, async json() { return {code: 0, data: {}}; }});
+        }
+        captured.push({url, options, signal: options?.signal});
+        return new Promise((_resolve, reject) => {
+            options?.signal?.addEventListener("abort", () => {
+                const err = new Error("Aborted");
+                err.name = "AbortError";
+                reject(err);
+            }, {once: true});
+        });
+    };
     const assistant = new bundle.ai.AiAssistant({
-        request(endpoint, payload, options) {
-            captured.push({endpoint, payload, signal: options?.signal});
-            return new Promise((_resolve, reject) => {
-                options?.signal?.addEventListener("abort", () => {
-                    const err = new Error("cancelled");
-                    err.name = "KernelCancelledError";
-                    reject(err);
-                }, {once: true});
-            });
-        },
+        request: async () => [],
     }, {enabled: true, shareContent: true});
 
     const preAborted = new AbortController();
@@ -324,8 +331,9 @@ test("AIWAIT-COMMON-001: AiAssistant 透传 AbortSignal 并映射取消错误", 
 
     const liveCtrl = new AbortController();
     const pending = assistant.transform("polish", "原文内容", liveCtrl.signal);
+    await new Promise((r) => setTimeout(r, 15));
     assert.equal(captured.length, 1);
-    assert.equal(captured[0].signal, liveCtrl.signal);
+    assert.ok(captured[0].signal, "必须向 lvAi.chat / fetch 透传 AbortSignal");
     liveCtrl.abort();
     await assert.rejects(() => pending, (err) => err.reason === "cancelled");
     assert.equal(bundle.errors.formatAiError(new bundle.ai.AiUnavailableError("cancelled"), tZh), tZh("aiCancelled"));

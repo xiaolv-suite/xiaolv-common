@@ -945,11 +945,14 @@ test("AI-GATE-01: aiSiyuanOnly=true 与未授权共享 Key 时 100% 硬拦截外
     );
     assert.deepEqual(fetchUrls.filter((u) => /^https?:\/\//i.test(u)), [], "aiSiyuanOnly=true 时绝不能发出任何外部 AI 请求");
 
-    // 思源内置 AI 通道仍应放行
-    const siyuanAssistant = new bundle.ai.AiAssistant({
-        request: async () => "润色结果",
+    // AiAssistant 已迁至 lvAi.chat()，开启 aiSiyuanOnly 时同样受门禁拦截
+    const assistantUnderTest = new bundle.ai.AiAssistant({
+        request: async () => [],
     }, {enabled: true, shareContent: true});
-    assert.equal(await siyuanAssistant.transform("polish", "原文"), "润色结果");
+    await assert.rejects(
+        () => assistantUnderTest.transform("polish", "原文"),
+        (err) => err?.code === "LV_AI_POLICY_BLOCKED" || err?.name === "LvAiPolicyBlockedError",
+    );
 
     // 2. 关闭 aiSiyuanOnly，但撤销 xiaolv-common 共享 Key 授权 -> 仍硬拦截
     setLvEcosystemToggles({

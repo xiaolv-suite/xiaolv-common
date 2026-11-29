@@ -4,7 +4,7 @@
 // 实时预览前 5 行解析结果，确认后再进入导入策略对话框。
 
 import {Dialog} from "siyuan";
-import {adaptSecondaryDialogForMobile, attachSurfaceStack, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
+import {adaptSecondaryDialogForMobile, attachSurfaceStack, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
 import {inferColumnMapping} from "../service/csv-tsv-import";
 import {ExportedItem} from "../model/transfer";
 import {toErrorMessage} from "../model/errors";
@@ -35,6 +35,7 @@ export function openCsvTsvImportWizard(
     let released = false;
     let parseTimer: ReturnType<typeof setTimeout> | undefined;
     let surface: {onDestroy: () => void} | null = null;
+    let viewportCleanup: (() => void) | null = null;
 
     const release = (): void => {
         if (released) return;
@@ -44,10 +45,8 @@ export function openCsvTsvImportWizard(
             clearTimeout(parseTimer);
             parseTimer = undefined;
         }
-        if (typeof window !== "undefined" && window.visualViewport) {
-            window.visualViewport.removeEventListener("resize", handleViewport);
-            window.visualViewport.removeEventListener("scroll", handleViewport);
-        }
+        viewportCleanup?.();
+        viewportCleanup = null;
         observer?.disconnect();
         onClose?.();
     };
@@ -68,15 +67,9 @@ export function openCsvTsvImportWizard(
     mountPlatformDialogTitleWrap(dialog.element, t("csvImportTitle"));
     adaptSecondaryDialogForMobile(dialog, t("cancel") || "关闭");
 
-    // 移动端虚拟键盘安全避让
-    const handleViewport = () => {
-        if (!container || typeof window === "undefined" || !window.visualViewport) return;
-        const offset = Math.max(0, window.innerHeight - window.visualViewport.height);
-        container.style.paddingBottom = offset > 0 ? `${offset + 12}px` : "";
-    };
-    if (typeof window !== "undefined" && window.visualViewport) {
-        window.visualViewport.addEventListener("resize", handleViewport);
-        window.visualViewport.addEventListener("scroll", handleViewport, { passive: true });
+    // 移动端虚拟键盘安全避让（基线高度 + --lv-vv-h + lv-keyboard-open）
+    if (isMobileModal) {
+        viewportCleanup = bindMobileKeyboardViewport(dialog.element, {container});
     }
     const body = getDialogBody(dialog.element);
     if (!body) {

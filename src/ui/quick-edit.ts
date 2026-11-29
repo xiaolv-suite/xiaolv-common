@@ -3,10 +3,10 @@
 // 写入前遵循单块边界（单行正文或完整代码围栏），原地更新不拆块、不破坏排版层级。
 
 import {Dialog} from "siyuan";
-import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
+import {adaptSecondaryDialogForMobile, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
 import {lvSurfaceStack} from "../libs/lv-notice-kit";
 import {validateOmniBlockUpdate} from "../service/omni-search";
-import {toErrorMessage} from "../model/errors";
+import {formatKernelErrorForUser} from "../model/errors";
 import {renderSafePreview} from "./preview-renderer";
 
 export interface QuickEditDeps {
@@ -29,6 +29,7 @@ export function openQuickEditDialog(
     const prevActive = typeof document !== "undefined" ? (document.activeElement as HTMLElement | null) : null;
     const surfaceId = `xlc-quick-edit-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
     let surfacePopped = false;
+    let viewportCleanup: (() => void) | null = null;
     const popSurface = (): void => {
         if (surfacePopped) return;
         surfacePopped = true;
@@ -47,10 +48,8 @@ export function openQuickEditDialog(
                 clearTimeout(previewDebounce);
                 previewDebounce = null;
             }
-            if (typeof window !== "undefined" && window.visualViewport) {
-                window.visualViewport.removeEventListener("resize", handleViewport);
-                window.visualViewport.removeEventListener("scroll", handleViewport);
-            }
+            viewportCleanup?.();
+            viewportCleanup = null;
             try {
                 prevActive?.focus();
             } catch {}
@@ -76,14 +75,8 @@ export function openQuickEditDialog(
     const containerDialog = dialog.element.querySelector(".b3-dialog__container") as HTMLElement | null;
     if (containerDialog) containerDialog.classList.add("xlc-form-host", "xlc-dialog-host");
     adaptSecondaryDialogForMobile(dialog, deps.t("cancel") || "关闭");
-    const handleViewport = () => {
-        if (!containerDialog || typeof window === "undefined" || !window.visualViewport) return;
-        const offset = Math.max(0, window.innerHeight - window.visualViewport.height);
-        containerDialog.style.paddingBottom = offset > 0 ? `${offset + 12}px` : "";
-    };
-    if (typeof window !== "undefined" && window.visualViewport) {
-        window.visualViewport.addEventListener("resize", handleViewport);
-        window.visualViewport.addEventListener("scroll", handleViewport, { passive: true });
+    if (isMobileModal) {
+        viewportCleanup = bindMobileKeyboardViewport(dialog.element, {container: containerDialog});
     }
 
     const body = getDialogBody(dialog.element);
@@ -273,7 +266,7 @@ export function openQuickEditDialog(
                 deps.onUpdated?.(blockId, val);
                 dialog.destroy();
             } else {
-                const msg = res.error || deps.t("kernelError", "failed to update");
+                const msg = res.error ? formatKernelErrorForUser(res.error, "更新块失败，请稍后重试") : "更新块失败，请稍后重试";
                 errHint.textContent = msg;
                 errHint.style.display = "";
                 deps.notify("error", msg);
@@ -284,7 +277,7 @@ export function openQuickEditDialog(
             saveBtn.disabled = false;
             cancelBtn.disabled = false;
             saveBtn.textContent = deps.t("saveChanges");
-            const msg = toErrorMessage(err) || deps.t("kernelError", "failed to update");
+            const msg = formatKernelErrorForUser(err, "更新块失败，请稍后重试");
             errHint.textContent = msg;
             errHint.style.display = "";
             deps.notify("error", msg);

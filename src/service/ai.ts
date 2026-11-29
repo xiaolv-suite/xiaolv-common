@@ -16,7 +16,7 @@ export interface IKernelTransport {
     request<T = unknown>(endpoint: AiEndpointName, payload?: Record<string, unknown>, options?: {signal?: AbortSignal}): Promise<T>;
 }
 
-export type AiEndpointName = "chatGPT" | "listModels";
+export type AiEndpointName = "listModels";
 
 export interface AiSettings {
     enabled: boolean;
@@ -285,16 +285,17 @@ export class AiAssistant {
             // 与 prompt 截断阈值统一：不再存在「>4000 字静默截断出域」的诚实性盲区（R138）
             throw new AiUnavailableError("content-too-long");
         }
-        assertLvAiChannelAllowed({
-            pluginId: "xiaolv-common",
-            source: "小驴常用",
-            channel: "siyuan",
-            endpoint: "/api/ai/chatGPT",
-        });
         if (signal?.aborted) throw new AiUnavailableError("cancelled");
+        const dest = assertCommonExternalAiAllowed();
         let raw: unknown;
         try {
-            raw = await this.transport.request<string>("chatGPT", {msg: prompt}, signal ? {signal} : undefined);
+            const res = await lvAi.chat({
+                source: "小驴常用",
+                expectedOrigin: dest.origin || undefined,
+                messages: [{role: "user", content: prompt}],
+                signal,
+            } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
+            raw = res?.content;
         } catch (err) {
             if (isAiPolicyBlockedError(err)) throw err;
             if (
@@ -305,12 +306,17 @@ export class AiAssistant {
             ) {
                 throw new AiUnavailableError("cancelled");
             }
-            if (getErrorProperty(err, "name") === "KernelTimeoutError") throw new AiUnavailableError("timeout");
+            const errMsg = String(getErrorProperty(err, "message") ?? "");
+            if (getErrorProperty(err, "name") === "KernelTimeoutError" || /timeout|timed out/i.test(errMsg)) {
+                throw new AiUnavailableError("timeout");
+            }
+            if (errMsg.includes("未配置")) {
+                throw new AiUnavailableError("not-configured");
+            }
             throw new AiUnavailableError("transport");
         }
         if (signal?.aborted) throw new AiUnavailableError("cancelled");
         if (typeof raw !== "string" || raw.trim().length === 0) {
-            // 上游把「未配置/网络失败」都吞成空串（model/ai.go L75-78）
             throw new AiUnavailableError("empty-response");
         }
         return raw.trim();

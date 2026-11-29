@@ -64,3 +64,55 @@ export function formatAiError(
     }
     return toErrorMessage(error, t("aiTransport"));
 }
+
+/**
+ * 将内核或网络底层异常脱敏转写为面向终端用户的友好中文提示：
+ * 剥离 `/api/...` 路由、`kernel error on ...`、`code=-1 msg=...` 等内部实现细节。
+ */
+export function formatKernelErrorForUser(error: unknown, fallback = "操作未完成，请稍后重试"): string {
+    const raw = toErrorMessage(error, "").trim();
+    const kind = String(getErrorProperty(error, "kind") ?? "");
+    const name = String(getErrorProperty(error, "name") ?? "");
+    const lower = raw.toLowerCase();
+
+    if (
+        raw.includes("正在应用同步改动")
+        || raw.includes("同步过程中")
+        || raw.includes("同步中止")
+        || raw.includes("正在同步")
+        || lower.includes("database is locked")
+        || lower.includes("resource locked")
+        || lower.includes("file is locked")
+        || lower.includes("busy")
+    ) {
+        return "思源正在同步数据，请稍后重试";
+    }
+    if (kind === "cancelled" || name === "KernelCancelledError" || name === "AbortError" || lower.includes("cancelled") || lower.includes("aborted")) {
+        return "已取消操作";
+    }
+    if (kind === "timeout" || name === "KernelTimeoutError" || lower.includes("timed out") || lower.includes("timeout")) {
+        return "请求超时，请稍后重试";
+    }
+    if (kind === "auth") {
+        return "鉴权已失效，请检查思源连接状态";
+    }
+    if (kind === "permission" || raw.includes("只读") || lower.includes("readonly") || lower.includes("read-only")) {
+        return "当前无写入权限，请确认未处于只读模式";
+    }
+    if (kind === "network" || lower.includes("network") || lower.includes("fetch") || lower.includes("econnrefused") || lower.includes("offline")) {
+        return "无法连接思源服务，请确认思源正在运行后重试";
+    }
+
+    const cleaned = raw
+        .replace(/\[?\/api\/[a-zA-Z0-9_/-]+\]?/g, "")
+        .replace(/kernel\s+error\s*(on)?\s*:?/gi, "")
+        .replace(/\(?(?:code|status)\s*[=：:]\s*-?\d+\)?/gi, "")
+        .replace(/\bmsg\s*[=：:]\s*/gi, "")
+        .replace(/^[:：\-\s]+|[:：\-\s]+$/g, "")
+        .trim();
+
+    if (!cleaned || /^[\x00-\x7F]+$/.test(cleaned)) {
+        return fallback;
+    }
+    return cleaned;
+}

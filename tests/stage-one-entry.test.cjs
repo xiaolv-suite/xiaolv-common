@@ -76,7 +76,7 @@ test("保存当前块：无块位置和读取失败均有失败回执", async ()
         getBlockKramdown: async () => { throw new Error("kernel down"); },
     });
     await failed.dialog.captureCurrentBlock();
-    assert.ok(failed.calls.notified.some((n) => n.kind === "error" && n.message.includes("kernel down")));
+    assert.ok(failed.calls.notified.some((n) => n.kind === "error" && !n.message.includes("kernel down") && !n.message.includes("/api/")));
     assert.equal(failed.calls.forms.length, 0);
 });
 
@@ -89,7 +89,7 @@ test("保存整篇文档：无活动文档、读取失败和空文档都不打�
 
     const failed = makeCapture({exportDocContent: async () => { throw new Error("export failed"); }});
     await failed.dialog.captureCurrentDoc();
-    assert.ok(failed.calls.notified.some((n) => n.kind === "error" && n.message.includes("export failed")));
+    assert.ok(failed.calls.notified.some((n) => n.kind === "error" && !n.message.includes("export failed") && !n.message.includes("/api/")));
     assert.equal(failed.calls.forms.length, 0);
 
     const empty = makeCapture({exportDocContent: async () => ({hPath: "根/空白文档", content: " \n "})});
