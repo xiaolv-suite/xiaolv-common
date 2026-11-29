@@ -6,6 +6,7 @@ import {
     ExpansionMatchResult,
     isImeComposingEvent,
     isInsideRestrictedEditorContext,
+    isRestrictedHostElement,
     matchInlineShortcodeAtCaret,
 } from "../model/expansion";
 
@@ -25,22 +26,12 @@ function getCaretTextBeforeInEditable(): {
     if (!sel || sel.rangeCount === 0 || !sel.isCollapsed) return null;
     const range = sel.getRangeAt(0);
     const container = range.startContainer;
-    const hostEl = container instanceof HTMLElement ? container : container.parentElement;
+    const hostEl = container.nodeType === 1 ? (container as HTMLElement) : container.parentElement;
     if (!hostEl || isInsideRestrictedEditorContext(hostEl)) return null;
     const editableEl = hostEl.closest?.('.protyle-wysiwyg [data-node-id] [contenteditable="true"]') as HTMLElement | null;
     if (!editableEl) return null;
 
-    // 仅在同一可编辑块内提取光标前至多 48 字符，避免跨块污染
-    if (container.nodeType === 3 /* TEXT_NODE */) {
-        const text = container.textContent ?? "";
-        const offset = Math.max(0, Math.min(range.startOffset, text.length));
-        return {
-            textBefore: text.slice(Math.max(0, offset - 48), offset),
-            editableEl,
-            range,
-        };
-    }
-
+    // 优先提取同一可编辑块内从块起点到光标处的文本（支持多文本节点与 Element 落点）
     try {
         const preRange = document.createRange();
         preRange.selectNodeContents(editableEl);
@@ -52,17 +43,25 @@ function getCaretTextBeforeInEditable(): {
             range,
         };
     } catch {
+        if (container.nodeType === 3 /* TEXT_NODE */) {
+            const text = container.textContent ?? "";
+            const offset = Math.max(0, Math.min(range.startOffset, text.length));
+            return {
+                textBefore: text.slice(Math.max(0, offset - 48), offset),
+                editableEl,
+                range,
+            };
+        }
         return null;
     }
 }
 
-function removeTokenBeforeCaret(range: Range, matchLength: number): boolean {
+function removeTokenBeforeCaret(range: Range, matchLength: number, editableEl: HTMLElement): boolean {
     if (matchLength <= 0 || typeof document === "undefined" || typeof window === "undefined") return false;
     try {
         const container = range.startContainer;
-        if (container.nodeType === 3 /* TEXT_NODE */) {
+        if (container.nodeType === 3 /* TEXT_NODE */ && range.startOffset >= matchLength) {
             const offset = range.startOffset;
-            if (offset < matchLength) return false;
             const delRange = document.createRange();
             delRange.setStart(container, offset - matchLength);
             delRange.setEnd(container, offset);
@@ -73,6 +72,52 @@ function removeTokenBeforeCaret(range: Range, matchLength: number): boolean {
                 sel.addRange(delRange);
             }
             return true;
+        }
+
+        // 兼容 Element 选区落点或跨多个 Text 节点的情况：沿可编辑块内文本节点回溯删除精确字符数
+        if (typeof document.createTreeWalker === "function") {
+            const walker = document.createTreeWalker(editableEl, 4 /* NodeFilter.SHOW_TEXT */);
+            const preRange = document.createRange();
+            preRange.selectNodeContents(editableEl);
+            preRange.setEnd(range.startContainer, range.startOffset);
+
+            const segments: Array<{node: Text; startOffset: number; endOffset: number}> = [];
+            let node: Node | null;
+            while ((node = walker.nextNode()) !== null) {
+                const textNode = node as Text;
+                const len = textNode.textContent?.length ?? 0;
+                if (len === 0) continue;
+                const cmpStart = preRange.comparePoint(textNode, 0);
+                if (cmpStart > 0) break;
+                const cmpEnd = preRange.comparePoint(textNode, len);
+                const endOffset = cmpEnd <= 0 ? len : (textNode === range.startContainer ? range.startOffset : 0);
+                if (endOffset > 0) {
+                    segments.push({node: textNode, startOffset: 0, endOffset});
+                }
+                if (cmpEnd >= 0) break;
+            }
+
+            let remaining = matchLength;
+            let caretRange: Range | null = null;
+            for (let i = segments.length - 1; i >= 0 && remaining > 0; i--) {
+                const seg = segments[i]!;
+                const take = Math.min(remaining, seg.endOffset);
+                const delStart = seg.endOffset - take;
+                const delRange = document.createRange();
+                delRange.setStart(seg.node, delStart);
+                delRange.setEnd(seg.node, seg.endOffset);
+                delRange.deleteContents();
+                caretRange = delRange;
+                remaining -= take;
+            }
+            if (remaining === 0 && caretRange) {
+                const sel = window.getSelection?.();
+                if (sel) {
+                    sel.removeAllRanges();
+                    sel.addRange(caretRange);
+                }
+                return true;
+            }
         }
     } catch {}
     return false;
@@ -105,7 +150,7 @@ export class InlineShortcodeExpander implements IDisposable {
             if (ev.key !== " " && ev.key !== "Tab") return;
 
             const activeEl = document.activeElement as HTMLElement | null;
-            if (activeEl && isInsideRestrictedEditorContext(activeEl)) return;
+            if (activeEl && isRestrictedHostElement(activeEl)) return;
 
             const caretCtx = getCaretTextBeforeInEditable();
             if (!caretCtx) return;
@@ -116,11 +161,11 @@ export class InlineShortcodeExpander implements IDisposable {
             const match = matchInlineShortcodeAtCaret(caretCtx.textBefore, dict);
             if (!match) return;
 
+            const removed = removeTokenBeforeCaret(caretCtx.range, match.matchLength, caretCtx.editableEl);
+            if (!removed) return;
+
             ev.preventDefault();
             ev.stopPropagation();
-
-            const removed = removeTokenBeforeCaret(caretCtx.range, match.matchLength);
-            if (!removed) return;
 
             this.busy = true;
             void Promise.resolve(this.options.onTriggerExpand(match)).finally(() => {

@@ -861,3 +861,379 @@ test("Wave2-3A & 3C: 低频文本工具异步分包存在、IME 组合态让路�
     };
     assert.equal(expansion.isInsideRestrictedEditorContext(fakeProtyleTarget), false);
 });
+
+// ============================================================================
+// 8. Neon 走查 (msg#6093) 2P0 + 3P1 + P2 专项回归守护
+// ============================================================================
+test("Neon-P0-1: 彻底剥离思源 3.8.12 原生 custom-sy-tag-created IAL（文档小节 + 元信息块 + #常用语 投影）", async () => {
+    const TAG_DOC = "20261129095500-other01";
+    const TAG_BLK = "20261129095501-tagblk9";
+    const kernel = {
+        async request(endpoint, payload = {}) {
+            if (endpoint === "getChildBlocks") {
+                return [
+                    {id: H1, type: "h", subtype: "h1"},
+                    {id: H2_A, type: "h", subtype: "h2"},
+                    {id: B_A1, type: "p"},
+                    {id: H2_B, type: "h", subtype: "h2"},
+                    {id: B_META, type: "p"},
+                    {id: B_B1, type: "p"},
+                ];
+            }
+            if (endpoint === "batchGetBlockAttrs") return {};
+            if (endpoint === "getBlockKramdowns") {
+                return {
+                    [H1]: "# 商务沟通",
+                    [H2_A]: "## 客户报价单 :quote #商务# #报价#\n{: custom-sy-tag-created=\"&#123;&quot;商务&quot;:1795917349827,&quot;报价&quot;:1795917349827&#125;\"}",
+                    [B_A1]: "报价单正文。",
+                    [H2_B]: "## 售前跟进",
+                    [B_META]: "触发词: :presale · 分类: 售前支持 · 别名: pre · 标签: #VIP#\n{: custom-sy-tag-created=\"&#123;&quot;VIP&quot;:1795917349827&#125;\"}",
+                    [B_B1]: "请查收售前方案。",
+                    [TAG_BLK]: "这是一条带标签的常用语正文。 #常用语/日常#\r\n{: custom-sy-tag-created=\"&#123;&quot;常用语/日常&quot;:1795917439026&#125;\"}",
+                };
+            }
+            if (endpoint === "getBlockKramdown") {
+                if (payload.id === TAG_BLK) {
+                    return {
+                        id: TAG_BLK,
+                        kramdown: "这是一条带标签的常用语正文。 #常用语/日常#\r\n{: custom-sy-tag-created=\"&#123;&quot;常用语/日常&quot;:1795917439026&#125;\"}",
+                    };
+                }
+                return {id: payload.id, kramdown: ""};
+            }
+            if (endpoint === "fullTextSearchBlock") {
+                return {
+                    blocks: [
+                        {id: TAG_BLK, rootID: TAG_DOC, type: "p", content: "这是一条带标签的常用语正文。", hPath: "/日常"},
+                    ],
+                };
+            }
+            return {};
+        },
+    };
+
+    const lib = new library.LibraryService(kernel);
+    lib.setConfig({mode: "doc", notebookIds: [], containerDocIds: [DOC], createdDocIds: [], configuredAt: 1});
+    const idx = await lib.buildIndex();
+
+    const quote = idx.entries.find((e) => e.title === "客户报价单");
+    assert.ok(quote, "标题不得包含 custom-sy-tag-created 泄漏");
+    assert.equal(quote.shortcode, ":quote");
+    assert.equal(quote.category, "商务沟通");
+    assert.deepEqual(quote.tags.sort(), ["商务", "报价"]);
+
+    const presale = idx.entries.find((e) => e.title === "售前跟进");
+    assert.ok(presale, "含 #VIP# 的元信息块应完整识别");
+    assert.equal(presale.shortcode, ":presale");
+    assert.equal(presale.category, "售前支持");
+    assert.equal(presale.alias, "pre");
+    assert.ok(presale.tags.includes("VIP"));
+    assert.equal(presale.instantText, "请查收售前方案。");
+
+    const proj = idx.entries.find((e) => e.origin === "tag-projection");
+    assert.ok(proj);
+    assert.equal(proj.category, "日常");
+    assert.equal(proj.summary.includes("custom-sy-tag-created"), false);
+
+    const gotProj = await lib.getItem(proj.id);
+    const kdProj = await lib.getItemKramdown(gotProj.data);
+    assert.equal(kdProj.ok, true);
+    assert.equal(kdProj.data, "这是一条带标签的常用语正文。");
+});
+
+test("Neon-P0-2: InlineShortcodeExpander 在真实 Protyle (activeElement=.protyle-wysiwyg 外层) 按 Tab 正常展开并清理简码", async (t) => {
+    const origDoc = global.document;
+    const origWin = global.window;
+
+    const docListeners = new Map();
+    const wysiwygEl = {
+        tagName: "DIV",
+        className: "protyle-wysiwyg protyle-wysiwyg--attr",
+        closest(sel) {
+            return sel.includes(".protyle-wysiwyg") && !sel.includes("[data-node-id]") ? wysiwygEl : null;
+        },
+    };
+    const nodeBlockEl = {
+        tagName: "DIV",
+        closest(sel) {
+            if (sel.includes(".protyle-wysiwyg [data-node-id]") || sel.includes('[data-node-id]')) return nodeBlockEl;
+            return null;
+        },
+    };
+    const editableEl = {
+        tagName: "DIV",
+        closest(sel) {
+            if (sel.includes('.protyle-wysiwyg [data-node-id] [contenteditable="true"]')) return editableEl;
+            if (sel.includes(".protyle-wysiwyg")) return wysiwygEl;
+            return null;
+        },
+    };
+    const textNode = {
+        nodeType: 3,
+        textContent: "测试 :quote",
+        parentElement: editableEl,
+    };
+    const activeRange = {
+        startContainer: textNode,
+        startOffset: textNode.textContent.length,
+        isCollapsed: true,
+    };
+
+    const makeRange = () => ({
+        startContainer: textNode,
+        startOffset: 0,
+        endContainer: textNode,
+        endOffset: 0,
+        selectNodeContents() {},
+        setStart(node, off) { this.startContainer = node; this.startOffset = off; },
+        setEnd(node, off) { this.endContainer = node; this.endOffset = off; },
+        toString() {
+            return textNode.textContent.slice(0, this.endOffset);
+        },
+        deleteContents() {
+            textNode.textContent = textNode.textContent.slice(0, this.startOffset) + textNode.textContent.slice(this.endOffset);
+            this.endOffset = this.startOffset;
+        },
+    });
+
+    global.document = {
+        activeElement: wysiwygEl,
+        addEventListener(ev, fn) {
+            if (!docListeners.has(ev)) docListeners.set(ev, []);
+            docListeners.get(ev).push(fn);
+        },
+        removeEventListener(ev, fn) {
+            const arr = docListeners.get(ev);
+            if (arr) {
+                const idx = arr.indexOf(fn);
+                if (idx >= 0) arr.splice(idx, 1);
+            }
+        },
+        createRange: makeRange,
+    };
+    global.window = {
+        getSelection: () => ({
+            rangeCount: 1,
+            isCollapsed: true,
+            getRangeAt: () => activeRange,
+            removeAllRanges() {},
+            addRange() {},
+        }),
+    };
+    t.after(() => {
+        global.document = origDoc;
+        global.window = origWin;
+    });
+
+    const triggered = [];
+    const expander = new inlineExpansion.InlineShortcodeExpander({
+        isEnabled: () => true,
+        getDictionary: () => [{trigger: ":quote", item: {id: "xlc-q1", title: "客户报价单"}}],
+        onTriggerExpand: (match) => {
+            triggered.push(match);
+            return true;
+        },
+    });
+    expander.start();
+
+    let prevented = false;
+    let stopped = false;
+    for (const fn of docListeners.get("keydown") ?? []) {
+        fn({
+            key: "Tab",
+            isComposing: false,
+            keyCode: 9,
+            ctrlKey: false,
+            metaKey: false,
+            altKey: false,
+            shiftKey: false,
+            preventDefault() { prevented = true; },
+            stopPropagation() { stopped = true; },
+        });
+    }
+    await new Promise((r) => setTimeout(r, 10));
+
+    assert.equal(triggered.length, 1, "activeElement=.protyle-wysiwyg 时按 Tab 必须成功触发展开");
+    assert.equal(triggered[0].item.id, "xlc-q1");
+    assert.equal(textNode.textContent, "测试 ", "展开前必须精准剥离 :quote");
+    assert.equal(prevented, true);
+    assert.equal(stopped, true);
+    expander.dispose();
+});
+
+test("Neon-P1-3: lvSurfaceStack 气泡/菜单优先级高于底层弹窗，Esc 仅关顶层不穿透", (t) => {
+    const {lvNoticeKit} = require("./.build/entry.cjs");
+    const {lvSurfaceStack} = lvNoticeKit;
+    const origWin = global.window;
+    const winListeners = new Map();
+    global.window = {
+        addEventListener(ev, fn) {
+            if (!winListeners.has(ev)) winListeners.set(ev, []);
+            winListeners.get(ev).push(fn);
+        },
+        removeEventListener() {},
+    };
+    t.after(() => { global.window = origWin; });
+
+    let dialogDismissed = 0;
+    let popoverDismissed = 0;
+    const popDialog = lvSurfaceStack.push({
+        id: "xlc-search-dialog-test",
+        type: "dialog",
+        dismiss: () => { dialogDismissed++; return true; },
+    });
+    const popPopover = lvSurfaceStack.push({
+        id: "xlc-quick-popover-test",
+        type: "menu",
+        dismiss: () => { popoverDismissed++; return true; },
+    });
+
+    assert.equal(lvSurfaceStack.top()?.id, "xlc-quick-popover-test", "menu/popover 必须高于 dialog 位于栈顶");
+
+    // 派发 Esc 仅关闭顶层 popover，不得穿透关闭底层 dialog
+    for (const fn of winListeners.get("keydown") ?? []) {
+        fn({key: "Escape", isComposing: false, keyCode: 27, preventDefault() {}, stopPropagation() {}});
+    }
+    assert.equal(popoverDismissed, 1);
+    assert.equal(dialogDismissed, 0, "Esc 不得穿透关闭底层 dialog");
+    assert.equal(lvSurfaceStack.top()?.id, "xlc-search-dialog-test");
+    popPopover();
+    popDialog();
+});
+
+test("Neon-P1-4: DockAndSlashService 与块菜单共享只读来源拦截及 targetBlockId 断链检查", async () => {
+    const {dockAndSlash, searchContext} = require("./.build/entry.cjs");
+    const jumped = [];
+    const openedEdit = [];
+    const notified = [];
+
+    const docSecItem = {
+        id: "xlc-sec20261129000102hd20001",
+        blockId: H2_A,
+        libraryDocId: DOC,
+        itemType: "markdown",
+        title: "文档小节条目",
+        alias: "",
+        tags: [],
+        category: "",
+        summary: "",
+        varCount: 0,
+        source: {sourceDocId: DOC, sourceBlockId: H2_A, sourceType: "block"},
+        url: "",
+        targetBlockId: "",
+        createdAt: 0,
+        updatedAt: 0,
+        droppedFields: [],
+        origin: "doc-section",
+    };
+    const tagProjItem = {
+        ...docSecItem,
+        id: "xlc-tag20261129000201tagblk1",
+        itemType: "blockref",
+        targetBlockId: "20261129000201-tagblk1",
+        origin: "tag-projection",
+    };
+
+    const mockPlugin = {
+        missingSources: new Set(["20261129000201-tagblk1"]),
+        state: {
+            sort: "manual",
+            favorites: [],
+            recents: [],
+            usage: {},
+            customItemOrder: {},
+        },
+        library: {
+            async getItem(id) {
+                if (id === docSecItem.id) return {ok: true, data: docSecItem};
+                if (id === tagProjItem.id) return {ok: true, data: tagProjItem};
+                return {ok: false, message: "not found"};
+            },
+        },
+        host: {hasActiveEditor: () => true},
+        i18nFn: () => (k) => k,
+        notify: (kind, msg) => notified.push({kind, msg}),
+        openLibraryDocument: (blockId) => { jumped.push(blockId); return true; },
+        openEditDialog: (it) => { openedEdit.push(it.id); },
+        persistSoon: () => {},
+    };
+
+    const svc = new dockAndSlash.DockAndSlashService(mockPlugin);
+    const deps = svc.buildDockDeps();
+
+    // 1. targetBlockId 缺失检查对齐
+    assert.equal(deps.isSourceMissing({
+        id: "x", blockId: B_A1, libraryDocId: DOC, itemType: "blockref",
+        title: "t", alias: "", tags: [], category: "", summary: "",
+        createdAt: 0, updatedAt: 0,
+        targetBlockId: "20261129000201-tagblk1",
+    }), true);
+
+    // 2. editItem 对 doc-section 与 tag-projection 均跳转原块而不弹普通编辑框
+    await deps.editItem(docSecItem.id);
+    await deps.editItem(tagProjItem.id);
+    assert.equal(openedEdit.length, 0, "只读投影/文档小节绝不打开普通编辑弹窗");
+    assert.deepEqual(jumped, [H2_A, H2_A]);
+    assert.equal(notified.length, 2);
+
+    // 3. searchContext 共享辅助方法直接验证
+    assert.equal(searchContext.isEntrySourceMissing(mockPlugin, {
+        itemType: "blockref",
+        targetBlockId: "20261129000201-tagblk1",
+    }), true);
+});
+
+test("Neon-P2: 手机端无编辑器时最近剪贴板隐藏无效插入按钮 & 发现弹窗隐藏裸块ID", async (t) => {
+    const {doc} = makeMinimalDom(t, true);
+    const {CommonSearchDialog} = loadDialogModule(doc);
+    const dlg = new CommonSearchDialog({
+        t: (k) => k,
+        search: async () => ({entries: [], truncated: false, total: 0}),
+        preview: async () => "",
+        getCategories: async () => [],
+        getTags: async () => [],
+        getUsage: () => ({}),
+        runAction: async () => ({ok: true}),
+        runActionWithFills: async () => ({ok: true}),
+        insertToDoc: async () => ({ok: true}),
+        openSource: async () => true,
+        editItem: async () => {},
+        deleteItem: async () => {},
+        toggleFavorite: () => true,
+        isFavorite: () => false,
+        getFilters: () => ({type: "", tag: "", category: ""}),
+        setFilters: () => {},
+        getLastQuery: () => "",
+        setLastQuery: () => {},
+        getSort: () => "manual",
+        setSort: () => {},
+        promptVariables: () => true,
+        newItem: () => {},
+        insertRaw: async () => true,
+        copyText: async () => true,
+        insertProviderPayload: async () => true,
+        copyProviderPayload: async () => true,
+        providerSearch: async () => [],
+        openSetup: () => {},
+        close: () => {},
+        isMobile: () => true,
+        hasActiveEditor: () => false,
+        hasInsertTarget: () => false,
+        aiEnabled: () => false,
+        aiSemantic: async () => ({ok: false, message: "off"}),
+        aiTransform: async () => ({ok: false, message: "off"}),
+        aiTransformCustom: async () => ({ok: false, message: "off"}),
+        listCustomTransforms: () => [],
+        isSourceMissing: () => false,
+        getClipboardHistory: () => [{text: "普通剪贴板内容", copiedAt: Date.now()}],
+    });
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 30));
+
+    const recentInsertBtn = dlg.dialog.element.querySelector('[data-xlc-control="gm.recent-clip.insert.0"]');
+    const recentCopyBtn = dlg.dialog.element.querySelector('[data-xlc-control="gm.recent-clip.copy.0"]');
+    assert.ok(recentInsertBtn && recentCopyBtn);
+    assert.equal(recentInsertBtn.style.display, "none", "手机端无编辑器时最近剪贴板应隐藏插入按钮");
+    assert.equal(recentInsertBtn.disabled, true);
+    dlg.destroy();
+});

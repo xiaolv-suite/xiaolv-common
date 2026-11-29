@@ -907,8 +907,9 @@ export class LibraryService {
                 const bodies = parseBatchKramdowns(raw);
                 let missing = 0;
                 for (const item of referenceItems) {
-                    const body = bodies[resolveBlockRefTarget(item)];
-                    if (typeof body !== "string") { missing++; continue; }
+                    const rawBody = bodies[resolveBlockRefTarget(item)];
+                    if (typeof rawBody !== "string") { missing++; continue; }
+                    const body = storedKramdownToBody(normalizeKramdownIal(rawBody));
                     item.summary = deriveSummary(body);
                     item.varCount = countAskFields(body);
                     const entry = searchEntryById.get(item.id);

@@ -81,10 +81,11 @@ function guardEmbedLines(markdown: string): string {
 }
 
 const HOST_IAL_PATTERN = /\{:[^{}]*\bid="\d{14}-[0-9a-z]{7}"[^{}]*\}/g;
+const HOST_SY_IAL_PATTERN = /\{:[^{}]*\bcustom-sy-[\w:-]+=(?:"[^"]*"|'[^']*'|[^\s}]+)[^{}]*\}/g;
 
 /**
- * 内核 getBlockKramdown 的原始 kramdown → 条目正文：剥离宿主生成的块 IAL（含块 ID 的 `{: ...}`），
- * 去掉条目自身的超级块容器，丢弃剥离后只剩引用前缀的空行。用户写在正文里的无 ID IAL 原样保留。
+ * 内核 getBlockKramdown 的原始 kramdown → 条目正文：剥离宿主生成的块 IAL（含块 ID 或 custom-sy-* 的 `{: ...}`），
+ * 去掉条目自身的超级块容器，丢弃剥离后只剩引用前缀的空行。用户写在正文里的无 ID 纯样式 IAL 原样保留。
  */
 export function storedKramdownToBody(kramdown: string): string {
     const lines = kramdown.replace(/\r\n?/g, "\n").split("\n");
@@ -97,7 +98,9 @@ export function storedKramdownToBody(kramdown: string): string {
             continue;
         }
         const visible = line.replace(READ_ZWSP_PATTERN, "$1$2");
-        const stripped = visible.replace(HOST_IAL_PATTERN, "");
+        const stripped = visible
+            .replace(HOST_IAL_PATTERN, "")
+            .replace(HOST_SY_IAL_PATTERN, (token) => normalizeIalToken(token));
         if (stripped === visible) {
             out.push({line: visible, code: false});
             continue;
@@ -132,7 +135,7 @@ const IAL_TOKEN_PATTERN = /(`+)|(\{:[^{}]*\})/g;
 function normalizeIalToken(ial: string): string {
     const attributes = ial.slice(2, -1);
     const safeAttributes = attributes.replace(ATTRIBUTE_PATTERN, (attribute, _space, name) =>
-        name === "id" || name === "updated" || name.startsWith("custom-xlc-") ? " " : attribute,
+        name === "id" || name === "updated" || name.startsWith("custom-xlc-") || name.startsWith("custom-sy-") ? " " : attribute,
     ).trim();
     return safeAttributes ? `{: ${safeAttributes}}` : "";
 }

@@ -35,6 +35,8 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         const prevWin = globalThis.window;
 
         globalThis.document = {
+            head: { appendChild: () => {} },
+            body: { appendChild: () => {} },
             getElementById(id) {
                 if (id === "toolbar") return toolbar;
                 if (id === "lvLaunchpadDesktopEntry") return compassBtn;

@@ -1368,7 +1368,7 @@ export class CommonSearchDialog {
 
                 const tip = document.createElement("span");
                 tip.style.cssText = "font-size:11px; opacity:0.8; margin-right:8px;";
-                tip.textContent = "已启用高敏隐私盾（不入库/不传云）";
+                tip.textContent = this.dualT("clipboardShieldHint", "已启用高敏隐私盾（不入库/不传云）");
                 historyBar.appendChild(tip);
 
                 if (this.deps.toggleClipboardPause15m) {
@@ -4064,14 +4064,14 @@ export class CommonSearchDialog {
         if (entry.origin === "tag-projection") {
             const originBadge = document.createElement("span");
             originBadge.className = "xlc-gm-pill-badge xlc-badge--tagproj";
-            originBadge.textContent = "🏷️ 标签收录";
-            originBadge.title = "来自全库 #常用语# 标签只读投影，修改原笔记自动同步";
+            originBadge.textContent = this.dualT("badgeTagProjection", "🏷️ 标签收录");
+            originBadge.title = this.dualT("badgeTagProjectionTip", "来自全库 #常用语# 标签只读投影，修改原笔记自动同步");
             title.appendChild(originBadge);
         } else if (entry.origin === "doc-section") {
             const originBadge = document.createElement("span");
             originBadge.className = "xlc-gm-pill-badge xlc-badge--docsec";
-            originBadge.textContent = "📑 文档小节";
-            originBadge.title = "由库文档 ## 标题分段自动聚合";
+            originBadge.textContent = this.dualT("badgeDocSection", "📑 文档小节");
+            originBadge.title = this.dualT("badgeDocSectionTip", "由库文档 ## 标题分段自动聚合");
             title.appendChild(originBadge);
         }
 
@@ -5925,7 +5925,7 @@ export class CommonSearchDialog {
                         relinkBtn.type = "button";
                         relinkBtn.className = "b3-button b3-button--outline xlc-relink-btn";
                         relinkBtn.dataset.xlcControl = "preview.relink-candidates";
-                        relinkBtn.textContent = "🔍 智能重连候选";
+                        relinkBtn.textContent = this.dualT("relinkCandidatesBtn", "🔍 智能重连候选");
                         relinkBtn.style.marginLeft = "8px";
                         const candHost = document.createElement("div");
                         candHost.className = "xlc-relink-candidates";
@@ -5933,7 +5933,7 @@ export class CommonSearchDialog {
                         relinkBtn.addEventListener("click", async (ev) => {
                             ev.stopPropagation();
                             relinkBtn.disabled = true;
-                            relinkBtn.textContent = "匹配中…";
+                            relinkBtn.textContent = this.dualT("relinkSearching", "匹配中…");
                             candHost.hidden = false;
                             candHost.replaceChildren();
                             try {
@@ -5942,7 +5942,7 @@ export class CommonSearchDialog {
                                 if (!cands.length) {
                                     const empty = document.createElement("div");
                                     empty.className = "xlc-relink-empty";
-                                    empty.textContent = "未找到相似候选块，请编辑条目手动指定来源";
+                                    empty.textContent = this.dualT("relinkEmpty", "未找到相似候选块，请编辑条目手动指定来源");
                                     candHost.appendChild(empty);
                                 } else {
                                     for (const cand of cands) {
@@ -5952,7 +5952,7 @@ export class CommonSearchDialog {
                                         info.className = "xlc-relink-cand-info";
                                         const pathEl = document.createElement("div");
                                         pathEl.className = "xlc-relink-cand-path";
-                                        pathEl.textContent = `${cand.hPath}（匹配度 ${cand.score}%）`;
+                                        pathEl.textContent = `${cand.hPath} (${cand.score}%)`;
                                         const bodyEl = document.createElement("div");
                                         bodyEl.className = "xlc-relink-cand-body";
                                         bodyEl.textContent = cand.content;
@@ -5961,7 +5961,7 @@ export class CommonSearchDialog {
                                         applyBtn.type = "button";
                                         applyBtn.className = "b3-button xlc-btn-primary xlc-gm-btn-sm";
                                         applyBtn.dataset.xlcControl = "preview.relink-apply";
-                                        applyBtn.textContent = "一键重连";
+                                        applyBtn.textContent = this.dualT("relinkApplyBtn", "一键重连");
                                         applyBtn.addEventListener("click", async (applyEv) => {
                                             applyEv.stopPropagation();
                                             applyBtn.disabled = true;
@@ -5982,7 +5982,7 @@ export class CommonSearchDialog {
                                 }
                             } finally {
                                 relinkBtn.disabled = false;
-                                relinkBtn.textContent = "🔍 智能重连候选";
+                                relinkBtn.textContent = this.dualT("relinkCandidatesBtn", "🔍 智能重连候选");
                             }
                         });
                         paneWarn.append(relinkBtn, candHost);
@@ -6075,9 +6075,9 @@ export class CommonSearchDialog {
             const res = this.deps.toggleClipboardPause15m?.();
             this.syncClipboardPauseButtons();
             if (res?.paused) {
-                this.deps.notify?.("info", "已暂停剪贴板历史记录 15 分钟（期间复制内容不会入库）");
+                this.deps.notify?.("info", this.dualT("clipboardPausedNotice", "已暂停剪贴板历史记录 15 分钟（期间复制内容不会入库）"));
             } else {
-                this.deps.notify?.("info", "已恢复剪贴板历史记录");
+                this.deps.notify?.("info", this.dualT("clipboardResumedNotice", "已恢复剪贴板历史记录"));
             }
         });
         this.clipboardPauseButtons.add(btn);
@@ -6091,13 +6091,19 @@ export class CommonSearchDialog {
         const mins = Math.max(1, Math.ceil(remMs / 60_000));
         btn.setAttribute("aria-pressed", paused ? "true" : "false");
         if (paused) {
-            btn.textContent = compact ? "▶" : `▶ 已暂停 (${mins}分) · 点击恢复`;
-            btn.title = `剪贴板记录已暂停（剩余约 ${mins} 分钟），点击立即恢复`;
-            btn.setAttribute("aria-label", btn.title);
+            const labelRaw = this.deps.t("clipboardPausedResume", String(mins));
+            const label = labelRaw && labelRaw !== "clipboardPausedResume" ? labelRaw : `▶ 已暂停 (${mins}分) · 点击恢复`;
+            const tipRaw = this.deps.t("clipboardPausedResumeTip", String(mins));
+            const tip = tipRaw && tipRaw !== "clipboardPausedResumeTip" ? tipRaw : `剪贴板记录已暂停（剩余约 ${mins} 分钟），点击立即恢复`;
+            btn.textContent = compact ? "▶" : label;
+            btn.title = tip;
+            btn.setAttribute("aria-label", tip);
         } else {
-            btn.textContent = compact ? "⏸" : "⏸ 暂停记录 15 分钟";
-            btn.title = "暂停记录剪贴板历史 15 分钟（保护敏感复制）";
-            btn.setAttribute("aria-label", btn.title);
+            const label = this.dualT("clipboardPause15m", "⏸ 暂停记录 15 分钟");
+            const tip = this.dualT("clipboardPause15mTip", "暂停记录剪贴板历史 15 分钟（保护敏感复制）");
+            btn.textContent = compact ? "⏸" : label;
+            btn.title = tip;
+            btn.setAttribute("aria-label", tip);
         }
         btn.classList.toggle("xlc-clip-pause-btn--active", paused);
     }
@@ -12847,14 +12853,19 @@ export class CommonSearchDialog {
 
             const ops = document.createElement("div");
             ops.className = "xlc-gm-recent-clip-ops";
+            const copyOnly = this.mobilePrimaryIsCopy();
 
             const insertBtn = document.createElement("button");
             insertBtn.type = "button";
             insertBtn.className = "b3-button b3-button--small xlc-gm-row-insert";
             insertBtn.dataset.xlcControl = `gm.recent-clip.insert.${idx}`;
-            insertBtn.textContent = "插入";
+            insertBtn.textContent = this.deps.t("insert") && this.deps.t("insert") !== "insert" ? this.deps.t("insert") : "插入";
             insertBtn.title = "直接插入到当前思源文档光标处";
             insertBtn.setAttribute("aria-label", "插入剪贴板内容");
+            if (copyOnly) {
+                insertBtn.style.display = "none";
+                insertBtn.disabled = true;
+            }
             insertBtn.addEventListener("click", (ev) => {
                 ev.stopPropagation();
                 void this.insertClipDirect(item.text);
@@ -12862,9 +12873,11 @@ export class CommonSearchDialog {
 
             const copyBtn = document.createElement("button");
             copyBtn.type = "button";
-            copyBtn.className = "b3-button b3-button--text b3-button--small xlc-gm-row-copy";
+            copyBtn.className = copyOnly
+                ? "b3-button b3-button--small xlc-gm-row-insert"
+                : "b3-button b3-button--text b3-button--small xlc-gm-row-copy";
             copyBtn.dataset.xlcControl = `gm.recent-clip.copy.${idx}`;
-            copyBtn.textContent = "复制";
+            copyBtn.textContent = this.deps.t("copy") && this.deps.t("copy") !== "copy" ? this.deps.t("copy") : "复制";
             copyBtn.title = "复制到系统剪贴板";
             copyBtn.setAttribute("aria-label", "复制剪贴板内容");
             copyBtn.addEventListener("click", async (ev) => {

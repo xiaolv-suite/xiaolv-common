@@ -104,7 +104,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
                 const now = Date.now();
                 if (now - lastSensitiveToastAt < 8000) return;
                 lastSensitiveToastAt = now;
-                this.notify("info", `隐私盾已自动拦截高敏内容（${label}），未写入剪贴板历史`);
+                this.notify("info", this.i18nFn()("clipboardSensitiveBlocked", label));
             },
         });
         this.disposer.add(this.clipboardMonitor);

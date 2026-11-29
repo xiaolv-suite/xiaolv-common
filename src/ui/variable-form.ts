@@ -126,7 +126,7 @@ export function openVariableFillCard(options: VariableFillOptions): void {
     const dialog = new Dialog({
         title: t("varFormTitle"),
         content: "",
-        width: isMobileModal ? "100vw" : "min(440px, 92vw)",
+        width: isMobileModal ? "100vw" : "min(490px, 92vw)",
         height: "auto",
         // 所有关闭路径（Esc/scrim）统一走 onCancel：上层搜索弹窗焦点回归（R128）；
         // 按钮确认/取消已自行结算，不在此重复触发（R138 结算语义）

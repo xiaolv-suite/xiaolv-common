@@ -657,10 +657,20 @@ export class DockView {
         });
 
         // 左侧：类型徽标
+        const DOCK_TYPE_BADGES: Record<string, string> = {
+            text: "TXT",
+            markdown: "MD",
+            url: "URL",
+            code: "CODE",
+            image: "IMG",
+            asset: "FILE",
+            blockref: "REF",
+            structure: "BLK",
+        };
         const badge = document.createElement("span");
         const cType = entry.itemType || "text";
         badge.className = `xlc-badge xlc-badge--${cType}`;
-        badge.textContent = cType.toUpperCase().slice(0, 4);
+        badge.textContent = DOCK_TYPE_BADGES[cType] ?? cType.toUpperCase().slice(0, 4);
         row.appendChild(badge);
 
         // 中间：标题、简码与别名
@@ -680,19 +690,23 @@ export class DockView {
         title.textContent = entry.title || entry.summary || "未命名条目";
         titleWrap.appendChild(title);
 
-        if (entry.shortcode) {
-            const scBadge = document.createElement("span");
-            scBadge.className = "xlc-badge xlc-badge--shortcode";
-            scBadge.textContent = entry.shortcode;
-            scBadge.title = `简码：输入 ${entry.shortcode} 触发`;
-            titleWrap.appendChild(scBadge);
-        }
-
-        if (entry.alias) {
-            const alias = document.createElement("span");
-            alias.className = "xlc-dock-row-alias";
-            alias.textContent = entry.alias;
-            titleWrap.appendChild(alias);
+        if (entry.shortcode || entry.alias) {
+            const metaLine = document.createElement("div");
+            metaLine.className = "xlc-dock-row-meta";
+            if (entry.shortcode) {
+                const scBadge = document.createElement("span");
+                scBadge.className = "xlc-badge xlc-badge--shortcode";
+                scBadge.textContent = entry.shortcode;
+                scBadge.title = `简码：输入 ${entry.shortcode} 触发`;
+                metaLine.appendChild(scBadge);
+            }
+            if (entry.alias) {
+                const alias = document.createElement("span");
+                alias.className = "xlc-dock-row-alias";
+                alias.textContent = entry.alias;
+                metaLine.appendChild(alias);
+            }
+            titleWrap.appendChild(metaLine);
         }
         row.appendChild(titleWrap);
 

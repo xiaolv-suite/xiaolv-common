@@ -87,6 +87,8 @@ import * as docSections from "../src/model/doc-sections";
 import * as clipboardPrivacy from "../src/model/clipboard-privacy";
 import * as inlineExpansion from "../src/service/inline-expansion";
 import * as kernelHealth from "../src/service/kernel-health";
+import * as dockAndSlash from "../src/service/dock-and-slash";
+import * as searchContext from "../src/service/search-context";
 
 export {
     item,
@@ -174,4 +176,6 @@ export {
     clipboardPrivacy,
     inlineExpansion,
     kernelHealth,
+    dockAndSlash,
+    searchContext,
 };

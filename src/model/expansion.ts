@@ -98,13 +98,22 @@ const RESTRICTED_EDITOR_SELECTOR = [
 ].join(", ");
 
 /**
- * 纯函数：判断光标宿主元素是否处于 Protyle 正文且不在代码块/数学公式/弹窗内（防误触）
+ * 纯函数：仅检查焦点宿主元素本身是否落入显式禁触区（表单控件/代码块/数学公式/弹窗），
+ * 不要求焦点元素（如 Protyle 外层 .protyle-wysiwyg）本身位于 [data-node-id] 内。
+ */
+export function isRestrictedHostElement(target: MinimalElementLike | null | undefined): boolean {
+    if (!target || typeof target.closest !== "function") return false;
+    const tag = (target.tagName ?? "").toUpperCase();
+    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
+    return Boolean(target.closest(RESTRICTED_EDITOR_SELECTOR));
+}
+
+/**
+ * 纯函数：判断选区光标宿主元素是否处于 Protyle 正文且不在代码块/数学公式/弹窗内（防误触）
  */
 export function isInsideRestrictedEditorContext(target: MinimalElementLike | null | undefined): boolean {
     if (!target || typeof target.closest !== "function") return true;
-    const tag = (target.tagName ?? "").toUpperCase();
-    if (tag === "INPUT" || tag === "TEXTAREA" || tag === "SELECT") return true;
-    if (target.closest(RESTRICTED_EDITOR_SELECTOR)) return true;
+    if (isRestrictedHostElement(target)) return true;
     // 必须位于思源 Protyle 编辑器可编辑块内
     const inProtyle = Boolean(target.closest('.protyle-wysiwyg [data-node-id] [contenteditable="true"]'));
     return !inProtyle;

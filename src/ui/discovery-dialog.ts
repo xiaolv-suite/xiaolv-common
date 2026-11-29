@@ -167,6 +167,8 @@ const FALLBACKS: Record<string, string> = {
     discoveryFilterAdded: "已收录",
     discoveryTypeAll: "全部类型",
     discoverySearchPlaceholder: "筛选标题、摘要或来源",
+    discoveryTagFilterPlaceholder: "按原生/常用标签筛选",
+    discoverySourceDocBlock: "当前文档块",
     discoveryNoCandidates: "没有符合条件的候选",
     discoveryEmptyScope: "此范围没有发现可收录的候选。",
     discoveryScanningCandidates: "正在扫描，候选完成后会显示在这里。",
@@ -1478,7 +1480,10 @@ export class DiscoveryDialog implements DiscoveryDialogController {
             row.dataset.xlcDiscoveryKey = candidate.key;
             row.setAttribute("role", "listitem");
             row.tabIndex = 0;
-            row.setAttribute("aria-label", `${candidate.title} · ${candidate.sourcePath} · ${this.statusLabel(candidate.status)}`);
+            const displaySourcePath = isBlockId(candidate.sourcePath)
+                ? this.tx("discoverySourceDocBlock")
+                : candidate.sourcePath;
+            row.setAttribute("aria-label", `${candidate.title} · ${displaySourcePath} · ${this.statusLabel(candidate.status)}`);
             row.classList.toggle("xlc-discovery-row--active", this.activeKey === candidate.key);
             row.classList.toggle("xlc-discovery-row--disabled", !this.canAdd(candidate));
             row.addEventListener("click", (event) => {
@@ -1533,7 +1538,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
             body.appendChild(title);
             const meta = document.createElement("div");
             meta.className = "xlc-discovery-row-meta";
-            meta.textContent = `${typeLabel(this.deps.t, candidate.itemType)} · ${candidate.sourcePath}${candidate.tags.length ? ` · ${candidate.tags.join(", ")}` : ""}`;
+            meta.textContent = `${typeLabel(this.deps.t, candidate.itemType)} · ${displaySourcePath}${candidate.tags.length ? ` · ${candidate.tags.join(", ")}` : ""}`;
             body.appendChild(meta);
             const summary = document.createElement("div");
             summary.className = "xlc-discovery-row-summary";

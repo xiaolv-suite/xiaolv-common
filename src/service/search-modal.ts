@@ -1,6 +1,6 @@
 // 主搜索弹窗与极速气泡卡片服务（SearchModal · S10）
 import type {SearchScope} from "../ui/empty-state";
-import {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover} from "./search-context";
+import {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover, isEntrySourceMissing, openOrEditCommonItem} from "./search-context";
 export {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover};
 import {collectCategories, collectTags, applyBasicFilters, SearchEntry} from "../model/search";
 import {escapeHtml, isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} from "../model/clipboard";
@@ -1167,14 +1167,7 @@ export function openSearchModal(
                     return {ok: false as const, message: formatAiError(err, plugin.i18nFn())};
                 }
             },
-            isSourceMissing: (entry) => {
-                const block = entry.sourceBlockId;
-                const doc = entry.sourceDocId;
-                const target = entry.itemType === "blockref" ? entry.targetBlockId : "";
-                return (!!block && plugin.missingSources.has(block))
-                    || (!!target && plugin.missingSources.has(target))
-                    || (!!doc && plugin.missingSources.has(doc) && !entry.sourceBlockId);
-            },
+            isSourceMissing: (entry) => isEntrySourceMissing(plugin, entry),
             findRelinkCandidates: async (entry) => {
                 const res = await plugin.library.findRelinkCandidates({
                     id: entry.id,
@@ -1194,7 +1187,7 @@ export function openSearchModal(
                 if (source.sourceBlockId) plugin.missingSources.delete(source.sourceBlockId);
                 plugin.missingSources.delete(source.sourceDocId);
                 plugin.invalidatePreviewCache([itemId]);
-                plugin.notify("info", "已智能重连到新来源块");
+                plugin.notify("info", plugin.i18nFn()("relinkSuccess"));
                 plugin.notifyExternalDataChange();
                 return true;
             },
@@ -1215,14 +1208,7 @@ export function openSearchModal(
                     plugin.notify("error", got.message);
                     return;
                 }
-                if (got.data.origin === "doc-section" || got.data.origin === "tag-projection") {
-                    plugin.openLibraryDocument(got.data.blockId);
-                    plugin.notify("info", got.data.origin === "tag-projection"
-                        ? "标签收录条目为全库只读投影，已为您定位到原笔记块直接编辑"
-                        : "已为您定位到库文档对应小节，直接修改文档即可自动同步");
-                    return;
-                }
-                plugin.openEditDialog(got.data);
+                openOrEditCommonItem(plugin, got.data);
             },
             deleteItem: async (itemId: any) => {
                 const got = await plugin.library.getItem(itemId);
@@ -1231,12 +1217,12 @@ export function openSearchModal(
                     return;
                 }
                 if (got.data.origin === "tag-projection") {
-                    plugin.notify("info", "「#常用语」标签收录为只读投影，移除原笔记块中的 #常用语 标签即可自动退出收录");
+                    plugin.notify("info", plugin.i18nFn()("tagProjectionDeleteTip"));
                     return;
                 }
                 if (got.data.origin === "doc-section") {
                     plugin.openLibraryDocument(got.data.blockId);
-                    plugin.notify("info", "文档分段条目受源文档管理，已定位到对应小节；删除或加 #忽略# 标签即可移除");
+                    plugin.notify("info", plugin.i18nFn()("docSectionDeleteTip"));
                     return;
                 }
                 confirmDelete(plugin.i18nFn(), got.data.title, async () => {

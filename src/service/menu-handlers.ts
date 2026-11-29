@@ -6,6 +6,7 @@ import {getSingleDocTreeDiscoveryTarget} from "../model/discovery-target";
 import {CONFIG_VERSION} from "../model/storage";
 import {confirm} from "siyuan";
 import {getCleanBlockText} from "../libs/lv-notice-kit";
+import {openOrEditCommonItem} from "./search-context";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 function shortTitle(title: string): string {
@@ -122,12 +123,15 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
                 || e.sourceBlockId === firstBlockId
             );
             if (matchedEntry && blockIds.length === 1) {
+                const isReadOnlyProj = matchedEntry.origin === "doc-section" || matchedEntry.origin === "tag-projection";
                 menu.addItem({
                     icon: "iconXlcCommon",
-                    label: `在小驴常用中编辑「${shortTitle(matchedEntry.title || matchedEntry.id)}」`,
+                    label: isReadOnlyProj
+                        ? `定位「${shortTitle(matchedEntry.title || matchedEntry.id)}」所属原文`
+                        : `在小驴常用中编辑「${shortTitle(matchedEntry.title || matchedEntry.id)}」`,
                     click: () => {
                         void plugin.library.getItem(matchedEntry.id).then((got) => {
-                            if (got.ok) void plugin.openEditDialog(got.data);
+                            if (got.ok) openOrEditCommonItem(plugin, got.data);
                             else plugin.notify("error", got.message);
                         }).catch((err: unknown) => {
                             plugin.notify("error", toErrorMessage(err));

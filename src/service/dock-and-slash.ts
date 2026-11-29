@@ -11,6 +11,7 @@ import type {VariableFillOptions} from "../ui/variable-form";
 import * as siyuan from "siyuan";
 import {openTab, fetchSyncPost, type IMenuItem} from "siyuan";
 import {prefetchSourceHealth} from "./kernel-health";
+import {isEntrySourceMissing, openOrEditCommonItem} from "./search-context";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 export class DockAndSlashService {
@@ -260,11 +261,7 @@ export class DockAndSlashService {
                 }
             },
             getUsage: () => this.plugin.state.usage,
-            isSourceMissing: (entry: any) => {
-                const block = entry.sourceBlockId;
-                const doc = entry.sourceDocId;
-                return (!!block && this.plugin.missingSources.has(block)) || (!!doc && this.plugin.missingSources.has(doc) && !entry.sourceBlockId);
-            },
+            isSourceMissing: (entry: any) => isEntrySourceMissing(this.plugin, entry),
             hasActiveEditor: () => this.plugin.host.hasActiveEditor(),
             editItem: async (itemId: string) => {
                 const got = await this.plugin.library.getItem(itemId);
@@ -272,7 +269,7 @@ export class DockAndSlashService {
                     this.plugin.notify("error", got.message);
                     return;
                 }
-                this.plugin.openEditDialog(got.data);
+                openOrEditCommonItem(this.plugin, got.data);
             },
             getCustomOrder: () => this.plugin.state.customItemOrder ?? {},
             setCustomOrder: (ord: any) => {

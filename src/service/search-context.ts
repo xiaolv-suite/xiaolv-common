@@ -1,5 +1,6 @@
 // 搜索上下文与偏好轻量助手（SearchContext · S10）
-import type {SearchContext} from "../model/search";
+import type {CommonItem} from "../model/item";
+import type {SearchContext, SearchEntry} from "../model/search";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 function shortTitle(title: string): string {
@@ -46,4 +47,27 @@ export function closeQuickAccessPopover(plugin: XiaolvCommonPluginContext): void
     plugin.quickAccessPopoverDismiss = null;
     const existing = typeof document !== "undefined" ? document.querySelector(".xlc-quick-popover") : null;
     if (existing) existing.remove();
+}
+
+export function isEntrySourceMissing(
+    plugin: Pick<XiaolvCommonPluginContext, "missingSources">,
+    entry: Pick<SearchEntry, "sourceBlockId" | "sourceDocId" | "itemType" | "targetBlockId">,
+): boolean {
+    const block = entry.sourceBlockId;
+    const doc = entry.sourceDocId;
+    const target = entry.itemType === "blockref" ? entry.targetBlockId : "";
+    return (!!block && plugin.missingSources.has(block))
+        || (!!target && plugin.missingSources.has(target))
+        || (!!doc && plugin.missingSources.has(doc) && !entry.sourceBlockId);
+}
+
+export function openOrEditCommonItem(plugin: XiaolvCommonPluginContext, item: CommonItem): void {
+    if (item.origin === "doc-section" || item.origin === "tag-projection") {
+        plugin.openLibraryDocument(item.blockId);
+        plugin.notify("info", item.origin === "tag-projection"
+            ? (plugin.i18nFn()("tagProjectionEditJump") || "标签收录条目为全库只读投影，已为您定位到原笔记块直接编辑")
+            : (plugin.i18nFn()("docSectionEditJump") || "已为您定位到库文档对应小节，直接修改文档即可自动同步"));
+        return;
+    }
+    void plugin.openEditDialog(item);
 }
