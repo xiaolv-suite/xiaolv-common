@@ -273,13 +273,28 @@ export async function queryEcosystemItems(
         const exam = host.LvExam || host.siyuanExam || host.xiaolvExam || host.lvExam;
         if (exam && (q.includes("考试") || q.includes("刷题") || q.includes("错题") || q.includes("exam"))) {
             if (typeof exam.statsRead === "function") {
-                const stats = await exam.statsRead();
-                const count = stats?.todayCount ?? stats?.totalQuestions ?? 0;
-                items.push({
-                    title: `小驴考试 · 题库概览`,
-                    payload: `【小驴考试】今日练习进度：${count} 题`,
-                    providerName: "小驴考试",
-                });
+                const raw = await exam.statsRead();
+                const stats = raw?.data ?? raw;
+                if (stats && typeof stats === "object") {
+                    const now = new Date();
+                    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+                    const todayItem = Array.isArray(stats.daily) ? stats.daily.find((d: any) => d?.date === todayStr) : undefined;
+                    const count = stats.todayAnswered ?? stats.todayCount ?? todayItem?.attempts ?? stats.attempts ?? stats.totalQuestions ?? 0;
+                    const totalAttempts = stats.attempts ?? stats.totalQuestions ?? count;
+                    const activeWrong = stats.activeWrong ?? stats.wrongbookCount;
+                    const parts: string[] = [`【小驴考试】今日练习进度：${count} 题`];
+                    if (typeof totalAttempts === "number" && totalAttempts > 0 && totalAttempts !== count) {
+                        parts.push(`累计作答 ${totalAttempts} 题`);
+                    }
+                    if (typeof activeWrong === "number") {
+                        parts.push(`在册错题 ${activeWrong} 题`);
+                    }
+                    items.push({
+                        title: `小驴考试 · 题库概览`,
+                        payload: parts.join(" · "),
+                        providerName: "小驴考试",
+                    });
+                }
             }
         }
     } catch {

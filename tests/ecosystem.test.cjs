@@ -154,3 +154,67 @@ test("生态占位符：{{xlc:checkin:today}} 宏解析与优雅降级", async (
     // 清理全局
     delete global.window;
 });
+
+test("queryEcosystemItems：小驴考试 statsRead() 兼容 attempts/activeWrong、ExamStats 与旧字段及负向隔离", async () => {
+    const now = new Date();
+    const todayStr = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, "0")}-${String(now.getDate()).padStart(2, "0")}`;
+
+    // 正向 1: PublicStats (attempts + activeWrong + daily)
+    const hitsPublic = await queryEcosystemItems("考试", {
+        LvExam: {
+            statsRead: async () => ({
+                version: 1,
+                attempts: 42,
+                accuracy: 88,
+                eliminated: 5,
+                activeWrong: 4,
+                streak: 7,
+                daily: [{date: todayStr, attempts: 12, correct: 10}],
+            }),
+        },
+    });
+    assert.strictEqual(hitsPublic.length, 1);
+    assert.ok(hitsPublic[0].payload.includes("今日练习进度：12 题"), hitsPublic[0].payload);
+    assert.ok(hitsPublic[0].payload.includes("累计作答 42 题"), hitsPublic[0].payload);
+    assert.ok(hitsPublic[0].payload.includes("在册错题 4 题"), hitsPublic[0].payload);
+
+    // 正向 2: 无今日 daily 时回退 attempts，不再恒为 0
+    const hitsAttemptsOnly = await queryEcosystemItems("刷题", {
+        siyuanExam: {
+            statsRead: async () => ({attempts: 19, activeWrong: 2}),
+        },
+    });
+    assert.strictEqual(hitsAttemptsOnly.length, 1);
+    assert.ok(hitsAttemptsOnly[0].payload.includes("19 题"));
+    assert.ok(hitsAttemptsOnly[0].payload.includes("在册错题 2 题"));
+
+    // 正向 3: ecosystem-bridge-kit ExamStats 字段 (todayAnswered / wrongbookCount)
+    const hitsKit = await queryEcosystemItems("错题", {
+        xiaolvExam: {
+            statsRead: async () => ({todayAnswered: 9, wrongbookCount: 3, accuracyPercent: 90, streakDays: 5}),
+        },
+    });
+    assert.strictEqual(hitsKit.length, 1);
+    assert.ok(hitsKit[0].payload.includes("9 题"));
+    assert.ok(hitsKit[0].payload.includes("在册错题 3 题"));
+
+    // 正向 4: 旧字段 (todayCount / totalQuestions)
+    const hitsLegacy = await queryEcosystemItems("exam", {
+        lvExam: {
+            statsRead: async () => ({todayCount: 6, totalQuestions: 100}),
+        },
+    });
+    assert.strictEqual(hitsLegacy.length, 1);
+    assert.ok(hitsLegacy[0].payload.includes("6 题"));
+    assert.ok(hitsLegacy[0].payload.includes("累计作答 100 题"));
+
+    // 负向 1: 未安装小驴考试
+    const hitsMissing = await queryEcosystemItems("考试", {});
+    assert.deepStrictEqual(hitsMissing, []);
+
+    // 负向 2: statsRead 返回 null 或抛错时静默隔离
+    const hitsNull = await queryEcosystemItems("考试", {LvExam: {statsRead: async () => null}});
+    assert.deepStrictEqual(hitsNull, []);
+    const hitsThrows = await queryEcosystemItems("考试", {LvExam: {statsRead: async () => { throw new Error("exam broken"); }}});
+    assert.deepStrictEqual(hitsThrows, []);
+});

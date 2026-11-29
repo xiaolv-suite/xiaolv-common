@@ -35,8 +35,6 @@ module.exports = (env, argv) => {
                 {from: "public/lv-kit-*.js", to: "./[name][ext]"},
                 {from: "public/lv-sponsor-card.png", to: "./[name][ext]"},
                 {from: "src/i18n", to: "./i18n"},
-                {from: "src/i18n/zh-CN.json", to: "./i18n/zh_CN.json"},
-                {from: "src/i18n/en.json", to: "./i18n/en_US.json"},
             ],
         }),
     ];
@@ -46,19 +44,6 @@ module.exports = (env, argv) => {
             path: path.resolve(__dirname),
             include: [/\.js$/, /\.css$/, /\.json$/, /\.md$/, /\.png$/, /\.html$/, /^LICENSE$/],
         }));
-        plugins.push({
-            apply(compiler) {
-                compiler.hooks.afterEmit.tap("SyncPackageZip", () => {
-                    const rootZip = path.resolve(__dirname, "package.zip");
-                    const distZip = path.resolve(__dirname, "dist", "package.zip");
-                    if (fs.existsSync(rootZip) && !fs.existsSync(distZip)) {
-                        fs.copyFileSync(rootZip, distZip);
-                    } else if (fs.existsSync(distZip) && !fs.existsSync(rootZip)) {
-                        fs.copyFileSync(distZip, rootZip);
-                    }
-                });
-            },
-        });
     }
     return {
         mode: production ? "production" : "development",

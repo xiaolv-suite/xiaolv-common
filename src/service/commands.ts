@@ -1001,10 +1001,10 @@ export class ActionExecutor {
                             if (data) {
                                 const todayStr = formatLocalDate();
                                 const todayItem = Array.isArray(data.daily) ? data.daily.find((d: any) => d.date === todayStr) : null;
-                                const todayAnswered = data.todayAnswered ?? todayItem?.attempts ?? 0;
+                                const todayAnswered = data.todayAnswered ?? data.todayCount ?? todayItem?.attempts ?? data.attempts ?? data.totalQuestions ?? 0;
                                 const accuracy = data.accuracy ?? data.accuracyPercent ?? 0;
                                 const wrongCount = data.activeWrong ?? data.wrongbookCount ?? 0;
-                                const streakDays = data.streak ?? 0;
+                                const streakDays = data.streak ?? data.streakDays ?? 0;
                                 return `【小驴考试】今日刷题: ${todayAnswered} 道，正确率: ${accuracy}%，错题在册: ${wrongCount} 题${streakDays > 0 ? ` (连续 ${streakDays} 天)` : ""}`;
                             }
                         }
