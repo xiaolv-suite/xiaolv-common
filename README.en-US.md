@@ -9,14 +9,16 @@
 
 ---
 
-## 🚀 What's New in v0.10.93 (2026-11-28 V2 Release)
+## 🚀 What's New in v0.10.94 (2026-11-29 V3 Release)
 
-- **Shared `lv-kit` v200 Slimming & Litheness Compass Icon**: Adopted deterministic 5-chunk on-demand loading, unified Block Assistant governance (off by default, native menu integration), and restored SiYuan 3.8+ `litheness` 24×24 outline compass icon with `fill:none!important` guards across all inline outline SVGs;
-- **Cross-Device Vault & AI Privacy Gate**: Integrated `lvSnapshotVault` disaster recovery (strictly stripping clipboard history and secrets, with fail-closed pointer checks) and mandatory `lvAiGate` privacy confirmation with destination labels;
-- **Wave 2 Ergonomics**: Preserved zero-macro instant copy, `:shortcode + Tab` debounce fix, and IME guards with zero `:has(` and zero heavy blur.
+- **V3 Native Doc-Section Projection & Clipboard Privacy Shield**: Added native SiYuan document-section (`custom-sy` IAL) and tag projection management, clipboard sensitive-credential shield, prebuilt pinyin indexing, and chunk-split performance polish;
+- **Shared `lv-kit` v210 & R3 UI/Block-Assistant Fixes**: Synced `lv-kit` v210 (native `block_skill` semantics, Block Assistant zero-occlusion/trigger-button anchor/`.protyle-wysiwyg`-only scope, unified Esc stack), fixed menu scoping & clamping, float-window SVG guard, 4 double-click locks, `pointerdown` scrim safety, `>=40px` mobile buttons, and explicit async errors;
+- **Release & Performance Gates**: Passes `check:changelog`, `check:package`, and `check:ui` gates with zero `:has(` and zero heavy blur.
 
 <details>
-<summary>View Historical Release Highlights (v0.10.92 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.10.93 and earlier)</summary>
+
+- **v0.10.93 (2026-11-28 V2 Release)**: Shared `lv-kit` v200 slimming, restored SiYuan `litheness` compass icon, `lvSnapshotVault` disaster recovery, and `lvAiGate` privacy gate.
 
 - **v0.10.92 (2026-11-27 Maintenance Release)**: Graphite-Mist 3-screen redesign, home recent clipboard strip, and multi-round walkthrough polish.
 
@@ -61,7 +63,7 @@ Traditional solutions fall short:
 
 1. **SiYuan Marketplace (Recommended)**: Open `Settings → Marketplace → Plugins` in SiYuan, search for **"Lv Common"** (`小驴常用`), and click Install & Enable.
 2. **Manual Offline Install / Rollback**:
-   - Extract `package.zip` (or rollback archive `package-v0.10.93.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
+   - Extract `package.zip` (or rollback archive `package-v0.10.94.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
    - Enable **Lv Common** in `Settings → Plugins`.
 
 ---

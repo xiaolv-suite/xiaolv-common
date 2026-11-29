@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v0.10.93** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v0.10.94** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,14 +25,16 @@
 
 ---
 
-## 🚀 本次更新要点（v0.10.93 · 2026-11-28 第二版正式版）
+## 🚀 本次更新要点（v0.10.94 · 2026-11-29 第三版正式版）
 
-- **全生态底座 v200 瘦身与原生罗盘图标**：接入 5 件根平铺确定性分包按需加载与唯一块助手收编（默认关闭、原生菜单融合、400ms 点选防抖），恢复小驴罗盘思源 3.8+ `litheness` 24×24 线性四宫格图标并全量加固内联线性 SVG；
-- **跨机容灾快照与 AI 隐私统一闸门**：接入 `lvSnapshotVault` 联合灾备中心（自动剥离剪贴板历史与任何密钥凭证），全链路 AI 润色/语义找/模板展开经 `lvAiGate` 隐私闸门与去向明示管控；
-- **Wave 2 保守微创与极速复制**：保持零宏行点击极速复制与自动计数、`:简码 + Tab` 即时触发与 IME 合成期保护，严守零 `:has(` 与 60fps 渲染。
+- **第三版原生文档节投影与剪贴板隐私盾**：支持基于思源原生文档节与标签的高效常用语投影管理，新增剪贴板高敏拦截盾与检索拼音预建/分包性能优化；
+- **全生态底座 v210 与三轮 UI/块助手根治**：同步 `lv-kit` v210（原生 `block_skill` 语义、块助手外部留白槽零遮挡+锚定按钮+排除非正文区、统一交互层 Esc 栈），修复菜单提级定位与防裁剪、悬浮窗 SVG 防染黑、4 处防连击、遮罩 `pointerdown` 防误关与隐藏内部字段/ID；
+- **门禁与性能守恒**：严格通过 `check:changelog`/`check:package`/`check:ui` 门禁，严守零 `:has(` 与 60fps 渲染。
 
 <details>
-<summary>展开查看历史版本更新记录（v0.10.92 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v0.10.93 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v0.10.93**：全生态底座 v200 瘦身与原生罗盘图标恢复、`lvSnapshotVault` 跨机容灾与 `lvAiGate` 隐私闸门接入。
 
 - **v0.10.92**：石墨雾灰三屏极简重构、首页最近剪贴板条带与多轮走查盲区清零。
 
@@ -149,7 +151,7 @@
 
 1. **思源集市安装（推荐）**：在思源笔记中打开 `设置 → 集市 → 插件`，搜索 **「小驴常用」**（或 `xiaolv-common`）点击下载并启用。
 2. **离线包手动安装 / 回滚升级**：
-   - 获取项目根目录产出的 `package.zip`（或回滚包 `package-v0.10.93.zip`）；
+   - 获取项目根目录产出的 `package.zip`（或回滚包 `package-v0.10.94.zip`）；
    - 解压到思源工作空间 `<workspace>/data/plugins/xiaolv-common/` 目录（确保 `plugin.json`、`index.js`、`index.css` 位于该目录根层）；
    - 在思源笔记 `设置 → 插件` 中开启「小驴常用」。
 
