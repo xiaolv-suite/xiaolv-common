@@ -346,3 +346,12 @@ test("V31-COMMON-06: formatKernelErrorForUser 剥离 /api/... 与原始 kernel e
         "目标文档不存在",
     );
 });
+
+test("V31-COMMON-07: 桌面主视图 dialog / settings-dialog / dock-view 报错出口均接入 formatKernelErrorForUser", () => {
+    for (const rel of ["src/ui/dialog.ts", "src/ui/settings-dialog.ts", "src/ui/dock-view.ts"]) {
+        const src = fs.readFileSync(path.join(ROOT, rel), "utf8");
+        assert.ok(src.includes("formatKernelErrorForUser("), `${rel} 必须接入 formatKernelErrorForUser`);
+    }
+    const dockSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "dock-view.ts"), "utf8");
+    assert.equal(dockSrc.includes("toErrorMessage("), false, "dock-view.ts 不应再裸用 toErrorMessage");
+});

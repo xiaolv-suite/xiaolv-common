@@ -13,7 +13,7 @@ import {cleanClipboardText, formatPanguSpacing, tsvToMarkdownTable, formatJsonTe
 import {inferTypeFromText} from "../model/item";
 import {getActivePasteQueue} from "../model/paste-queue";
 import {calculateTextMetrics, formatReadingMetrics} from "../model/text-metrics";
-import {toErrorMessage} from "../model/errors";
+import {formatKernelErrorForUser, toErrorMessage} from "../model/errors";
 import {SearchEntry, SearchQuery, splitSearchTokens, findExactAliasMatch, findExactShortcodeMatch, parseSearchPrefix} from "../model/search";
 import {BatchTagCategoryPatch, BatchOperationReceipt} from "../model/batch-ops";
 import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
@@ -3474,7 +3474,7 @@ export class CommonSearchDialog {
             this.emptyMessage = "";
             if (aiBanner) aiBanner.style.display = "none";
             if (status) {
-                status.textContent = this.deps.t("kernelError", toErrorMessage(err));
+                status.textContent = formatKernelErrorForUser(err, "加载常用语失败，请稍后重试");
                 status.classList.add("xlc-status--error");
             }
             if (footer) {
@@ -8647,7 +8647,7 @@ export class CommonSearchDialog {
                         if (mySeq !== seq) return;
                         searchStatus.className = "xlc-pickdoc-empty xlc-status--error";
                         searchStatus.setAttribute("aria-busy", "false");
-                        searchStatus.textContent = this.deps.t("kernelError", toErrorMessage(err));
+                        searchStatus.textContent = formatKernelErrorForUser(err, "搜索文档失败，请稍后重试");
                         const retry = document.createElement("button");
                         retry.type = "button";
                         retry.className = "b3-button xlc-btn-ghost xlc-pickdoc-retry";
@@ -8780,7 +8780,7 @@ export class CommonSearchDialog {
             } catch (err) {
                 result = controller.signal.aborted
                     ? {ok: false, message: this.deps.t("aiCancelled")}
-                    : {ok: false, message: this.deps.t("kernelError", toErrorMessage(err))};
+                    : {ok: false, message: formatKernelErrorForUser(err, "AI 变换失败，请稍后重试")};
             } finally {
                 if (this.transformThinkingHandle === thinkingHandle) {
                     thinkingHandle?.done();
@@ -12450,7 +12450,7 @@ export class CommonSearchDialog {
             }
             return ok;
         } catch (e) {
-            this.deps.notify?.("error", this.dualT("dualPanel.insertFailedPrefix", "插入失败：") + toErrorMessage(e));
+            this.deps.notify?.("error", formatKernelErrorForUser(e, "插入失败，请稍后重试"));
             return false;
         }
     }

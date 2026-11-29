@@ -11,7 +11,7 @@
 
 import {SearchEntry, SearchQuery, findExactAliasMatch, findExactShortcodeMatch} from "../model/search";
 import {InsertMode} from "../model/actions";
-import {toErrorMessage} from "../model/errors";
+import {formatKernelErrorForUser} from "../model/errors";
 import {lvNotify, lvSurfaceStack} from "../libs/lv-notice-kit";
 // DL2 阶段0：生态外观偏好自举（导入即写 data-lv-* 全局属性并订阅偏好广播）
 import "../libs/lv-ui-prefs";
@@ -453,7 +453,7 @@ export class DockView {
             this.renderList();
         } catch (err) {
             if (seq !== this.searchSeq || this.isDestroyed) return;
-            this.statusText.textContent = `错误: ${toErrorMessage(err)}`;
+            this.statusText.textContent = formatKernelErrorForUser(err, "加载失败，请稍后重试");
         }
     }
 
@@ -994,7 +994,7 @@ export class DockView {
                 this.deps.notify?.("error", this.deps.t("insertFailed") || "插入失败");
             }
         } catch (err) {
-            this.deps.notify?.("error", toErrorMessage(err));
+            this.deps.notify?.("error", formatKernelErrorForUser(err, "插入失败，请稍后重试"));
         } finally {
             this.isInsertBusy = false;
         }
@@ -1013,7 +1013,7 @@ export class DockView {
                 this.deps.notify?.("error", res.message || this.deps.t("copyFailed") || "复制失败");
             }
         } catch (err) {
-            this.deps.notify?.("error", toErrorMessage(err));
+            this.deps.notify?.("error", formatKernelErrorForUser(err, "复制失败，请稍后重试"));
         } finally {
             this.isCopyBusy = false;
         }

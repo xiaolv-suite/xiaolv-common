@@ -11,7 +11,7 @@ import {parseMarkdownPack} from "../service/import-markdown";
 import type {LibraryService} from "../service/library";
 import {CommonItem, newLogicalId} from "../model/item";
 import {writeRichClipboard} from "../model/clipboard";
-import {toErrorMessage} from "../model/errors";
+import {formatKernelErrorForUser, toErrorMessage} from "../model/errors";
 import {collectTags} from "../model/search";
 import {PROMPT_PACK_MD, REFORMULATION_PACK_MD, TASK_HORIZON_PACK_MD, CALLOUT_PACK_MD, ACADEMIC_CITATION_PACK_MD} from "../service/prompt-pack";
 import type {SavedDiscoveryScope, SavedDiscoveryView} from "../model/storage";
@@ -743,7 +743,7 @@ function formatExportError(ctx: Pick<SettingsUiContext, "t">, err: unknown): str
             case "too-large": return ctx.t("exportTooLarge", err.detail);
         }
     }
-    return ctx.t("kernelError", toErrorMessage(err));
+    return formatKernelErrorForUser(err, "导出失败，请稍后重试");
 }
 
 /** 变量与插入（F1/F3，原型屏 5）：插入前询问 / 使用计数开关 / 清空统计 */
@@ -1405,7 +1405,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
             oneClickBusy = false;
             oneClickBtn.disabled = false;
             oneClickBtn.textContent = "✨ 一键创建并开始使用（全自动）";
-            ctx.notify("error", t("kernelError", toErrorMessage(err)));
+            ctx.notify("error", formatKernelErrorForUser(err, "一键创建失败，请稍后重试"));
         }
     });
     oneClickCard.appendChild(oneClickBtn);
@@ -1555,7 +1555,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
         }).catch((err) => {
             if (seq !== pickerSeq) return;
             pickerList.removeAttribute("aria-busy");
-            showDocPickerMessage(t("kernelError", toErrorMessage(err)), () => {
+            showDocPickerMessage(formatKernelErrorForUser(err, "检索文档失败，请稍后重试"), () => {
                 if (pickerInput.value.trim() === keyword) searchPickerDocs(keyword);
             });
         });
@@ -1712,7 +1712,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
             return true;
         } catch (err) {
             notebookDocsState = "error";
-            ctx.notify("error", t("kernelError", toErrorMessage(err)));
+            ctx.notify("error", formatKernelErrorForUser(err, "读取笔记本下文档失败，请稍后重试"));
             return false;
         } finally {
             notebookDocsChecking = false;
@@ -1927,9 +1927,10 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
                 independentNotebookInput.disabled = false;
                 createBtn.textContent = t("create");
                 syncCreateState();
+                const friendly = formatKernelErrorForUser(err, "创建失败，请稍后重试");
                 const message = mode === "new-notebook"
-                    ? t("setupIndependentCreateFailed", toErrorMessage(err))
-                    : t("kernelError", toErrorMessage(err));
+                    ? t("setupIndependentCreateFailed", friendly)
+                    : friendly;
                 independentNotebookStatus.classList.toggle("xlc-form-error", mode === "new-notebook");
                 independentNotebookStatus.textContent = mode === "new-notebook" ? message : "";
                 ctx.notify("error", message);
@@ -2372,7 +2373,7 @@ function buildSearchSection(ctx: SettingsUiContext, root: HTMLElement): void {
             ctx.notify("info", t("reindexDone", String(idx.entries.length)));
         }).catch((err) => {
             if (mySeq !== pinyinSeq) return;
-            ctx.notify("error", t("kernelError", toErrorMessage(err)));
+            ctx.notify("error", formatKernelErrorForUser(err, "重建索引失败，请稍后重试"));
         }).finally(() => {
             if (pinyinInput) {
                 pinyinInput.disabled = false;
@@ -2726,7 +2727,7 @@ function buildHealthSection(ctx: SettingsUiContext, root: HTMLElement): void {
             statusRow.replaceChildren();
             const errSpan = document.createElement("span");
             errSpan.className = "xlc-form-error";
-            errSpan.textContent = t("kernelError", toErrorMessage(err));
+            errSpan.textContent = formatKernelErrorForUser(err, "健康体检失败，请稍后重试");
             statusRow.appendChild(errSpan);
         } finally {
             isScanning = false;
@@ -3047,7 +3048,7 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
                     }
                 })
                 .catch((err: unknown) => {
-                    const message = opts.formatError?.(err) ?? t("kernelError", toErrorMessage(err));
+                    const message = opts.formatError?.(err) ?? formatKernelErrorForUser(err, "操作失败，请稍后重试");
                     ctx.notify("error", message);
                     setOperationStatus("error", message, () => btn.click());
                 })
