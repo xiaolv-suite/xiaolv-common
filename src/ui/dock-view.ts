@@ -882,6 +882,15 @@ export class DockView {
 
         if (typeof document !== "undefined" && document.body) {
             document.body.appendChild(menu);
+            if (typeof window !== "undefined" && typeof menu.getBoundingClientRect === "function") {
+                const measured = menu.getBoundingClientRect();
+                const measuredW = measured.width || menuW;
+                const measuredH = measured.height || 260;
+                const clampedX = Math.max(8, Math.min(e.clientX, window.innerWidth - measuredW - 8));
+                const clampedY = Math.max(8, Math.min(e.clientY, window.innerHeight - measuredH - 8));
+                menu.style.left = `${clampedX}px`;
+                menu.style.top = `${clampedY}px`;
+            }
             this.activeMenuEl = menu;
 
             const surfaceUnreg = lvSurfaceStack.push({

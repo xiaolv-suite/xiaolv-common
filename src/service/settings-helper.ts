@@ -162,8 +162,15 @@ export class SettingsHelper {
                 window.removeEventListener("resize", syncKeyboardViewport);
             };
         }
+        let editScrimDown = false;
+        dialog.element.addEventListener("pointerdown", (e) => {
+            editScrimDown = e.target === dialog.element || Boolean((e.target as HTMLElement)?.classList?.contains("b3-dialog__scrim"));
+        });
         dialog.element.addEventListener("click", (e) => {
-            if (e.target === dialog.element || (e.target as HTMLElement).classList?.contains("b3-dialog__scrim")) {
+            const upOnScrim = e.target === dialog.element || Boolean((e.target as HTMLElement)?.classList?.contains("b3-dialog__scrim"));
+            const startedOnScrim = editScrimDown;
+            editScrimDown = false;
+            if (startedOnScrim && upOnScrim) {
                 dialog.destroy();
             }
         });

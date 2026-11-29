@@ -34,8 +34,10 @@ export function openQuickEditDialog(
         surfacePopped = true;
         lvSurfaceStack.pop(surfaceId);
     };
+    const contentSnippet = initialContent.replace(/\s+/g, " ").trim().slice(0, 24);
+    const dialogTitle = contentSnippet ? `${deps.t("quickEditBlock")} · ${contentSnippet}` : deps.t("quickEditBlock");
     const dialog = new Dialog({
-        title: `${deps.t("quickEditBlock")} (${blockId})`,
+        title: dialogTitle,
         content: "",
         width: isMobileModal ? "100vw" : "min(620px, 92vw)",
         destroyCallback: () => {
@@ -69,7 +71,7 @@ export function openQuickEditDialog(
         },
     });
 
-    mountPlatformDialogTitleWrap(dialog.element, `${deps.t("quickEditBlock")} (${blockId.slice(0, 15)})`);
+    mountPlatformDialogTitleWrap(dialog.element, dialogTitle);
 
     const containerDialog = dialog.element.querySelector(".b3-dialog__container") as HTMLElement | null;
     if (containerDialog) containerDialog.classList.add("xlc-form-host", "xlc-dialog-host");

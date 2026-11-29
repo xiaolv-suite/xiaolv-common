@@ -586,7 +586,10 @@ export function openSearchModal(
                             }
                         },
                     }, blockId, currentContent);
-                }).catch(() => undefined);
+                }).catch((err) => {
+                    console.warn("[xlc] openQuickEditDialog failed:", err);
+                    plugin.notify("error", plugin.i18nFn()("dynamicLoadFailed") || "打开快编窗口失败");
+                });
             },
             openDocBlock: (blockId: string) => {
                 plugin.host.openDoc("", blockId);
@@ -600,13 +603,24 @@ export function openSearchModal(
                         box = info.box;
                         rootID = typeof info.rootID === "string" ? info.rootID : blockId;
                     }
-                } catch {}
-                if (box) {
+                } catch (err) {
+                    console.warn("[xlc] getBlockInfo failed:", err);
+                    plugin.notify("error", "无法获取文档菜单信息，请检查文档是否存在");
+                    return;
+                }
+                if (!box) {
+                    plugin.notify("error", "未找到所属笔记本，无法打开文档菜单");
+                    return;
+                }
+                try {
                     await showDocTreeNativeMenu({
                         notebookId: box,
                         docId: rootID || blockId,
                         position: { x: event.clientX, y: event.clientY },
                     });
+                } catch (err) {
+                    console.warn("[xlc] showDocTreeNativeMenu failed:", err);
+                    plugin.notify("error", "打开文档菜单失败");
                 }
             },
             getDocPath: (docId: string) => {

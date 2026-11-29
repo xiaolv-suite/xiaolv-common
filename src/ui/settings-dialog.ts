@@ -2390,7 +2390,10 @@ function buildSearchSection(ctx: SettingsUiContext, root: HTMLElement): void {
     const docSectionRow = buildSwitchRow(t("docSectionToggle"), t("docSectionToggleSub"), ctx.state.search.docSectionEnabled !== false, (value) => {
         ctx.state.search.docSectionEnabled = value;
         ctx.persistSoon();
-        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch(() => {});
+        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch((err) => {
+            console.warn("[xlc] reindex failed:", err);
+            ctx.notify("error", "重建索引失败，请稍后重试");
+        });
     });
     const docSectionInput = docSectionRow.querySelector<HTMLInputElement>("input[type='checkbox']");
     if (docSectionInput) docSectionInput.dataset.xlcControl = "settings.search.docSectionEnabled";
@@ -2420,7 +2423,10 @@ function buildSearchSection(ctx: SettingsUiContext, root: HTMLElement): void {
     levelSelect.addEventListener("change", () => {
         ctx.state.search.docSectionHeadingLevel = levelSelect.value === "3" ? 3 : 2;
         ctx.persistSoon();
-        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch(() => {});
+        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch((err) => {
+            console.warn("[xlc] reindex failed:", err);
+            ctx.notify("error", "重建索引失败，请稍后重试");
+        });
     });
     levelRow.append(levelMeta, levelSelect);
     searchSec.appendChild(levelRow);
@@ -2429,7 +2435,10 @@ function buildSearchSection(ctx: SettingsUiContext, root: HTMLElement): void {
     const tagProjRow = buildSwitchRow(t("tagProjectionToggle"), t("tagProjectionToggleSub"), ctx.state.search.tagProjectionEnabled !== false, (value) => {
         ctx.state.search.tagProjectionEnabled = value;
         ctx.persistSoon();
-        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch(() => {});
+        void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch((err) => {
+            console.warn("[xlc] reindex failed:", err);
+            ctx.notify("error", "重建索引失败，请稍后重试");
+        });
     });
     const tagProjInput = tagProjRow.querySelector<HTMLInputElement>("input[type='checkbox']");
     if (tagProjInput) tagProjInput.dataset.xlcControl = "settings.search.tagProjectionEnabled";

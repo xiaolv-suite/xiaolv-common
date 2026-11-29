@@ -11,7 +11,7 @@ import {
     planLibrarySync,
     executeSyncMerge,
 } from "../model/sync-diff";
-import {Dialog} from "siyuan";
+import {Dialog, showMessage} from "siyuan";
 import {escapeHtml} from "../model/clipboard";
 import {adaptSecondaryDialogForMobile, attachSurfaceStack, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
 
@@ -520,6 +520,15 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
                 if (cancelBtn) {
                     cancelBtn.disabled = false;
                 }
+                const errMsg = err instanceof Error && err.message ? err.message : "同步合并失败，请稍后重试";
+                const statHint = container.querySelector(".xlc-plan-stat-hint");
+                if (statHint) {
+                    statHint.textContent = `执行失败：${errMsg}`;
+                    statHint.setAttribute("role", "alert");
+                }
+                try {
+                    showMessage(`同步合并失败：${errMsg}`, 4000, "error");
+                } catch {}
                 throw err;
             }
         };
@@ -531,7 +540,9 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
         });
 
         confirmBtn?.addEventListener("click", () => {
-            void applyAndClose().catch(() => {});
+            void applyAndClose().catch((err) => {
+                console.warn("[xlc] sync-diff apply failed:", err);
+            });
         });
 
         const footerToolbar = container.querySelector(".xlc-sync-diff-actions");
@@ -560,7 +571,9 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
             if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
                 if (e.repeat || applying) return;
                 e.preventDefault();
-                void applyAndClose().catch(() => {});
+                void applyAndClose().catch((err) => {
+                    console.warn("[xlc] sync-diff ctrl+enter failed:", err);
+                });
             }
         });
 

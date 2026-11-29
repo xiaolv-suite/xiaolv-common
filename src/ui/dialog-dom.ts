@@ -224,8 +224,15 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
         },
     });
     dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host");
+    let promptScrimDown = false;
+    dialog.element.addEventListener?.("pointerdown", (e) => {
+        promptScrimDown = e.target === dialog.element || Boolean((e.target as HTMLElement)?.classList?.contains("b3-dialog__scrim"));
+    });
     dialog.element.addEventListener?.("click", (e) => {
-        if (e.target === dialog.element || (e.target as HTMLElement).classList?.contains("b3-dialog__scrim")) {
+        const upOnScrim = e.target === dialog.element || Boolean((e.target as HTMLElement)?.classList?.contains("b3-dialog__scrim"));
+        const startedOnScrim = promptScrimDown;
+        promptScrimDown = false;
+        if (startedOnScrim && upOnScrim) {
             dialog.destroy();
         }
     });
@@ -340,8 +347,15 @@ export function openInfoDialog(title: string, lines: string[], closeText = "å…³é
         },
     });
     dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host");
+    let infoScrimDown = false;
+    dialog.element.addEventListener?.("pointerdown", (e) => {
+        infoScrimDown = e.target === dialog.element || Boolean((e.target as HTMLElement)?.classList?.contains("b3-dialog__scrim"));
+    });
     dialog.element.addEventListener?.("click", (e) => {
-        if (e.target === dialog.element || (e.target as HTMLElement).classList?.contains("b3-dialog__scrim")) {
+        const upOnScrim = e.target === dialog.element || Boolean((e.target as HTMLElement)?.classList?.contains("b3-dialog__scrim"));
+        const startedOnScrim = infoScrimDown;
+        infoScrimDown = false;
+        if (startedOnScrim && upOnScrim) {
             dialog.destroy();
         }
     });
@@ -449,8 +463,15 @@ export function openConfirmDialog(options: ConfirmDialogOptions): Dialog | null 
     });
     surface = attachSurfaceStack("xlc-confirm-dialog", () => dialog);
     dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host");
+    let confirmScrimDown = false;
+    dialog.element.addEventListener?.("pointerdown", (e) => {
+        confirmScrimDown = e.target === dialog.element || Boolean((e.target as HTMLElement)?.classList?.contains("b3-dialog__scrim"));
+    });
     dialog.element.addEventListener?.("click", (e) => {
-        if (e.target === dialog.element || (e.target as HTMLElement).classList?.contains("b3-dialog__scrim")) {
+        const upOnScrim = e.target === dialog.element || Boolean((e.target as HTMLElement)?.classList?.contains("b3-dialog__scrim"));
+        const startedOnScrim = confirmScrimDown;
+        confirmScrimDown = false;
+        if (startedOnScrim && upOnScrim) {
             dialog.destroy();
         }
     });

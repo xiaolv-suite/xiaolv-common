@@ -1,7 +1,7 @@
 // R187 · 小驴常用视觉基座。
 // 配色取自小驴闪卡 R54 原型；变量别名参考小驴打卡的局部主题适配。
 // 只向本插件的根与已标记弹窗提供变量，不重定义宿主全局主题。
-$roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-quick-popover, .xlc-copy-format-menu, .xlc-mini-preview-popover, .b3-dialog__container.xlc-dialog-host, .b3-dialog__container.xlc-form-host, .b3-dialog__container.xlc-varform-host, .b3-dialog__container.xlc-sheet, .b3-dialog__container.xlc-sync-diff-modal, .b3-dialog__container.xlc-mobile-modal";
+$roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-quick-popover, .xlc-menu, .xlc-copy-format-menu, .xlc-mini-preview-popover, .b3-dialog__container.xlc-dialog-host, .b3-dialog__container.xlc-form-host, .b3-dialog__container.xlc-varform-host, .b3-dialog__container.xlc-sheet, .b3-dialog__container.xlc-sync-diff-modal, .b3-dialog__container.xlc-mobile-modal";
 
 @mixin light-palette {
   // ① 底色关系：以主题色色相(243°)为基准，L=97.6%、S=4.5%的极浅同族底色，与纯白卡片明度差仅2.4%
@@ -694,8 +694,20 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   .xlc-empty-text { color: var(--xlc-ink); font-size: var(--xlc-font-xl); line-height: var(--xlc-line-heading); font-weight: var(--xlc-weight-semibold); }
   .xlc-empty-hint { max-width: 300px; font-size: var(--xlc-font-sm); line-height: var(--xlc-line-body); }
   .xlc-empty-action { margin-top: var(--xlc-space-3); }
-  .xlc-menu { padding: var(--xlc-space-2); border: 1px solid var(--xlc-line); border-radius: var(--xlc-radius-lg); background: var(--xlc-raised); box-shadow: var(--xlc-overlay-shadow); }
-  .xlc-menu-item { min-height: 36px; font-size: var(--xlc-font-md); line-height: var(--xlc-line-body); }
+}
+
+:is(#{$roots}).xlc-menu {
+  padding: var(--xlc-space-2);
+  border: 1px solid var(--xlc-line);
+  border-radius: var(--xlc-radius-lg);
+  background: var(--xlc-raised);
+  box-shadow: var(--xlc-overlay-shadow);
+
+  .xlc-menu-item {
+    min-height: 36px;
+    font-size: var(--xlc-font-md);
+    line-height: var(--xlc-line-body);
+  }
 }
 
 // ---- 发现：候选和预览是工作面；重复许可属于批量操作，不与单条动作争主色。 ----
@@ -858,7 +870,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   }
   .xlc-row-action-wrap { opacity: 1; pointer-events: auto; flex-wrap: wrap; }
   .xlc-row-action { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-  .xlc-row-action--pill { width: auto !important; min-width: auto !important; height: 32px !important; min-height: 32px !important; padding: 0 10px !important; font-size: 12px !important; }
+  .xlc-row-action--pill { width: auto !important; min-width: auto !important; height: 40px !important; min-height: 40px !important; padding: 0 12px !important; font-size: 13px !important; }
   .xlc-search .xlc-search-input { font-size: var(--xlc-font-xl); }
   .xlc-mobile-foot .b3-button { min-height: 52px; }
 }
@@ -881,7 +893,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
     .xlc-search-clear { width: 44px; min-width: 44px; height: 44px; }
     .xlc-row-action-wrap { opacity: 1; pointer-events: auto; }
     .xlc-row-action { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-    .xlc-row-action--pill { width: auto !important; min-width: auto !important; height: 32px !important; min-height: 32px !important; padding: 0 10px !important; font-size: 12px !important; }
+    .xlc-row-action--pill { width: auto !important; min-width: auto !important; height: 40px !important; min-height: 40px !important; padding: 0 12px !important; font-size: 13px !important; }
     .xlc-menu-item { min-height: 44px; }
   }
 }

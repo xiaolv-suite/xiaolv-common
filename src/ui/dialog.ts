@@ -967,6 +967,7 @@ export class CommonSearchDialog {
                 svg.setAttribute("fill", "none");
                 svg.setAttribute("stroke", "currentColor");
                 svg.setAttribute("stroke-width", "1.4");
+                svg.setAttribute("style", "fill:none!important;stroke:currentColor!important;");
                 svg.setAttribute("aria-hidden", "true");
                 const rect = document.createElementNS(ns, "rect");
                 rect.setAttribute("x", "2");
@@ -974,8 +975,10 @@ export class CommonSearchDialog {
                 rect.setAttribute("width", "12");
                 rect.setAttribute("height", "11");
                 rect.setAttribute("rx", "2");
+                rect.setAttribute("fill", "none");
                 const bar = document.createElementNS(ns, "path");
                 bar.setAttribute("d", "M2 6h12M9.5 8.5l2.5-2m0 0h-2m2 0v2");
+                bar.setAttribute("fill", "none");
                 svg.append(rect, bar);
                 btn.appendChild(svg);
             } else {
@@ -1767,7 +1770,7 @@ export class CommonSearchDialog {
         sortChip.addEventListener("click", () => {
             // 菜单开着时点 chip：pointerdown 先关、click 再到——间隔内不重开，保证「再点即关」（R138）
             if (Date.now() - this.sortMenuClosedAt < 300) return;
-            this.showSortMenu(paintSort);
+            this.showSortMenu(paintSort, sortChip);
         });
         filters.appendChild(sortChip);
 
@@ -5327,6 +5330,7 @@ export class CommonSearchDialog {
         // 菜单挂在 .xlc-dialog 内（样式作用域 + 相对弹窗定位）；无弹窗时兜底 anchor
         const host = (this.dialog?.element.querySelector(".xlc-dialog")) ?? this.dialog?.element ?? anchor;
         host.appendChild(menu);
+        this.positionMenuNearAnchor(menu, host, anchor);
         const dismiss = (e: Event) => {
             if (!menu.contains(e.target as Node)) {
                 menu.remove();
@@ -5546,8 +5550,39 @@ export class CommonSearchDialog {
         paneVars.style.display = "flex";
     }
 
+    private positionMenuNearAnchor(menu: HTMLElement, host: Element, anchor?: HTMLElement): void {
+        if (!anchor || this.deps.isMobile() || (typeof window !== "undefined" && window.innerWidth <= 640)) {
+            return;
+        }
+        if (!host || typeof anchor.getBoundingClientRect !== "function" || typeof (host as HTMLElement).getBoundingClientRect !== "function") {
+            return;
+        }
+        const hostEl = host as HTMLElement;
+        const anchorRect = anchor.getBoundingClientRect();
+        const hostRect = hostEl.getBoundingClientRect();
+        if (!anchorRect || !hostRect || anchorRect.width <= 0 || hostRect.width <= 0) return;
+        const menuRect = menu.getBoundingClientRect();
+        const menuW = menuRect.width || 220;
+        const menuH = menuRect.height || 200;
+        const hostW = hostEl.clientWidth || hostRect.width || window.innerWidth;
+        const hostH = hostEl.clientHeight || hostRect.height || window.innerHeight;
+        const relLeft = Math.max(8, Math.min(anchorRect.left - hostRect.left, hostW - menuW - 8));
+        const spaceBelow = hostRect.bottom - anchorRect.bottom - 8;
+        const spaceAbove = anchorRect.top - hostRect.top - 8;
+        const placeBelow = spaceBelow >= menuH || spaceBelow >= spaceAbove;
+        const relTop = placeBelow
+            ? Math.max(8, Math.min(anchorRect.bottom - hostRect.top + 6, hostH - menuH - 8))
+            : Math.max(8, anchorRect.top - hostRect.top - menuH - 6);
+        menu.style.position = "absolute";
+        menu.style.left = `${relLeft}px`;
+        menu.style.top = `${relTop}px`;
+        menu.style.right = "auto";
+        menu.style.bottom = "auto";
+        menu.style.transformOrigin = placeBelow ? "0 0" : "0 100%";
+    }
+
     /** 排序直选菜单（R108）：4 档可枚举、当前档 ✓，替代不可见的循环切换。 */
-    private showSortMenu(paintSort: () => void): void {
+    private showSortMenu(paintSort: () => void, anchor?: HTMLElement): void {
         this.menuDismiss?.();
         this.menuDismiss = null;
         const modes = ["manual", "frecency", "frequent", "recent", "title"] as const;
@@ -5581,6 +5616,7 @@ export class CommonSearchDialog {
         menu.appendChild(sec);
         const host = (this.dialog?.element.querySelector(".xlc-dialog")) ?? this.dialog?.element ?? document.body;
         host.appendChild(menu);
+        this.positionMenuNearAnchor(menu, host, anchor);
         const dismiss = (e: Event) => {
             if (!menu.contains(e.target as Node)) {
                 menu.remove();
@@ -6590,14 +6626,28 @@ export class CommonSearchDialog {
         }
 
         const rect = anchor.getBoundingClientRect();
-        const menuW = Math.min(290, Math.max(180, window.innerWidth - 16));
-        const clampedLeft = Math.max(8, Math.min(rect.left - 80, window.innerWidth - menuW - 8));
-        const clampedBottom = Math.max(8, Math.min(window.innerHeight - rect.top + 6, window.innerHeight - 240));
         menu.style.position = "fixed";
-        menu.style.bottom = `${clampedBottom}px`;
-        menu.style.left = `${clampedLeft}px`;
+        menu.style.inset = "auto";
+        menu.style.right = "auto";
+        menu.style.bottom = "auto";
         menu.style.zIndex = "99999";
         document.body.appendChild(menu);
+        const measured = menu.getBoundingClientRect();
+        const menuW = measured.width || Math.min(290, Math.max(180, window.innerWidth - 16));
+        const menuH = measured.height || 240;
+        const clampedLeft = Math.max(8, Math.min(rect.left, window.innerWidth - menuW - 8));
+        const spaceBelow = window.innerHeight - rect.bottom - 14;
+        const spaceAbove = rect.top - 14;
+        const placeBelow = spaceBelow >= menuH || spaceBelow >= spaceAbove;
+        const availableH = Math.max(120, placeBelow ? spaceBelow : spaceAbove);
+        menu.style.maxHeight = `${availableH}px`;
+        const effectiveH = Math.min(menuH, availableH);
+        const clampedTop = placeBelow
+            ? Math.max(8, Math.min(rect.bottom + 6, window.innerHeight - effectiveH - 8))
+            : Math.max(8, rect.top - effectiveH - 6);
+        menu.style.left = `${clampedLeft}px`;
+        menu.style.top = `${clampedTop}px`;
+        menu.style.transformOrigin = placeBelow ? "0 0" : "0 100%";
 
         const onDocClick = (ev: MouseEvent) => {
             if (!menu.contains(ev.target as Node)) {
@@ -10487,24 +10537,32 @@ export class CommonSearchDialog {
         pinboardBtn.title = "将托盘中的常用语以连环拼板卡片形式展开（点击秒复并高亮变绿）";
         pinboardBtn.setAttribute("aria-label", pinboardBtn.title);
         pinboardBtn.addEventListener("click", async () => {
-            const resolvedItems = await Promise.all(this.pasteTrayItems.map(async (it) => {
-                let content = it.content || "";
-                const matched = this.results.find((r) => r.id === it.id);
-                if (matched) {
-                    content = await this.resolveEntryFullText(matched);
-                } else if (typeof this.deps.preview === "function") {
-                    try {
-                        const kd = await this.deps.preview(it.id);
-                        if (kd) content = kd;
-                    } catch {}
-                }
-                return {...it, content};
-            }));
-            openPinboardDialog({
-                t: this.deps.t,
-                copyText: (t) => this.deps.copyText(t),
-                notify: this.deps.notify,
-            }, "暂存常用语连环拼板", resolvedItems);
+            if (pinboardBtn.disabled) return;
+            pinboardBtn.disabled = true;
+            pinboardBtn.setAttribute("aria-busy", "true");
+            try {
+                const resolvedItems = await Promise.all(this.pasteTrayItems.map(async (it) => {
+                    let content = it.content || "";
+                    const matched = this.results.find((r) => r.id === it.id);
+                    if (matched) {
+                        content = await this.resolveEntryFullText(matched);
+                    } else if (typeof this.deps.preview === "function") {
+                        try {
+                            const kd = await this.deps.preview(it.id);
+                            if (kd) content = kd;
+                        } catch {}
+                    }
+                    return {...it, content};
+                }));
+                openPinboardDialog({
+                    t: this.deps.t,
+                    copyText: (t) => this.deps.copyText(t),
+                    notify: this.deps.notify,
+                }, "暂存常用语连环拼板", resolvedItems);
+            } finally {
+                pinboardBtn.disabled = false;
+                pinboardBtn.removeAttribute("aria-busy");
+            }
         });
 
         btnWrap.append(insertBtn, copyBtn, pinboardBtn, clearBtn);
@@ -10651,11 +10709,21 @@ export class CommonSearchDialog {
         title.textContent = entry.title || "";
         const meta = document.createElement("span");
         meta.className = "xlc-quicklook-meta";
+        const itemTypeLabelMap: Record<string, string> = {
+            text: "纯文本",
+            snippet: "片段",
+            template: "模板",
+            blockref: "块引用",
+            prompt: "提示词",
+            omni: "文档块",
+            clipboard: "剪贴板",
+        };
+        const localizedType = itemTypeLabelMap[entry.itemType] || entry.itemType;
         if (typeof meta.setAttribute === "function") {
             meta.setAttribute("role", "status");
-            meta.setAttribute("aria-label", `条目元数据：${entry.itemType}`);
+            meta.setAttribute("aria-label", `条目元数据：${localizedType}`);
         }
-        meta.textContent = `${entry.itemType}${entry.varCount ? ` · {${entry.varCount}} 变量` : ""}${entry.alias ? ` · 别名: ${entry.alias}` : ""}`;
+        meta.textContent = `${localizedType}${entry.varCount ? ` · {${entry.varCount}} 变量` : ""}${entry.alias ? ` · 别名: ${entry.alias}` : ""}`;
         const hints = document.createElement("span");
         hints.className = "xlc-quicklook-hints";
         if (typeof hints.setAttribute === "function") {
@@ -10960,21 +11028,28 @@ export class CommonSearchDialog {
         batchMergeBtn.textContent = "⊞ 合并收录";
         batchMergeBtn.style.display = "none";
         batchMergeBtn.addEventListener("click", async () => {
-            if (this.selectedIds.size < 2) return;
+            if (batchMergeBtn.disabled || this.selectedIds.size < 2) return;
             const selectedItems = this.results.filter((r) => this.selectedIds.has(r.id));
             if (selectedItems.length === 0) return;
-            const texts = await Promise.all(selectedItems.map((i) => this.resolveEntryFullText(i)));
-            const mergedText = texts.map((t) => t.trim()).filter(Boolean).join("\n\n");
-            if (!mergedText.trim()) return;
-            const first = selectedItems[0]!;
-            this.exitMultiSelectMode();
-            if (this.deps.captureOmniWithForm) {
-                this.deps.captureOmniWithForm({
-                    ...first,
-                    title: `合并沉淀 (${selectedItems.length}项)`,
-                    content: mergedText,
-                    summary: mergedText.slice(0, 100),
-                });
+            batchMergeBtn.disabled = true;
+            batchMergeBtn.setAttribute("aria-busy", "true");
+            try {
+                const texts = await Promise.all(selectedItems.map((i) => this.resolveEntryFullText(i)));
+                const mergedText = texts.map((t) => t.trim()).filter(Boolean).join("\n\n");
+                if (!mergedText.trim()) return;
+                const first = selectedItems[0]!;
+                this.exitMultiSelectMode();
+                if (this.deps.captureOmniWithForm) {
+                    this.deps.captureOmniWithForm({
+                        ...first,
+                        title: `合并沉淀 (${selectedItems.length}项)`,
+                        content: mergedText,
+                        summary: mergedText.slice(0, 100),
+                    });
+                }
+            } finally {
+                batchMergeBtn.disabled = false;
+                batchMergeBtn.removeAttribute("aria-busy");
             }
         });
 
@@ -10984,19 +11059,26 @@ export class CommonSearchDialog {
         queueBtn.dataset.xlcControl = "search.batch.set-queue";
         queueBtn.textContent = this.deps.t("setPasteQueue");
         queueBtn.addEventListener("click", async () => {
-            if (this.selectedIds.size === 0) return;
+            if (queueBtn.disabled || this.selectedIds.size === 0) return;
             const selectedItems = this.results.filter((r) => this.selectedIds.has(r.id));
-            const resolved = await Promise.all(selectedItems.map(async (i) => ({
-                id: i.id,
-                title: i.title || i.summary || "未命名",
-                content: await this.resolveEntryFullText(i),
-                itemType: i.itemType,
-            })));
-            const queue = getActivePasteQueue();
-            queue.setQueue(resolved);
-            this.syncQueueChipRef?.();
-            this.exitMultiSelectMode();
-            this.deps.notify?.("info", this.deps.t("setPasteQueueSuccess", String(selectedItems.length)));
+            queueBtn.disabled = true;
+            queueBtn.setAttribute("aria-busy", "true");
+            try {
+                const resolved = await Promise.all(selectedItems.map(async (i) => ({
+                    id: i.id,
+                    title: i.title || i.summary || "未命名",
+                    content: await this.resolveEntryFullText(i),
+                    itemType: i.itemType,
+                })));
+                const queue = getActivePasteQueue();
+                queue.setQueue(resolved);
+                this.syncQueueChipRef?.();
+                this.exitMultiSelectMode();
+                this.deps.notify?.("info", this.deps.t("setPasteQueueSuccess", String(selectedItems.length)));
+            } finally {
+                queueBtn.disabled = false;
+                queueBtn.removeAttribute("aria-busy");
+            }
         });
 
         const exitBtn = document.createElement("button");
@@ -11934,12 +12016,20 @@ export class CommonSearchDialog {
             syncNowBtn.className = "b3-button b3-button--outline xlc-btn-small xlc-clip-sync-btn";
             syncNowBtn.textContent = this.dualT("dualPanel.readClipBtn", "⟳ 读取系统剪贴板");
             syncNowBtn.addEventListener("click", async () => {
-                const txt = await this.deps.syncSystemClipboard?.();
-                if (txt) {
-                    this.deps.notify?.("info", this.dualT("dualPanel.clipReadDone", "已读取剪贴板内容"));
-                    this.renderClipPanelContent();
-                } else {
-                    this.deps.notify?.("info", this.dualT("dualPanel.clipNoText", "系统剪贴板暂无文本"));
+                if (syncNowBtn.disabled) return;
+                syncNowBtn.disabled = true;
+                syncNowBtn.setAttribute("aria-busy", "true");
+                try {
+                    const txt = await this.deps.syncSystemClipboard?.();
+                    if (txt) {
+                        this.deps.notify?.("info", this.dualT("dualPanel.clipReadDone", "已读取剪贴板内容"));
+                        this.renderClipPanelContent();
+                    } else {
+                        this.deps.notify?.("info", this.dualT("dualPanel.clipNoText", "系统剪贴板暂无文本"));
+                    }
+                } finally {
+                    syncNowBtn.disabled = false;
+                    syncNowBtn.removeAttribute("aria-busy");
                 }
             });
 
