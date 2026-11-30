@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v0.10.96** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v0.10.97** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,13 +25,15 @@
 
 ---
 
-## 🚀 本次更新要点（v0.10.96 · 2026-11-30 v4.0 正式版）
+## 🚀 本次更新要点（v0.10.97 · 2026-11-30 v4.0.1 正式版）
 
-- **v4.0 全生态底座大瘦身与块助手安全走廊**：同步最新 `lv-kit`（`lv-notice-kit` 瘦身至 `172.73 KiB`、`ui/lv-ui.ts` 瘦身至 `14.65 KB`、Task Horizon 3 项兼容、块助手右槽 `8px` 悬停安全走廊与 BA 延迟卸载竞态防护）；
-- **跨插件生态合龙与纯净打包校验**：保持极速主包标杆，完成 `check:package` / `check:ui` / `check:changelog` 与 `package.zip.sha256` 校验锁同步，保持 `disabledInPublish: false` 与 0 `:has(`。
+- **底座开关思源磁盘持久化（防动态端口重启复位）**：同步最新 `lv-kit`，块助手与生态开关落盘至 `/data/storage/petal/lv-kit-prefs.json`（配 `explicitWriteEpoch` 竞态防线），动态端口重启清空 `localStorage` 后不再复位；
+- **块助手资产库上架「超级块制卡」**：同步 `make-superblock-card` 动作目录（支持只读拦截与批量），保持 `disabledInPublish: false` 与 0 `:has(`。
 
 <details>
-<summary>展开查看历史版本更新记录（v0.10.95 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v0.10.96 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v0.10.96**：第四版（v4.0）`lv-kit` 底座大瘦身、Task Horizon 兼容、块助手右槽走廊与纯净打包校验。
 
 - **v0.10.95**：v3.1 打包/集市硬缺陷止血、跨插件闭环、底座块助手方案 B 与真机/桌面窄屏 Bug 全量清零。
 

@@ -2,6 +2,12 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.10.97] — 2026-11-30
+
+### v4.0.1 底座开关思源磁盘持久化与块助手资产库「超级块制卡」上架
+- **底座开关思源磁盘持久化（防动态端口重启复位）**：同步最新 `lv-kit`，块助手与生态开关持久化落盘至 `/data/storage/petal/lv-kit-prefs.json`（配 `explicitWriteEpoch` 竞态防线与离线静默降级），彻底防止动态端口重启清空 `localStorage` 后开关复位；
+- **块助手资产库上架「超级块制卡」**：同步 `make-superblock-card` 动作目录（含默认启用与 `exam` 预设、只读拦截与批量支持），保持 `disabledInPublish: false` 与 0 `:has(`。
+
 ## [0.10.96] — 2026-11-30
 
 ### 第四版（v4.0）全生态底座大瘦身、Task Horizon 兼容、块助手右槽走廊与全生态合龙

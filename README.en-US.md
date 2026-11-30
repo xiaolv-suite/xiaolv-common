@@ -9,13 +9,15 @@
 
 ---
 
-## 🚀 What's New in v0.10.96 (2026-11-30 v4.0 Release)
+## 🚀 What's New in v0.10.97 (2026-11-30 v4.0.1 Release)
 
-- **v4.0 Shared `lv-kit` Slimming & Block Assistant Corridor**: Synced slimmed `lv-kit` (`172.73 KiB` `lv-notice-kit`, `14.65 KB` `ui/lv-ui.ts`, Task Horizon 3-item compatibility, Block Assistant 8px right-slot hover corridor, and deferred BA unload race guard);
-- **Ecosystem Release Closure**: Maintained lightweight bundle baseline with clean `check:package` / `check:ui` / `check:changelog` gates and `package.zip.sha256` checksum sync, keeping `disabledInPublish: false` and zero `:has(`.
+- **Shared `lv-kit` Disk Persistence for Ecosystem & Block Assistant Toggles**: Persists toggle states to `/data/storage/petal/lv-kit-prefs.json` (with `explicitWriteEpoch` race guard), preventing resets after dynamic-port restarts wipe `localStorage`;
+- **Block Assistant `make-superblock-card` Action**: Added `make-superblock-card` to the Block Assistant action catalog (with readonly guard & batch support), keeping `disabledInPublish: false` and zero `:has(`.
 
 <details>
-<summary>View Historical Release Highlights (v0.10.95 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.10.96 and earlier)</summary>
+
+- **v0.10.96 (2026-11-30 v4.0 Release)**: Shared `lv-kit` slimming, Task Horizon compatibility, Block Assistant 8px right-slot corridor, and release gate closure.
 
 - **v0.10.95 (2026-11-30 v3.1 Release)**: Build/marketplace fixes, `exam.statsRead` & `captureQuote` bridge closure, `lv-kit` Plan B Block Assistant, and Android/desktop-mirror fixes.
 
