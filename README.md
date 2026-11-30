@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v0.10.94** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v0.10.95** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,14 +25,16 @@
 
 ---
 
-## 🚀 本次更新要点（v0.10.94 · 2026-11-29 第三版正式版）
+## 🚀 本次更新要点（v0.10.95 · 2026-11-30 v3.1 正式版）
 
-- **第三版原生文档节投影与剪贴板隐私盾**：支持基于思源原生文档节与标签的高效常用语投影管理，新增剪贴板高敏拦截盾与检索拼音预建/分包性能优化；
-- **全生态底座 v210 与三轮 UI/块助手根治**：同步 `lv-kit` v210（原生 `block_skill` 语义、块助手外部留白槽零遮挡+锚定按钮+排除非正文区、统一交互层 Esc 栈），修复菜单提级定位与防裁剪、悬浮窗 SVG 防染黑、4 处防连击、遮罩 `pointerdown` 防误关与隐藏内部字段/ID；
-- **门禁与性能守恒**：严格通过 `check:changelog`/`check:package`/`check:ui` 门禁，严守零 `:has(` 与 60fps 渲染。
+- **构建/集市硬缺陷止血与跨插件闭环**：修复 Webpack `package.zip` 反向进入 `dist` 与重复语言包，对齐 `exam.statsRead` 与 `captureQuote` 桥接契约，完成 `icon.png <= 20KB` 集市图标合规并修正生态矩阵；
+- **底座块助手方案 B 与 AI 路由统一**：同步最新 `lv-kit` v210（桌面 `26×26px` 悬停单标+净空退隐、移动端零胶囊融回原生工具栏/面包屑/块菜单、根治安卓只读误判），下线 `/api/ai/chatGPT` 直调全走 `lvAi.chat()`；
+- **安卓真机与桌面窄分栏 Bug 清零**：补齐安全区与 `adjustResize` 键盘适配、移动端剥离快捷键、向导 Step 1 单主 CTA 去重、同步锁退避重试及全端错误出口统一 `formatKernelErrorForUser` 脱敏，严格保持零 `:has(`。
 
 <details>
-<summary>展开查看历史版本更新记录（v0.10.93 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v0.10.94 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v0.10.94**：思源原生文档节与标签投影、剪贴板高敏拦截盾、分包优化及 `lv-kit` v210 三轮 UI/块助手清零。
 
 - **v0.10.93**：全生态底座 v200 瘦身与原生罗盘图标恢复、`lvSnapshotVault` 跨机容灾与 `lvAiGate` 隐私闸门接入。
 
@@ -151,7 +153,7 @@
 
 1. **思源集市安装（推荐）**：在思源笔记中打开 `设置 → 集市 → 插件`，搜索 **「小驴常用」**（或 `xiaolv-common`）点击下载并启用。
 2. **离线包手动安装 / 回滚升级**：
-   - 获取项目根目录产出的 `package.zip`（或回滚包 `package-v0.10.94.zip`）；
+   - 获取项目根目录产出的 `package.zip`（或回滚包 `package-v0.10.95.zip`）；
    - 解压到思源工作空间 `<workspace>/data/plugins/xiaolv-common/` 目录（确保 `plugin.json`、`index.js`、`index.css` 位于该目录根层）；
    - 在思源笔记 `设置 → 插件` 中开启「小驴常用」。
 

@@ -9,14 +9,16 @@
 
 ---
 
-## 🚀 What's New in v0.10.94 (2026-11-29 V3 Release)
+## 🚀 What's New in v0.10.95 (2026-11-30 v3.1 Release)
 
-- **V3 Native Doc-Section Projection & Clipboard Privacy Shield**: Added native SiYuan document-section (`custom-sy` IAL) and tag projection management, clipboard sensitive-credential shield, prebuilt pinyin indexing, and chunk-split performance polish;
-- **Shared `lv-kit` v210 & R3 UI/Block-Assistant Fixes**: Synced `lv-kit` v210 (native `block_skill` semantics, Block Assistant zero-occlusion/trigger-button anchor/`.protyle-wysiwyg`-only scope, unified Esc stack), fixed menu scoping & clamping, float-window SVG guard, 4 double-click locks, `pointerdown` scrim safety, `>=40px` mobile buttons, and explicit async errors;
-- **Release & Performance Gates**: Passes `check:changelog`, `check:package`, and `check:ui` gates with zero `:has(` and zero heavy blur.
+- **Build/Marketplace Fixes & Interop Closure**: Fixed Webpack `package.zip` self-inclusion and duplicate i18n bundles, aligned `exam.statsRead` & `captureQuote` contracts, compressed `icon.png <= 20KB`, and updated README matrix;
+- **Shared `lv-kit` Plan B & AI Router Unification**: Synced `lv-kit` v210 (desktop `26×26px` hover icon with clearance auto-hide, zero mobile capsule falling back to native `#keyboardToolbar`/breadcrumb/block menu, Android readonly root-fix) and migrated `AiAssistant.complete` onto `lvAi.chat()`;
+- **Android & Desktop-Mirror Fixes**: Added safe-area & `adjustResize` keyboard viewport binding, stripped mobile shortcut hints, deduplicated Step 1 primary CTA, and added sync-lock backoff + unified `formatKernelErrorForUser` sanitization with zero `:has(`.
 
 <details>
-<summary>View Historical Release Highlights (v0.10.93 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.10.94 and earlier)</summary>
+
+- **v0.10.94 (2026-11-29 V3 Release)**: Native doc-section (`custom-sy` IAL) projection, clipboard privacy shield, prebuilt pinyin indexing, and `lv-kit` v210 R3 UI/Block-Assistant polish.
 
 - **v0.10.93 (2026-11-28 V2 Release)**: Shared `lv-kit` v200 slimming, restored SiYuan `litheness` compass icon, `lvSnapshotVault` disaster recovery, and `lvAiGate` privacy gate.
 
@@ -63,7 +65,7 @@ Traditional solutions fall short:
 
 1. **SiYuan Marketplace (Recommended)**: Open `Settings → Marketplace → Plugins` in SiYuan, search for **"Lv Common"** (`小驴常用`), and click Install & Enable.
 2. **Manual Offline Install / Rollback**:
-   - Extract `package.zip` (or rollback archive `package-v0.10.94.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
+   - Extract `package.zip` (or rollback archive `package-v0.10.95.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
    - Enable **Lv Common** in `Settings → Plugins`.
 
 ---

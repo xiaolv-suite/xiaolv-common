@@ -2,6 +2,13 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.10.95] — 2026-11-30
+
+### v3.1 打包与集市合规止血、跨插件闭环、底座块助手方案 B 与真机/桌面窄屏全量清零
+- **打包/集市硬缺陷止血与跨插件闭环**：修复 Webpack `package.zip` 反向进入 `dist` 与重复语言包问题，对齐 `exam.statsRead` 与 `CommonBridgeApi.captureQuote` 跨插件桥接契约，完成集市图标压缩（`icon.png <= 20KB`）并修正 README 生态矩阵；
+- **全生态 `lv-kit` 块助手方案 B 与 AI 路由统一**：同步最新 `lv-kit` v210（桌面 `26×26px` 悬停单标与净空退隐、移动端零胶囊融回原生 `#keyboardToolbar`/面包屑/块菜单、根治安卓只读误判、`lvKernelPost` 同步锁重试与报错脱敏）；`AiAssistant.complete` 全面迁入 `lvAi.chat()`，下线 `/api/ai/chatGPT` 直调；
+- **安卓真机与桌面窄分栏同类 Bug 清零**：`.xlc-gm-phone-topbar` 补齐 `env(safe-area-inset-top)` 安全区、键盘态隐藏 `.xlc-gm-phone-bottom-nav`；新增 `bindMobileKeyboardViewport` 兼容 Android `adjustResize`；移动端剥离快捷键提示、向导 Step 1 消重为单一 primary CTA；`client.ts` 与 `StorageManager` 接入 `isLvSyncLockError` 指数退避重试，全桌面与移动端报错出口（`dialog.ts` / `settings-dialog.ts` / `dock-view.ts` / `capture*.ts` / `quick-edit.ts` / `omni-search.ts`）统一走 `formatKernelErrorForUser` 脱敏；保持 `disabledInPublish: false` 与 0 `:has(`。
+
 ## [0.10.94] — 2026-11-29
 
 ### 第三版核心升级：原生文档节与标签投影、剪贴板高敏拦截盾、分包性能优化及三轮 UI/块助手清零
