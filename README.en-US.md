@@ -9,14 +9,15 @@
 
 ---
 
-## 🚀 What's New in v0.10.95 (2026-11-30 v3.1 Release)
+## 🚀 What's New in v0.10.96 (2026-11-30 v4.0 Release)
 
-- **Build/Marketplace Fixes & Interop Closure**: Fixed Webpack `package.zip` self-inclusion and duplicate i18n bundles, aligned `exam.statsRead` & `captureQuote` contracts, compressed `icon.png <= 20KB`, and updated README matrix;
-- **Shared `lv-kit` Plan B & AI Router Unification**: Synced `lv-kit` v210 (desktop `26×26px` hover icon with clearance auto-hide, zero mobile capsule falling back to native `#keyboardToolbar`/breadcrumb/block menu, Android readonly root-fix) and migrated `AiAssistant.complete` onto `lvAi.chat()`;
-- **Android & Desktop-Mirror Fixes**: Added safe-area & `adjustResize` keyboard viewport binding, stripped mobile shortcut hints, deduplicated Step 1 primary CTA, and added sync-lock backoff + unified `formatKernelErrorForUser` sanitization with zero `:has(`.
+- **v4.0 Shared `lv-kit` Slimming & Block Assistant Corridor**: Synced slimmed `lv-kit` (`172.73 KiB` `lv-notice-kit`, `14.65 KB` `ui/lv-ui.ts`, Task Horizon 3-item compatibility, Block Assistant 8px right-slot hover corridor, and deferred BA unload race guard);
+- **Ecosystem Release Closure**: Maintained lightweight bundle baseline with clean `check:package` / `check:ui` / `check:changelog` gates and `package.zip.sha256` checksum sync, keeping `disabledInPublish: false` and zero `:has(`.
 
 <details>
-<summary>View Historical Release Highlights (v0.10.94 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.10.95 and earlier)</summary>
+
+- **v0.10.95 (2026-11-30 v3.1 Release)**: Build/marketplace fixes, `exam.statsRead` & `captureQuote` bridge closure, `lv-kit` Plan B Block Assistant, and Android/desktop-mirror fixes.
 
 - **v0.10.94 (2026-11-29 V3 Release)**: Native doc-section (`custom-sy` IAL) projection, clipboard privacy shield, prebuilt pinyin indexing, and `lv-kit` v210 R3 UI/Block-Assistant polish.
 
@@ -65,7 +66,7 @@ Traditional solutions fall short:
 
 1. **SiYuan Marketplace (Recommended)**: Open `Settings → Marketplace → Plugins` in SiYuan, search for **"Lv Common"** (`小驴常用`), and click Install & Enable.
 2. **Manual Offline Install / Rollback**:
-   - Extract `package.zip` (or rollback archive `package-v0.10.95.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
+   - Extract `package.zip` (or rollback archive `package-v0.10.96.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
    - Enable **Lv Common** in `Settings → Plugins`.
 
 ---

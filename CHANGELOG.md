@@ -2,6 +2,12 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [0.10.96] — 2026-11-30
+
+### 第四版（v4.0）全生态底座大瘦身、Task Horizon 兼容、块助手右槽走廊与全生态合龙
+- **v4.0 全生态底座大瘦身与块助手安全升级**：同步最新 `lv-kit`（`lv-notice-kit` 瘦身至 `172.73 KiB`、`ui/lv-ui.ts` 瘦身至 `14.65 KB`、Task Horizon 3 项兼容修复、块助手右槽 `8px` 悬停安全走廊与 BA 延迟卸载竞态防护）；
+- **跨插件协同与构建门禁合龙**：保持极速低包体标杆、零冗余语言包与零自包 `package.zip` 门禁，完成 `check:package`、`check:ui`、`check:changelog` 与 `package.zip.sha256` 校验锁同步，保持 `disabledInPublish: false` 与 0 `:has(`。
+
 ## [0.10.95] — 2026-11-30
 
 ### v3.1 打包与集市合规止血、跨插件闭环、底座块助手方案 B 与真机/桌面窄屏全量清零
