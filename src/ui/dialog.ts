@@ -6256,6 +6256,13 @@ export class CommonSearchDialog {
 
     private async resolveEntryFullText(entry: SearchEntry): Promise<string> {
         if ((entry as any).isSample) return entry.content || entry.summary || entry.title || "";
+        if (entry.isOmni && !entry.id.startsWith("xlc-clip-") && isBlockId(resolveEntryBlockId(entry)) && typeof this.deps.preview === "function") {
+            try {
+                const full = await this.deps.preview(entry.id);
+                if (full) return full;
+            } catch {}
+            return entry.content || entry.summary || entry.title || "";
+        }
         if (entry.content) return entry.content;
         if (typeof this.deps.preview === "function") {
             try {
@@ -6316,7 +6323,7 @@ export class CommonSearchDialog {
                     && !cachedInstant.includes("{{xlc:snippet:");
                 const raw = useInstant
                     ? cachedInstant
-                    : (entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id));
+                    : (entry.isOmni ? await this.resolveEntryFullText(entry) : await this.deps.preview(entry.id));
                 const plain = useInstant ? cachedInstant : kramdownToPlainText(raw || entry.summary || "");
                 const ok = await this.deps.copyProviderPayload(plain);
                 if (ok) {
@@ -6369,8 +6376,8 @@ export class CommonSearchDialog {
         if (!this.pinWindow) this.destroy();
     }
 
-    private runActionFor(entry: SearchEntry, fills?: Record<string, string>, overrideMode?: InsertMode): Promise<unknown> {
-        // 全域检索条目未入库索引，按真实物理块 ID 或正文直接上屏
+    private async runActionFor(entry: SearchEntry, fills?: Record<string, string>, overrideMode?: InsertMode): Promise<unknown> {
+        // 全域检索条目未入库索引，按真实物理块 ID 或 getBlockKramdown 真身直接上屏
         if (entry.isOmni) {
             if (overrideMode === "insert-embed") {
                 const targetBlockId = resolveEntryBlockId(entry);
@@ -6381,7 +6388,7 @@ export class CommonSearchDialog {
                 const anchor = (entry.title || entry.summary || "引用").slice(0, 50).replace(/[\r\n]+/g, " ");
                 return this.deps.insertProviderPayload(buildBlockRef(targetBlockId, anchor), this.insertTarget ?? undefined);
             }
-            let finalContent = entry.content || entry.summary || "";
+            let finalContent = await this.resolveEntryFullText(entry);
             const vault = new LiteralVault(finalContent);
             if (fills) {
                 finalContent = expandAsks(finalContent, fills, (v) => vault.seal(v));
@@ -6425,7 +6432,7 @@ export class CommonSearchDialog {
         let previewFailed = false;
         let templateText = "";
         try {
-            const content = entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id);
+            const content = entry.isOmni ? await this.resolveEntryFullText(entry) : await this.deps.preview(entry.id);
             templateText = content || "";
             fields = entry.itemType === "code" || !content ? [] : listAskFields(content);
         } catch {
@@ -6523,7 +6530,7 @@ export class CommonSearchDialog {
                 try {
                     let ok = true;
                     if (entry.isOmni) {
-                        let finalContent = entry.content || entry.summary || "";
+                        let finalContent = await this.resolveEntryFullText(entry);
                         const vault = new LiteralVault(finalContent);
                         finalContent = expandAsks(finalContent, fills, (v) => vault.seal(v));
                         finalContent = vault.unseal(applyAskDefaults(stripCursorToken(finalContent)));
@@ -6839,7 +6846,7 @@ export class CommonSearchDialog {
 
             // 快捷复制清洗纯文本 (Alt+Shift+R)
             addAction("📄", isMobile ? "复制纯文本" : "复制纯文本 (Alt+Shift+R)", async () => {
-                const raw = entry.isOmni ? (entry.content || entry.summary || "") : await this.deps.preview(entry.id);
+                const raw = entry.isOmni ? await this.resolveEntryFullText(entry) : await this.deps.preview(entry.id);
                 const plain = kramdownToPlainText(raw || entry.summary || "");
                 await this.deps.copyProviderPayload(plain);
             }, "xlc-menu-item", !this.pinWindow);

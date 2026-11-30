@@ -10,10 +10,16 @@ import {
     matchInlineShortcodeAtCaret,
 } from "../model/expansion";
 
+export interface InlineExpansionControls {
+    commitTokenRemoval: () => boolean;
+    deferTokenRemoval: () => void;
+    restoreToken: () => void;
+}
+
 export interface InlineShortcodeExpanderOptions {
     isEnabled: () => boolean;
     getDictionary: () => ExpansionDictionaryItem[];
-    onTriggerExpand: (match: ExpansionMatchResult) => Promise<boolean> | boolean;
+    onTriggerExpand: (match: ExpansionMatchResult, controls?: InlineExpansionControls) => Promise<boolean> | boolean;
 }
 
 function getCaretTextBeforeInEditable(): {
@@ -56,14 +62,19 @@ function getCaretTextBeforeInEditable(): {
     }
 }
 
-function removeTokenBeforeCaret(range: Range, matchLength: number, editableEl: HTMLElement): boolean {
-    if (matchLength <= 0 || typeof document === "undefined" || typeof window === "undefined") return false;
+function removeTokenBeforeCaret(
+    range: Range,
+    matchLength: number,
+    editableEl: HTMLElement,
+): {ok: true; restore: (triggerText: string) => void} | {ok: false} {
+    if (matchLength <= 0 || typeof document === "undefined" || typeof window === "undefined") return {ok: false};
     try {
         const container = range.startContainer;
         if (container.nodeType === 3 /* TEXT_NODE */ && range.startOffset >= matchLength) {
             const offset = range.startOffset;
+            const startOff = offset - matchLength;
             const delRange = document.createRange();
-            delRange.setStart(container, offset - matchLength);
+            delRange.setStart(container, startOff);
             delRange.setEnd(container, offset);
             delRange.deleteContents();
             const sel = window.getSelection?.();
@@ -71,7 +82,27 @@ function removeTokenBeforeCaret(range: Range, matchLength: number, editableEl: H
                 sel.removeAllRanges();
                 sel.addRange(delRange);
             }
-            return true;
+            let restored = false;
+            return {
+                ok: true,
+                restore: (triggerText: string) => {
+                    if (restored || !triggerText) return;
+                    restored = true;
+                    try {
+                        const text = container.textContent ?? "";
+                        const safePos = Math.max(0, Math.min(startOff, text.length));
+                        container.textContent = text.slice(0, safePos) + triggerText + text.slice(safePos);
+                        const r = document.createRange();
+                        r.setStart(container, safePos + triggerText.length);
+                        r.setEnd(container, safePos + triggerText.length);
+                        const s = window.getSelection?.();
+                        if (s) {
+                            s.removeAllRanges();
+                            s.addRange(r);
+                        }
+                    } catch {}
+                },
+            };
         }
 
         // 兼容 Element 选区落点或跨多个 Text 节点的情况：沿可编辑块内文本节点回溯删除精确字符数
@@ -116,11 +147,31 @@ function removeTokenBeforeCaret(range: Range, matchLength: number, editableEl: H
                     sel.removeAllRanges();
                     sel.addRange(caretRange);
                 }
-                return true;
+                let restored = false;
+                const savedCaret = caretRange;
+                return {
+                    ok: true,
+                    restore: (triggerText: string) => {
+                        if (restored || !triggerText) return;
+                        restored = true;
+                        try {
+                            const txtNode = document.createTextNode(triggerText);
+                            savedCaret.insertNode(txtNode);
+                            const r = document.createRange();
+                            r.setStart(txtNode, triggerText.length);
+                            r.setEnd(txtNode, triggerText.length);
+                            const s = window.getSelection?.();
+                            if (s) {
+                                s.removeAllRanges();
+                                s.addRange(r);
+                            }
+                        } catch {}
+                    },
+                };
             }
         }
     } catch {}
-    return false;
+    return {ok: false};
 }
 
 export class InlineShortcodeExpander implements IDisposable {
@@ -146,7 +197,7 @@ export class InlineShortcodeExpander implements IDisposable {
             if (this.disposed || this.busy || !this.options.isEnabled()) return;
             if (this.composing || isImeComposingEvent(ev)) return;
             if (Date.now() - this.compositionEndedAt < 40) return;
-            if (ev.ctrlKey || ev.metaKey || ev.altKey || ev.shiftKey) return;
+            if (ev.ctrlKey || ev.metaKey || ev.altKey) return;
             if (ev.key !== " " && ev.key !== "Tab") return;
 
             const activeEl = document.activeElement as HTMLElement | null;
@@ -161,14 +212,44 @@ export class InlineShortcodeExpander implements IDisposable {
             const match = matchInlineShortcodeAtCaret(caretCtx.textBefore, dict);
             if (!match) return;
 
-            const removed = removeTokenBeforeCaret(caretCtx.range, match.matchLength, caretCtx.editableEl);
-            if (!removed) return;
-
             ev.preventDefault();
             ev.stopPropagation();
 
+            let deferred = false;
+            let tokenCommitted = false;
+            let restoreFn: ((triggerText: string) => void) | null = null;
+            const controls: InlineExpansionControls = {
+                commitTokenRemoval: () => {
+                    if (tokenCommitted) return true;
+                    const res = removeTokenBeforeCaret(caretCtx.range, match.matchLength, caretCtx.editableEl);
+                    if (!res.ok) return false;
+                    tokenCommitted = true;
+                    restoreFn = res.restore;
+                    return true;
+                },
+                deferTokenRemoval: () => {
+                    deferred = true;
+                },
+                restoreToken: () => {
+                    if (tokenCommitted && restoreFn) {
+                        tokenCommitted = false;
+                        const fn = restoreFn;
+                        restoreFn = null;
+                        fn(match.trigger);
+                    }
+                },
+            };
+
             this.busy = true;
-            void Promise.resolve(this.options.onTriggerExpand(match)).finally(() => {
+            void Promise.resolve(this.options.onTriggerExpand(match, controls)).then((ok) => {
+                if (!deferred && !tokenCommitted && ok) {
+                    controls.commitTokenRemoval();
+                } else if (tokenCommitted && ok === false) {
+                    controls.restoreToken();
+                }
+            }).catch(() => {
+                controls.restoreToken();
+            }).finally(() => {
                 this.busy = false;
             });
         };

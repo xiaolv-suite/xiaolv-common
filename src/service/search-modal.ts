@@ -18,7 +18,8 @@ import {queryEcosystemItems} from "./ecosystem";
 import {pushRecentQuery, removeRecentQuery} from "../model/storage";
 import {SearchMetaEntry, TransformKind} from "./ai";
 import {applyPlaceholders} from "../model/placeholders";
-import {LiteralVault} from "../model/variables";
+import {applyAskDefaults, expandAsks, LiteralVault, stripCursorToken} from "../model/variables";
+import {storedKramdownToBody} from "../model/kramdown";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "../ui/gm-icons";
 
@@ -571,13 +572,21 @@ export function openSearchModal(
             captureOmniWithForm: (entry: SearchEntry) => {
                 plugin.captureCoordinator.captureOmniWithForm(entry);
             },
-            quickEditBlock: (blockId: string, currentContent: string) => {
-                void import(/* webpackChunkName: "quick-edit" */ "../ui/quick-edit").then(({openQuickEditDialog}) => {
+            quickEditBlock: async (blockId: string, _currentContent?: string) => {
+                const fetched = await plugin.omniSearch.getBlockMarkdown(blockId);
+                if (!fetched.ok) {
+                    plugin.notify("error", fetched.error || "读取原块内容失败，已阻止快编以免覆盖原文");
+                    return;
+                }
+                try {
+                    const {openQuickEditDialog} = await import(/* webpackChunkName: "quick-edit" */ "../ui/quick-edit");
+                    if (plugin.unloading) return;
                     openQuickEditDialog({
                         t: plugin.i18nFn(),
                         updateBlock: (bId: any, text: any) => plugin.omniSearch.updateBlockContent(bId, text),
                         notify: (type: any, msg: any) => plugin.notify(type, msg),
                         onUpdated: (_bId: any, newText: any) => {
+                            plugin.invalidatePreviewCache?.([blockId, `xlc-omni-${blockId}`]);
                             const active = plugin.searchDialog?.getActiveEntry();
                             if (active && (active.targetBlockId === blockId || active.id.includes(blockId))) {
                                 active.content = newText;
@@ -585,11 +594,11 @@ export function openSearchModal(
                                 plugin.notifyExternalDataChange();
                             }
                         },
-                    }, blockId, currentContent);
-                }).catch((err) => {
+                    }, blockId, fetched.markdown);
+                } catch (err) {
                     console.warn("[xlc] openQuickEditDialog failed:", err);
                     plugin.notify("error", plugin.i18nFn()("dynamicLoadFailed") || "打开快编窗口失败");
-                });
+                }
             },
             openDocBlock: (blockId: string) => {
                 plugin.host.openDoc("", blockId);
@@ -630,6 +639,54 @@ export function openSearchModal(
                 return plugin.omniSearch.getAdjacentBlocks(blockId, docId);
             },
             insertToDoc: async (itemId: any, docId: any, hPath: any, fills: any, mode = "insert") => {
+                const rawId = String(itemId || "");
+                if (rawId.startsWith("xlc-omni-") || rawId.startsWith("xlc-clip-")) {
+                    const matched = plugin.searchDialog?.getEntryById?.(rawId) ?? null;
+                    let markdown = "";
+                    if (rawId.startsWith("xlc-omni-")) {
+                        const cleanId = rawId.replace(/^xlc-omni-/, "");
+                        if (mode === "insert-embed" && isBlockId(cleanId)) {
+                            markdown = buildEmbedBlock(cleanId);
+                        } else if (mode === "insert-ref" && isBlockId(cleanId)) {
+                            markdown = buildBlockRef(cleanId, matched?.title || "ref");
+                        } else if (isBlockId(cleanId)) {
+                            const fetched = await plugin.omniSearch.getBlockMarkdown(cleanId);
+                            if (!fetched.ok) {
+                                plugin.notify("error", fetched.error || plugin.i18nFn()("insertToDocFailed"));
+                                return false;
+                            }
+                            markdown = fetched.markdown;
+                        } else {
+                            markdown = matched?.content || matched?.summary || "";
+                        }
+                    } else {
+                        markdown = matched?.content || matched?.summary || "";
+                    }
+                    if (mode !== "insert-embed" && mode !== "insert-ref" && markdown) {
+                        const vault = new LiteralVault(markdown);
+                        if (fills) {
+                            markdown = expandAsks(markdown, fills, (v) => vault.seal(v));
+                        }
+                        markdown = vault.unseal(applyAskDefaults(stripCursorToken(markdown)));
+                        markdown = (await plugin.executor.renderProviderOutput(markdown)) ?? markdown;
+                    }
+                    if (!markdown.trim()) {
+                        plugin.notify("error", plugin.i18nFn()("insertToDocFailed"));
+                        return false;
+                    }
+                    try {
+                        const inserted = await plugin.library.appendToDoc(markdown, docId);
+                        if (inserted) {
+                            plugin.notify("info", plugin.i18nFn()("insertToDocDone", shortTitle(hPath || docId)));
+                        } else {
+                            plugin.notify("error", plugin.i18nFn()("insertToDocFailed"));
+                        }
+                        return inserted;
+                    } catch (err) {
+                        plugin.notify("error", toErrorMessage(err));
+                        return false;
+                    }
+                }
                 const got = await plugin.library.getItem(itemId);
                 if (!got.ok) {
                     plugin.notify("error", got.message);
@@ -885,7 +942,8 @@ export function openSearchModal(
                         try {
                             const res = await plugin.kernelClient.request<{kramdown?: unknown}>("getBlockKramdown", {id: cleanId});
                             if (res && typeof res.kramdown === "string" && res.kramdown.trim()) {
-                                text = res.kramdown.trim();
+                                const stripped = storedKramdownToBody(res.kramdown).replace(/\n\{:[^{}]*\}\s*$/, "").trim();
+                                text = stripped || res.kramdown.trim();
                             }
                         } catch {}
                     }
@@ -900,18 +958,19 @@ export function openSearchModal(
             runAction: (itemId: any, mode: any) => withEditorTarget(mode, async (snapshot) => {
                 if (itemId.startsWith("xlc-omni-") || itemId.startsWith("xlc-clip-")) {
                     const matched = plugin.searchDialog?.getEntryById?.(itemId) ?? null;
-                    let content = matched?.content || matched?.summary || "";
+                    let content = "";
                     let entryTitle = matched?.title || "条目";
-                    if (!matched && itemId.startsWith("xlc-omni-")) {
+                    if (itemId.startsWith("xlc-omni-")) {
                         const cleanId = itemId.replace(/^xlc-omni-/, "");
                         if (isBlockId(cleanId)) {
-                            try {
-                                const res = await plugin.kernelClient.request<{kramdown?: unknown}>("getBlockKramdown", {id: cleanId});
-                                if (res && typeof res.kramdown === "string" && res.kramdown.trim()) {
-                                    content = res.kramdown.trim();
-                                }
-                            } catch {}
+                            const fetched = await plugin.omniSearch.getBlockMarkdown(cleanId);
+                            if (fetched.ok) {
+                                content = fetched.markdown;
+                            }
                         }
+                    }
+                    if (!content) {
+                        content = matched?.content || matched?.summary || "";
                     }
                     if (!content) {
                         const active = plugin.searchDialog?.getActiveEntry();
@@ -1283,6 +1342,8 @@ export function openSearchModal(
         plugin.searchDialog.insertTarget = insertTarget ? {docId: insertTarget.docId, hPath: insertTarget.hPath} : null;
         plugin.searchDialog.open();
     }).catch((err) => {
+        dialogClosed = true;
+        releaseTargetIfIdle();
         plugin.notify("error", (plugin.i18nFn()("dynamicLoadFailed") || "加载搜索模块失败") + ": " + toErrorMessage(err));
     });
 }

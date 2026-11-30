@@ -60,12 +60,13 @@ test("updateDocBlock：内容违背 B-006 时前置拦截，不向内核发包",
     assert.strictEqual(kernelCalled, false, "违规正文不应调用 kernel");
 });
 
-test("updateDocBlock：合法块 ID 与合法单行正文应正确发包并返回成功", async () => {
+test("updateDocBlock：合法块 ID 与合法单行正文应先快照属性再 updateBlock，若有属性则回补", async () => {
     const calls = [];
     const fakeKernel = {
         request: async (cmd, params) => {
             calls.push({cmd, params});
-            return {code: 0, msg: "ok"};
+            if (cmd === "getBlockAttrs") return {id: params.id, updated: "20261020010000"};
+            return {};
         },
     };
 
@@ -74,11 +75,12 @@ test("updateDocBlock：合法块 ID 与合法单行正文应正确发包并返�
     const res = await omniSearch.updateDocBlock(fakeKernel, blockId, content);
 
     assert.strictEqual(res.success, true);
-    assert.strictEqual(calls.length, 1);
-    assert.strictEqual(calls[0].cmd, "updateBlock");
-    assert.strictEqual(calls[0].params.id, blockId);
-    assert.strictEqual(calls[0].params.dataType, "markdown");
-    assert.strictEqual(calls[0].params.data, content);
+    assert.strictEqual(calls.length, 2);
+    assert.strictEqual(calls[0].cmd, "getBlockAttrs");
+    assert.strictEqual(calls[1].cmd, "updateBlock");
+    assert.strictEqual(calls[1].params.id, blockId);
+    assert.strictEqual(calls[1].params.dataType, "markdown");
+    assert.strictEqual(calls[1].params.data, content);
 });
 
 test("OmniSearchService：包装类 updateBlockContent 贯通测试", async () => {
@@ -86,6 +88,7 @@ test("OmniSearchService：包装类 updateBlockContent 贯通测试", async () =
     const fakeKernel = {
         request: async (cmd, params) => {
             calls.push({cmd, params});
+            if (cmd === "getBlockAttrs") return {};
             return {};
         },
     };
@@ -97,8 +100,9 @@ test("OmniSearchService：包装类 updateBlockContent 贯通测试", async () =
 
     const res = await service.updateBlockContent("20261020010000-abcdef1", "新内容测试");
     assert.strictEqual(res.success, true);
-    assert.strictEqual(calls.length, 1);
-    assert.strictEqual(calls[0].cmd, "updateBlock");
+    assert.strictEqual(calls.length, 2);
+    assert.strictEqual(calls[0].cmd, "getBlockAttrs");
+    assert.strictEqual(calls[1].cmd, "updateBlock");
 });
 
 test("HostBridge：无活动编辑器时 currentDocInfo 安全返回 null 不崩溃", () => {

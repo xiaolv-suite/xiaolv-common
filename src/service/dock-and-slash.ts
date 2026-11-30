@@ -13,6 +13,7 @@ import {openTab, fetchSyncPost, type IMenuItem} from "siyuan";
 import {prefetchSourceHealth} from "./kernel-health";
 import {isEntrySourceMissing, openOrEditCommonItem} from "./search-context";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
+import type {InlineExpansionControls} from "./inline-expansion";
 
 export class DockAndSlashService {
     constructor(private readonly plugin: XiaolvCommonPluginContext) {}
@@ -135,7 +136,7 @@ export class DockAndSlashService {
         return {ok: receipt.ok, message: msg};
     }
 
-    async quickInsertById(itemId: string): Promise<boolean> {
+    async quickInsertById(itemId: string, controls?: InlineExpansionControls): Promise<boolean> {
         if (!this.plugin.library || !this.plugin.executor) return false;
         const got = await this.plugin.library.getItem(itemId);
         if (!got.ok) {
@@ -152,6 +153,15 @@ export class DockAndSlashService {
             const expanded = await this.plugin.library.expandSnippetRefs(kd.data);
             const fields = listAskFields(expanded);
             if (fields.length > 0) {
+                controls?.deferTokenRemoval?.();
+                const capturedTarget = this.plugin.host?.captureInsertTarget?.() ?? null;
+                let targetReleased = false;
+                const releaseCaptured = () => {
+                    if (capturedTarget && !targetReleased) {
+                        targetReleased = true;
+                        this.plugin.host?.releaseInsertTarget?.(capturedTarget);
+                    }
+                };
                 void this.promptVariableFill({
                     t: this.plugin.i18nFn(),
                     itemType: item.itemType,
@@ -165,14 +175,24 @@ export class DockAndSlashService {
                             this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, fills, Date.now());
                             this.plugin.persistSoon();
                         } catch {}
-                        const receipt = await this.plugin.executor.run(item, "insert", {fills});
-                        if (receipt.ok) {
-                            this.plugin.recordUsage(item.id);
-                            this.plugin.service.touchRecent(item.id);
-                            this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
-                            this.plugin.notifyExternalDataChange();
-                        } else {
-                            this.plugin.notify("error", receipt.message);
+                        controls?.commitTokenRemoval?.();
+                        try {
+                            const receipt = await this.plugin.executor.run(
+                                item,
+                                "insert",
+                                capturedTarget ? {fills, editorTarget: capturedTarget} : {fills},
+                            );
+                            if (receipt.ok) {
+                                this.plugin.recordUsage(item.id);
+                                this.plugin.service.touchRecent(item.id);
+                                this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
+                                this.plugin.notifyExternalDataChange();
+                            } else {
+                                controls?.restoreToken?.();
+                                this.plugin.notify("error", receipt.message);
+                            }
+                        } finally {
+                            releaseCaptured();
                         }
                     },
                     onCopy: async (fills: Record<string, string>) => {
@@ -180,20 +200,28 @@ export class DockAndSlashService {
                             this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, fills, Date.now());
                             this.plugin.persistSoon();
                         } catch {}
-                        const receipt = await this.plugin.executor.run(item, "copy", {fills});
-                        if (receipt.ok) {
-                            this.plugin.recordUsage(item.id);
-                            this.plugin.service.touchRecent(item.id);
-                            this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
-                        } else {
-                            this.plugin.notify("error", receipt.message);
+                        try {
+                            const receipt = await this.plugin.executor.run(item, "copy", {fills});
+                            if (receipt.ok) {
+                                this.plugin.recordUsage(item.id);
+                                this.plugin.service.touchRecent(item.id);
+                                this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
+                            } else {
+                                this.plugin.notify("error", receipt.message);
+                            }
+                        } finally {
+                            releaseCaptured();
                         }
+                    },
+                    onCancel: () => {
+                        releaseCaptured();
                     },
                 });
                 return true;
             }
         }
 
+        controls?.commitTokenRemoval?.();
         const receipt = await this.plugin.executor.run(item, "insert");
         if (receipt.ok) {
             this.plugin.recordUsage(item.id);
@@ -202,6 +230,7 @@ export class DockAndSlashService {
             this.plugin.notifyExternalDataChange();
             return true;
         } else {
+            controls?.restoreToken?.();
             this.plugin.notify("error", receipt.message);
             return false;
         }

@@ -25,6 +25,7 @@ import type {CommonSearchDialog} from "../ui/dialog";
 import type {SearchScope} from "../ui/empty-state";
 import type {DiscoveryDialogController} from "../ui/discovery-dialog";
 import type {DockView, DockViewDeps} from "../ui/dock-view";
+import type {InlineExpansionControls} from "./inline-expansion";
 
 export type PluginI18nFn = (key: string, ...args: string[]) => string;
 
@@ -135,7 +136,7 @@ export interface XiaolvCommonPluginContext {
     receiptText(code: string, title: string, pending?: string[]): string;
     mountDockView(element: HTMLElement): Promise<DockView | null>;
     buildDockDeps(): DockViewDeps;
-    quickInsertById(itemId: string): Promise<boolean>;
+    quickInsertById(itemId: string, controls?: InlineExpansionControls): Promise<boolean>;
     runDockItemAction(itemId: string, mode: InsertMode, fills?: Record<string, string>): Promise<{ok: boolean; message: string}>;
     updateProtyleSlash(allowBuild?: boolean): Promise<void>;
     syncLaunchpadRegistry(): void;

@@ -117,7 +117,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
                     trigger: e.shortcode!,
                     item: {id: e.id, title: e.title, content: e.instantText, varCount: e.varCount},
                 })),
-            onTriggerExpand: (match) => this.quickInsertById(match.item.id),
+            onTriggerExpand: (match, controls) => this.quickInsertById(match.item.id, controls),
         });
         inlineExpander.start();
         this.disposer.add(inlineExpander);
@@ -251,7 +251,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     public saveDiscoveryView(view: Omit<SavedDiscoveryView, "id">): boolean { return this.discoveryViews.saveDiscoveryView(view); } public openSavedDiscoveryView(view: SavedDiscoveryView): void { this.discoveryViews.openSavedDiscoveryView(view); } public deleteSavedDiscoveryView(id: string): void { this.discoveryViews.deleteSavedDiscoveryView(id); }
     public resetItemUsage(itemId: string): boolean { return resetItemUsageHelper(this, itemId); } public searchContext(): SearchContext { return searchContextHelper(this); }
     public receiptText(code: string, title: string, pending: string[] = []): string { return receiptTextHelper(this, code, title, pending); } public async mountDockView(element: HTMLElement): Promise<DockView | null> { return this.dockAndSlash.mountDockView(element); }
-    public buildDockDeps(): DockViewDeps { return this.dockAndSlash.buildDockDeps(); } public async quickInsertById(itemId: string): Promise<boolean> { return this.dockAndSlash.quickInsertById(itemId); }
+    public buildDockDeps(): DockViewDeps { return this.dockAndSlash.buildDockDeps(); } public async quickInsertById(itemId: string, controls?: import("./service/inline-expansion").InlineExpansionControls): Promise<boolean> { return this.dockAndSlash.quickInsertById(itemId, controls); }
     public async runDockItemAction(itemId: string, mode: InsertMode, fills?: Record<string, string>): Promise<{ok: boolean; message: string}> { return this.dockAndSlash.runDockItemAction(itemId, mode, fills); }
     public updateProtyleToolbar(toolbar: Array<string | IMenuItem>): Array<string | IMenuItem> { return this.dockAndSlash?.updateProtyleToolbar(toolbar) ?? toolbar; } public async updateProtyleSlash(allowBuild: boolean = false): Promise<void> { return this.dockAndSlash?.updateProtyleSlash(allowBuild); }
     public syncLaunchpadRegistry(): void { this.dockAndSlash.syncLaunchpadRegistry(); } public openCommonPanel(): void { this.openSearch(); }

@@ -5,11 +5,11 @@
 // 检索结果无缝复用 SearchEntry 模型，支持就地语法高亮预览、快捷插入、复制及一键收录为常用语。
 
 import type {IKernelClient} from "../kernel/client";
-import {parseChildBlocks, parseBatchKramdowns, parseDocSearch, parseFullTextSearch, IBlockSearchHit} from "../kernel/client";
+import {parseChildBlocks, parseBatchKramdowns, parseDocSearch, parseFullTextSearch, parseAttrs, IBlockSearchHit} from "../kernel/client";
 import {SearchEntry, splitSearchTokens} from "../model/search";
 import {deriveTitle, deriveSummary, inferItemType, isBlockId, ItemType} from "../model/item";
 import {inferTypeFromText} from "../model/item";
-import {bodyWriteRestriction} from "../model/kramdown";
+import {bodyWriteRestriction, storedKramdownToBody} from "../model/kramdown";
 import {getPinyinAdapter} from "../model/pinyin";
 import {formatKernelErrorForUser} from "../model/errors";
 import {safeDocTitleFromHPath} from "../libs/lv-notice-kit";
@@ -539,6 +539,39 @@ export async function searchAllNotesUnified(
     return [...blockEntries, ...supplementalDocs];
 }
 
+/** 正文写入后需补回的块属性：除宿主维护的 id/updated 外全部保留（含 custom-* / bookmark / memo / name / alias）。 */
+function restorableOmniBlockAttrs(attrs: Record<string, string>): Record<string, string> {
+    const out: Record<string, string> = {};
+    for (const [name, value] of Object.entries(attrs)) {
+        if (name !== "id" && name !== "updated") out[name] = value;
+    }
+    return out;
+}
+
+/** 强制从内核 getBlockKramdown 拉取块真身 Markdown（剥离末尾宿主 IAL），拉取失败显式报错阻止盲写 */
+export async function fetchBlockMarkdownForEdit(
+    kernel: IKernelClient,
+    blockId: string,
+): Promise<{ok: true; markdown: string} | {ok: false; error: string}> {
+    if (!isBlockId(blockId)) {
+        return {ok: false, error: "invalid block ID"};
+    }
+    try {
+        const res = await kernel.request<{kramdown?: unknown}>("getBlockKramdown", {id: blockId});
+        const raw = res && typeof res.kramdown === "string" ? res.kramdown : "";
+        if (!raw.trim()) {
+            return {ok: false, error: "无法读取原块内容（块可能已被删除或为空）"};
+        }
+        const clean = storedKramdownToBody(raw).replace(/\n\{:[^{}]*\}\s*$/, "").trim();
+        if (!clean.trim()) {
+            return {ok: false, error: "无法提取原块正文内容，已阻止盲写"};
+        }
+        return {ok: true, markdown: clean};
+    } catch (e: any) {
+        return {ok: false, error: formatKernelErrorForUser(e, "读取原块内容失败，已阻止快编")};
+    }
+}
+
 /** 校验全域块内容更新（遵循单块写前边界，防止多行结构损坏思源块层级） */
 export function validateOmniBlockUpdate(content: string): {valid: boolean; error?: string} {
     const err = bodyWriteRestriction(content);
@@ -548,7 +581,7 @@ export function validateOmniBlockUpdate(content: string): {valid: boolean; error
     return {valid: true};
 }
 
-/** 纯函数安全调用思源 updateBlock 端点更新块内容 */
+/** 纯函数安全调用思源 updateBlock 端点更新块内容（复用 library.ts 模式：写前快照属性，写后精准回补） */
 export async function updateDocBlock(
     kernel: IKernelClient,
     blockId: string,
@@ -562,6 +595,8 @@ export async function updateDocBlock(
         return {success: false, error: "invalid block ID"};
     }
     try {
+        const oldAttrs = parseAttrs(await kernel.request("getBlockAttrs", {id: blockId}));
+        const attrsToRestore = restorableOmniBlockAttrs(oldAttrs);
         await kernel.request("updateBlock", {
             id: blockId,
             dataType: "markdown",
@@ -570,6 +605,15 @@ export async function updateDocBlock(
             latest: true,
             raceKey: `omni.updateBlock.${blockId}`,
         });
+        // updateBlock 重建块会丢掉块属性（真内核实测），正文写入后原样补回全部用户属性。
+        if (Object.keys(attrsToRestore).length > 0) {
+            await kernel.request("setBlockAttrs", {
+                id: blockId,
+                attrs: attrsToRestore,
+            }, {
+                maxRetries: 0,
+            });
+        }
         return {success: true};
     } catch (e: any) {
         return {success: false, error: formatKernelErrorForUser(e, "更新块失败，请稍后重试")};
@@ -603,6 +647,10 @@ export class OmniSearchService {
 
     async searchInAllNotesBlocks(keyword: string): Promise<SearchEntry[]> {
         return searchAllNotesBlocks(this.kernel, keyword);
+    }
+
+    async getBlockMarkdown(blockId: string): Promise<{ok: true; markdown: string} | {ok: false; error: string}> {
+        return fetchBlockMarkdownForEdit(this.kernel, blockId);
     }
 
     async updateBlockContent(blockId: string, newContent: string): Promise<{success: boolean; error?: string}> {

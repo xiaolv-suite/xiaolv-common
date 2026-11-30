@@ -683,11 +683,23 @@ export function renderSafePreview(
                             varSpan.textContent = tok.text;
                             p.appendChild(varSpan);
                         } else if (tok.type === "link" && tok.url) {
-                            const a = doc.createElement("a");
-                            a.className = "xlc-md-link";
-                            a.textContent = tok.text;
-                            a.href = tok.url;
-                            p.appendChild(a);
+                            const normalizedUrl = tok.url.replace(/[\u0000-\u001f\u007f\s]+/g, "").trim();
+                            if (/^(?:https?:\/\/|mailto:)/i.test(normalizedUrl)) {
+                                const a = doc.createElement("a");
+                                a.className = "xlc-md-link";
+                                a.textContent = tok.text;
+                                a.href = tok.url.trim();
+                                if (typeof a.setAttribute === "function") {
+                                    a.setAttribute("target", "_blank");
+                                    a.setAttribute("rel", "noopener noreferrer");
+                                }
+                                p.appendChild(a);
+                            } else {
+                                const blockedSpan = doc.createElement("span");
+                                blockedSpan.className = "xlc-md-link xlc-md-link--blocked";
+                                blockedSpan.textContent = tok.text;
+                                p.appendChild(blockedSpan);
+                            }
                         } else {
                             p.appendChild(doc.createTextNode(tok.text));
                         }
