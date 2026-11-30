@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v0.10.97** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.11.1** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,13 +25,18 @@
 
 ---
 
-## 🚀 本次更新要点（v0.10.97 · 2026-11-30 v4.0.1 正式版）
+## 🚀 本次更新要点（v2026.11.1 · 2026-11-30 生态 v4.1 统一日历版）
 
-- **底座开关思源磁盘持久化（防动态端口重启复位）**：同步最新 `lv-kit`，块助手与生态开关落盘至 `/data/storage/petal/lv-kit-prefs.json`（配 `explicitWriteEpoch` 竞态防线），动态端口重启清空 `localStorage` 后不再复位；
-- **块助手资产库上架「超级块制卡」**：同步 `make-superblock-card` 动作目录（支持只读拦截与批量），保持 `disabledInPublish: false` 与 0 `:has(`。
+> 全生态 8 款插件自本版起统一启用 `YYYY.M.N` 日历版本号。
+
+- **P0 快编/Omni 块保真与属性回补**：`updateDocBlock` 写后精准回补用户属性，`quickEditBlock` / Omni 优先走 `getBlockKramdown` 真身（失败阻断盲写）；
+- **P1 行内展开触发词防丢失**：支持 `Shift` 粘滞空格触发，变量取消或插入失败绝不误删触发词；
+- **P2 XSS 过滤、句柄释放与 v4.1 底座同步**：`preview-renderer` 拦截危险链接，`search-modal` 异常释放句柄，同步 `lv-kit` `openExternalUrl` `http/https` 白名单与防重入加固，保持 `disabledInPublish: false` 与 0 `:has(`。
 
 <details>
-<summary>展开查看历史版本更新记录（v0.10.96 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v0.10.97 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v0.10.97**：v4.0.1 底座开关思源磁盘持久化（防动态端口重启复位）与块助手资产库上架「超级块制卡」。
 
 - **v0.10.96**：第四版（v4.0）`lv-kit` 底座大瘦身、Task Horizon 兼容、块助手右槽走廊与纯净打包校验。
 

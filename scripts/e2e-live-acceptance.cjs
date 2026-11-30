@@ -565,7 +565,7 @@ async function main() {
                 {
                     name: PLUGIN_ID,
                     displayName: "小驴常用",
-                    version: "0.10.97",
+                    version: "2026.11.1",
                     enabled: true,
                     incompatible: false,
                     disabledInPublish: true,

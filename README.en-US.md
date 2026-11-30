@@ -9,13 +9,18 @@
 
 ---
 
-## 🚀 What's New in v0.10.97 (2026-11-30 v4.0.1 Release)
+## 🚀 What's New in v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)
 
-- **Shared `lv-kit` Disk Persistence for Ecosystem & Block Assistant Toggles**: Persists toggle states to `/data/storage/petal/lv-kit-prefs.json` (with `explicitWriteEpoch` race guard), preventing resets after dynamic-port restarts wipe `localStorage`;
-- **Block Assistant `make-superblock-card` Action**: Added `make-superblock-card` to the Block Assistant action catalog (with readonly guard & batch support), keeping `disabledInPublish: false` and zero `:has(`.
+> All 8 Xiaolv ecosystem plugins adopt unified `YYYY.M.N` calendar versioning starting from this release.
+
+- **P0 Quick-Edit/Omni Fidelity & Attribute Restore**: Snapshots and restores block attributes across `updateDocBlock`, enforces `getBlockKramdown` source truth (failing closed on fetch error), and preserves block fidelity in Omni insertion;
+- **P1 Inline Expansion & Token Safety**: Supports Shift-sticky space trigger and defers token removal so cancelled/failed expansions never drop user shortcode tokens;
+- **P2 XSS/Target Cleanup & v4.1 `lv-kit`**: Blocks `javascript:`/`data:` links in callout previews, releases insert targets on modal load failures, and syncs `lv-kit` `openExternalUrl` `http/https` allowlist & hardening while keeping `disabledInPublish: false` and zero `:has(`.
 
 <details>
-<summary>View Historical Release Highlights (v0.10.96 and earlier)</summary>
+<summary>View Historical Release Highlights (v0.10.97 and earlier)</summary>
+
+- **v0.10.97 (2026-11-30 v4.0.1 Release)**: Shared `lv-kit` disk persistence for toggles and `make-superblock-card` catalog entry.
 
 - **v0.10.96 (2026-11-30 v4.0 Release)**: Shared `lv-kit` slimming, Task Horizon compatibility, Block Assistant 8px right-slot corridor, and release gate closure.
 

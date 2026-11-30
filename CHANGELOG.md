@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.11.1] — 2026-11-30
+
+### 生态 v4.1 统一日历版本里程碑 · P0 快编/Omni 块保真与属性回补、P1 行内展开触发词防丢失与 P2 XSS/句柄清理
+> 全生态 8 款插件自本版起统一启用 `YYYY.M.N` 日历版本号（如 `2026.11.1`），严格单调递增兼容思源集市。
+
+- **P0 块级高保真读写与属性回补**：`updateDocBlock` 写前 `getBlockAttrs` 快照用户属性并在 `updateBlock` 成功后精确 `setBlockAttrs` 回补；`fetchBlockMarkdownForEdit` 与 `quickEditBlock` 强制通过 `getBlockKramdown` 获取真身并剥离末尾 IAL（拉取失败阻断盲写且不弹快编窗）；Omni 插入优先走真身内容而非纯文本摘要；
+- **P1 行内展开粘滞空格与触发词保护**：`InlineShortcodeExpander` 支持 `Shift` 粘滞空格触发，`deferTokenRemoval` 确保变量表单取消或插入失败时绝不误删 `:trigger` 触发词；`DockAndSlashService.quickInsertById` 同步延迟删触发词直至确认写入；
+- **P2 安全白名单与句柄释放**：`preview-renderer` callout 链接增加协议白名单拦截 `javascript:`/`data:` XSS；`search-modal` 动态导入异常分支释放 `releaseInsertTarget` 句柄；
+- **全生态 `lv-kit` v4.1 底座同步**：同步最新 `lv-kit`（`openExternalUrl` 限制 `http/https` 与移除全局挂载、AI 路由路径闸门与底座防重入加固），保持 `disabledInPublish: false` 与 0 `:has(`。
+
 ## [0.10.97] — 2026-11-30
 
 ### v4.0.1 底座开关思源磁盘持久化与块助手资产库「超级块制卡」上架
