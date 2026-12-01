@@ -434,9 +434,128 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
         }
     });
 
-    await t.test("lvBackup · 全家桶一键联合灾备切面：注册、全量导出与一键联合恢复", async () => {
+    await t.test("lvBackup · 全家桶一键联合灾备切面：注册、公开对话框授权导出与一键联合恢复", async () => {
         let restoredDataCommon = null;
         let restoredDataGate = null;
+
+        const origEvent = global.Event;
+        const origBlob = global.Blob;
+        const origURL = global.URL;
+        const origCreateElement = global.document.createElement.bind(global.document);
+        const origQuerySelector = global.document.querySelector?.bind(global.document);
+        const origQuerySelectorAll = global.document.querySelectorAll?.bind(global.document);
+
+        class TestEvent {
+            constructor(type, isTrusted = true) {
+                this.type = type;
+                this.isTrusted = isTrusted;
+                this.defaultPrevented = false;
+                this.propagationStopped = false;
+            }
+            preventDefault() { this.defaultPrevented = true; }
+            stopPropagation() { this.propagationStopped = true; }
+        }
+
+        const makeRichEl = (tagName) => {
+            const listeners = new Map();
+            const el = origCreateElement(tagName);
+            el.disabled = false;
+            el.files = [];
+            el.isConnected = true;
+            el.href = "";
+            el.download = "";
+            let innerHtmlVal = "";
+            Object.defineProperty(el, "innerHTML", {
+                get() { return innerHtmlVal; },
+                set(val) {
+                    innerHtmlVal = String(val ?? "");
+                    el.children = [];
+                    const tagRe = /<(input|button|span|div|a)\b([^>]*)>/gi;
+                    let m;
+                    while ((m = tagRe.exec(innerHtmlVal)) !== null) {
+                        const child = makeRichEl(m[1]);
+                        const attrStr = m[2] || "";
+                        const clsM = attrStr.match(/class="([^"]*)"/i);
+                        if (clsM) child.className = clsM[1];
+                        const idM = attrStr.match(/id="([^"]*)"/i);
+                        if (idM) child.id = idM[1];
+                        child.parentElement = el;
+                        el.children.push(child);
+                    }
+                },
+            });
+            el.addEventListener = (type, fn) => {
+                const list = listeners.get(type) || [];
+                list.push(fn);
+                listeners.set(type, list);
+            };
+            el.removeEventListener = (type, fn) => {
+                const list = listeners.get(type) || [];
+                listeners.set(type, list.filter((item) => item !== fn));
+            };
+            el.dispatchEvent = (evt) => {
+                for (const fn of (listeners.get(evt.type) || [])) {
+                    fn(evt);
+                }
+                return true;
+            };
+            el.click = () => {
+                el.dispatchEvent(new TestEvent("click", true));
+            };
+            el.querySelectorAll = (sel) => {
+                const parts = sel.split(",").map((s) => s.trim()).filter(Boolean);
+                const matchesSingle = (node, s) => {
+                    const tokens = s.split(/\s+/).filter(Boolean);
+                    const last = tokens[tokens.length - 1] || s;
+                    if (last.startsWith("#")) return node.id === last.slice(1);
+                    if (last.startsWith(".")) return (node.className || "").split(/\s+/).includes(last.slice(1));
+                    return node.tagName === last.toUpperCase();
+                };
+                const out = [];
+                const walk = (node) => {
+                    for (const child of node.children || []) {
+                        if (parts.some((p) => matchesSingle(child, p))) out.push(child);
+                        walk(child);
+                    }
+                };
+                walk(el);
+                return out;
+            };
+            el.querySelector = (sel) => el.querySelectorAll(sel)[0] || null;
+            el.remove = () => {
+                el.isConnected = false;
+                const idx = mountedNodes.indexOf(el);
+                if (idx >= 0) mountedNodes.splice(idx, 1);
+            };
+            return el;
+        };
+
+        const origAppendChild = global.document.body.appendChild.bind(global.document.body);
+        const mountedNodes = [];
+        global.document.body.appendChild = (node) => {
+            mountedNodes.push(node);
+            return origAppendChild(node);
+        };
+        const origGetById = global.document.getElementById.bind(global.document);
+        global.document.getElementById = (id) => mountedNodes.find((n) => n.id === id && n.isConnected !== false) || origGetById(id);
+        global.document.createElement = (tagName) => makeRichEl(tagName);
+        global.document.querySelectorAll = (sel) => mountedNodes.flatMap((n) => n.querySelectorAll ? n.querySelectorAll(sel) : []);
+        global.document.querySelector = (sel) => global.document.querySelectorAll(sel)[0] || null;
+
+        let capturedExportedJson = null;
+        global.Event = TestEvent;
+        global.Blob = class MockBlob {
+            constructor(parts) {
+                this._text = (parts || []).map((p) => String(p)).join("");
+            }
+        };
+        global.URL = {
+            createObjectURL(blob) {
+                capturedExportedJson = blob._text;
+                return "blob:mock-backup";
+            },
+            revokeObjectURL() {},
+        };
 
         const unregCommon = lvBackup.register(
             "xiaolv-common",
@@ -461,27 +580,89 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
             }
         );
 
-        // 全量联合导出
-        const bundle = await lvBackup.exportFull();
-        assert.equal(bundle.v, 1);
-        assert.equal(bundle.ecosystem, "xiaolv");
-        assert.ok(bundle.exportedAt);
-        assert.ok(bundle.plugins["xiaolv-common"]);
-        assert.equal(bundle.plugins["xiaolv-common"].data.itemsCount, 42);
-        assert.ok(bundle.plugins["siyuan-quickgate"]);
-        assert.deepEqual(bundle.plugins["siyuan-quickgate"].data.settings, { theme: "dark" });
+        try {
+            // 负向门禁：无罗盘用户手势授权禁止裸调 exportFull / restoreFull
+            await assert.rejects(
+                () => lvBackup.exportFull(),
+                /需要来自罗盘用户手势的短期授权/,
+                "无授权裸调 exportFull 必须被拒绝"
+            );
+            await assert.rejects(
+                () => lvBackup.exportFull({ authorization: { token: "forged-token" } }),
+                /需要来自罗盘用户手势的短期授权/,
+                "伪造授权 token 调用 exportFull 必须被拒绝"
+            );
+            await assert.rejects(
+                () => lvBackup.restoreFull({ v: 1, ecosystem: "xiaolv", exportedAt: new Date().toISOString(), plugins: {} }),
+                /需要来自罗盘用户手势的短期授权/,
+                "无授权裸调 restoreFull 必须被拒绝"
+            );
 
-        // 全量联合恢复
-        const result = await lvBackup.restoreFull(bundle);
-        assert.deepEqual(result.failed, []);
-        assert.ok(result.success.includes("xiaolv-common"));
-        assert.ok(result.success.includes("siyuan-quickgate"));
-        assert.equal(restoredDataCommon.itemsCount, 42);
-        assert.deepEqual(restoredDataGate.settings, { theme: "dark" });
+            // 全量联合导出（经公开 openExportDialog + 罗盘确认点击）
+            await lvBackup.openExportDialog();
+            const exportMask = global.document.getElementById("lv-quick-workspace-mask");
+            assert.ok(exportMask, "openExportDialog 应挂载罗盘联合导出弹窗");
+            const exportBtn = exportMask.querySelector(".lv-qw-btn-primary");
+            assert.ok(exportBtn, "导出弹窗应包含主确认按钮");
 
-        // 注销清理
-        unregCommon();
-        unregGate();
+            // 负向门禁：非 trusted 点击必须拒绝导出
+            exportBtn.dispatchEvent(new TestEvent("click", false));
+            await new Promise((r) => setTimeout(r, 20));
+            assert.equal(capturedExportedJson, null, "非 trusted 点击不得触发导出");
+
+            // 正向：trusted 点击完成导出
+            exportBtn.dispatchEvent(new TestEvent("click", true));
+            for (let i = 0; i < 20 && !capturedExportedJson; i++) {
+                await new Promise((r) => setTimeout(r, 10));
+            }
+            assert.ok(capturedExportedJson, "trusted 点击确认导出应生成联合备份包");
+            const bundle = JSON.parse(capturedExportedJson);
+            assert.equal(bundle.v, 1);
+            assert.equal(bundle.ecosystem, "xiaolv");
+            assert.ok(bundle.exportedAt);
+            assert.ok(bundle.plugins["xiaolv-common"]);
+            assert.equal(bundle.plugins["xiaolv-common"].data.itemsCount, 42);
+            assert.ok(bundle.plugins["siyuan-quickgate"]);
+            assert.deepEqual(bundle.plugins["siyuan-quickgate"].data.settings, { theme: "dark" });
+
+            // 全量联合恢复（经公开 openRestoreDialog + 罗盘确认点击）
+            await lvBackup.openRestoreDialog({ text: async () => capturedExportedJson });
+            const restoreMask = global.document.getElementById("lv-quick-workspace-mask");
+            assert.ok(restoreMask, "openRestoreDialog 应挂载罗盘联合恢复弹窗");
+            const restoreBtn = restoreMask.querySelector(".lv-qw-btn-primary");
+            assert.ok(restoreBtn, "恢复弹窗应包含主确认按钮");
+            for (let i = 0; i < 20 && restoreBtn.disabled; i++) {
+                await new Promise((r) => setTimeout(r, 10));
+            }
+            assert.equal(restoreBtn.disabled, false, "摘要解析完成后恢复确认按钮应可用");
+
+            // 负向门禁：非 trusted 点击必须拒绝恢复
+            restoreBtn.dispatchEvent(new TestEvent("click", false));
+            await new Promise((r) => setTimeout(r, 20));
+            assert.equal(restoredDataCommon, null, "非 trusted 点击不得触发恢复");
+
+            // 正向：trusted 点击完成恢复
+            restoreBtn.dispatchEvent(new TestEvent("click", true));
+            for (let i = 0; i < 20 && (!restoredDataCommon || !restoredDataGate); i++) {
+                await new Promise((r) => setTimeout(r, 10));
+            }
+            assert.ok(restoredDataCommon, "恢复回调应写入 xiaolv-common 数据");
+            assert.equal(restoredDataCommon.itemsCount, 42);
+            assert.ok(restoredDataGate, "恢复回调应写入 siyuan-quickgate 数据");
+            assert.deepEqual(restoredDataGate.settings, { theme: "dark" });
+        } finally {
+            // 注销清理
+            unregCommon();
+            unregGate();
+            global.document.body.appendChild = origAppendChild;
+            global.document.getElementById = origGetById;
+            global.document.createElement = origCreateElement;
+            global.document.querySelector = origQuerySelector;
+            global.document.querySelectorAll = origQuerySelectorAll;
+            global.Event = origEvent;
+            global.Blob = origBlob;
+            global.URL = origURL;
+        }
     });
 
     await t.test("lvEcosystem · 全生态健康自省与指示徽章", () => {

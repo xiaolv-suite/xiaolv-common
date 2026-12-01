@@ -2,6 +2,14 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.0] — 2026-12-01
+
+### 生态 2026.12.0 安全止血与底座一致性升级 · `lv-kit` 严格闭库拦截与生态可靠性对齐
+> 承接 `2026.11.1` 统一日历版本序列，全生态 8 款插件同步晋级 `2026.12.0`。
+
+- **全生态 `lv-kit` 底座同步**：同步 `lv-kit-compass.js`（`listOpenNotebooksStrict` 严格 Fail-Closed 闭库拦截）、`lv-kit-reconcile.js`、`lv-notice-kit.ts` 与 `lv-ai-router.ts`；
+- **生态可靠性与测试契约同步**：同步最新 `ecosystem-reliability.test.cjs` 与 `lv-notice-kit.test.cjs`（51/51 + 全量测试全绿），保持 `disabledInPublish: false` 与 0 `:has(`。
+
 ## [2026.11.1] — 2026-11-30
 
 ### 生态 v4.1 统一日历版本里程碑 · P0 快编/Omni 块保真与属性回补、P1 行内展开触发词防丢失与 P2 XSS/句柄清理

@@ -9,16 +9,15 @@
 
 ---
 
-## 🚀 What's New in v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)
+## 🚀 What's New in v2026.12.0 (2026-12-01 Safety Hemostasis & Kit Consistency Release)
 
-> All 8 Xiaolv ecosystem plugins adopt unified `YYYY.M.N` calendar versioning starting from this release.
-
-- **P0 Quick-Edit/Omni Fidelity & Attribute Restore**: Snapshots and restores block attributes across `updateDocBlock`, enforces `getBlockKramdown` source truth (failing closed on fetch error), and preserves block fidelity in Omni insertion;
-- **P1 Inline Expansion & Token Safety**: Supports Shift-sticky space trigger and defers token removal so cancelled/failed expansions never drop user shortcode tokens;
-- **P2 XSS/Target Cleanup & v4.1 `lv-kit`**: Blocks `javascript:`/`data:` links in callout previews, releases insert targets on modal load failures, and syncs `lv-kit` `openExternalUrl` `http/https` allowlist & hardening while keeping `disabledInPublish: false` and zero `:has(`.
+- **Shared `lv-kit` Alignment**: Synced `lv-kit-compass.js` (`listOpenNotebooksStrict` fail-closed notebook probe), `lv-kit-reconcile.js`, `lv-notice-kit.ts`, and `lv-ai-router.ts`;
+- **Ecosystem Reliability Sync**: Updated `ecosystem-reliability.test.cjs` and `lv-notice-kit.test.cjs` contracts while keeping `disabledInPublish: false` and zero `:has(`.
 
 <details>
-<summary>View Historical Release Highlights (v0.10.97 and earlier)</summary>
+<summary>View Historical Release Highlights (v2026.11.1 and earlier)</summary>
+
+- **v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)**: P0 Quick-Edit/Omni block fidelity & attribute restore, P1 inline expansion token safety, and P2 XSS/target cleanup.
 
 - **v0.10.97 (2026-11-30 v4.0.1 Release)**: Shared `lv-kit` disk persistence for toggles and `make-superblock-card` catalog entry.
 
