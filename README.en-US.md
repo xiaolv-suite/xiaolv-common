@@ -9,13 +9,15 @@
 
 ---
 
-## 🚀 What's New in v2026.12.0 (2026-12-01 Safety Hemostasis & Kit Consistency Release)
+## 🚀 What's New in v2026.12.1 (2026-12-02 Wave 1A Ecosystem Hardening & Kit Release)
 
-- **Shared `lv-kit` Alignment**: Synced `lv-kit-compass.js` (`listOpenNotebooksStrict` fail-closed notebook probe), `lv-kit-reconcile.js`, `lv-notice-kit.ts`, and `lv-ai-router.ts`;
-- **Ecosystem Reliability Sync**: Updated `ecosystem-reliability.test.cjs` and `lv-notice-kit.test.cjs` contracts while keeping `disabledInPublish: false` and zero `:has(`.
+- **Unforgeable Ecosystem Bridge Credentials & Wave 1A Hardening**: Integrated `WeakMap`-backed `callerProof` with live host-registry verification alongside ecosystem-wide 8 P0 + 75 P1 fixes and SiYuan v3.8.12 alignment;
+- **Shared `lv-kit` Upgrade**: Synced re-entrant cross-window mutexes, LAN HTTP fallback policy, single-source directory registry, and the `12-01` empty-diary cleanup wizard while keeping `disabledInPublish: false` and zero `:has(`.
 
 <details>
-<summary>View Historical Release Highlights (v2026.11.1 and earlier)</summary>
+<summary>View Historical Release Highlights (v2026.12.0 and earlier)</summary>
+
+- **v2026.12.0 (2026-12-01 Safety Hemostasis & Kit Consistency Release)**: Shared `lv-kit` alignment (`listOpenNotebooksStrict` fail-closed probe) and ecosystem reliability contract sync.
 
 - **v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)**: P0 Quick-Edit/Omni block fidelity & attribute restore, P1 inline expansion token safety, and P2 XSS/target cleanup.
 

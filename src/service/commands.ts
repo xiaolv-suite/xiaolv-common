@@ -55,6 +55,7 @@ export interface IHostBridge {
     captureInsertTarget(): EditorInsertTargetSnapshot;
     canInsertAtTarget(target: EditorInsertTargetSnapshot | null): boolean;
     releaseInsertTarget(target: EditorInsertTargetSnapshot | null): void;
+    syncInsertTargetRange?(target: EditorInsertTargetSnapshot | null, range: Range | null): EditorInsertTargetSnapshot | null;
     /** 系统剪贴板写文本，支持可选富文本 HTML 双载荷（G18） */
     writeClipboard(text: string, html?: string): Promise<boolean>;
     /** 打开文档/块（openTab） */
@@ -505,6 +506,28 @@ export class HostBridge implements IHostBridge {
         } catch {
             // The editor may already have been disposed.
         }
+    }
+
+    syncInsertTargetRange(target: EditorInsertTargetSnapshot | null, range: Range | null): EditorInsertTargetSnapshot | null {
+        if (!target?.editor || !range) return target;
+        try {
+            const protyle = target.editor.protyle;
+            if (!protyle?.element?.contains?.(range.commonAncestorContainer)) return target;
+            this.releaseInsertTarget(target);
+            const collapsed = range.cloneRange();
+            collapsed.collapse(true);
+            if (typeof protyle.trackRange === "function") {
+                try {
+                    const handle = protyle.trackRange(collapsed, {owner: this.owner, affinity: "after"});
+                    if (handle) {
+                        target.handle = handle;
+                        return target;
+                    }
+                } catch {}
+            }
+            target.handle = {__xlcFallbackRange: collapsed} as unknown as ITrackedRangeHandle;
+        } catch {}
+        return target;
     }
 
     /**

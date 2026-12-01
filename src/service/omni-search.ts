@@ -9,7 +9,7 @@ import {parseChildBlocks, parseBatchKramdowns, parseDocSearch, parseFullTextSear
 import {SearchEntry, splitSearchTokens} from "../model/search";
 import {deriveTitle, deriveSummary, inferItemType, isBlockId, ItemType} from "../model/item";
 import {inferTypeFromText} from "../model/item";
-import {bodyWriteRestriction, storedKramdownToBody} from "../model/kramdown";
+import {bodyWriteRestriction, normalizeKramdownIal, storedKramdownToBody} from "../model/kramdown";
 import {getPinyinAdapter} from "../model/pinyin";
 import {formatKernelErrorForUser} from "../model/errors";
 import {safeDocTitleFromHPath} from "../libs/lv-notice-kit";
@@ -296,7 +296,7 @@ export function scoreAndFilterBlocks(
     const matchedEntries: Array<{entry: SearchEntry; score: number}> = [];
 
     for (const b of blocks) {
-        const kd = b.kramdown.trim();
+        const kd = storedKramdownToBody(normalizeKramdownIal(b.kramdown)).trim();
         if (!kd) continue;
 
         const title = deriveTitle(kd, "text", {});
@@ -371,7 +371,7 @@ export async function searchCurrentDocumentBlocks(
     const targetBlocks = childBlocks.slice(0, limit);
     const blockIds = targetBlocks.map((b) => b.id);
 
-    const rawKds = await kernel.request("getBlockKramdowns", {ids: blockIds}, {
+    const rawKds = await kernel.request("getBlockKramdowns", {ids: blockIds, mode: "md"}, {
         latest: true,
         raceKey: "omni.currentDoc.kramdowns",
     });
@@ -698,7 +698,7 @@ export async function fetchAdjacentBlocks(
                 current: {
                     id: blockId,
                     type: "text",
-                    content: cleanSearchHighlight(selfKd?.kramdown || ""),
+                    content: cleanSearchHighlight(storedKramdownToBody(normalizeKramdownIal(selfKd?.kramdown || ""))),
                 },
             };
         }
@@ -712,27 +712,29 @@ export async function fetchAdjacentBlocks(
         idsToFetch.push(currentBlock.id);
         if (nextBlock) idsToFetch.push(nextBlock.id);
 
-        const rawKds = await kernel.request("getBlockKramdowns", {ids: idsToFetch}, {
+        const rawKds = await kernel.request("getBlockKramdowns", {ids: idsToFetch, mode: "md"}, {
             latest: true,
             raceKey: `omni.adjacentKds.${blockId}`,
         });
         const kdsMap = parseBatchKramdowns(rawKds);
+        const stripAdjacentKd = (raw: string | undefined): string =>
+            cleanSearchHighlight(storedKramdownToBody(normalizeKramdownIal(raw || "")));
 
         return {
             prev: prevBlock ? {
                 id: prevBlock.id,
                 type: prevBlock.type,
-                content: cleanSearchHighlight(kdsMap[prevBlock.id] || ""),
+                content: stripAdjacentKd(kdsMap[prevBlock.id]),
             } : undefined,
             current: {
                 id: currentBlock.id,
                 type: currentBlock.type,
-                content: cleanSearchHighlight(kdsMap[currentBlock.id] || ""),
+                content: stripAdjacentKd(kdsMap[currentBlock.id]),
             },
             next: nextBlock ? {
                 id: nextBlock.id,
                 type: nextBlock.type,
-                content: cleanSearchHighlight(kdsMap[nextBlock.id] || ""),
+                content: stripAdjacentKd(kdsMap[nextBlock.id]),
             } : undefined,
         };
     } catch {

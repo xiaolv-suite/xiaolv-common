@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.0** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.1** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,13 +25,15 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.0 · 2026-12-01 安全止血与底座一致性版）
+## 🚀 本次更新要点（v2026.12.1 · 2026-12-02 Wave 1A 生态安全与底座升级版）
 
-- **全生态 `lv-kit` 底座同步**：同步 `lv-kit-compass.js`（`listOpenNotebooksStrict` 严格 Fail-Closed 闭库拦截）、`lv-kit-reconcile.js`、`lv-notice-kit.ts` 与 `lv-ai-router.ts`；
-- **生态可靠性与测试契约同步**：同步最新 `ecosystem-reliability.test.cjs` 与 `lv-notice-kit.test.cjs`，保持 `disabledInPublish: false` 与 0 `:has(`。
+- **不可伪造生态桥凭据与全生态 P0/P1 收口**：接入 `lv-kit` `WeakMap` 绑定式 `callerProof` 与宿主注册表双重鉴权，对齐全生态 8 P0 + 75 P1 安全止血与思源 v3.8.12 兼容；
+- **全生态 `lv-kit` 底座升级**：同步可重入跨窗互斥锁与局域网 HTTP 降级策略、目录唯一源与 `12-01` 空日记安全清理向导，保持 `disabledInPublish: false` 与 0 `:has(`。
 
 <details>
-<summary>展开查看历史版本更新记录（v2026.11.1 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v2026.12.0 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v2026.12.0**：生态 2026.12.0 安全止血与底座一致性升级 · `lv-kit` 严格闭库拦截与生态可靠性对齐。
 
 - **v2026.11.1**：生态 v4.1 统一日历版本里程碑 · P0 快编/Omni 块保真与属性回补、P1 行内展开触发词防丢失与 P2 XSS/句柄清理。
 

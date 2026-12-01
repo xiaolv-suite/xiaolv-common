@@ -188,7 +188,7 @@ export function createKernelClient(options: {
     }
     const doFetch = options.syncPost;
     const timeoutMs = options.timeoutMs ?? LIMITS.kernelTimeoutMs;
-    const inFlight = new Map<string, Promise<unknown>>();
+    const inFlight = new Map<string, {promise: Promise<unknown>; controller: AbortController}>();
     const latestRequests = new Map<string, {controller: AbortController; requestKey: string}>();
 
     const reportFailure = (err: unknown): void => {
@@ -279,7 +279,8 @@ export function createKernelClient(options: {
             }
             const requestKey = requestOptions.dedupeKey ?? `${endpoint}:${stableSerialize(payload)}:${requestOptions.idempotencyKey ?? ""}`;
             const existing = inFlight.get(requestKey);
-            if (existing) return existing as Promise<T>;
+            if (existing && !existing.controller.signal.aborted) return existing.promise as Promise<T>;
+            if (existing) inFlight.delete(requestKey);
             const rootController = new AbortController();
             const relayAbort = (): void => rootController.abort();
             if (requestOptions.signal?.aborted) {
@@ -289,7 +290,13 @@ export function createKernelClient(options: {
             }
             if (requestOptions.latest && requestOptions.raceKey) {
                 const previous = latestRequests.get(requestOptions.raceKey);
-                if (previous && previous.requestKey !== requestKey) previous.controller.abort();
+                if (previous && previous.requestKey !== requestKey) {
+                    const prevInFlight = inFlight.get(previous.requestKey);
+                    if (prevInFlight?.controller === previous.controller) {
+                        inFlight.delete(previous.requestKey);
+                    }
+                    previous.controller.abort();
+                }
                 latestRequests.set(requestOptions.raceKey, {controller: rootController, requestKey});
             }
             const promise = execute<T>(endpoint, payload, rootController.signal, requestOptions)
@@ -299,11 +306,11 @@ export function createKernelClient(options: {
                     throw err;
                 })
                 .finally(() => {
-                    if (inFlight.get(requestKey) === promise) inFlight.delete(requestKey);
+                    if (inFlight.get(requestKey)?.promise === promise) inFlight.delete(requestKey);
                     if (requestOptions.raceKey && latestRequests.get(requestOptions.raceKey)?.controller === rootController) latestRequests.delete(requestOptions.raceKey);
                     requestOptions.signal?.removeEventListener("abort", relayAbort);
                 });
-            inFlight.set(requestKey, promise);
+            inFlight.set(requestKey, {promise, controller: rootController});
             return promise;
         },
     };

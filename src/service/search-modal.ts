@@ -4,7 +4,7 @@ import {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover, isE
 export {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover};
 import {collectCategories, collectTags, applyBasicFilters, SearchEntry} from "../model/search";
 import {escapeHtml, isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} from "../model/clipboard";
-import {isBlockId, isItemType, kramdownToPlainText, parseSnippetAnnotations, resolveBlockRefTarget} from "../model/item";
+import {inferTypeFromText, isBlockId, isItemType, kramdownToPlainText, parseSnippetAnnotations, resolveBlockRefTarget} from "../model/item";
 import {buildBlockRef, buildEmbedBlock} from "../model/actions";
 import {collectDefaults, rememberValues} from "../model/variable-memory";
 import {formatAiError, toErrorMessage} from "../model/errors";
@@ -728,21 +728,26 @@ export function openSearchModal(
             duplicateItem: async (itemId: any) => {
                 const got = await plugin.library.getItem(itemId);
                 if (!got.ok) return;
-                const kd = await plugin.library.getStoredItemKramdown(got.data);
+                const src = got.data;
+                const kd = src.origin === "tag-projection"
+                    ? await plugin.library.getItemKramdown(src)
+                    : await plugin.library.getStoredItemKramdown(src);
                 if (!kd.ok) {
                     plugin.notify("error", kd.message);
                     return;
                 }
-                const src = got.data;
+                const dupType = src.origin === "tag-projection" && src.itemType === "blockref"
+                    ? inferTypeFromText(kd.data)
+                    : src.itemType;
                 const created = await plugin.library.createItem({
-                    itemType: src.itemType,
+                    itemType: dupType,
                     markdown: kd.data,
                     title: src.title ? `${src.title} 副本` : undefined,
                     alias: src.alias || undefined,
                     tags: src.tags,
                     category: src.category || undefined,
                     url: src.url || undefined,
-                    targetBlockId: src.targetBlockId || undefined,
+                    targetBlockId: src.origin === "tag-projection" ? undefined : (src.targetBlockId || undefined),
                     source: {...src.source},
                 });
                 if (created.ok) {

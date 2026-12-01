@@ -41,7 +41,7 @@ import {buildHierarchyTree, flattenHierarchyTree, HierarchyNode} from "../model/
 import {formatPlatformShortcut, detectShortcutConflicts} from "../model/hotkeys";
 import {calculateVirtualScrollWindow} from "./performance-utils";
 import {buildBundle, serializeCompactBundle, deserializeCompactBundle, COMPACT_BUNDLE_PREFIX, ExportBundle} from "../model/transfer";
-import {renderWechatArticleHtml, writeRichClipboard, formatItemContent, ItemCopyFormat, mergeTrayContents, TraySeparatorKind} from "../model/clipboard";
+import {renderWechatArticleHtml, writeRichClipboard, formatItemContent, ItemCopyFormat, mergeTrayContents, TraySeparatorKind, isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} from "../model/clipboard";
 import {applyPlaceholders, transformCase} from "../model/placeholders";
 import {evaluateMathExpression} from "../model/calculator";
 
@@ -52,6 +52,7 @@ import {openPinboardDialog} from "./pinboard";
 import {openStarterPacksHubDialog} from "./starter-packs-dialog";
 import {getRecommendedEntries, DocumentContext} from "../model/contextual-recommend";
 import {callBridge, getBridgeSafely} from "../ecosystem-bridge-kit";
+import {getCommonBridgeCallerProof} from "../service/bridge-caller-proof";
 import {getClipboardTimeGroup, MiniPosition, calculateMagneticSnap} from "../model/storage";
 import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, DEFAULT_PRESET_CATEGORIES, getDefaultPresetEntries} from "../service/prompt-pack";
 import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
@@ -719,7 +720,7 @@ export class CommonSearchDialog {
             ptSettingsBtn.appendChild(createGmSvg("settings", "xlc-gm-svg"));
             ptSettingsBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
-                this.destroy();
+                this.destroy(true);
                 this.deps.openSetup();
             });
 
@@ -803,7 +804,7 @@ export class CommonSearchDialog {
             moreMenu.append(
                 mkMenuItem("批量整理分组与标签", () => this.toggleMultiSelectMode()),
                 mkMenuItem("导入与导出常用包", () => {
-                    this.destroy();
+                    this.destroy(true);
                     this.deps.openSetup();
                 }),
                 mkMenuItem("浏览行业精选模板", () => {
@@ -825,7 +826,7 @@ export class CommonSearchDialog {
             moreMenu.appendChild(menuSep);
             moreMenu.appendChild(
                 mkMenuItem("偏好设置与内容体检", () => {
-                    this.destroy();
+                    this.destroy(true);
                     this.deps.openSetup();
                 })
             );
@@ -2337,7 +2338,7 @@ export class CommonSearchDialog {
         gear.textContent = isMobile ? "⚙ 设置" : ("⚙ " + this.deps.t("openSettings"));
         gear.setAttribute("aria-label", this.deps.t("openSettings"));
         gear.addEventListener("click", () => {
-            this.destroy();
+            this.destroy(true);
             this.deps.openSetup();
         });
         footRight.appendChild(gear);
@@ -3135,6 +3136,35 @@ export class CommonSearchDialog {
         const domCategory = el?.querySelector<HTMLSelectElement>(".xlc-category-select")?.value ?? "";
         const category = domCategory || this.activeCategoryPath || this.deps.getFilters().category || "";
 
+        const explicitScopeMatch = rawText.trim().match(/(?:^|\s)scope:(all|favorites|fav|recent|clipboard|clip|current-doc|all-notes)(?:\s|$)/i);
+        let explicitScope: SearchScope | undefined;
+        if (explicitScopeMatch && explicitScopeMatch[1]) {
+            const sc = explicitScopeMatch[1].toLowerCase();
+            if (sc === "fav") explicitScope = "favorites";
+            else if (sc === "clip") explicitScope = "clipboard";
+            else explicitScope = sc as SearchScope;
+        }
+        const targetScope = explicitScope || this.currentScope;
+
+        // 目标域为 all-notes / current-doc 时跳过 parseSearchPrefix，防止 @关键词 / type: / #标签 被误吃
+        if (targetScope === "all-notes" || targetScope === "current-doc") {
+            let text = rawText.trim();
+            if (explicitScopeMatch) {
+                text = text.replace(explicitScopeMatch[0], " ").replace(/\s+/g, " ").trim();
+            }
+            if (targetScope === "all-notes" && this.autoSwitchedToAllNotes) {
+                const stripped = text.replace(/^(@|\/|sy:)/, "").trim();
+                text = stripped || text;
+            }
+            return {
+                text,
+                itemType,
+                tag,
+                category,
+                scope: targetScope,
+            };
+        }
+
         // 解析符号快捷前缀（#标签 / @分类 / type:类型 / scope:范围 · CAND-015 / TODO-FEAT-014）
         const parsed = parseSearchPrefix(rawText);
         const effectiveType = parsed.typeFilter || itemType;
@@ -3206,7 +3236,7 @@ export class CommonSearchDialog {
             } else if (text.startsWith("?") && text.length > 1) {
                 // AI 语义找（仅元数据出域；未启用/失败诚实提示）
                 list.classList.remove("xlc-list--loading");
-                const aiScope: "all" | "favorites" | "recent" = this.currentScope === "favorites" || this.currentScope === "recent" ? this.currentScope : "all";
+                const aiScope: "all" | "favorites" | "recent" = query.scope === "favorites" || query.scope === "recent" ? query.scope : "all";
                 const controller = new AbortController();
                 this.semanticAbort = controller;
                 const waitHost = document.createElement("div");
@@ -3275,7 +3305,7 @@ export class CommonSearchDialog {
                 if (aiBanner && this.aiResults) {
                     aiBanner.textContent = `✦ ${this.deps.t("aiResultCount", String(this.results.length))}`;
                 }
-            } else if (this.currentScope === "current-doc" && this.deps.searchCurrentDoc) {
+            } else if (query.scope === "current-doc" && this.deps.searchCurrentDoc) {
                 const entries = await this.deps.searchCurrentDoc(query.text);
                 if (seq !== this.searchSeq) return;
                 this.results = entries;
@@ -3284,7 +3314,7 @@ export class CommonSearchDialog {
                 loading = false;
                 this.aiResults = false;
                 if (aiBanner) aiBanner.style.display = "none";
-            } else if (this.currentScope === "clipboard") {
+            } else if (query.scope === "clipboard") {
                 const history = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
                 const cleanKeyword = query.text.trim().toLowerCase();
                 let filtered = history;
@@ -3368,7 +3398,7 @@ export class CommonSearchDialog {
                 loading = false;
                 this.aiResults = false;
                 if (aiBanner) aiBanner.style.display = "none";
-            } else if (this.currentScope === "all-notes" && this.deps.searchAllNotes) {
+            } else if (query.scope === "all-notes" && this.deps.searchAllNotes) {
                 const cleanKeyword = query.text.replace(/^(@|\/|sy:)/, "").trim();
                 const entries = await this.deps.searchAllNotes(cleanKeyword);
                 if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
@@ -3382,7 +3412,7 @@ export class CommonSearchDialog {
                 const result = await this.deps.search(query);
                 if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
                 this.results = result.entries;
-                if (this.currentScope === "all" && !query.text && !query.itemType && !query.tag && !query.category) {
+                if (query.scope === "all" && !query.text && !query.itemType && !query.tag && !query.category) {
                     this.cachedLibraryEntries = result.entries.filter((e) => !e.isOmni);
                 }
                 total = result.total;
@@ -3401,20 +3431,20 @@ export class CommonSearchDialog {
                     // 进入搜索态自动退出精选示范视图，交还真实库检索结果
                     this.featuredViewActive = false;
                 }
-                if (this.featuredViewActive && !trimmedQuery && this.currentScope === "all") {
+                if (this.featuredViewActive && !trimmedQuery && this.currentScope === "all" && query.scope === "all") {
                     const sampleEntries = getDefaultPresetEntries();
                     this.results = query.category
                         ? sampleEntries.filter((e) => e.category === query.category)
                         : sampleEntries;
                     total = this.results.length;
                     this.emptyMessage = "";
-                } else if (this.results.length === 0 && !trimmedQuery && this.currentScope === "all") {
+                } else if (this.results.length === 0 && !trimmedQuery && query.scope === "all") {
                     this.emptyMessage = this.deps.t("emptyLibrary");
                 }
 
                 // 自适应级联穿透：在全部范围（all）、无特定筛选且有查询词时，
                 // 若常用库匹配结果较少（< 4 条），自动轻量追加全库思源笔记块
-                const canCascade = this.currentScope === "all"
+                const canCascade = query.scope === "all"
                     && !query.itemType
                     && !query.tag
                     && !query.category
@@ -4257,7 +4287,9 @@ export class CommonSearchDialog {
                                 await b.addMemo(cleanTitle, todayStr);
                                 return true;
                             },
-                            () => false
+                            () => false,
+                            2500,
+                            { callerProof: getCommonBridgeCallerProof() }
                         );
                         if (ok) {
                             memoBtn.textContent = "✓";
@@ -4358,7 +4390,7 @@ export class CommonSearchDialog {
                     locateBtn.setAttribute("aria-label", "在思源中定位源块");
                     locateBtn.addEventListener("click", (e) => {
                         e.stopPropagation();
-                        if (!this.pinWindow) this.destroy();
+                        if (!this.pinWindow) this.destroy(true);
                         void this.deps.openDocBlock?.(entry.targetBlockId || entry.id);
                     });
                     locateBtn.addEventListener("contextmenu", (e) => {
@@ -5787,7 +5819,7 @@ export class CommonSearchDialog {
                 }
             });
             pathBtn.addEventListener("click", () => {
-                if (!this.pinWindow) this.destroy();
+                if (!this.pinWindow) this.destroy(true);
                 if (entry.isOmni && this.deps.openDocBlock) {
                     void this.deps.openDocBlock(resolveEntryBlockId(entry) || entry.id);
                 } else {
@@ -5816,7 +5848,7 @@ export class CommonSearchDialog {
             libBlockBtn.appendChild(libBlockLabel);
             libBlockBtn.title = "点击在思源常用库文档中直接定位此条目的本体块";
             libBlockBtn.addEventListener("click", () => {
-                if (!this.pinWindow) this.destroy();
+                if (!this.pinWindow) this.destroy(true);
                 if (this.deps.openDocBlock) {
                     void this.deps.openDocBlock(entry.blockId);
                 } else {
@@ -6348,7 +6380,7 @@ export class CommonSearchDialog {
             this.primaryBusy = true;
             this.syncPaneActions();
             try {
-                if (!this.pinWindow) this.destroy();
+                if (!this.pinWindow) this.destroy(true);
                 if (entry.isOmni && this.deps.openDocBlock) {
                     await this.deps.openDocBlock(resolveEntryBlockId(entry) || entry.id);
                 } else {
@@ -6973,7 +7005,7 @@ export class CommonSearchDialog {
                 } else {
                     if (this.deps.openDocBlock) {
                         addSilent("↗", this.deps.t("locateInDoc"), () => {
-                            if (!this.pinWindow) this.destroy();
+                            if (!this.pinWindow) this.destroy(true);
                             this.deps.openDocBlock!(resolveEntryBlockId(entry) || entry.id);
                         });
                     }
@@ -6989,12 +7021,12 @@ export class CommonSearchDialog {
                 }
             } else {
                 addSilent("↗", this.deps.t("openSource"), () => {
-                    if (!this.pinWindow) this.destroy();
+                    if (!this.pinWindow) this.destroy(true);
                     this.deps.openSource(entry.id);
                 });
                 if (this.deps.openDocBlock && isBlockId(entry.blockId) && isBlockId(entry.sourceDocId) && entry.sourceDocId !== entry.libraryDocId) {
                     addSilent("📦", "在思源库文档中定位本体块", () => {
-                        if (!this.pinWindow) this.destroy();
+                        if (!this.pinWindow) this.destroy(true);
                         this.deps.openDocBlock!(entry.blockId);
                     });
                 }
@@ -9065,7 +9097,7 @@ export class CommonSearchDialog {
             } else if (isInputFocused && input && input.value.trim() && !input.value.startsWith("?")) {
                 // 无搜索结果时按 Enter：将当前输入词一键带入新建表单，实现极致心流自愈闭环
                 const queryText = input.value.trim();
-                this.destroy();
+                this.destroy(true);
                 this.deps.newItem(queryText);
             }
         } else if (e.key === "Enter" && (e.ctrlKey || e.metaKey) && !e.shiftKey) {
@@ -9478,7 +9510,7 @@ export class CommonSearchDialog {
                         void this.deps.quickEditBlock(resolveEntryBlockId(entry) || entry.id, entry.content || entry.summary || "");
                     }
                 } else {
-                    this.destroy();
+                    this.destroy(true);
                     await this.deps.editItem(entry.id);
                 }
             }
@@ -9920,11 +9952,36 @@ export class CommonSearchDialog {
             categories: categories.length > 0 ? categories : this.cachedCategories,
             isDark,
             resolveAndCopyItem: async (itemId) => {
-                const target = this.results.find((r) => r.id === itemId);
+                const target = this.results.find((r) => r.id === itemId)
+                    ?? this.getPromoteLibraryEntries().find((r) => r.id === itemId);
                 if (target) {
-                    const text = await this.resolveEntryFullText(target);
+                    let text = await this.resolveEntryFullText(target);
+                    const isLibItem = !target.isOmni && !(target as any).isSample;
+                    if (isLibItem && (hasDynamicMacros(text) || text.includes("{{xlc:snippet:"))) {
+                        if (this.deps.expandMacrosForCopy) {
+                            text = await this.deps.expandMacrosForCopy(target, text);
+                        } else {
+                            const vault = new LiteralVault(text);
+                            const enabled = this.deps.placeholdersEnabled?.() ?? true;
+                            const expanded = applyPlaceholders(
+                                text,
+                                new Date(),
+                                enabled,
+                                null,
+                                (v) => vault.seal(v),
+                                (v) => vault.unseal(v),
+                            );
+                            text = vault.unseal(expanded);
+                        }
+                    }
+                    const html = (target.itemType === "markdown" || (target.itemType === "text" && isMarkdownFormattingPresent(text)))
+                        ? renderSafeHtmlFromMarkdown(text)
+                        : undefined;
                     const ok = await this.deps.copyText(text);
-                    return {ok, text};
+                    if (ok && isLibItem) {
+                        try { this.deps.recordUsage?.(target.id); } catch {}
+                    }
+                    return {ok, text, ...(html ? {html} : {})};
                 }
                 const res = await this.deps.runAction(itemId, "copy");
                 return {ok: res.ok};
@@ -11164,7 +11221,7 @@ export class CommonSearchDialog {
         return { clip: this.clipResizerEl, cat: this.catResizerEl, list: this.listResizerEl };
     }
 
-    destroy(): void {
+    destroy(suppressReturnToBackground = false): void {
         if (this.isDestroying) return;
         this.isDestroying = true;
         ++this.searchSeq;
@@ -11242,7 +11299,7 @@ export class CommonSearchDialog {
         const dlg = this.dialog;
         this.dialog = null;
         dlg?.destroy();
-        if (this.deps.autoMinimizeOnDone) {
+        if (this.deps.autoMinimizeOnDone && !suppressReturnToBackground) {
             this.deps.onReturnToBackground?.();
         }
         try {
@@ -11318,7 +11375,7 @@ export class CommonSearchDialog {
             hideOverlay();
             const text = e.dataTransfer?.getData("text/plain") || e.dataTransfer?.getData("text/uri-list");
             if (text && text.trim() && this.deps.newWithContent) {
-                this.destroy();
+                this.destroy(true);
                 this.deps.newWithContent(text.trim());
             }
         };
@@ -11332,7 +11389,7 @@ export class CommonSearchDialog {
             const text = e.clipboardData?.getData("text/plain");
             if (text && text.trim() && this.deps.newWithContent) {
                 e.preventDefault();
-                this.destroy();
+                this.destroy(true);
                 this.deps.newWithContent(text.trim());
             }
         };
@@ -12742,7 +12799,7 @@ export class CommonSearchDialog {
         sMain.appendChild(sTxt);
         settingsBtn.appendChild(sMain);
         settingsBtn.addEventListener("click", () => {
-            this.destroy();
+            this.destroy(true);
             this.deps.openSetup();
         });
         foot.appendChild(settingsBtn);

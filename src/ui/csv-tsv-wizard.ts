@@ -13,6 +13,7 @@ import type {SettingsUiContext} from "./settings-types";
 export interface CsvTsvWizardState {
     rawText: string;
     delimiter: string;
+    hasHeaderRow: boolean;
     grid: string[][];
     mapping: {
         titleIndex: number;
@@ -21,6 +22,7 @@ export interface CsvTsvWizardState {
         tagsIndex: number;
         aliasIndex: number;
         urlIndex: number;
+        typeIndex: number;
     };
     previewRows: ExportedItem[];
 }
@@ -95,10 +97,12 @@ export function openCsvTsvImportWizard(
     ta.setAttribute("aria-label", t("csvImportTitle") || "表格文本输入");
     root.appendChild(ta);
 
-    // 状态管理
+    // 状态管理：delimiter 初始为空串以启用 sniffDelimiter 自动嗅探
+    let selectedDelimiter = "";
     let state: CsvTsvWizardState = {
         rawText: "",
-        delimiter: ",",
+        delimiter: "",
+        hasHeaderRow: true,
         grid: [],
         mapping: {
             titleIndex: -1,
@@ -107,6 +111,7 @@ export function openCsvTsvImportWizard(
             tagsIndex: -1,
             aliasIndex: -1,
             urlIndex: -1,
+            typeIndex: -1,
         },
         previewRows: [],
     };
@@ -120,6 +125,68 @@ export function openCsvTsvImportWizard(
     mapTitle.textContent = t("fieldMapping");
     mapRow.appendChild(mapTitle);
 
+    const parseOptionsRow = document.createElement("div");
+    parseOptionsRow.className = "xlc-form-actions";
+    parseOptionsRow.style.justifyContent = "flex-start";
+    parseOptionsRow.style.alignItems = "center";
+    parseOptionsRow.style.gap = "12px";
+    parseOptionsRow.style.marginBottom = "8px";
+
+    const delimLabel = document.createElement("label");
+    delimLabel.className = "xlc-form-label";
+    delimLabel.htmlFor = "xlc-wizard-delimiter";
+    delimLabel.textContent = "分隔符";
+    const delimSelect = document.createElement("select");
+    delimSelect.id = "xlc-wizard-delimiter";
+    delimSelect.className = "b3-text-field xlc-wizard-delimiter-select";
+    delimSelect.dataset.xlcControl = "wizard.delimiter";
+    delimSelect.setAttribute("aria-label", "分隔符");
+    for (const optDef of [
+        {value: "", label: "自动嗅探"},
+        {value: ",", label: "逗号 (,)"},
+        {value: "\t", label: "Tab (制表符)"},
+        {value: ";", label: "分号 (;)"},
+    ]) {
+        const opt = document.createElement("option");
+        opt.value = optDef.value;
+        opt.textContent = optDef.label;
+        delimSelect.appendChild(opt);
+    }
+    delimSelect.addEventListener("change", () => {
+        selectedDelimiter = delimSelect.value;
+        state.delimiter = selectedDelimiter;
+        state.mapping = {
+            titleIndex: -1,
+            contentIndex: -1,
+            categoryIndex: -1,
+            tagsIndex: -1,
+            aliasIndex: -1,
+            urlIndex: -1,
+            typeIndex: -1,
+        };
+        void updatePreview();
+    });
+
+    const headerCheckLabel = document.createElement("label");
+    headerCheckLabel.className = "xlc-form-label";
+    headerCheckLabel.style.display = "inline-flex";
+    headerCheckLabel.style.alignItems = "center";
+    headerCheckLabel.style.gap = "6px";
+    const headerCheckbox = document.createElement("input");
+    headerCheckbox.type = "checkbox";
+    headerCheckbox.checked = state.hasHeaderRow;
+    headerCheckbox.dataset.xlcControl = "wizard.has-header";
+    headerCheckbox.setAttribute("aria-label", "首行为表头");
+    headerCheckbox.addEventListener("change", () => {
+        state.hasHeaderRow = headerCheckbox.checked;
+        void updatePreview();
+    });
+    const headerSpan = document.createElement("span");
+    headerSpan.textContent = "首行为表头";
+    headerCheckLabel.append(headerCheckbox, headerSpan);
+    parseOptionsRow.append(delimLabel, delimSelect, headerCheckLabel);
+    mapRow.appendChild(parseOptionsRow);
+
     const mappingGrid = document.createElement("div");
     mappingGrid.className = "xlc-wizard-mapping-grid";
 
@@ -130,8 +197,10 @@ export function openCsvTsvImportWizard(
         {key: "tagsIndex", label: "标签 (Tags)"},
         {key: "aliasIndex", label: "别名 (Alias)"},
         {key: "urlIndex", label: "链接 (URL)"},
+        {key: "typeIndex", label: "类型 (Type)"},
     ];
 
+    const fieldSelects: HTMLSelectElement[] = [];
     const createMappingItem = (fieldName: keyof typeof state.mapping, labelText: string): HTMLElement => {
         const itemWrap = document.createElement("div");
         itemWrap.className = "xlc-wizard-field-item";
@@ -145,13 +214,16 @@ export function openCsvTsvImportWizard(
 
         const select = document.createElement("select");
         select.id = selectId;
-        select.className = "b3-text-field xlc-wizard-select";
+        select.className = fieldName === "typeIndex"
+            ? "b3-text-field xlc-wizard-type-select"
+            : "b3-text-field xlc-wizard-select";
         select.dataset.xlcControl = `wizard.field.${fieldName}`;
         select.setAttribute("aria-label", labelText);
         select.addEventListener("change", () => {
             state.mapping[fieldName] = parseInt(select.value, 10);
             updatePreview();
         });
+        fieldSelects.push(select);
         itemWrap.appendChild(select);
         return itemWrap;
     };
@@ -179,14 +251,17 @@ export function openCsvTsvImportWizard(
     }
     autoBtn.addEventListener("click", () => {
         const inferred = inferColumnMapping(state.grid);
+        state.hasHeaderRow = inferred.hasHeaderRow;
+        headerCheckbox.checked = state.hasHeaderRow;
         state.mapping.titleIndex = inferred.titleIndex;
         state.mapping.contentIndex = inferred.contentIndex;
         state.mapping.categoryIndex = inferred.categoryIndex;
         state.mapping.tagsIndex = inferred.tagsIndex;
         state.mapping.aliasIndex = inferred.aliasIndex;
         state.mapping.urlIndex = inferred.urlIndex;
+        state.mapping.typeIndex = inferred.typeIndex;
         syncMappingToUI();
-        updatePreview();
+        void updatePreview();
     });
     btnRow.appendChild(autoBtn);
 
@@ -245,7 +320,10 @@ export function openCsvTsvImportWizard(
         dialog.destroy();
         release();
         void loadParser().then((parser) => {
-            const fullResult = parser.parseCsvTsvItems(state.rawText, state.delimiter, Date.now(), state.mapping);
+            const fullResult = parser.parseCsvTsvItems(state.rawText, state.delimiter, Date.now(), {
+                ...state.mapping,
+                hasHeaderRow: state.hasHeaderRow,
+            });
             const importIssues = fullResult.issues.map((reason, index) => ({index, reason}));
             if (typeof onPolicyDialog === "function") {
                 onPolicyDialog(
@@ -320,7 +398,7 @@ export function openCsvTsvImportWizard(
 
         try {
             const parser = await loadParser();
-            const {delimiter, grid} = parser.parseDelimitedTable(state.rawText, state.delimiter);
+            const {delimiter, grid} = parser.parseDelimitedTable(state.rawText, selectedDelimiter || state.delimiter);
             state.delimiter = delimiter;
             state.grid = grid;
 
@@ -328,19 +406,25 @@ export function openCsvTsvImportWizard(
             const allUnset = Object.values(state.mapping).every((val) => val === -1);
             if (allUnset && grid.length > 0) {
                 const inferred = inferColumnMapping(grid);
+                state.hasHeaderRow = inferred.hasHeaderRow;
+                headerCheckbox.checked = state.hasHeaderRow;
                 state.mapping.titleIndex = inferred.titleIndex;
                 state.mapping.contentIndex = inferred.contentIndex;
                 state.mapping.categoryIndex = inferred.categoryIndex;
                 state.mapping.tagsIndex = inferred.tagsIndex;
                 state.mapping.aliasIndex = inferred.aliasIndex;
                 state.mapping.urlIndex = inferred.urlIndex;
+                state.mapping.typeIndex = inferred.typeIndex;
             }
 
             // 显示字段映射区域并同步动态选项
             mapRow.style.display = "block";
             syncMappingToUI();
 
-            const result = parser.parseCsvTsvItems(state.rawText, state.delimiter, Date.now(), state.mapping);
+            const result = parser.parseCsvTsvItems(state.rawText, state.delimiter, Date.now(), {
+                ...state.mapping,
+                hasHeaderRow: state.hasHeaderRow,
+            });
             parsedItems = result.items.slice(0, 5);
             parsedText = state.rawText;
 
@@ -361,8 +445,7 @@ export function openCsvTsvImportWizard(
 
     const syncMappingToUI = (): void => {
         const headerRow = state.grid[0] || [];
-        const selects = mappingGrid.querySelectorAll<HTMLSelectElement>(".xlc-wizard-select");
-        for (const sel of Array.from(selects)) {
+        for (const sel of fieldSelects) {
             const fieldName = sel.dataset.xlcControl?.replace("wizard.field.", "") as keyof typeof state.mapping;
             sel.innerHTML = "";
 
@@ -388,6 +471,16 @@ export function openCsvTsvImportWizard(
     ta.addEventListener("input", () => {
         if (parseTimer) clearTimeout(parseTimer);
         state.rawText = ta.value;
+        state.delimiter = selectedDelimiter;
+        state.mapping = {
+            titleIndex: -1,
+            contentIndex: -1,
+            categoryIndex: -1,
+            tagsIndex: -1,
+            aliasIndex: -1,
+            urlIndex: -1,
+            typeIndex: -1,
+        };
         mapRow.style.display = "none";
         setPreview(t("loading"));
         nextBtn.disabled = true;

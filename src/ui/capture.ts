@@ -48,11 +48,15 @@ export class CaptureDialog {
     /** 命令面板入口没有可禁用的按钮，用操作锁防止重复读取和重复落库。 */
     private readonly activeCaptures = new Set<string>();
     public formOpen = false;
+    public openingForm = false;
+    public destroyed = false;
     public currentDialog: Dialog | null = null;
 
     constructor(public readonly deps: CaptureDeps) {}
 
     destroy(): void {
+        this.destroyed = true;
+        this.openingForm = false;
         this.currentDialog?.destroy();
         this.currentDialog = null;
         this.formOpen = false;
@@ -373,7 +377,7 @@ export class CaptureDialog {
         }
         const title = entry.title || this.deps.t("unknownType");
         const meta = deriveOmniItemMetadata(entry);
-        this.openForm(text, entry.itemType, null, {
+        this.openForm(text, entry.itemType, entry.sourceBlockId || entry.targetBlockId || null, {
             title,
             alias: meta.recommendedAlias || undefined,
             tags: meta.tags,
@@ -385,24 +389,32 @@ export class CaptureDialog {
     }
 
     openForm(defaultText: string, defaultType: ItemType, sourceBlockId: string | null, overrides?: {title?: string; alias?: string; shortcode?: string; docId?: string; targetBlockId?: string; tags?: string[]; category?: string; sourceType?: "selection" | "block" | "doc-fragment" | "clipboard" | "manual" | "resource"}): void {
+        if (this.destroyed) return;
         if (this.deps.isConfigured && !this.deps.isConfigured()) {
             this.deps.onNotConfigured?.();
             return;
         }
-        if (this.formOpen) {
+        if (this.formOpen || this.openingForm) {
             this.deps.notify("info", this.deps.t("captureBusy"));
             return;
         }
         if (typeof __webpack_require__ === "undefined") {
             try {
                 const {openCaptureFormDialog} = require("./capture-dialog");
+                if (this.destroyed || this.formOpen) return;
                 return openCaptureFormDialog(this, this.deps, defaultText, defaultType, sourceBlockId, overrides);
             } catch {}
         }
+        this.openingForm = true;
         void import(/* webpackChunkName: "capture-dialog" */ "./capture-dialog").then(({openCaptureFormDialog}) => {
+            this.openingForm = false;
+            if (this.destroyed || this.formOpen) return;
             openCaptureFormDialog(this, this.deps, defaultText, defaultType, sourceBlockId, overrides);
         }).catch((err) => {
-            this.deps.notify("error", formatKernelErrorForUser(err, "打开新建窗口失败，请稍后重试"));
+            this.openingForm = false;
+            if (!this.destroyed) {
+                this.deps.notify("error", formatKernelErrorForUser(err, "打开新建窗口失败，请稍后重试"));
+            }
         });
     }
 }

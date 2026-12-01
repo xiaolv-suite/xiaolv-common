@@ -349,15 +349,22 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             toggleSwitch.type = "checkbox";
             toggleSwitch.className = "b3-switch xlc-varform-toggle";
             const defaultVal = field.defaultValue || "是";
-            toggleSwitch.checked = Boolean(input.value && input.value !== "否" && input.value !== "false" && input.value !== "0");
+            const syncToggleUI = () => {
+                const isOn = Boolean(input.value && input.value !== "否" && input.value !== "false" && input.value !== "0");
+                toggleSwitch.checked = isOn;
+                toggleHint.textContent = isOn ? `包含：${defaultVal}` : "关闭：不包含此内容";
+            };
             const toggleHint = document.createElement("span");
             toggleHint.className = "xlc-form-hint";
-            toggleHint.textContent = toggleSwitch.checked ? `包含：${defaultVal}` : "关闭：不包含此内容";
+            syncToggleUI();
             toggleSwitch.addEventListener("change", () => {
                 input.value = toggleSwitch.checked ? defaultVal : "";
                 toggleHint.textContent = toggleSwitch.checked ? `包含：${defaultVal}` : "关闭：不包含此内容";
                 input.dispatchEvent(new Event("input", {bubbles: true}));
                 input.dispatchEvent(new Event("change", {bubbles: true}));
+            });
+            input.addEventListener("change", () => {
+                syncToggleUI();
             });
             toggleRow.append(toggleSwitch, toggleHint);
             wrap.appendChild(toggleRow);
@@ -367,10 +374,10 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             input.style.display = "none";
             const multiWrap = document.createElement("div");
             multiWrap.className = "xlc-varform-multi-options";
+            const parseMultiValue = (raw: string): string[] =>
+                raw.split(/[,，、]/).map((s) => s.trim()).filter(Boolean);
             const currentSelected = new Set(
-                (input.value ? input.value.split(/[,，、]/) : (field.defaultValue ? field.defaultValue.split(/[,，、]/) : []))
-                    .map((s) => s.trim())
-                    .filter(Boolean)
+                parseMultiValue(input.value ? input.value : (field.defaultValue || ""))
             );
             input.value = Array.from(currentSelected).join("、");
 
@@ -378,6 +385,19 @@ export function openVariableFillCard(options: VariableFillOptions): void {
                 input.value = Array.from(currentSelected).join("、");
                 input.dispatchEvent(new Event("input", {bubbles: true}));
                 input.dispatchEvent(new Event("change", {bubbles: true}));
+            };
+
+            const optionButtons: Array<{opt: string; btn: HTMLButtonElement}> = [];
+            const syncMultiUI = () => {
+                currentSelected.clear();
+                for (const item of parseMultiValue(input.value)) {
+                    currentSelected.add(item);
+                }
+                for (const {opt, btn} of optionButtons) {
+                    const selected = currentSelected.has(opt);
+                    btn.classList.toggle("xlc-multi-option-pill--selected", selected);
+                    btn.setAttribute("aria-pressed", selected ? "true" : "false");
+                }
             };
 
             for (const opt of field.options) {
@@ -402,8 +422,12 @@ export function openVariableFillCard(options: VariableFillOptions): void {
                     }
                     updateMultiVal();
                 });
+                optionButtons.push({opt, btn: optBtn});
                 multiWrap.appendChild(optBtn);
             }
+            input.addEventListener("change", () => {
+                syncMultiUI();
+            });
             wrap.appendChild(multiWrap);
         }
 

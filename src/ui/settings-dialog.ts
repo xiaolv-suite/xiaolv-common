@@ -19,7 +19,7 @@ import {openCsvTsvImportWizard} from "./csv-tsv-wizard";
 import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doctor";
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
-import {lvEcosystem, lvSnapshotVault, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
+import {isXiaoLvHubNotebook, lvEcosystem, lvSnapshotVault, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
 import {resolveCommonAiDestination} from "../service/ai";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
 import type {SanitizerOptions} from "../model/export-sanitizer";
@@ -142,6 +142,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     let vvCleanup: (() => void) | undefined;
     let surfaceUnreg: (() => void) | undefined;
     let escCleanup: (() => void) | undefined;
+    let spyCleanup: (() => void) | undefined;
     const dialog = new Dialog({
         title: t("openSettings"),
         content: "",
@@ -156,6 +157,8 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
             escCleanup = undefined;
             vvCleanup?.();
             vvCleanup = undefined;
+            spyCleanup?.();
+            spyCleanup = undefined;
             if (activeSettingsDialog === dialog) activeSettingsDialog = null;
         },
     } as any);
@@ -443,10 +446,18 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
                     else if (pillRect.right > navRect.right - 4) navBar.scrollLeft += pillRect.right - navRect.right + 4;
                 }
             };
-            scroller.addEventListener("scroll", () => {
+            const onSpyScroll = () => {
                 if (spyFrame) return;
                 spyFrame = requestAnimationFrame(runSpy);
-            }, {passive: true});
+            };
+            scroller.addEventListener("scroll", onSpyScroll, {passive: true});
+            spyCleanup = () => {
+                scroller.removeEventListener("scroll", onSpyScroll);
+                if (spyFrame) {
+                    cancelAnimationFrame(spyFrame);
+                    spyFrame = 0;
+                }
+            };
         }
     }
 }
@@ -1375,8 +1386,12 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
             const nbRes = await ctx.library.listNotebooks();
             const defaultDocTitle = t("setupNewDocName") || "常用内容库";
             if (nbRes.ok && nbRes.data.length > 0) {
-                const targetNbId = nbRes.data[0]!.id;
-                const docRes = await ctx.library.createLibraryDoc(targetNbId, defaultDocTitle, {seedInitialDoc: true});
+                const hubNb = nbRes.data.find((nb) => isXiaoLvHubNotebook(nb.name));
+                const targetNb = hubNb ?? nbRes.data[0]!;
+                const docRes = await ctx.library.createLibraryDoc(targetNb.id, defaultDocTitle, {
+                    seedInitialDoc: true,
+                    ...(hubNb ? {rootPath: "/07-小驴常用"} : {}),
+                });
                 if (!docRes.ok) throw new Error(docRes.message);
                 ctx.applyConfig({
                     configVersion: CONFIG_VERSION,
@@ -1850,7 +1865,9 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
                         }
                     },
                 })
-                : ctx.library.createLibraryDoc(notebookId, title);
+                : ctx.library.createLibraryDoc(notebookId, title, {
+                    ...(isXiaoLvHubNotebook(nbSelect.selectedOptions?.[0]?.textContent || "") ? {rootPath: "/07-小驴常用"} : {}),
+                });
             void createTask.then((result) => {
                 creatingLibrary = false;
                 modeSelect.disabled = false;

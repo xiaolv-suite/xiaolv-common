@@ -30,7 +30,7 @@ test("BridgeRegistry · 窗口桥挂载与生命周期管理", () => {
         const registry = new BridgeRegistry({
             service: mockService,
             host: {},
-            version: "2026.12.0",
+            version: "2026.12.1",
             addAgentCapability: (cap) => { agentRegistered = cap; },
             openSearch: () => {},
             saveSelection: async () => {},

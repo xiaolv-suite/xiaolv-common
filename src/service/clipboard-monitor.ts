@@ -170,7 +170,7 @@ export class ClipboardMonitor implements IDisposable {
      * 按需读取并同步系统剪贴板最新文本。
      */
     public async syncSystemClipboard(): Promise<string | null> {
-        if (this.disposed || this.isPaused()) return null;
+        if (this.disposed || !this.isEnabled() || this.isPaused()) return null;
         try {
             if (typeof window !== "undefined" && navigator.clipboard?.readText && window.isSecureContext) {
                 const txt = await navigator.clipboard.readText();

@@ -384,6 +384,12 @@ export class LibraryService {
         return this.knownDocIds;
     }
 
+    isLibraryDoc(docId: string): boolean {
+        if (!docId || !isBlockId(docId)) return false;
+        if (this.config?.containerDocIds.includes(docId)) return true;
+        return this.knownDocIds.has(docId);
+    }
+
     setConfig(config: LibraryConfig): void {
         this.config = {...config};
         this.createdLogicalIds.clear();
@@ -592,9 +598,11 @@ export class LibraryService {
             const createdNotebookId = notebook.data.notebookId;
 
             options.onProgress?.("creating-doc");
+            const isHubNotebook = /^(🐴\s*)?小驴(生态|空间|笔记本)/.test(normalizedName);
             const doc = await this.createLibraryDoc(createdNotebookId, normalizedTitle, {
                 idempotencyKey: scopedIdempotencyKey(baseKey, "doc"),
                 seedInitialDoc: options.seedInitialDoc,
+                ...(isHubNotebook ? {rootPath: "/07-小驴常用"} : {}),
             });
             if (doc.ok) return ok({notebookId: createdNotebookId, docId: doc.data.docId});
 
@@ -725,9 +733,34 @@ export class LibraryService {
                 try {
                     const data = await this.kernel.request<{files?: unknown}>("listDocsByPath", {notebook: notebookId, path: "/"});
                     const files = Array.isArray(data?.files) ? data.files : [];
+                    const subDirAliases = ["07-小驴常用", "07-常用与模板", "01-小驴常用", "xiaolv-common", "common"];
+                    const subPathsToScan: string[] = [];
                     for (const f of files) {
-                        const id = (f as {id?: unknown}).id;
+                        const fileObj = f as {id?: unknown; name?: unknown; path?: unknown; subFileCount?: unknown};
+                        const id = fileObj.id;
                         if (typeof id === "string" && isBlockId(id)) docIds.push(id);
+                        const rawName = typeof fileObj.name === "string" ? fileObj.name.replace(/\.sy$/i, "").trim() : "";
+                        const rawPath = typeof fileObj.path === "string" ? fileObj.path : "";
+                        const matchedAlias = subDirAliases.some((a) =>
+                            rawName.toLowerCase() === a.toLowerCase()
+                            || rawName.toLowerCase().startsWith(`${a.toLowerCase()} (`)
+                        );
+                        if (matchedAlias && rawPath && fileObj.subFileCount !== 0) {
+                            subPathsToScan.push(rawPath);
+                        }
+                    }
+                    for (const subPath of subPathsToScan) {
+                        if (options.shouldStop?.()) return {docIds, errors, stopped: true};
+                        try {
+                            const subData = await this.kernel.request<{files?: unknown}>("listDocsByPath", {notebook: notebookId, path: subPath});
+                            const subFiles = Array.isArray(subData?.files) ? subData.files : [];
+                            for (const sf of subFiles) {
+                                const sid = (sf as {id?: unknown}).id;
+                                if (typeof sid === "string" && isBlockId(sid)) docIds.push(sid);
+                            }
+                        } catch (subErr) {
+                            errors.push(`notebook ${notebookId}${subPath}: ${toErrorMessage(subErr)}`);
+                        }
                     }
                 } catch (err) {
                     errors.push(`notebook ${notebookId}: ${toErrorMessage(err)}`);
@@ -1240,6 +1273,9 @@ export class LibraryService {
 
     /** 读取条目在专用库中的物理正文（编辑、导出、撤销恢复使用）。 */
     async getStoredItemKramdown(item: CommonItem): Promise<Receipt<string>> {
+        if (item.origin === "tag-projection") {
+            return this.getItemKramdown(item);
+        }
         if (item.origin === "doc-section") {
             const ids = (item.sectionBlockIds && item.sectionBlockIds.length > 0)
                 ? item.sectionBlockIds

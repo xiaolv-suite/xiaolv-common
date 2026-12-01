@@ -105,6 +105,9 @@ export class EcosystemHandlers {
                 createdItems.push(receipt.data.item);
             }
         }
+        if (createdItems.length > 0) {
+            this.plugin.notifyExternalDataChange();
+        }
         this.plugin.notify("info", `已为「${item.title}」生成 ${createdItems.length} 个 AI 智能变体`);
         return createdItems;
     }

@@ -24,7 +24,7 @@ export interface DesktopFloatOptions {
     clips: FloatClipItem[];
     categories: string[];
     isDark: boolean;
-    resolveAndCopyItem: (itemId: string) => Promise<{ok: boolean; text?: string}>;
+    resolveAndCopyItem: (itemId: string) => Promise<{ok: boolean; text?: string; html?: string}>;
     copyPlainText: (text: string) => Promise<boolean>;
     onClosed?: () => void;
 }
@@ -40,7 +40,7 @@ const activeFloatWindows = new Set<any>();
 let currentHandle: DesktopFloatHandle | null = null;
 let currentWin: any = null;
 
-export function resolveElectronRemote(): {BrowserWindow?: any; clipboard?: {writeText: (t: string) => void}} | null {
+export function resolveElectronRemote(): {BrowserWindow?: any; clipboard?: {writeText: (t: string) => void; write?: (data: {text?: string; html?: string}) => void}} | null {
     try {
         const req = (typeof window !== "undefined" && (window as any).require)
             || (typeof globalThis !== "undefined" && (globalThis as any).require);
@@ -598,8 +598,6 @@ export function buildDesktopFloatHtml(initialData: {
     entries.forEach(function(it) {
       var sub = [it.shortcode, it.category, it.summary].filter(Boolean).join(" · ");
       el.appendChild(makeRow(it.title || it.summary || "未命名", sub, function() {
-        var fallback = it.content || it.summary || it.title || "";
-        try { navigator.clipboard && navigator.clipboard.writeText(fallback); } catch(e) {}
         emit({ type: "copy-entry", id: it.id });
       }));
     });
@@ -683,16 +681,22 @@ export function openDesktopFloatWindow(options: DesktopFloatOptions): DesktopFlo
             const action = JSON.parse(raw) as {type?: string; id?: string; text?: string; pinned?: boolean};
             if (action.type === "copy-entry" && action.id) {
                 const res = await options.resolveAndCopyItem(action.id);
-                if (res.text !== undefined) {
+                if (res.html && res.text !== undefined && typeof remote.clipboard?.write === "function") {
+                    try { remote.clipboard.write({text: res.text, html: res.html}); } catch {}
+                } else if (!res.html && res.text !== undefined) {
                     try { remote.clipboard?.writeText(res.text); } catch {}
                 }
                 if (res.ok) {
                     notifyToast("已复制，可直接 Ctrl+V 粘贴到微信等外部窗口");
+                } else {
+                    notifyToast("复制失败，请稍后重试");
                 }
             } else if (action.type === "copy-clip" && typeof action.text === "string") {
                 const ok = await writeSystemClipboard(action.text);
                 if (ok) {
                     notifyToast("已复制，可直接 Ctrl+V 粘贴到微信等外部窗口");
+                } else {
+                    notifyToast("复制失败，请稍后重试");
                 }
             } else if (action.type === "toggle-pin") {
                 const pin = Boolean(action.pinned);

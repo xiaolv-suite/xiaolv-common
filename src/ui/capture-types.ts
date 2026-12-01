@@ -24,6 +24,8 @@ export interface CaptureDeps {
 
 export interface ICaptureDialogHost {
     formOpen: boolean;
+    openingForm?: boolean;
+    destroyed?: boolean;
     currentDialog: Dialog | null;
     deps: CaptureDeps;
 }

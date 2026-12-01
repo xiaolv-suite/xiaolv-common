@@ -2,7 +2,7 @@
  * 小驴全生态 · 老用户平滑过渡与空间归拢引擎 (Ecosystem Migration Kit · Protocol v1.7.5)
  *
  * 核心宗旨：
- * 1. 零强迁 (Zero Forced Migration)：允许原地保留现有笔记本结构，亦支持一键无损归拢至统一「🐴 小驴空间」；
+ * 1. 零强迁 (Zero Forced Migration)：允许原地保留现有笔记本结构，亦支持一键无损归拢至统一「🐴 小驴生态」；
  * 2. 零损毁 (Zero Data Loss)：迁移前强制触发全生态联合快照 (lvBackup)，全流程支持错误隔离；
  * 3. 零断链 (Zero Broken Links)：利用思源块 ID 全局持久唯一性，moveDocs 后所有双链/反向引用/嵌入块 100% 完好；
  * 4. 纯逻辑+UI解耦：核心扫描与计划生成为纯函数，Node 单测 100% 可覆盖。
@@ -72,7 +72,7 @@ export interface SiyuanApiAdapter {
     setBlockAttrs?: (blockId: string, attrs: Record<string, string>) => Promise<boolean>;
 }
 
-export const DEFAULT_XIAOLV_NOTEBOOK_NAME = "🐴 小驴空间";
+export const DEFAULT_XIAOLV_NOTEBOOK_NAME = "🐴 小驴生态";
 
 export interface PluginSubdirSpec {
     folder: string;
@@ -84,42 +84,42 @@ export const STANDARD_SUBDIR_MAP: Record<string, PluginSubdirSpec> = Object.free
     "siyuan-checkin": {
         folder: "/01-小驴打卡",
         title: "01-小驴打卡 · 习惯与自律",
-        aliases: ["/01-小驴打卡", "/01-日记与打卡", "/02-小驴打卡 (siyuan-checkin)"],
+        aliases: ["/01-小驴打卡", "/01-日记与打卡", "/02-小驴打卡", "/02-小驴打卡 (siyuan-checkin)", "/siyuan-checkin"],
     },
     "siyuan-home": {
         folder: "/02-小驴管家",
         title: "02-小驴管家 · 家庭与资产",
-        aliases: ["/02-小驴管家", "/02-生活与管家", "/05-小驴管家 (siyuan-home)"],
+        aliases: ["/02-小驴管家", "/02-生活与管家", "/01-小驴管家", "/05-小驴管家 (siyuan-home)", "/siyuan-home"],
     },
     "siyuan-contacts": {
         folder: "/03-小驴人脉",
         title: "03-小驴人脉 · 关系与交往",
-        aliases: ["/03-小驴人脉", "/03-人脉与交往", "/03-小驴人脉 (siyuan-contacts)"],
+        aliases: ["/03-小驴人脉", "/03-人脉与交往", "/03-小驴人脉 (siyuan-contacts)", "/siyuan-contacts"],
     },
     "siyuan-glean": {
         folder: "/04-小驴拾遗",
         title: "04-小驴拾遗 · 剪藏与阅读",
-        aliases: ["/04-小驴拾遗", "/04-拾遗与阅读", "/08-小驴拾遗 (siyuan-glean)"],
+        aliases: ["/04-小驴拾遗", "/04-拾遗与阅读", "/08-小驴拾遗 (siyuan-glean)", "/siyuan-glean"],
     },
     "siyuan-lv-cards": {
         folder: "/05-小驴闪卡",
         title: "05-小驴闪卡 · 记忆与复习",
-        aliases: ["/05-小驴闪卡", "/05-闪卡与复习", "/06-小驴闪卡 (siyuan-lv-cards)"],
+        aliases: ["/05-小驴闪卡", "/05-闪卡与复习", "/07-小驴闪卡", "/06-小驴闪卡 (siyuan-lv-cards)", "/siyuan-lv-cards"],
     },
     "siyuan-exam": {
         folder: "/06-小驴考试",
         title: "06-小驴考试 · 题库与模考",
-        aliases: ["/06-小驴考试", "/06-考试与题库", "/07-小驴考试 (siyuan-exam)"],
+        aliases: ["/06-小驴考试", "/06-考试与题库", "/07-小驴考试 (siyuan-exam)", "/siyuan-exam"],
     },
     "xiaolv-common": {
         folder: "/07-小驴常用",
         title: "07-小驴常用 · 片段与模板",
-        aliases: ["/07-小驴常用", "/07-常用与模板", "/01-小驴常用 (xiaolv-common)"],
+        aliases: ["/07-小驴常用", "/07-常用与模板", "/01-小驴常用 (xiaolv-common)", "/xiaolv-common", "/common"],
     },
     "siyuan-speed-switch": {
         folder: "/08-小驴雷切",
         title: "08-小驴雷切 · 枢纽与工作台",
-        aliases: ["/08-小驴雷切", "/08-雷切与动作", "/04-小驴雷切 (siyuan-plugin-task-horizon)"],
+        aliases: ["/08-小驴雷切", "/08-雷切与动作", "/04-小驴雷切 (siyuan-plugin-task-horizon)", "/siyuan-speed-switch"],
     },
 });
 

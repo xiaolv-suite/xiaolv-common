@@ -14,6 +14,7 @@ export interface InlineExpansionControls {
     commitTokenRemoval: () => boolean;
     deferTokenRemoval: () => void;
     restoreToken: () => void;
+    getCollapsedCaretRange?: () => Range | null;
 }
 
 export interface InlineShortcodeExpanderOptions {
@@ -66,7 +67,7 @@ function removeTokenBeforeCaret(
     range: Range,
     matchLength: number,
     editableEl: HTMLElement,
-): {ok: true; restore: (triggerText: string) => void} | {ok: false} {
+): {ok: true; caretRange: Range; restore: (triggerText: string) => void} | {ok: false} {
     if (matchLength <= 0 || typeof document === "undefined" || typeof window === "undefined") return {ok: false};
     try {
         const container = range.startContainer;
@@ -77,6 +78,7 @@ function removeTokenBeforeCaret(
             delRange.setStart(container, startOff);
             delRange.setEnd(container, offset);
             delRange.deleteContents();
+            delRange.collapse(true);
             const sel = window.getSelection?.();
             if (sel) {
                 sel.removeAllRanges();
@@ -85,6 +87,7 @@ function removeTokenBeforeCaret(
             let restored = false;
             return {
                 ok: true,
+                caretRange: delRange.cloneRange(),
                 restore: (triggerText: string) => {
                     if (restored || !triggerText) return;
                     restored = true;
@@ -138,6 +141,7 @@ function removeTokenBeforeCaret(
                 delRange.setStart(seg.node, delStart);
                 delRange.setEnd(seg.node, seg.endOffset);
                 delRange.deleteContents();
+                delRange.collapse(true);
                 caretRange = delRange;
                 remaining -= take;
             }
@@ -151,6 +155,7 @@ function removeTokenBeforeCaret(
                 const savedCaret = caretRange;
                 return {
                     ok: true,
+                    caretRange: caretRange.cloneRange(),
                     restore: (triggerText: string) => {
                         if (restored || !triggerText) return;
                         restored = true;
@@ -218,6 +223,7 @@ export class InlineShortcodeExpander implements IDisposable {
             let deferred = false;
             let tokenCommitted = false;
             let restoreFn: ((triggerText: string) => void) | null = null;
+            let collapsedCaretRange: Range | null = null;
             const controls: InlineExpansionControls = {
                 commitTokenRemoval: () => {
                     if (tokenCommitted) return true;
@@ -225,6 +231,7 @@ export class InlineShortcodeExpander implements IDisposable {
                     if (!res.ok) return false;
                     tokenCommitted = true;
                     restoreFn = res.restore;
+                    collapsedCaretRange = res.caretRange;
                     return true;
                 },
                 deferTokenRemoval: () => {
@@ -233,11 +240,13 @@ export class InlineShortcodeExpander implements IDisposable {
                 restoreToken: () => {
                     if (tokenCommitted && restoreFn) {
                         tokenCommitted = false;
+                        collapsedCaretRange = null;
                         const fn = restoreFn;
                         restoreFn = null;
                         fn(match.trigger);
                     }
                 },
+                getCollapsedCaretRange: () => (collapsedCaretRange ? collapsedCaretRange.cloneRange() : null),
             };
 
             this.busy = true;

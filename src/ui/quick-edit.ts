@@ -315,7 +315,7 @@ export function openQuickEditDialog(
             return;
         }
         if (e.key === "Tab") {
-            const focusables = [textarea, cancelBtn, saveBtn].filter((el) => !el.disabled);
+            const focusables = [textarea, previewToggleBtn, cancelBtn, saveBtn].filter((el) => !el.disabled);
             if (focusables.length === 0) return;
             const idx = focusables.indexOf(document.activeElement as any);
             e.preventDefault();

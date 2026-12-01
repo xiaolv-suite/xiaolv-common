@@ -21,6 +21,7 @@ import {setupScrimDismiss} from "./service/scrim-dismiss"; import {IdleWarmupMan
 import {InlineShortcodeExpander} from "./service/inline-expansion";
 import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode} from "./model/actions"; import type {XiaolvCommonPluginContext} from "./service/plugin-context";
 import {closeAllDesktopFloatWindows} from "./ui/desktop-float-window";
+import {clearCommonBridgeCallerProof, initCommonBridgeCallerProof} from "./service/bridge-caller-proof";
 
 declare let __webpack_public_path__: string;
 declare const __webpack_require__: unknown;
@@ -76,6 +77,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
 
     async onload(): Promise<void> {
         safePerfMark("xiaolv-common-onload-start");
+        initCommonBridgeCallerProof(this);
         this.unloading = false;
         if (this.disposer.isDisposed()) this.disposer = new CompositeDisposable();
         setPluginChunkPath(this.name);
@@ -417,9 +419,67 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         safePerfMeasure("xiaolv-common-startup-total", "xiaolv-common-onload-start", "xiaolv-common-layoutready-end");
     }
 
-    onDataChanged(_reason?: string): void { this.library?.invalidateIndex(); this.invalidatePreviewCache(); this.notifyExternalDataChange(); }
+    private dataChangeInFlight = false;
+    private dataChangeQueued = false;
+
+    async onDataChanged(_reason?: string): Promise<void> {
+        if (this.unloading) return;
+        this.library?.invalidateIndex();
+        this.invalidatePreviewCache();
+        if (!this.storageManager) {
+            this.refreshUiAfterDataChanged();
+            return;
+        }
+        if (this.dataChangeInFlight) {
+            this.dataChangeQueued = true;
+            return;
+        }
+        this.dataChangeInFlight = true;
+        try {
+            do {
+                this.dataChangeQueued = false;
+                const [configRes, stateRes] = await Promise.all([
+                    this.storageManager.loadConfig(),
+                    this.storageManager.loadState(),
+                ]);
+                if (this.unloading) return;
+                if (configRes.ok) {
+                    const prevCfg = JSON.stringify(this.config);
+                    const nextCfg = JSON.stringify(configRes.config);
+                    if (prevCfg !== nextCfg) {
+                        this.config = configRes.config;
+                        if (this.config) this.library.setConfig(this.config);
+                    }
+                }
+                if (stateRes.ok && !stateRes.futureVersion) {
+                    Object.assign(this.state, stateRes.state);
+                    this.storageManager.setStateWritable(stateRes.writable);
+                    this.registry?.restore(this.state.providers);
+                    this.ai?.updateSettings(this.state.ai);
+                    this.applyPinyinAdapter();
+                }
+                this.refreshUiAfterDataChanged();
+            } while (this.dataChangeQueued && !this.unloading);
+        } catch {
+            // 同步重载失败不阻断，保留当前可用状态
+        } finally {
+            this.dataChangeInFlight = false;
+            this.dataChangeQueued = false;
+        }
+    }
+
+    private refreshUiAfterDataChanged(): void {
+        if (this.unloading) return;
+        this.cachedWatchedIds = null;
+        this.cachedLibDocIds = null;
+        this.searchDialog?.refreshAfterExternalChange();
+        void this.dockView?.refresh();
+        void this.updateProtyleSlash(true);
+        this.syncLaunchpadRegistry();
+    }
 
     async onunload(): Promise<void> {
+        clearCommonBridgeCallerProof(this);
         this.idleWarmup.clear();
         this.scrimClickCleaner?.(); this.scrimClickCleaner = undefined;
         this.secondaryMenuCleaner?.(); this.secondaryMenuCleaner = undefined;

@@ -139,7 +139,11 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
                     },
                 });
             }
-            const isInLibraryDoc = Boolean(docId && plugin.config?.containerDocIds.includes(docId));
+            const isInLibraryDoc = Boolean(docId && (
+                plugin.library?.isLibraryDoc
+                    ? plugin.library.isLibraryDoc(docId)
+                    : (plugin.config?.containerDocIds.includes(docId) || plugin.library?.getKnownDocIds?.().has(docId))
+            ));
             if (isInLibraryDoc && !matchedEntry) {
                 menu.addItem({
                     icon: "iconXlcCommon",
@@ -183,7 +187,12 @@ export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): (
             if (!menu || typeof menu.addItem !== "function") return;
             const docId = data?.id || data?.rootID || protyle?.block?.rootID || plugin.host?.currentDocId() || "";
             if (!isBlockId(docId)) return;
-            if (plugin.config?.containerDocIds.includes(docId)) {
+            const isInLibraryDoc = Boolean(
+                plugin.library?.isLibraryDoc
+                    ? plugin.library.isLibraryDoc(docId)
+                    : (plugin.config?.containerDocIds.includes(docId) || plugin.library?.getKnownDocIds?.().has(docId))
+            );
+            if (isInLibraryDoc) {
                 menu.addItem({
                     icon: "iconXlcCommon",
                     label: "纳管本库文档中手写的新块",

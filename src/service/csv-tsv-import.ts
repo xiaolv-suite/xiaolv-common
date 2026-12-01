@@ -382,7 +382,10 @@ export function parseCsvTsvItems(
         const urlRaw = customMapping && customMapping.urlIndex !== undefined
             ? getCol(customMapping.urlIndex)
             : mapping.urlIndex >= 0 ? getCol(mapping.urlIndex) : "";
-        const typeRaw = mapping.typeIndex >= 0 ? getCol(mapping.typeIndex).toLowerCase() : "";
+        const effectiveTypeIndex = customMapping && customMapping.typeIndex !== undefined
+            ? customMapping.typeIndex
+            : mapping.typeIndex;
+        const typeRaw = effectiveTypeIndex >= 0 ? getCol(effectiveTypeIndex).toLowerCase() : "";
 
         // 如果正文与标题均为空，跳过空行
         if (!content && !title && !urlRaw) {

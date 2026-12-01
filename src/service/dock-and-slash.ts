@@ -176,6 +176,10 @@ export class DockAndSlashService {
                             this.plugin.persistSoon();
                         } catch {}
                         controls?.commitTokenRemoval?.();
+                        const caretRange = controls?.getCollapsedCaretRange?.() ?? null;
+                        if (capturedTarget && caretRange) {
+                            this.plugin.host?.syncInsertTargetRange?.(capturedTarget, caretRange);
+                        }
                         try {
                             const receipt = await this.plugin.executor.run(
                                 item,
@@ -183,10 +187,14 @@ export class DockAndSlashService {
                                 capturedTarget ? {fills, editorTarget: capturedTarget} : {fills},
                             );
                             if (receipt.ok) {
+                                if (receipt.downgraded) {
+                                    controls?.restoreToken?.();
+                                } else {
+                                    this.plugin.notifyExternalDataChange();
+                                }
                                 this.plugin.recordUsage(item.id);
                                 this.plugin.service.touchRecent(item.id);
                                 this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
-                                this.plugin.notifyExternalDataChange();
                             } else {
                                 controls?.restoreToken?.();
                                 this.plugin.notify("error", receipt.message);
@@ -224,10 +232,14 @@ export class DockAndSlashService {
         controls?.commitTokenRemoval?.();
         const receipt = await this.plugin.executor.run(item, "insert");
         if (receipt.ok) {
+            if (receipt.downgraded) {
+                controls?.restoreToken?.();
+            } else {
+                this.plugin.notifyExternalDataChange();
+            }
             this.plugin.recordUsage(item.id);
             this.plugin.service.touchRecent(item.id);
             this.plugin.notify("info", this.plugin.receiptText(receipt.message, item.title, receipt.pendingVerification));
-            this.plugin.notifyExternalDataChange();
             return true;
         } else {
             controls?.restoreToken?.();

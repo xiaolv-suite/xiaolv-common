@@ -29,6 +29,7 @@ export function openCaptureFormDialog(
         sourceType?: "selection" | "block" | "doc-fragment" | "clipboard" | "manual" | "resource";
     }
 ): void {
+    if (hostInstance.destroyed) return;
     hostInstance.formOpen = true;
     const t = deps.t;
     let closed = false;

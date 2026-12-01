@@ -44,6 +44,9 @@ export async function buildMarkdownExport(
     const pack = packOrOptions && "name" in packOrOptions ? packOrOptions : (packOrOptions as {pack?: {name: string}})?.pack;
     const sanitizer = packOrOptions && "sanitizer" in packOrOptions ? (packOrOptions as {sanitizer?: SanitizerOptions}).sanitizer : undefined;
     const oneLine = (value: string): string => value.replace(/[\r\n]+/g, " ").trim();
+    const safeCommentField = (value: string): string => oneLine(value).replace(/-->/g, "—>").replace(/<!--/g, "< !--");
+    const escapeEmbeddedCommentMarkers = (body: string): string =>
+        body.replace(/<!--(\s*(?:xlc-item|xlc-pack)\b)/gi, "< !--$1");
     for (const item of items) {
         if (!kramdownById.has(item.id)) {
             throw new ExportIntegrityError("body-missing", item.title || item.id);
@@ -72,7 +75,11 @@ export async function buildMarkdownExport(
     const snippetNames: string[] = [];
     for (const item of items) {
         if (item.itemType === "code") continue;
-        for (const snippet of listSnippetRefs(kramdownById.get(item.id) ?? "")) {
+        let text = kramdownById.get(item.id) ?? "";
+        if (sanitizer) {
+            text = sanitizeTextForExport(text, sanitizer).text;
+        }
+        for (const snippet of listSnippetRefs(text)) {
             if (!snippetNames.includes(snippet)) snippetNames.push(snippet);
             if (snippetNames.length >= 16) break;
         }
@@ -87,10 +94,10 @@ export async function buildMarkdownExport(
     if (pack && pack.name.trim()) {
         const manifest = [
             `<!-- xlc-pack`,
-            `name: ${oneLine(pack.name).slice(0, LIMITS.title)}`,
+            `name: ${safeCommentField(pack.name).slice(0, LIMITS.title)}`,
             `items: ${items.length}`,
-            varNames.length ? `vars: ${varNames.join(",")}` : "",
-            snippetNames.length ? `snippets: ${snippetNames.join(",")}` : "",
+            varNames.length ? `vars: ${varNames.map(safeCommentField).join(",")}` : "",
+            snippetNames.length ? `snippets: ${snippetNames.map(safeCommentField).join(",")}` : "",
             `-->`,
         ].filter(Boolean).join("\n");
         mdParts.unshift(manifest, "");
@@ -102,22 +109,23 @@ export async function buildMarkdownExport(
         if (sanitizer && item.itemType !== "code") {
             kramdown = sanitizeTextForExport(kramdown, sanitizer).text;
         }
+        const safeBody = item.itemType === "code" ? kramdown : escapeEmbeddedCommentMarkers(kramdown);
         const meta = [
             `<!-- xlc-item`,
-            `id: ${item.id}`,
+            `id: ${safeCommentField(item.id)}`,
             `type: ${item.itemType}`,
-            item.alias ? `alias: ${oneLine(item.alias)}` : "",
-            item.shortcode ? `shortcode: ${oneLine(item.shortcode)}` : "",
-            item.tags.length ? `tags: ${item.tags.map(oneLine).join(",")}` : "",
-            item.category ? `category: ${oneLine(item.category)}` : "",
-            item.source.sourceDocId ? `source-doc: ${oneLine(item.source.sourceDocId)}` : "",
-            item.source.sourceBlockId ? `source-block: ${oneLine(item.source.sourceBlockId)}` : "",
-            item.source.sourceType ? `source-type: ${oneLine(item.source.sourceType)}` : "",
-            item.url ? `url: ${oneLine(item.url)}` : "",
-            item.targetBlockId ? `target: ${oneLine(item.targetBlockId)}` : "",
+            item.alias ? `alias: ${safeCommentField(item.alias)}` : "",
+            item.shortcode ? `shortcode: ${safeCommentField(item.shortcode)}` : "",
+            item.tags.length ? `tags: ${item.tags.map(safeCommentField).join(",")}` : "",
+            item.category ? `category: ${safeCommentField(item.category)}` : "",
+            item.source.sourceDocId ? `source-doc: ${safeCommentField(item.source.sourceDocId)}` : "",
+            item.source.sourceBlockId ? `source-block: ${safeCommentField(item.source.sourceBlockId)}` : "",
+            item.source.sourceType ? `source-type: ${safeCommentField(item.source.sourceType)}` : "",
+            item.url ? `url: ${safeCommentField(item.url)}` : "",
+            item.targetBlockId ? `target: ${safeCommentField(item.targetBlockId)}` : "",
             `-->`,
         ].filter(Boolean).join("\n");
-        const itemParts = [`## ${oneLine(item.title || item.id)}`, "", meta, "", kramdown, ""];
+        const itemParts = [`## ${oneLine(item.title || item.id)}`, "", meta, "", safeBody, ""];
         totalLen += itemParts.reduce((length, part) => length + part.length, 0) + itemParts.length;
         if (totalLen > LIMITS.contentChars) {
             throw new ExportIntegrityError("too-large", "", String(LIMITS.contentChars));
