@@ -9,12 +9,15 @@
 
 ---
 
-## 🚀 What's New in v2026.12.3 (2026-12-02 Ecosystem Hotfix & Style Isolation Release)
+## 🚀 What's New in v2026.12.4 (2026-12-02 Ecosystem Wave 2 Release)
 
-- **Cross-Version `lv-kit` Style Isolation & Compass Self-Healing**: Synced `lv-notice-kit.ts` and `lv-kit-compass.js` hotfix introducing dedicated `<style id="lv-chunk-style-...">` tags, monotonic version guard against downgrades, legacy `data-lv-chunks` migration, and automatic CSS re-injection on desktop/mobile open while keeping `disabledInPublish: false` and zero `:has(`.
+- **UI P0 Fixes**: Sanitized inline tags, restored brand icon rendering, and refined search/dialog polish while keeping `disabledInPublish: false` and zero `:has(`;
+- **Shared `lv-kit` Wave 2 Upgrade**: Synced AV `isDetached` primary-key routing & `batchReplaceAttributeViewBlocks`, diagnostic notice/error separation, SiYuan 3.9 native flashcard icon avoidance, desktop Block Assistant debounce optimization, port-change toggle guard, and 390px overflow fixes.
 
 <details>
-<summary>View Historical Release Highlights (v2026.12.2 and earlier)</summary>
+<summary>View Historical Release Highlights (v2026.12.3 and earlier)</summary>
+
+- **v2026.12.3 (2026-12-02 Ecosystem Hotfix & Style Isolation Release)**: Cross-version `lv-kit` style isolation (`<style id="lv-chunk-style-...">`), monotonic version guard, and Compass CSS self-healing.
 
 - **v2026.12.2 (2026-12-02 Wave 1B Sharding & Kit UX Release)**: Consolidated `local-ui-prefs.ts` into `localStorage` without polluting `state.json`/Vault, plus `doc#59` minimalist notifications and 7 Compass fixes.
 

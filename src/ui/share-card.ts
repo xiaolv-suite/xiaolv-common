@@ -3,7 +3,7 @@
 
 import {Dialog} from "siyuan";
 import {lvNotify} from "../libs/lv-notice-kit";
-import {adaptSecondaryDialogForMobile, attachSurfaceStack, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
+import {adaptSecondaryDialogForMobile, attachSurfaceStack, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, resolveItemTypeLabel} from "./dialog-dom";
 
 export interface ShareCardDeps {
     t: (key: string, ...args: string[]) => string;
@@ -62,7 +62,7 @@ export function openShareCardDialog(
 
     const typeBadge = document.createElement("span");
     typeBadge.className = "xlc-badge";
-    typeBadge.textContent = item.itemType || "text";
+    typeBadge.textContent = resolveItemTypeLabel(item.itemType, deps.t);
 
     const titleEl = document.createElement("strong");
     titleEl.className = "xlc-share-card-title";

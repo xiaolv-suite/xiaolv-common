@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.3** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.4** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,12 +25,15 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.3 · 2026-12-02 全生态紧急热修与样式隔离版）
+## 🚀 本次更新要点（v2026.12.4 · 2026-12-02 生态 Wave 2 全生态升级版）
 
-- **跨版本混载 `lv-kit` 样式隔离与罗盘自愈**：同步 `lv-notice-kit.ts` 与 `lv-kit-compass.js` 热修，采用独立 `<style id="lv-chunk-style-...">` 标签、单调版本防降级比较与打开入口自愈重注，彻底根治跨版本插件共载抹除罗盘 CSS 故障，保持 `disabledInPublish: false` 与 0 `:has(`。
+- **UI 专项 P0 修复**：清洗行内标签残留、恢复品牌图标显示并打磨检索与弹窗交互；
+- **全生态 `lv-kit` Wave 2 底座升级**：同步 AV `isDetached` 主键分流与同加密边界/孤儿清理、诊断分离、3.9 原生闪卡图标避让、桌面块助手去延迟、端口防复位与 390px 防溢出，保持 `disabledInPublish: false` 与 0 `:has(`。
 
 <details>
-<summary>展开查看历史版本更新记录（v2026.12.2 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v2026.12.3 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v2026.12.3**：生态 2026.12.3 紧急热修 · 跨版本混载 `lv-kit` 样式隔离与罗盘自愈。
 
 - **v2026.12.2**：生态 Wave 1B（2026.12.2）本机布局偏好 `local-ui-prefs.ts` SSOT 收敛与 `doc#59` 通知极简改造。
 

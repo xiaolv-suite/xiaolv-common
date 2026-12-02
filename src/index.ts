@@ -21,6 +21,7 @@ import {setupScrimDismiss} from "./service/scrim-dismiss"; import {IdleWarmupMan
 import {InlineShortcodeExpander} from "./service/inline-expansion";
 import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode} from "./model/actions"; import type {XiaolvCommonPluginContext} from "./service/plugin-context";
 import {closeAllDesktopFloatWindows} from "./ui/desktop-float-window";
+import {ICONS} from "./ui/icons";
 import {clearCommonBridgeCallerProof, initCommonBridgeCallerProof} from "./service/bridge-caller-proof";
 
 declare let __webpack_public_path__: string;
@@ -81,7 +82,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.unloading = false;
         if (this.disposer.isDisposed()) this.disposer = new CompositeDisposable();
         setPluginChunkPath(this.name);
-        this.addIcons(`<svg id="iconXlcCommon" viewBox="0 0 1024 1024"><path d="M512 64C264.6 64 64 264.6 64 512s200.6 448 448 448 448-200.6 448-448S759.4 64 512 64zm0 820c-205.4 0-372-166.6-372-372s166.6-372 372-372 372 166.6 372 372-166.6 372-372 372z"/><path d="M712 304H312c-22.1 0-40 17.9-40 40v336c0 22.1 17.9 40 40 40h400c22.1 0 40-17.9 40-40V344c0-22.1-17.9-40-40-40zm-36 340H348V376h328v268z"/></svg>`);
+        this.addIcons(ICONS);
 
         this.config = null;
         this.state = normalizeState(null);

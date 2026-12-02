@@ -59,6 +59,43 @@ export function markSovereignDialog(dialogElement: HTMLElement | null | undefine
     }
 }
 
+const ITEM_TYPE_LABEL_FALLBACKS: Record<string, string> = {
+    text: "纯文本",
+    markdown: "Markdown",
+    url: "网址",
+    code: "代码",
+    image: "图片",
+    asset: "附件",
+    blockref: "块引用",
+    structure: "块结构",
+    snippet: "片段",
+    template: "模板",
+    prompt: "提示词",
+    omni: "文档块",
+    clipboard: "剪贴板",
+};
+
+/**
+ * 统一解析条目类型的本地化显示文案（杜绝暴露 raw itemType 枚举键名）。
+ */
+export function resolveItemTypeLabel(
+    itemType: string | undefined,
+    t?: (key: string, ...args: string[]) => string,
+): string {
+    const raw = (itemType || "text").trim() || "text";
+    const key = `type.${raw}`;
+    if (typeof t === "function") {
+        const translated = t(key);
+        if (translated && translated !== key) {
+            return translated;
+        }
+    }
+    return ITEM_TYPE_LABEL_FALLBACKS[raw] || "条目";
+}
+
+const mobileKeyboardCleanups = new WeakMap<HTMLElement, () => void>();
+const mobileAdaptedDialogs = new WeakSet<object>();
+
 /**
  * 为次级弹窗（设置、捕获、提示、向导等）适配手机端视口约束与顶栏 44x44px 可见 ✕ 关闭按钮。
  */
@@ -76,7 +113,20 @@ export function adaptSecondaryDialogForMobile(
         container.classList?.add?.("xlc-mobile-modal");
         if (container.style) {
             container.style.maxWidth = "100vw";
-            container.style.maxHeight = "100dvh";
+            container.style.maxHeight = "var(--lv-vv-h, var(--xlc-vv-h, 100dvh))";
+        }
+    }
+    if (isMobile && dialog && !mobileAdaptedDialogs.has(dialog as unknown as object)) {
+        mobileAdaptedDialogs.add(dialog as unknown as object);
+        const viewportCleanup = bindMobileKeyboardViewport(dialogEl, {container});
+        const origDestroy = typeof (dialog as {destroy?: unknown}).destroy === "function"
+            ? dialog.destroy.bind(dialog)
+            : null;
+        if (origDestroy) {
+            dialog.destroy = (() => {
+                viewportCleanup();
+                return origDestroy();
+            }) as Dialog["destroy"];
         }
     }
     const header = dialogEl.querySelector(".b3-dialog__header") as HTMLElement | null;
@@ -149,9 +199,11 @@ export function mountPlatformDialogTitleWrap(
     const svg = typeof document.createElementNS === "function"
         ? document.createElementNS("http://www.w3.org/2000/svg", "svg")
         : document.createElement("svg");
+    svg.setAttribute?.("aria-hidden", "true");
     const use = typeof document.createElementNS === "function"
         ? document.createElementNS("http://www.w3.org/2000/svg", "use")
         : document.createElement("use");
+    use.setAttribute("href", `#${safeIcon}`);
     use.setAttribute("xlink:href", `#${safeIcon}`);
     svg.appendChild(use);
     iconSpan.appendChild(svg);
@@ -549,11 +601,29 @@ export function bindMobileKeyboardViewport(
     if (typeof window === "undefined" || !window.visualViewport || !dialogElement) {
         return () => {};
     }
+    const prevCleanup = mobileKeyboardCleanups.get(dialogElement);
+    if (prevCleanup) {
+        prevCleanup();
+    }
     const vv = window.visualViewport;
     let lastWidth = window.innerWidth || 0;
     let baseHeight = Math.max(window.innerHeight || 0, Math.round(vv.height || 0));
+    let cleaned = false;
+    const cleanup = (): void => {
+        if (cleaned) return;
+        cleaned = true;
+        vv.removeEventListener("resize", syncKeyboardViewport);
+        vv.removeEventListener("scroll", syncKeyboardViewport);
+        window.removeEventListener("resize", syncKeyboardViewport);
+        if (mobileKeyboardCleanups.get(dialogElement) === cleanup) {
+            mobileKeyboardCleanups.delete(dialogElement);
+        }
+    };
     const syncKeyboardViewport = (): void => {
-        if (dialogElement.isConnected === false) return;
+        if (dialogElement.isConnected === false) {
+            cleanup();
+            return;
+        }
         const currentWidth = window.innerWidth || 0;
         const currentInner = window.innerHeight || 0;
         const currentH = Math.round(vv.height || currentInner);
@@ -565,7 +635,9 @@ export function bindMobileKeyboardViewport(
         }
         if (currentH > 0) {
             dialogElement.style?.setProperty?.("--lv-vv-h", `${currentH}px`);
+            dialogElement.style?.setProperty?.("--xlc-vv-h", `${currentH}px`);
             options?.container?.style?.setProperty?.("--lv-vv-h", `${currentH}px`);
+            options?.container?.style?.setProperty?.("--xlc-vv-h", `${currentH}px`);
         }
         const keyboardOpen = Math.max(baseHeight, currentInner) - currentH > 110;
         dialogElement.classList?.toggle?.("lv-keyboard-open", keyboardOpen);
@@ -578,9 +650,6 @@ export function bindMobileKeyboardViewport(
     vv.addEventListener("resize", syncKeyboardViewport);
     vv.addEventListener("scroll", syncKeyboardViewport, {passive: true});
     window.addEventListener("resize", syncKeyboardViewport, {passive: true});
-    return () => {
-        vv.removeEventListener("resize", syncKeyboardViewport);
-        vv.removeEventListener("scroll", syncKeyboardViewport);
-        window.removeEventListener("resize", syncKeyboardViewport);
-    };
+    mobileKeyboardCleanups.set(dialogElement, cleanup);
+    return cleanup;
 }

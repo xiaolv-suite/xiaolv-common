@@ -14,7 +14,7 @@ import {
 import {Dialog} from "siyuan";
 import {lvNotify} from "../libs/lv-notice-kit";
 import {escapeHtml} from "../model/clipboard";
-import {adaptSecondaryDialogForMobile, attachSurfaceStack, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
+import {adaptSecondaryDialogForMobile, attachSurfaceStack, isMobileDialogViewport, mountPlatformDialogTitleWrap, resolveItemTypeLabel} from "./dialog-dom";
 
 export interface SyncDiffModalProps {
     report: LibraryDiffReport;
@@ -155,6 +155,20 @@ function getActionMeta(action: string): {text: string; cls: string} {
     }
 }
 
+/** 变动字段本地化名称映射（禁止界面裸露英文字段键名） */
+const CHANGED_FIELD_LABELS: Record<string, string> = {
+    id: "编号",
+    itemType: "类型",
+    title: "标题",
+    alias: "别名",
+    shortcode: "简码",
+    category: "分类",
+    url: "网址",
+    targetBlockId: "目标块",
+    tags: "标签",
+    kramdown: "正文",
+};
+
 /** 策略说明文案 */
 export const STRATEGY_DESCRIPTIONS: Record<MergeStrategy, string> = {
     "smart-merge": "智能合并：正文与标题以最新为准，标签取并集，分类补充继承（推荐）。",
@@ -217,7 +231,7 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
         const optionsHtml = strategies
             .map(
                 (s) =>
-                    `<option value="${s}" ${s === currentStrategy ? "selected" : ""}>${s}: ${STRATEGY_DESCRIPTIONS[s].split("：")[0]}</option>`,
+                    `<option value="${s}" ${s === currentStrategy ? "selected" : ""}>${escapeHtml(STRATEGY_DESCRIPTIONS[s].split("：")[0] ?? s)}</option>`,
             )
             .join("");
 
@@ -269,11 +283,13 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
             .map((diff) => {
                 const target = diff.remote || diff.local;
                 const title = escapeHtml(target?.title || "未命名条目");
-                const itemType = escapeHtml(target?.itemType || "text");
+                const itemType = escapeHtml(resolveItemTypeLabel(target?.itemType));
                 const statusMeta = getStatusMeta(diff.status);
                 const planned = actionMap.get(diff.id);
                 const actionMeta = getActionMeta(planned?.action || "noop");
-                const fields = diff.changedFields.length > 0 ? diff.changedFields.map((f) => `<span class="xlc-field-badge">${escapeHtml(f)}</span>`).join(" ") : "-";
+                const fields = diff.changedFields.length > 0
+                    ? diff.changedFields.map((f) => `<span class="xlc-field-badge">${escapeHtml(CHANGED_FIELD_LABELS[f] || f)}</span>`).join(" ")
+                    : "-";
 
                 return `
                     <tr class="xlc-diff-row" data-id="${escapeHtml(diff.id)}" data-status="${diff.status}">

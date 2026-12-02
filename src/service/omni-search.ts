@@ -167,19 +167,35 @@ export function deriveOmniItemMetadata(entry: SearchEntry): { category: string; 
     };
 }
 
-/** 清除思源搜索结果中的高亮 <mark> / <span data-type="search-mark"> / <br> 标签并还原常见 HTML 转义字符 */
+const HTML_ENTITY_DECODE_MAP: Record<string, string> = {
+    nbsp: " ",
+    amp: "&",
+    lt: "<",
+    gt: ">",
+    quot: '"',
+    apos: "'",
+};
+
+/** 清除思源搜索结果中的高亮 <mark> / <span data-type="search-mark"> / <em> / <strong> / <br> 等行内标签、IAL 与 HTML 转义字符 */
 export function cleanSearchHighlight(raw: string): string {
     if (!raw) return "";
     return raw
         .replace(/<br\s*\/?>/gi, "\n")
         .replace(/<wbr\s*\/?>/gi, "")
-        .replace(/<\/?(?:mark|span)\b[^>]*>/gi, "")
-        .replace(/&nbsp;/gi, " ")
-        .replace(/&lt;/g, "<")
-        .replace(/&gt;/g, ">")
-        .replace(/&amp;/g, "&")
-        .replace(/&quot;/g, '"')
-        .replace(/&#39;/g, "'")
+        .replace(/<\/?[a-zA-Z][a-zA-Z0-9:-]*(?:\s+[^<>]*)?\/?>/g, "")
+        .replace(/\{:[^}\n]*\}/g, "")
+        .replace(/&(nbsp|amp|lt|gt|quot|apos);|&#(\d+);|&#x([0-9a-fA-F]+);/gi, (full, name, dec, hex) => {
+            if (name) return HTML_ENTITY_DECODE_MAP[name.toLowerCase()] ?? full;
+            const code = dec ? Number(dec) : parseInt(hex, 16);
+            if (Number.isFinite(code) && code > 0 && code <= 0x10ffff) {
+                try {
+                    return String.fromCodePoint(code);
+                } catch {
+                    return full;
+                }
+            }
+            return full;
+        })
         .trim();
 }
 

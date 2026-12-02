@@ -4646,9 +4646,11 @@
 .b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-settings-root-host,
 .b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-form-host,
 .b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-varform-host,
+.b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-mobile-modal,
+.b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-sync-diff-modal,
 .b3-dialog.lv-keyboard-open .b3-dialog__container.xlc-dialog-host:not(.xlc-sheet) {
-  height: var(--lv-vv-h, 100dvh) !important;
-  max-height: var(--lv-vv-h, 100dvh) !important;
+  height: var(--lv-vv-h, var(--xlc-vv-h, 100dvh)) !important;
+  max-height: var(--lv-vv-h, var(--xlc-vv-h, 100dvh)) !important;
 
   :is(.xlc-discovery-footer, .xlc-form-actions, .xlc-varform-foot) {
     position: static !important;
@@ -6006,8 +6008,8 @@
 .b3-dialog__container.xlc-mobile-modal {
   width: 100vw !important;
   max-width: 100vw !important;
-  height: 100dvh !important;
-  max-height: 100dvh !important;
+  height: var(--lv-vv-h, var(--xlc-vv-h, 100dvh)) !important;
+  max-height: var(--lv-vv-h, var(--xlc-vv-h, 100dvh)) !important;
   margin: 0 !important;
   border-radius: 0 !important;
   padding-bottom: env(safe-area-inset-bottom, 0px) !important;
@@ -6081,8 +6083,8 @@
   .b3-dialog__container.xlc-sync-diff-modal {
     width: 100vw !important;
     max-width: 100vw !important;
-    height: var(--lv-vv-h, var(--xlc-vv-height, 100dvh)) !important;
-    max-height: var(--lv-vv-h, var(--xlc-vv-height, 100dvh)) !important;
+    height: var(--lv-vv-h, var(--xlc-vv-h, 100dvh)) !important;
+    max-height: var(--lv-vv-h, var(--xlc-vv-h, 100dvh)) !important;
     margin: 0 !important;
     border-radius: 0 !important;
     padding-bottom: env(safe-area-inset-bottom, 0px) !important;

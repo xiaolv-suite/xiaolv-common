@@ -1,7 +1,7 @@
 // 设置界面（自 index.ts 拆出，R19）：首次引导 / 完整设置 / 库选择器 / AI / 搜索 / 数据区 / 标签体检 / 导入策略。
 // 依赖经 SettingsUiContext 注入（不持有插件实例）；状态对象按引用共享，落盘由 persistSoon 节流。
 import {Dialog} from "siyuan";
-import {adaptSecondaryDialogForMobile, attachSurfaceStack, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
+import {adaptSecondaryDialogForMobile, attachSurfaceStack, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
 import {CONFIG_VERSION, LibraryConfig, summarizeUsage} from "../model/storage";
 import {LIMITS} from "../constants";
 import {validateImport, ConflictPolicy, ImportIssue, ExportedItem} from "../model/transfer";
@@ -194,28 +194,10 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
         dialog.element.addEventListener("keydown", onDialogKeydown);
         escCleanup = () => dialog.element?.removeEventListener?.("keydown", onDialogKeydown);
     }
-    dialog.element.querySelector(".b3-dialog__container")?.classList.add("xlc-form-host", "xlc-settings-host", "xlc-settings-root-host", "xlc-gm-surface");
-    if (isMobileModal && typeof window !== "undefined" && window.visualViewport) {
-        const vv = window.visualViewport;
-        let baseHeight = Math.max(window.innerHeight || 0, Math.round(vv.height || 0));
-        const syncKeyboardViewport = () => {
-            if (!dialog.element?.isConnected) return;
-            const currentInner = window.innerHeight || 0;
-            const currentH = Math.round(vv.height || currentInner);
-            if (currentH > baseHeight) baseHeight = currentH;
-            dialog.element.style.setProperty("--lv-vv-h", `${currentH}px`);
-            const keyboardOpen = Math.max(baseHeight, currentInner) - currentH > 110;
-            dialog.element.classList.toggle("lv-keyboard-open", keyboardOpen);
-        };
-        syncKeyboardViewport();
-        vv.addEventListener("resize", syncKeyboardViewport);
-        vv.addEventListener("scroll", syncKeyboardViewport, { passive: true });
-        window.addEventListener("resize", syncKeyboardViewport, {passive: true});
-        vvCleanup = () => {
-            vv.removeEventListener("resize", syncKeyboardViewport);
-            vv.removeEventListener("scroll", syncKeyboardViewport);
-            window.removeEventListener("resize", syncKeyboardViewport);
-        };
+    const settingsContainer = dialog.element.querySelector<HTMLElement>(".b3-dialog__container");
+    settingsContainer?.classList.add("xlc-form-host", "xlc-settings-host", "xlc-settings-root-host", "xlc-gm-surface");
+    if (isMobileModal) {
+        vvCleanup = bindMobileKeyboardViewport(dialog.element, {container: settingsContainer});
     }
     mountPlatformDialogTitleWrap(dialog.element, t("openSettings"));
     adaptSecondaryDialogForMobile(dialog, t("close"));

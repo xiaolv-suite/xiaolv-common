@@ -23,7 +23,7 @@ test("T-0721 · 极速预览模态浮层 QuickLook 显式关闭按钮与标题�
 test("T-0722 · 极速预览元数据度量 tabular-nums 排版与可访问性声明", () => {
     // 1. meta 容器 status 角色与无障碍标签
     assert.match(dialogTs, /meta\.setAttribute\("role",\s*"status"\);/);
-    assert.match(dialogTs, /meta\.setAttribute\("aria-label",\s*`条目元数据：\$\{entry\.itemType\}`\);/);
+    assert.match(dialogTs, /meta\.setAttribute\("aria-label",\s*`条目元数据：\$\{localizedType\}`\);/);
 
     // 2. 样式表 tabular-nums 与微字距
     assert.match(indexScss, /\.xlc-quicklook-meta\s*\{[\s\S]*?font-variant-numeric:\s*tabular-nums;/);
