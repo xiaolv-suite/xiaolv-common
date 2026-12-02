@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.1** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.2** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,13 +25,15 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.1 · 2026-12-02 Wave 1A 生态安全与底座升级版）
+## 🚀 本次更新要点（v2026.12.2 · 2026-12-02 Wave 1B 写月分片与底座体验升级版）
 
-- **不可伪造生态桥凭据与全生态 P0/P1 收口**：接入 `lv-kit` `WeakMap` 绑定式 `callerProof` 与宿主注册表双重鉴权，对齐全生态 8 P0 + 75 P1 安全止血与思源 v3.8.12 兼容；
-- **全生态 `lv-kit` 底座升级**：同步可重入跨窗互斥锁与局域网 HTTP 降级策略、目录唯一源与 `12-01` 空日记安全清理向导，保持 `disabledInPublish: false` 与 0 `:has(`。
+- **本机布局偏好 SSOT 收敛与交互打磨**：列宽与悬浮迷你布局偏好收敛至 `localStorage` 不再污染同步 `state.json` 与 Vault 快照，优化检索高亮与设置/弹窗细节；
+- **全生态 `lv-kit` Wave 1B 底座升级**：同步 `doc#59` 通知极简改造（单卡 1 行、禁用默认 `autoSnooze`）、7 项罗盘失效修复与日记「🐴 小驴记录」默认展开开关，保持 `disabledInPublish: false` 与 0 `:has(`。
 
 <details>
-<summary>展开查看历史版本更新记录（v2026.12.0 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+<summary>展开查看历史版本更新记录（v2026.12.1 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
+
+- **v2026.12.1**：生态 Wave 1A（2026.12.1）安全加固与底座全链路收口 · 不可伪造生态桥凭据、可重入跨窗互斥锁与 `12-01` 空日记安全清理向导。
 
 - **v2026.12.0**：生态 2026.12.0 安全止血与底座一致性升级 · `lv-kit` 严格闭库拦截与生态可靠性对齐。
 

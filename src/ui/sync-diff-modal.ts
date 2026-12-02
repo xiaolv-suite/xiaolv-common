@@ -11,7 +11,8 @@ import {
     planLibrarySync,
     executeSyncMerge,
 } from "../model/sync-diff";
-import {Dialog, showMessage} from "siyuan";
+import {Dialog} from "siyuan";
+import {lvNotify} from "../libs/lv-notice-kit";
 import {escapeHtml} from "../model/clipboard";
 import {adaptSecondaryDialogForMobile, attachSurfaceStack, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
 
@@ -527,7 +528,13 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
                     statHint.setAttribute("role", "alert");
                 }
                 try {
-                    showMessage(`同步合并失败：${errMsg}`, 4000, "error");
+                    lvNotify.card({
+                        source: "小驴常用",
+                        title: "同步合并失败",
+                        message: errMsg,
+                        level: "error",
+                        duration: 6000,
+                    });
                 } catch {}
                 throw err;
             }

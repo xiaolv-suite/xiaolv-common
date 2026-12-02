@@ -13,6 +13,7 @@ import {
     UsageEntry,
     normalizeLibraryConfig,
     normalizeState,
+    stripLocalLayoutPrefsFromState,
 } from "../model/storage";
 import {ExportBundle, ExportedItem, buildBundle, validateImport} from "../model/transfer";
 import {countRememberedFields, normalizeVariableMemory, type VariableMemory} from "../model/variable-memory";
@@ -141,7 +142,7 @@ function sanitizeVariablePresetsForVault(
 }
 
 export function sanitizeStateForVault(state: PluginState | null | undefined): Record<string, unknown> {
-    const norm = normalizeState(state ?? null);
+    const norm = stripLocalLayoutPrefsFromState(normalizeState(state ?? null));
     // 严格剥离剪贴板历史，防止用户在其他应用复制的密码、验证码或 Token 随跨机快照同步外泄
     const withoutClipboard: PluginState = {
         ...norm,
@@ -380,7 +381,7 @@ export function mergeVaultPluginState(
         ...sanitizeKeyValueMap(cur.profilePresets),
     };
 
-    return normalizeState({
+    return stripLocalLayoutPrefsFromState(normalizeState({
         schemaVersion: cur.schemaVersion,
         favorites,
         pinnedTopChips,
@@ -407,12 +408,6 @@ export function mergeVaultPluginState(
             recentQueries,
             savedDiscoveryViews,
             density: cur.search.density ?? inc.search.density,
-            miniMode: cur.search.miniMode ?? inc.search.miniMode,
-            miniPosition: cur.search.miniPosition ?? inc.search.miniPosition,
-            miniCollapsed: cur.search.miniCollapsed ?? inc.search.miniCollapsed,
-            clipPanelCollapsed: cur.search.clipPanelCollapsed ?? inc.search.clipPanelCollapsed,
-            homeRecentClipCollapsed: cur.search.homeRecentClipCollapsed ?? inc.search.homeRecentClipCollapsed,
-            columnWidths: cur.search.columnWidths ?? inc.search.columnWidths,
         },
         insert: {
             promptVariables: cur.insert.promptVariables,
@@ -426,7 +421,7 @@ export function mergeVaultPluginState(
         clipboardHistoryLimit: cur.clipboardHistoryLimit,
         clipboardHistory: cur.clipboardHistory,
         clipboardSmartMatchEnabled: cur.clipboardSmartMatchEnabled ?? inc.clipboardSmartMatchEnabled,
-    });
+    }));
 }
 
 export function createXiaolvCommonVaultAdapter(plugin: XiaolvCommonPluginContext): LvVaultPluginAdapter {

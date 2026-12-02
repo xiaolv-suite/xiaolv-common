@@ -2,7 +2,7 @@
 import {ConflictPolicy, ExportBundle, ExportedItem, ImportReceipt, buildBundle, validateImport} from "../model/transfer";
 import {CommonItem} from "../model/item";
 import {ExportIntegrityError} from "./export-markdown";
-import {normalizeLibraryConfig, normalizeState} from "../model/storage";
+import {normalizeLibraryConfig, normalizeState, stripLocalLayoutPrefsFromState} from "../model/storage";
 import {EXPORT_SCHEMA_VERSION, PROTOCOL_NAME, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
 import {pushDiagError} from "../libs/lv-notice-kit";
@@ -134,7 +134,7 @@ export class DataBackupService {
             plugin: "xiaolv-common",
             exportedAt: new Date().toISOString(),
             config: this.plugin.config ?? null,
-            state: this.plugin.state ?? null,
+            state: this.plugin.state ? stripLocalLayoutPrefsFromState(this.plugin.state) : null,
             itemsBundle: itemsBundle ?? null,
         };
     }

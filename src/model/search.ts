@@ -975,3 +975,30 @@ export function parseSearchPrefix(raw: string): ParsedSearchPrefix {
     };
 }
 
+/**
+ * 剔除 @分类 / type: / scope: / in: / path: / book: / box: / tag: / cat: / category: / #标签 / -排除词
+ * 及行首触发符（/、sy:）等过滤操作符，仅保留用户输入的真实搜索关键词，避免命中高亮误染操作符本身。
+ */
+export function extractHighlightKeywords(rawQuery: string): string {
+    let text = (rawQuery ?? "").trim();
+    if (!text) return "";
+    if (text.startsWith("?")) return "";
+
+    text = text.replace(/^(?:\/|sy:)\s*/i, "").trim();
+
+    const filterOperatorPatterns: readonly RegExp[] = [
+        /(?:^|\s)scope:(?:all|favorites|fav|recent|clipboard|clip|current-doc|all-notes)(?=\s|$)/gi,
+        /(?:^|\s)type:[^\s]+(?=\s|$)/gi,
+        /(?:^|\s)(?:in|path|book|box|tag|cat|category):[^\s]+(?=\s|$)/gi,
+        /(?:^|\s)#[\w\u4e00-\u9fa5\-_\/]+#?(?=\s|$)/g,
+        /(?:^|\s)@[\w\u4e00-\u9fa5\-_\/]+(?=\s|$)/g,
+        /(?:^|\s)-[^\s]+(?=\s|$)/g,
+    ];
+
+    for (const re of filterOperatorPatterns) {
+        text = text.replace(re, " ");
+    }
+
+    return text.replace(/\s+/g, " ").trim();
+}
+

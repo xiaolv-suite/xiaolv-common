@@ -6,6 +6,7 @@ import {
     PluginState,
     normalizeState,
     migrateState,
+    stripLocalLayoutPrefsFromState,
 } from "../model/storage";
 import {STORAGE_KEYS, SIDECAR_LOAD_TIMEOUT_MS} from "../constants";
 import {readWithTimeout} from "../model/startup";
@@ -188,7 +189,10 @@ export class StorageManager {
         }
         this.pendingState = null;
 
-        return this.saveWithRetry(STORAGE_KEYS.state, state, notifyFailure);
+        const payload = (state && typeof state === "object" && "search" in (state as Record<string, unknown>))
+            ? stripLocalLayoutPrefsFromState(state as PluginState)
+            : state;
+        return this.saveWithRetry(STORAGE_KEYS.state, payload, notifyFailure);
     }
 
     /**

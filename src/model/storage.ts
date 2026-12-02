@@ -547,8 +547,34 @@ export function migrateState(raw: unknown): {state: PluginState} | {rejected: "f
 
 // ---- 持久化载荷组装（写入口径统一，杜绝散落的字段拼装）----
 
+export const LOCAL_LAYOUT_PREF_KEYS = [
+    "columnWidths",
+    "miniPosition",
+    "miniCollapsed",
+    "miniMode",
+    "clipPanelCollapsed",
+    "homeRecentClipCollapsed",
+] as const;
+
+/**
+ * 剥离纯本机 UI 布局偏好，防止写入同步 state.json 或 Vault 快照导致多端无意义覆盖。
+ */
+export function stripLocalLayoutPrefsFromState<T extends PluginState>(state: T): T {
+    if (!state || typeof state !== "object" || !state.search || typeof state.search !== "object") {
+        return state;
+    }
+    const cleanSearch = {...state.search};
+    for (const key of LOCAL_LAYOUT_PREF_KEYS) {
+        delete cleanSearch[key];
+    }
+    return {
+        ...state,
+        search: cleanSearch,
+    };
+}
+
 export function serializeState(state: PluginState): Record<string, unknown> {
-    return normalizeState(state) as unknown as Record<string, unknown>;
+    return stripLocalLayoutPrefsFromState(normalizeState(state)) as unknown as Record<string, unknown>;
 }
 
 export function serializeLibraryConfig(config: LibraryConfig): Record<string, unknown> {

@@ -14,7 +14,7 @@ import {inferTypeFromText} from "../model/item";
 import {getActivePasteQueue} from "../model/paste-queue";
 import {calculateTextMetrics, formatReadingMetrics} from "../model/text-metrics";
 import {formatKernelErrorForUser, toErrorMessage} from "../model/errors";
-import {SearchEntry, SearchQuery, splitSearchTokens, findExactAliasMatch, findExactShortcodeMatch, parseSearchPrefix} from "../model/search";
+import {SearchEntry, SearchQuery, splitSearchTokens, findExactAliasMatch, findExactShortcodeMatch, parseSearchPrefix, extractHighlightKeywords} from "../model/search";
 import {BatchTagCategoryPatch, BatchOperationReceipt} from "../model/batch-ops";
 import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
 import {resolveCommonAiDestination, TransformKind} from "../service/ai";
@@ -271,8 +271,10 @@ export class CommonSearchDialog {
     private emptyMessage = "";
     /** 使用计数快照（refresh 时取自侧车；行 meta 与预览徽标展示用） */
     private usageCounts = new Map<string, number>();
-    /** 最近一次查询词（行标题命中高亮用；空串=不高亮） */
+    /** 最近一次查询词（空态判定等用；高亮请用 lastHighlightQuery） */
     private lastQueryText = "";
+    /** 剔除 @/type:/scope: 等过滤操作符后的真实搜索词（标题与摘要高亮用） */
+    private lastHighlightQuery = "";
     private multiSelectMode = false;
     private selectedIds = new Set<string>();
     private capturedOmniIds = new Set<string>();
@@ -3193,8 +3195,9 @@ export class CommonSearchDialog {
         if (this.categoryTreeEl) {
             this.categoryTreeEl.style.display = isSearching ? "none" : "";
         }
-        // 命中高亮快照（renderList 用；AI 语义找结果不高亮——匹配依据是语义而非字面）
+        // 命中高亮快照（剔除 @/type:/scope: 等过滤操作符后仅对真实搜索词高亮；AI 语义找不高亮）
         this.lastQueryText = query.text.trim();
+        this.lastHighlightQuery = extractHighlightKeywords(this.lastQueryText);
         // 使用计数快照（F3 展示；侧车只读，不入索引）
         this.usageCounts = new Map(Object.entries(this.deps.getUsage()).map(([id, u]) => [id, u.count]));
         const list = this.dialog?.element.querySelector<HTMLElement>(".xlc-list");
@@ -4070,10 +4073,11 @@ export class CommonSearchDialog {
         // 标题文本前置独占主行：作为行内核心识别信息，必须拥有最高渲染优先级与弹性自适应空间
         const titleText = document.createElement("span");
         titleText.className = "xlc-row-titletext";
-        const highlight = this.lastQueryText.length > 0
+        const highlightQuery = this.lastHighlightQuery;
+        const highlight = highlightQuery.length > 0
             && !this.lastQueryText.startsWith("?")
             && !this.aiResults;
-        if (highlight) this.appendHighlighted(titleText, entry.title || this.deps.t("unknownType"), this.lastQueryText);
+        if (highlight) this.appendHighlighted(titleText, entry.title || this.deps.t("unknownType"), highlightQuery);
         else titleText.textContent = entry.title || this.deps.t("unknownType");
         title.appendChild(titleText);
 
@@ -4093,7 +4097,7 @@ export class CommonSearchDialog {
         }
 
         // G27 / ADR 0080 / TASK-20261031: 唯一简码或别名精确匹配直达微标
-        const cleanQuery = this.lastQueryText.trim().toLowerCase();
+        const cleanQuery = (this.lastHighlightQuery || this.lastQueryText).trim().toLowerCase();
         const isShortcodeHit = Boolean(cleanQuery && entry.shortcode && (entry.shortcode.trim().toLowerCase() === cleanQuery || entry.shortcode.trim().toLowerCase() === ":" + cleanQuery));
         const isAliasHit = Boolean(cleanQuery && entry.alias && entry.alias.trim().toLowerCase() === cleanQuery);
         if (isShortcodeHit || isAliasHit) {
@@ -4154,13 +4158,13 @@ export class CommonSearchDialog {
         if (sourceTextForSummary && (this.miniMode || metaParts.length === 0)) {
             const summarySpan = document.createElement("span");
             summarySpan.className = "xlc-row-summary";
-            const tokens = this.lastQueryText ? splitSearchTokens(this.lastQueryText) : [];
+            const tokens = this.lastHighlightQuery ? splitSearchTokens(this.lastHighlightQuery) : [];
             const cleanSummarySource = (entry.itemType !== "code") ? extractCleanPayload(sourceTextForSummary) : sourceTextForSummary;
             const summaryText = deriveSmartSummary(cleanSummarySource, tokens, 72);
             const prefix = metaParts.length > 0 ? " · " : "";
             if (prefix) summarySpan.appendChild(document.createTextNode(prefix));
-            if (this.lastQueryText && !this.lastQueryText.startsWith("?") && !this.aiResults) {
-                this.appendHighlighted(summarySpan, summaryText, this.lastQueryText);
+            if (this.lastHighlightQuery && !this.lastQueryText.startsWith("?") && !this.aiResults) {
+                this.appendHighlighted(summarySpan, summaryText, this.lastHighlightQuery);
             } else {
                 summarySpan.appendChild(document.createTextNode(summaryText));
             }

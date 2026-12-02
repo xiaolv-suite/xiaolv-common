@@ -3396,8 +3396,9 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
                             ctx.refreshSearch?.();
                             if (failed > 0) {
                                 const msg = `同步合并存在失败：成功 ${succeeded} 项，失败 ${failed} 项`;
-                                ctx.notify("error", msg);
+                                // 全部失败时仅抛错交由 sync-diff-modal 单一出口展示报错，避免弹两次通知（doc#59）
                                 if (succeeded === 0) throw new Error(msg);
+                                ctx.notify("error", msg);
                             } else {
                                 ctx.notify("info", `同步合并完成：成功处理 ${succeeded} 项条目`);
                             }

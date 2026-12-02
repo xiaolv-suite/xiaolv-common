@@ -16,6 +16,7 @@ import {confirmDelete} from "../ui/dialog-dom";
 import {buildProviderRows} from "../model/provider-section";
 import {queryEcosystemItems} from "./ecosystem";
 import {pushRecentQuery, removeRecentQuery} from "../model/storage";
+import {loadLocalUiLayoutPrefs, saveLocalUiLayoutPrefs} from "../model/local-ui-prefs";
 import {SearchMetaEntry, TransformKind} from "./ai";
 import {applyPlaceholders} from "../model/placeholders";
 import {applyAskDefaults, expandAsks, LiteralVault, stripCursorToken} from "../model/variables";
@@ -69,6 +70,7 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     const topBarRect = (plugin.topBarElement as HTMLElement | null)?.getBoundingClientRect?.();
     const launchpadEl = typeof document !== "undefined"
         ? (document.getElementById("lvLaunchpadDesktopEntry")
+            ?? document.getElementById("lvLaunchpadMobileEntry")
             ?? document.getElementById("lv-launchpad-mobile-entry")
             ?? document.getElementById("lv-launchpad-mobile-ball"))
         : null;
@@ -82,6 +84,7 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
                 : null;
     const vw = typeof window !== "undefined" ? window.innerWidth : 1280;
     const vh = typeof window !== "undefined" ? window.innerHeight : 720;
+    const bottomSafeOffset = vw <= 640 ? 56 : 8;
     const hasPointerCoords = typeof e?.clientX === "number" && typeof e?.clientY === "number" && (e.clientX > 0 || e.clientY > 0);
     const rect = anchorRect ?? (hasPointerCoords
         ? {
@@ -95,9 +98,9 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
             right: Math.max(288, vw - 16),
         });
     const popW = typeof window !== "undefined" ? Math.min(300, Math.max(220, vw - 16)) : 300;
-    const estimatedPopH = typeof window !== "undefined" ? Math.min(380, Math.max(180, vh - 16)) : 380;
+    const estimatedPopH = typeof window !== "undefined" ? Math.min(380, Math.max(180, vh - bottomSafeOffset - 8)) : 380;
     const posX = typeof window !== "undefined" ? Math.max(8, Math.min(rect.right - popW, vw - popW - 8)) : 100;
-    const posY = typeof window !== "undefined" ? Math.max(8, Math.min(rect.bottom + 6, vh - estimatedPopH - 8)) : 100;
+    const posY = typeof window !== "undefined" ? Math.max(8, Math.min(rect.bottom + 6, vh - estimatedPopH - bottomSafeOffset)) : 100;
 
     popover.style.position = "fixed";
     popover.style.left = `${posX}px`;
@@ -403,6 +406,7 @@ export function openSearchModal(
             return;
         }
         plugin.searchDialog?.destroy();
+        const localLayoutPrefs = loadLocalUiLayoutPrefs(plugin.state.search);
         const dialogInstance = new CommonSearchDialog({
             t: plugin.i18nFn(),
             initialQuery,
@@ -414,38 +418,32 @@ export function openSearchModal(
                 plugin.state.search.density = density;
                 plugin.persistSoon();
             },
-            miniMode: options?.miniMode !== undefined ? options.miniMode : (plugin.state.search.miniMode ?? false),
+            miniMode: options?.miniMode !== undefined ? options.miniMode : (localLayoutPrefs.miniMode ?? false),
             onMiniModeChange: (mini: any) => {
-                plugin.state.search.miniMode = mini;
-                plugin.persistSoon();
+                saveLocalUiLayoutPrefs({miniMode: Boolean(mini)});
             },
             isGlobalInvocation: options?.isGlobalInvocation,
             autoMinimizeOnDone: options?.autoMinimizeOnDone,
             onReturnToBackground: () => plugin.returnToBackground(),
-            miniPosition: plugin.state.search.miniPosition,
+            miniPosition: localLayoutPrefs.miniPosition,
             onMiniPositionChange: (pos: any) => {
-                plugin.state.search.miniPosition = pos;
-                plugin.persistSoon();
+                saveLocalUiLayoutPrefs({miniPosition: pos});
             },
-            miniCollapsed: plugin.state.search.miniCollapsed ?? false,
+            miniCollapsed: localLayoutPrefs.miniCollapsed ?? false,
             onMiniCollapsedChange: (collapsed: any) => {
-                plugin.state.search.miniCollapsed = collapsed;
-                plugin.persistSoon();
+                saveLocalUiLayoutPrefs({miniCollapsed: Boolean(collapsed)});
             },
-            clipPanelCollapsed: plugin.state.search.clipPanelCollapsed ?? false,
+            clipPanelCollapsed: localLayoutPrefs.clipPanelCollapsed ?? false,
             onClipPanelCollapsedChange: (collapsed: any) => {
-                plugin.state.search.clipPanelCollapsed = collapsed;
-                plugin.persistSoon();
+                saveLocalUiLayoutPrefs({clipPanelCollapsed: Boolean(collapsed)});
             },
-            homeRecentClipCollapsed: plugin.state.search.homeRecentClipCollapsed ?? false,
+            homeRecentClipCollapsed: localLayoutPrefs.homeRecentClipCollapsed ?? false,
             onHomeRecentClipCollapsedChange: (collapsed: any) => {
-                plugin.state.search.homeRecentClipCollapsed = collapsed;
-                plugin.persistSoon();
+                saveLocalUiLayoutPrefs({homeRecentClipCollapsed: Boolean(collapsed)});
             },
-            columnWidths: plugin.state.search.columnWidths,
+            columnWidths: localLayoutPrefs.columnWidths,
             onColumnWidthsChange: (widths: any) => {
-                plugin.state.search.columnWidths = widths;
-                plugin.persistSoon();
+                saveLocalUiLayoutPrefs({columnWidths: widths});
             },
             getProfilePresets: () => plugin.state.profilePresets ?? {},
             getAllEntries: () => plugin.library.getIndex()?.entries ?? [],

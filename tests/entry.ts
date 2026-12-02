@@ -90,6 +90,7 @@ import * as kernelHealth from "../src/service/kernel-health";
 import * as dockAndSlash from "../src/service/dock-and-slash";
 import * as searchContext from "../src/service/search-context";
 import * as searchModal from "../src/service/search-modal";
+import * as localUiPrefs from "../src/model/local-ui-prefs";
 
 export {
     item,
@@ -180,4 +181,5 @@ export {
     dockAndSlash,
     searchContext,
     searchModal,
+    localUiPrefs,
 };

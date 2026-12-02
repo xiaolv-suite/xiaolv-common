@@ -875,7 +875,27 @@ export class LibraryService {
 
         // 单遍按原 doc 顺序落位；无 custom-xlc-id 的普通散落块不是条目（混排安全）
         outer: for (let d = 0; d < perDoc.length && !stopped; d++) {
-            for (const {child, attrs} of perDoc[d] ?? []) {
+            const docEntries = perDoc[d] ?? [];
+            const managedIds = docEntries.filter(({attrs}) => Boolean(attrs[ATTR.id])).map(({child}) => child.id);
+            let docKdMap: Record<string, string> | null = null;
+            if (managedIds.length > 0 && items.size < maxItems) {
+                if (options.shouldStop?.()) { stopped = true; truncated = true; break outer; }
+                try {
+                    const batchMap: Record<string, string> = {};
+                    const BATCH_CHUNK = 100;
+                    for (let offset = 0; offset < managedIds.length; offset += BATCH_CHUNK) {
+                        if (options.shouldStop?.()) { stopped = true; truncated = true; break outer; }
+                        const chunkIds = managedIds.slice(offset, offset + BATCH_CHUNK);
+                        const raw = await this.kernel.request("getBlockKramdowns", {ids: chunkIds, mode: "md"});
+                        Object.assign(batchMap, parseBatchKramdowns(raw));
+                    }
+                    docKdMap = batchMap;
+                } catch {
+                    // 批处理接口异常或测试桩仅实现单块读取时，自动降级为逐块兜底，100% 保持原语义
+                    docKdMap = null;
+                }
+            }
+            for (const {child, attrs} of docEntries) {
                 if (options.shouldStop?.()) { stopped = true; truncated = true; break outer; }
                 if (items.size >= maxItems) {
                     truncated = true;
@@ -884,12 +904,16 @@ export class LibraryService {
                 // 无 custom-xlc-id 的块不进入显式属性扫描（后续仅对含 ## 标题的库文档做分段聚合）
                 if (!attrs[ATTR.id]) continue;
                 let kramdown = "";
-                try {
-                    const body = parseKramdown(await this.kernel.request("getBlockKramdown", {id: child.id}));
-                    kramdown = storedKramdownToBody(body?.kramdown ?? "");
-                } catch (err) {
-                    // 属性仍可用于展示；正文失败要进入诊断，而不是伪造完整摘要。
-                    errors.push(`block ${child.id}: ${toErrorMessage(err)}`);
+                if (docKdMap && typeof docKdMap[child.id] === "string") {
+                    kramdown = storedKramdownToBody(normalizeKramdownIal(docKdMap[child.id]!));
+                } else {
+                    try {
+                        const body = parseKramdown(await this.kernel.request("getBlockKramdown", {id: child.id}));
+                        kramdown = storedKramdownToBody(body?.kramdown ?? "");
+                    } catch (err) {
+                        // 属性仍可用于展示；正文失败要进入诊断，而不是伪造完整摘要。
+                        errors.push(`block ${child.id}: ${toErrorMessage(err)}`);
+                    }
                 }
                 if (options.shouldStop?.()) { stopped = true; truncated = true; break outer; }
                 const item = normalizeCommonItem({

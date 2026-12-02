@@ -4,7 +4,7 @@ import "@/styles/index.scss";
 import {PLUGIN_VERSION, STORAGE_KEYS} from "./constants";
 import {createKernelClient, type IKernelClient, type SyncPost} from "./kernel/client";
 import {CommonItem, isBlockId} from "./model/item"; import {toErrorMessage} from "./model/errors";
-import {ConflictPolicy, ExportedItem, ImportReceipt} from "./model/transfer"; import {LibraryConfig, normalizeState, PluginState, type SavedDiscoveryView} from "./model/storage";
+import {ConflictPolicy, ExportedItem, ImportReceipt} from "./model/transfer"; import {LibraryConfig, normalizeState, PluginState, type SavedDiscoveryView} from "./model/storage"; import {migrateLegacyLocalUiLayoutPrefs} from "./model/local-ui-prefs";
 import {SearchContext} from "./model/search"; import {formatLocalDate} from "./model/date-utils";
 import {getPinyinAdapter, setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library"; import {ActionExecutor, HostBridge, getSelectionText, parseDocPath} from "./service/commands";
@@ -146,6 +146,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
             this.notify("error", this.i18nFn()("libInvalid")); Object.assign(this.state, normalizeState(null));
         } else {
             Object.assign(this.state, stateRes.state);
+            migrateLegacyLocalUiLayoutPrefs(this.state.search);
             if (!this.unloading && stateRes.writable) this.storageManager.setStateWritable(true);
         }
         if (this.config) this.library.setConfig(this.config);
