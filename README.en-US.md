@@ -9,13 +9,14 @@
 
 ---
 
-## 🚀 What's New in v2026.12.2 (2026-12-02 Wave 1B Sharding & Kit UX Release)
+## 🚀 What's New in v2026.12.3 (2026-12-02 Ecosystem Hotfix & Style Isolation Release)
 
-- **Local UI Layout Prefs SSOT & Search Polish**: Consolidated column widths and mini-float prefs into `localStorage` without polluting synced `state.json` or Vault snapshots, plus search highlight and dialog refinements;
-- **Shared `lv-kit` Wave 1B Upgrade**: Synced `doc#59` minimalist notifications (1-line card, disabled default `autoSnooze`), 7 Compass fixes, and default-expanded `🐴 小驴记录` diary toggle while keeping `disabledInPublish: false` and zero `:has(`.
+- **Cross-Version `lv-kit` Style Isolation & Compass Self-Healing**: Synced `lv-notice-kit.ts` and `lv-kit-compass.js` hotfix introducing dedicated `<style id="lv-chunk-style-...">` tags, monotonic version guard against downgrades, legacy `data-lv-chunks` migration, and automatic CSS re-injection on desktop/mobile open while keeping `disabledInPublish: false` and zero `:has(`.
 
 <details>
-<summary>View Historical Release Highlights (v2026.12.1 and earlier)</summary>
+<summary>View Historical Release Highlights (v2026.12.2 and earlier)</summary>
+
+- **v2026.12.2 (2026-12-02 Wave 1B Sharding & Kit UX Release)**: Consolidated `local-ui-prefs.ts` into `localStorage` without polluting `state.json`/Vault, plus `doc#59` minimalist notifications and 7 Compass fixes.
 
 - **v2026.12.1 (2026-12-02 Wave 1A Ecosystem Hardening & Kit Release)**: Integrated `WeakMap`-backed `callerProof` + live host-registry verification and Wave 1A shared `lv-kit` hardening.
 
