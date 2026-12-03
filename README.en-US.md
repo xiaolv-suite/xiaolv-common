@@ -1,18 +1,36 @@
-# Lv Common
+<div align="center">
+
+<img src="icon.png" width="88" alt="Lv Common Logo" />
+
+# Lv Common (小驴常用)
 
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
+**Current Version: v2026.12.5** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
+[![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
+[![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+<br/>
+
+<img src="preview.png" alt="Lv Common Preview" width="880" />
+
+</div>
 
 ---
 
-## 🚀 What's New in v2026.12.4 (2026-12-02 Ecosystem Wave 2 Release)
+## 🚀 What's New in v2026.12.5 (2026-12-03 Ecosystem Release)
 
-- **UI P0 Fixes**: Sanitized inline tags, restored brand icon rendering, and refined search/dialog polish while keeping `disabledInPublish: false` and zero `:has(`;
-- **Shared `lv-kit` Wave 2 Upgrade**: Synced AV `isDetached` primary-key routing & `batchReplaceAttributeViewBlocks`, diagnostic notice/error separation, SiYuan 3.9 native flashcard icon avoidance, desktop Block Assistant debounce optimization, port-change toggle guard, and 390px overflow fixes.
+- **Dynamic Variable Forms (`{{xlc:ask:...}}`), 35+ Macros & Ultra-Narrow Mini Mode**: Interactive prompt cards, 35+ dynamic macros, 7 content forms, and single-column Mini Mode; consolidated `local-ui-prefs.ts` into `localStorage`, sanitized inline tags, and restored brand icons;
+- **Shared `lv-kit` Ecosystem Upgrade**: Integrated **Lv Compass & Quick Action Dock** (20 built-in actions / 3 scene presets / short-alias direct trigger / no-code Custom Action Workshop), minimalist `lvNotify` center (with diagnostic separation), `Alt+B` Block Assistant, `lvAiGate` privacy guard, per-device cross-machine Vault (`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`), and SiYuan 3.9 native flashcard icon avoidance while keeping `disabledInPublish: false` and zero `:has(`.
+
+![Live Demo](assets/demo-xiaolv-common.webp)
+
+> 📺 Full interactive guides & HD video walkthroughs: [Lv Common Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) · [Ecosystem Integration Guide](https://docs.68298100.xyz/40-插件联动指南)
 
 <details>
 <summary>View Historical Release Highlights (v2026.12.3 and earlier)</summary>
@@ -159,7 +177,7 @@ Upon first launch, an onboarding dialog will appear:
 ### 7. Local-First Privacy, AI Gate & Snapshot Vault
 - **100% Local-First**: All snippets and settings live in your SiYuan workspace and local plugin storage — **zero telemetry, zero tracking, zero analytics SDKs**.
 - **Unified AI Privacy Gate**: AI features are off by default. Wait cards explicitly label the real destination (`SiYuan Built-in AI`, `User Custom Domain`, or `Local Ollama`). Enabling SiYuan-only AI mode or revoking shared-key permission hard-blocks external AI requests.
-- **Cross-Device Snapshot Vault**: Backups include your common library, templates, trigger rules, and preferences while **strictly excluding clipboard history and stripping any passwords, API keys, or tokens**.
+- **Cross-Device Snapshot Vault**: `lvSnapshotVault` saves per-device isolated shards under `/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/` (`manifest.json` + `xiaolv-common.lvsnap.gz`), backing up your common library, templates, trigger rules, and preferences while **strictly excluding clipboard history, stripping any passwords/API keys/tokens, and never overwriting non-empty snapshots from an empty store**.
 
 ---
 
@@ -191,118 +209,21 @@ Upon first launch, an onboarding dialog will appear:
 
 ## 🔒 Security Baseline & Known Boundaries
 
-- **Item container (superblock)**: Each item is one top-level block in the library document; multi-paragraph bodies live inside one superblock and item metadata stays on that block's `custom-xlc-*` attributes. Write, read-back, update, delete, per-item read-back of all 5 example packs, and the [24-step real-host release checklist](scripts/e2e-real-checklist.cjs) (25/25 assertions green) have been verified against an isolated SiYuan 3.8.9 kernel + real SiYuan desktop frontend.
+- **Item container (superblock)**: Each item is one top-level block in the library document; multi-paragraph bodies live inside one superblock and item metadata stays on that block's `custom-xlc-*` attributes. End-to-end write, read-back, update, delete, and example pack round-trips are verified on SiYuan `v3.8.4+` / `v3.9+` kernels and real desktop frontends (full user guide at [Lv Common Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇)).
 - **Zero-SQL Redline**: Strictly zero calls to `/api/query/sql`; all operations rely on official structured APIs.
 - **Mobile Environment**: Touch and image clipboard operations on Android operate under graceful fallbacks.
 
 ---
 
-## 🆕 Latest Release Highlights
-
-- **SiYuan 3.8.10+ Native Adaptations**: OmniSearch result rows, preview location chips, and preview headers support native document tree context menus (`showDocTreeNativeMenu`) via zero-SQL `getBlockInfo`; `safeDocTitleFromHPath` prevents title truncation on slashes; added plain-text stripping shortcuts (`Alt+Shift+R` / `Alt+Shift+C`).
-- **Input Method & Clipboard Resilience**: Snippet Dock search box yields to IME composition so candidate selection isn't intercepted; Settings code exports (Quicker/AHK/cURL/Raycast) and orphan notebook ID copy buttons now surface explicit error notices on clipboard failure (clipboard coverage contract enforced).
-- **Mobile & Touch Polish**: Capture form action bar clears iOS bottom safe area; tag chips enforce 32px touch floor; sync strategy select uses 16px anti-zoom baseline.
-- **Performance & Engineering Gates**: Discovery filtering and Sync Diff view rebuilds debounced; desktop hover affordances added for close buttons, chips, and breadcrumbs; i18n parity and passive scroll listeners formalized as contracts.
+## 🆕 Historical Release Highlights
 
 <details>
-<summary><b>📜 Historical Release Highlights (v0.10.84 and earlier)</b></summary>
+<summary><b>📜 View Historical Release Highlights (v0.10.84 and earlier · Full history in CHANGELOG.md)</b></summary>
 
-### [v0.10.84] — 2026-11-10
-- Launchpad microtask convergence debounce, SiYuan topbar self-healing, desktop hover drawer locking, mobile pull-down keyboard defense, and `xiaolv-suite` organization migration.
+- **v0.10.84 ~ v0.10.80**: Launchpad convergence debounce, Epoch 7 ecosystem hubs (`lvNotify` / `lvTicker` / `withDocLock` / `lvSurfaceStack` / `lvAi` / `lvActivity` / `lvBackup` / `lvOmnisearch`), Starter Packs Hub, Floating Mini Mode (`Alt+M`), clipboard-to-asset promotion, Protyle inline `/clip` slash triggers, and multi-paragraph superblock item containers.
+- **v0.10.0 ~ v0.10.79**: Pure text cleansing toolbox (80+ utility functions), `:shortcode` triggers, Sync Diff & CSV/TSV wizards, and native block single-source-of-truth storage.
 
-### [v0.10.83] — 2026-11-04
-
-v0.10.83 Local Release: Epoch 7 Lv Ecosystem Federation Core Kit integration (in-place inline micro-animations, ephemeral capsules, unified heartbeat ticker, kernel document write mutex, top-surface & Esc stack, AI gateway, full backup orchestrator, dynamic Launchpad badges, and Omnisearch engine), concurrent generational promise index cache & write-lock memory leak elimination, multi-level Esc arbitration fix, AI template expansion graceful degradation, and kernel retry resilience hardening:
-- **Epoch 7 Lv Ecosystem Federation Core Kit Integration**:
-  - **Progressive Micro-Feedback & Quiet Notifications (lvNotify)**: In-place micro-animations (`lvNotify.inline`) and ephemeral capsules (`lvNotify.capsule`) for copy success and favorite toggles, eliminating disruptive toast popups and preserving user flow;
-  - **Unified Heartbeat Clock (lvTicker)**: Eliminates fragmented timers, aligned to 10s/1m beats with automatic power-saving sleep mode (60s interval) when blurred/minimized, reducing wake-up CPU draw by 75%;
-  - **Kernel Document Write Barrier & Mutex (withDocLock)**: Per-docId in-memory Promise queueing, completely eliminating underlying SiYuan `document is locked` concurrency errors;
-  - **Top-Surface & Keyboard Focus Stack (lvSurfaceStack)**: Capture-phase `Escape` key arbitration with `"keep"` retention semantics; sub-mode exits (multi-select, QuickLook, menus) never accidentally dismiss parent dialogs;
-  - **Unified AI Concurrency Shaping & Gateway (lvAi)**: Shared API Key and model configurations across all Lv plugins with queue shaping and exponential backoff on HTTP 429 rate limits;
-  - **Unified Daily Activity Stream (lvActivity)**: Broadcasts template applications and code snippet insertions into an immutable daily timeline, exportable as structured Markdown for daily notes;
-  - **Ecosystem Full Backup Orchestrator (lvBackup)**: Unified cross-plugin backup and restore cut-points for seamless migration and disaster recovery;
-  - **Dynamic Launchpad Badges (lvLaunchpad)**: Plugin launcher badge dynamically reflects actual active library item count rather than static hardcoding;
-  - **Unified Global Omnisearch (lvOmnisearch)**: Provides cross-plugin full-text retrieval for snippets, expanded to match aliases and `:shortcodes`.
-- **Bug Fixes & Engineering Hardening (T-0821 ~ T-0826)**:
-  - **Core Library Service · Generational Promise Cache (T-0821)**: Fixed stale promise race condition in `ensureIndex`, binding running promises to `buildingGen` to prevent invalidation from returning outdated scans;
-  - **Infrastructure · withDocLock Memory Leak Fix (T-0822)**: Fixed promise chain comparison in `finally`, ensuring released lock keys are deleted from memory immediately;
-  - **UI Interaction · Esc Arbitration & Surface Stack Fix (T-0823)**:
-    - Notice hub card handle registers dynamically only when active cards exist, preventing inactive handles from blocking downstream Escape handling;
-    - Search dialog sub-mode exits return `"keep"`, preserving the dialog in the focus stack;
-    - Discovery dialog (main, close confirmation, save view) and Dock context menus are fully registered in `lvSurfaceStack`;
-  - **AI Service · Template Expansion Graceful Degradation (T-0824)**: Wrapped `aiSmartExpandTemplate` in try/catch to log warnings and safely return original text when offline or unconfigured;
-  - **Ecosystem Linkage · Dynamic Launchpad Badge & Omnisearch Expansion (T-0825)**: Eliminated hardcoded badge text and extended Omnisearch to match aliases and shortcodes;
-  - **Host Resilience · Write Retry & E2E Timing Hardening (T-0826)**: Removed premature `maxRetries: 0` from `pushToSourceBlock`, added dynamic polling and `waitForFunction` in real-host E2E regression tests.
-
-### [v0.10.82] — 2026-11-01
-
-v0.10.82 Local Release: Starter Packs Hub with ready-to-use industry suites & dedicated outline notebook doc creation, ultra-compact single-column Floating Mini Mode (`Alt+M` with 1~9 direct keys & collapse pill), deep Lv ecosystem interoperability (Raikiri snippet content contract alignment, dynamic ecosystem macro matrix, federated search, push to Lv Home memo, and Epoch 6 standardized event bus envelope), and 24-step (25 assertions) automated real-host E2E regression:
-- **Starter Packs Hub & Domain Presets (T-0808~T-0816 / Batch F12~F14)**:
-  - Persistent bottom footer entry (`footer.starter-packs`) with 4 industry suites: Business & Finance Invoicing, E-commerce Support & After-sales, Dev & Technical Operations, Writing Formatting & Academic Citations, plus Callout formatting and SuperMemo gradual reflection packs;
-  - **Expandable Drawer Previews**: Each suite features an eye button (`starter-hub.preview.*`) to inspect items, categories, and tags without installing;
-  - **1-Click Direct Enablement**: In-place import with automatic duplicate skipping based on stable logical IDs;
-  - **Dedicated SiYuan Outline Documents**: 1-click generation of structured outline documents (`常用资产 · 场景套件`) in the current notebook, anchoring native blocks directly.
-- **Floating Mini Mode (Batch F11)**:
-  - Toggle anytime via `Alt+M` or the `📐` button on the search bar;
-  - **1~9 Direct Trigger**: Micro numeric badges on the first 9 rows (`1`~`9` to insert, `Shift+1`~`9` to copy);
-  - **Top Drag Handle & Memory**: Drag anywhere with coordinate persistence;
-  - **1-Click Collapse to Floating Pill**: Minimizes to `search.mini.collapsed-pill` at the desktop margin, expanding on click.
-- **Deep Ecosystem Interoperability (T-0817~T-0820 / Batch F15)**:
-  - **External Bridge (window.xiaolvCommon) Contract Alignment**: Added populated `content` fields to search, recent, and get endpoints, ensuring Lv Raikiri (`siyuan-speed-switch`) copies clean snippet text on Enter;
-  - **Dynamic Ecosystem Macro Matrix**: Asynchronous resolution of `{{xlc:home:today}}` / `{{xlc:butler:today}}` (Lv Home reminders), `{{xlc:task:today}}` (Task Horizon), `{{xlc:glean:recent}}` (Lv Glean clips), `{{xlc:contacts:recent}}` (Lv Contacts cards), and `{{xlc:checkin:today}}` (Lv Checkin) with timeout circuit breaking and graceful fallback text when uninstalled;
-  - **Federated Ecosystem Search**: Concurrent multi-plugin queries for reminders, clips, and habits with direct Enter insertion;
-  - **1-Click Push to Lv Home Memo**: Added `📋` promote action on clipboard history cards to create reminders directly in Lv Home;
-  - **Epoch 6 Event Bus Envelope**: Standardized all lifecycle events to `v: 1, source: "xiaolv-common", eventId, at, payload, idempotencyKey` with legacy flat properties retained for 100% backward compatibility.
-- **Automated 24-Step (25 Assertions) Real-Host E2E Testing**:
-  - Full `pnpm e2e:isolated` test pipeline passing 100% across isolated kernel acceptance (12/12), discovery (11/11), and real desktop browser checklist (25/25) with negative verification proof.
-
-### [v0.10.81] — 2026-11-01
-
-v0.10.81 Local Release: Default-on clipboard history with capacity tiers, 1-click clipboard-to-asset promotion with automatic annotation stripping & pinyin alias inference, native Protyle inline slash command expansion, purple highlight ring removal, interactive 4-step onboarding guide, and normalized settings page typography:
-- **Clipboard History Default ON & Capacity Setting (T-0775)**: `clipboardHistoryEnabled` defaults to `true` with zero cloud egress; default capacity of 30 items with 30/50/80/100 presets and strict 100-item cap; includes one-click clear button.
-- **One-Click Promotion from Clipboard to Asset (T-0776)**: Quick `⭐` button on clipboard rows and preview footer; automatically strips trailing `@annotations` (`18588888888@mobile`), `[tax-id]` tags, and `// comments`, storing pure clean payload, title, tags, category `常用`, and auto-derived pinyin alias (`sjh`).
-- **Protyle Inline Slash Direct Trigger (T-0777)**: Native Protyle `/剪贴板历史` (`/jtb`, `/clip`) slash entry; dynamically registers high-frequency library snippets with shortcodes (`:phone`) and aliases (`sjh`) as `⚡ title [shortcode]`, enabling instant in-place insertion right at the cursor without dialog popups.
-- **Complete Elimination of Purple Focus Borders (T-0773)**: Removed `--b3-theme-primary` purple override, dynamically bound all focus rings and active rows to SiYuan native primary theme color (`var(--b3-theme-primary)` / `#3575f0`).
-- **Dedicated Real-World Samples & Step Guide (T-0773)**: 17 production-grade snippets generated on first run with interactive 4-step guide dialog (`guide-dialog.ts`) showing live before/after annotation stripping.
-- **Settings Typography & Template Cards Modernization (T-0774)**: Normalized row typography to 14px body and 12.5px hints; redesigned template packs into bounded, comfortable cards.
-- **Full Verification Suite**: 1182/1182 unit tests, 79/79 interaction audits, 12/12 viewport visibility tests, and 21/21 isolated real-kernel checklist tests all passing.
-
-| Milestone | Highlights | ADR |
-| :--- | :--- | :--- |
-| **v0.10.80** | Multi-paragraph superblock storage container (all 25/25 built-in examples installable), UI surface reduction with searchable "Text Tools" drawers, and multi-zoom viewport gates | [ADR 0165](./docs/adr/0165-superblock-item-container-and-surface-convergence.md) |
-| **v0.10.79** | Single source-of-truth material convergence, `:shortcode` end-to-end closure, Sync Diff & adjacent block probe fixes, and dynamic macro evaluation consistency | [ADR 0164](./docs/adr/0164-full-chain-closure-and-material-convergence.md) |
-| **v0.10.78** | Full-spectrum usability closure, 6 modern visual design systems, and user manual overhaul | [ADR 0163](./docs/adr/0163-github-benchmark-fusion-shortcode-macro-frecency.md) |
-| **v0.10.77** | Export sanitizer options dialog hierarchy cleanup and design token convergence | [ADR 0159](./docs/adr/0159-export-sanitizer-modal-closure.md) |
-| **v0.10.76** | Sync diff visualization modal host mount closure, and settings data management integration | [ADR 0158](./docs/adr/0158-sync-diff-ui-closure.md) |
-| **v0.10.75** | CSV/TSV interactive wizard column mapping closure, dynamic option generation, and automatic initial inference | [ADR 0157](./docs/adr/0157-csv-tsv-wizard-closure.md) |
-| **v0.10.74** | UI backlog full closure, search history horizontal scrolling, optical indicator alignment, and breathable multi-select pill styling | [ADR 0156](./docs/adr/0156-ui-backlog-refinements-and-optical-alignments.md) |
-| **v0.10.73** | Comprehensive entry usability audit, P0 selection caret blockId extraction fix, command palette mode dispatching, and single-item paste queue action | [ADR 0155](./docs/adr/0155-entry-usability-and-closure-hardening.md) |
-| **v0.10.71** | Dock keyboard roving navigation & quick action, CSV to list macro, and URL Query building engine | [ADR 0153](./docs/adr/0153-dock-keyboard-and-formatting-pipeline.md) |
-| **v0.10.70** | Dock category tree state memory, URL component extraction engine, and multi-line prefix/suffix formatting macros | [ADR 0152](./docs/adr/0152-dock-memory-and-formatting-macros.md) |
-| **v0.10.69** | Visual and perceptual layer modernization, unified three-tier design tokens convergence, and accessibility hardening | [ADR 0151](./docs/adr/0151-visual-token-convergence-and-a11y-hierarchy.md) |
-| **v0.10.68** | Dock category tree folding, advanced drag-and-drop modalities, context menu, and end-to-end UX hardening | [ADR 0150](./docs/adr/0150-dock-tree-folding-and-drag-modes.md) |
-| **v0.10.66** | Quality hardening, context-aware context menu, enter-to-create empty state self-healing, and interaction reliability | [ADR 0148](./docs/adr/0148-quality-hardening-callout-preview-and-prototype-defense.md) |
-| **v0.10.65** | Table beautification (`beautifyMarkdownTable`), JSON path query macro (`queryJsonPath` / `{{xlc:json}}`), and Callout formatting | [ADR 0147](./docs/adr/0147-table-beautify-json-macro-and-callouts.md) |
-| **v0.10.64** | Comprehensive quality optimization, zero lifecycle leaks, syntax highlighting fix, and interaction reliability | [ADR 0146](./docs/adr/0146-comprehensive-quality-optimization-and-reliability.md) |
-| **v0.10.63** | Markdown heading numbering/stripping (`numberMarkdownHeadings`), task progress bar macro (`{{xlc:progress}}`), and table matrix transposition | [ADR 0145](./docs/adr/0145-heading-numbers-progressbar-and-transpose-table.md) |
-| **v0.10.62** | Markdown headings to list conversion (`convertHeadingsToList`), list shuffle macro (`shuffleList` / `{{xlc:shuffle}}`), and numeric range line filtering | [ADR 0144](./docs/adr/0144-headings-to-list-shuffle-macro-and-numeric-filter.md) |
-| **v0.10.61** | Number symbol conversion (`convertNumberSymbols`), sensitive keyword censoring (`censorText` / `{{xlc:censor}}`), and Markdown pure code block extraction | [ADR 0143](./docs/adr/0143-number-symbols-censor-macro-and-extract-code.md) |
-| **v0.10.60** | Markdown nested list flattening (`flattenNestedList`), string range masking (`maskTextRange` / `{{xlc:smask}}`), and comprehensive CJK spacing | [ADR 0142](./docs/adr/0142-flatten-list-smask-macro-and-cjk-spacing.md) |
-| **v0.10.59** | Visual width metrics (`measureVisualWidth`), ternary conditional evaluation (`{{xlc:if}}`), and list indentation shifting | [ADR 0141](./docs/adr/0141-visual-width-if-macro-and-shift-indent.md) |
-| **v0.10.58** | Markdown KPI summary card generation (`formatKpiSummaryCard`), realistic random name generator (`{{xlc:randomname}}`), and alphabetical list grouping | [ADR 0140](./docs/adr/0140-kpi-card-random-name-and-alphabet-group.md) |
-| **v0.10.57** | Markdown blockquote flattening & stripping (`flattenMarkdownBlockquotes`), word-level reversal (`{{xlc:revwords}}`), and inline Markdown formatting stripping | [ADR 0139](./docs/adr/0139-flatten-quotes-revwords-and-strip-inline.md) |
-| **v0.10.56** | Markdown footnote re-indexing & bottom grouping (`normalizeMarkdownFootnotes`), backslash escaping (`{{xlc:slash}}`), and delimiter line chunking | [ADR 0138](./docs/adr/0138-footnotes-slash-macro-and-line-chunks.md) |
-| **v0.10.55** | Markdown task status inversion (`invertTaskStatus`), visual width centering (`{{xlc:center}}`), and list delimiter smart conversion | [ADR 0137](./docs/adr/0137-invert-task-center-macro-and-delim-convert.md) |
-| **v0.10.54** | Markdown list pinyin/alphabetical sorting (`sortMarkdownList`), character sequence repetition (`{{xlc:repeat}}`), and visual width line sorting | [ADR 0136](./docs/adr/0136-sort-list-repeat-macro-and-sort-by-width.md) |
-| **v0.10.53** | Code fence language tagging (`setMarkdownCodeFenceLang`), macro pipe delimiter escaping (`{{xlc:escape}}`), and multi-column grid formatting | [ADR 0135](./docs/adr/0135-code-fence-lang-escape-macro-and-grid-columns.md) |
-| **v0.10.52** | Key-value to Markdown table (`keyValueToMarkdownTable`), English plural/singular toggle (`{{xlc:plural}}`), and outline TOC generation | [ADR 0134](./docs/adr/0134-kv-to-table-plural-macro-and-markdown-toc.md) |
-| **v0.10.51** | Markdown table to YAML/key-value (`markdownTableToKeyValue`), Chinese pinyin initials (`{{xlc:initials}}`), and strict blank line normalization | [ADR 0133](./docs/adr/0133-table-to-kv-initials-macro-and-blank-lines.md) |
-| **v0.10.50** | Markdown links conversion & extraction (`convertMarkdownLinks`), UTF-8 byte boundary truncation (`{{xlc:btruncate}}`), and punctuation spacing formatting | [ADR 0132](./docs/adr/0132-markdown-links-btruncate-and-punctuation-spacing.md) |
-| **v0.10.40 ~ v0.10.49** | Punctuation correction, text obfuscation, code comments toggle, unit spacing, brackets balance, set operations, radix conversion, and 30+ pure utility functions | [CHANGELOG.md](./CHANGELOG.md) |
-| **v0.10.0 ~ v0.10.39** | Pure text cleaning toolbox, parameterized form builder, variable preset memory, Omni-Search, and Quicker/Raycast external launcher integration | [CHANGELOG.md](./CHANGELOG.md) |
-| **v0.1.0 ~ v0.9.x** | Native block single-source-of-truth architecture, pinyin search, bi-directional link tracking, export redaction, and core launcher | [CHANGELOG.md](./CHANGELOG.md) |
-
-> 📌 For the full evolution history across 520+ tasks and commits, please refer to the complete [CHANGELOG.md](./CHANGELOG.md).
+> 📌 For the complete version evolution history, please refer to [CHANGELOG.md](./CHANGELOG.md) or [Lv Common Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇).
 </details>
 
 ---
@@ -335,14 +256,14 @@ v0.10.81 Local Release: Default-on clipboard history with capacity tiers, 1-clic
 
 | Plugin | Core Purpose | Repository |
 | :--- | :--- | :--- |
-| **Lv Common** | Content asset layer, template parameterization & instant launcher | [xiaolv-suite/xiaolv-common](https://github.com/xiaolv-suite/xiaolv-common) |
-| **Lv SpeedSwitch** | Workspace navigator and switcher connecting tabs and snippets | [xiaolv-suite/siyuan-speed-switch](https://github.com/xiaolv-suite/siyuan-speed-switch) |
-| **Lv Checkin** | Local-first habit and goal check-in workbench | [xiaolv-suite/siyuan-checkin](https://github.com/xiaolv-suite/siyuan-checkin) |
-| **Lv Contacts** | Relationship network, contact profiles, and interaction logs | [xiaolv-suite/siyuan-contacts](https://github.com/xiaolv-suite/siyuan-contacts) |
-| **Lv Glean** | Clipping and deep reading review management | [xiaolv-suite/siyuan-glean](https://github.com/xiaolv-suite/siyuan-glean) |
-| **Lv Cards** | Native FSRS spaced-repetition engine, atomic card authoring & maintenance | [xiaolv-suite/siyuan-lv-cards](https://github.com/xiaolv-suite/siyuan-lv-cards) |
-| **Lv Exam** | Local exam preparation, test banks, and wrong answer review | [xiaolv-suite/siyuan-exam](https://github.com/xiaolv-suite/siyuan-exam) |
-| **Lv Home** | Family records, living asset ledger, and reminder center | [xiaolv-suite/siyuan-home](https://github.com/xiaolv-suite/siyuan-home) |
+| **Lv Checkin** | Local-first habit tracking, countdowns, and yearly heatmaps | [xiaolv-suite/siyuan-checkin](https://github.com/xiaolv-suite/siyuan-checkin) |
+| **Lv Home** | 1-to-1 `.sy` household archive, expiry alerts, and LifeLog sync | [xiaolv-suite/siyuan-home](https://github.com/xiaolv-suite/siyuan-home) |
+| **Lv Contacts** | One-person-one-doc PRM, offline China map, and pre-meeting briefs | [xiaolv-suite/siyuan-contacts](https://github.com/xiaolv-suite/siyuan-contacts) |
+| **Lv Glean** | Deep reading library, grounded library Q&A, and 4 academic citations | [xiaolv-suite/siyuan-glean](https://github.com/xiaolv-suite/siyuan-glean) |
+| **Lv Cards** | Native FSRS flashcards, SiYuan 3.9 V2 compatibility, and authoring studio | [xiaolv-suite/siyuan-lv-cards](https://github.com/xiaolv-suite/siyuan-lv-cards) |
+| **Lv Exam** | Timed mock exams, targeted wrongbook drills, and A4 dual-column printing | [xiaolv-suite/siyuan-exam](https://github.com/xiaolv-suite/siyuan-exam) |
+| **Lv Common** | Native block snippets, dynamic variable forms, and safe clipboard history | [xiaolv-suite/xiaolv-common](https://github.com/xiaolv-suite/xiaolv-common) |
+| **Lv SpeedSwitch** | Instant tab switcher, sequential snippet stack, snippet lab, and FAB | [xiaolv-suite/siyuan-speed-switch](https://github.com/xiaolv-suite/siyuan-speed-switch) |
 
 ---
 

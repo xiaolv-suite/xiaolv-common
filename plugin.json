@@ -2,7 +2,7 @@
   "name": "xiaolv-common",
   "author": "xiaolv-suite",
   "url": "https://github.com/xiaolv-suite/xiaolv-common",
-  "version": "2026.12.4",
+  "version": "2026.12.5",
   "minAppVersion": "3.8.4",
   "settingsWindow": true,
   "disabledInPublish": false,
@@ -27,7 +27,9 @@
   "readme": {
     "default": "README.md",
     "zh-CN": "README.md",
-    "en-US": "README.en-US.md"
+    "zh_CN": "README.md",
+    "en-US": "README.en-US.md",
+    "en_US": "README.en-US.md"
   },
   "icon": "icon.png",
   "preview": "preview.png",

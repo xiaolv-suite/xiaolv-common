@@ -8,27 +8,32 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.4** ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.5** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
 [![思源笔记](https://img.shields.io/badge/思源笔记-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
+[![Docs](https://img.shields.io/badge/官网文档-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
-[⬇️ 安装方式](#-安装与升级方式) · [🚀 快速上手](#-3-步极速上手指南) · [🖥️ 面板指南](#-工作台与各面板用途指南) · [⚙️ 设置参考](#-设置项说明) · [⌨️ 快捷键](#-常用快捷键速查) · [🔒 数据与隐私](#-数据与隐私)
+[📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) · [⬇️ 安装方式](#-安装与升级方式) · [🚀 快速上手](#-3-步极速上手指南) · [🖥️ 面板指南](#-工作台与各面板用途指南) · [⚙️ 设置参考](#-设置项说明) · [⌨️ 快捷键](#-常用快捷键速查) · [🔒 数据与隐私](#-数据与隐私)
 
 <br/>
 
-<img src="preview.png" alt="小驴常用界面预览" width="880" />
+<img src="preview.png" alt="小驴常用实机界面预览" width="880" />
 
 </div>
 
 ---
 
-## 🚀 本次更新要点（v2026.12.4 · 2026-12-02 生态 Wave 2 全生态升级版）
+## 🚀 本次更新要点（v2026.12.5 · 2026-12-03 生态罗盘动作坞与实机焕新版）
 
-- **UI 专项 P0 修复**：清洗行内标签残留、恢复品牌图标显示并打磨检索与弹窗交互；
-- **全生态 `lv-kit` Wave 2 底座升级**：同步 AV `isDetached` 主键分流与同加密边界/孤儿清理、诊断分离、3.9 原生闪卡图标避让、桌面块助手去延迟、端口防复位与 390px 防溢出，保持 `disabledInPublish: false` 与 0 `:has(`。
+- **动态变量表单、35+ 宏求值与 7 种形态极简体验**：支持 `{{xlc:ask:...}}` 动态交互填参、35+ 宏实时求值、7 种内容形态与极窄单列迷你模式；`local-ui-prefs.ts` 本机布局偏好收敛至 `localStorage`，清洗行内标签残留并恢复品牌图标显示；
+- **全生态 `lv-kit` 共享底座升级**：接入**小驴罗盘与快捷动作坞**（20 项动作 / 3 套场景 / 短别名直触发 / 无代码自定义工坊）、极简统一通知中心（诊断分离）、`Alt+B` 块助手、`lvAiGate` 隐私闸门、设备独占分片跨机容灾（`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`）、SiYuan 3.9 原生闪卡图标避让与 `390px` 防溢出，保持 `disabledInPublish: false` 与 0 `:has(`。
+
+![实机演示](assets/demo-xiaolv-common.webp)
+
+> 📺 查看完整交互教程与高清视频演示：[小驴常用官网文档中心](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) · [全生态联动指南](https://docs.68298100.xyz/40-插件联动指南)
 
 <details>
 <summary>展开查看历史版本更新记录（v2026.12.3 及更早版本 · 完整记录见 CHANGELOG.md）</summary>
@@ -72,13 +77,13 @@
 | 插件名称 | 核心用途 | 官方集市 / 仓库 |
 | :--- | :--- | :--- |
 | **小驴打卡** | 本地优先习惯打卡、日程提醒与多维人生热力图工作台 | [`siyuan-checkin`](https://github.com/xiaolv-suite/siyuan-checkin) |
-| **小驴管家** | 家庭成员中心视角档案、证照保单到期预警与 LifeLog 流水协同 | [`siyuan-home`](https://github.com/xiaolv-suite/siyuan-home) |
-| **小驴人脉** | 一人一文档人际管理、圈层力导向关系网络与会前破冰速览 | [`siyuan-contacts`](https://github.com/xiaolv-suite/siyuan-contacts) |
-| **小驴拾遗** | 剪藏文章深度消化、视线同焦伴生导读与 4 大学术著录 | [`siyuan-glean`](https://github.com/xiaolv-suite/siyuan-glean) |
-| **小驴闪卡** | 原生 FSRS 算法调度、文档内质感序号流与全场景极速制卡 | [`siyuan-lv-cards`](https://github.com/xiaolv-suite/siyuan-lv-cards) |
-| **小驴考试** | 全真模拟考场环境、错题靶向归因复训与苏格拉底启发式 AI 导师 | [`siyuan-exam`](https://github.com/xiaolv-suite/siyuan-exam) |
+| **小驴管家** | 一物一档家庭档案、证照保单到期预警与 LifeLog 流水协同 | [`siyuan-home`](https://github.com/xiaolv-suite/siyuan-home) |
+| **小驴人脉** | 一人一文档人际管理、离线人脉地图与会前破冰速览 | [`siyuan-contacts`](https://github.com/xiaolv-suite/siyuan-contacts) |
+| **小驴拾遗** | 剪藏文章深度消化、读库正文有据问答与 4 大学术著录 | [`siyuan-glean`](https://github.com/xiaolv-suite/siyuan-glean) |
+| **小驴闪卡** | 原生 FSRS 算法调度、SiYuan 3.9 V2 双轨兼容与全场景极速制卡 | [`siyuan-lv-cards`](https://github.com/xiaolv-suite/siyuan-lv-cards) |
+| **小驴考试** | 全真模拟考场环境、错题靶向归因复训与 A4 双栏印卷 | [`siyuan-exam`](https://github.com/xiaolv-suite/siyuan-exam) |
 | **小驴常用** | 思源原生块级常用语、动态变量模板、片段嵌套与安全剪贴板历史 | [`xiaolv-common`](https://github.com/xiaolv-suite/xiaolv-common) |
-| **小驴雷切** | 毫秒级多文档穿透切换、左右双文档实时分栏对照与切片代码画板 | [`siyuan-speed-switch`](https://github.com/xiaolv-suite/siyuan-speed-switch) |
+| **小驴雷切** | 极速页签切换、连续切片暂存栈、片段实验室与智能悬浮球 | [`siyuan-speed-switch`](https://github.com/xiaolv-suite/siyuan-speed-switch) |
 
 💬 **官方交流与需求反馈 QQ 群**：**871707735**（开发者实时在线，欢迎反馈问题、交流使用体验与提交新功能构想）。
 
@@ -217,14 +222,14 @@
 
 - **100% 本地优先**：全部条目与配置保存在您的思源工作空间与插件本地数据目录中，**绝不上云、零遥测、零埋点、零第三方统计 SDK**。
 - **AI 外发隐私闸门**：默认完全关闭 AI 功能；启用后默认走思源内置 AI，外发前会在等待卡片明确标注真实目标去向（`思源内置 AI`、`用户自配域名` 或 `本地 Ollama`）。当您在全生态设置开启「仅思源本体 AI」或关闭本插件共享 Key 授权时，外部 AI 请求将被严格拦截；未开启「允许发送完整正文」时绝不向外发送条目正文。
-- **跨机容灾安全脱敏**：跨机快照仅备份常用条目、模板、触发词规则与偏好设置（压缩写入工作空间资产并由总指针文档引用），**绝不备份本地剪贴板历史记录，并自动熔断剥离任何密码、API Key 与 Token**。
+- **跨机容灾安全脱敏**：跨机快照（`lvSnapshotVault`）按设备独占分片写入 `/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`（`manifest.json` + `xiaolv-common.lvsnap.gz`），仅备份常用条目、模板、触发词规则与偏好设置，**绝不备份本地剪贴板历史记录，自动熔断剥离任何密码、API Key 与 Token，空库永不覆盖非空快照**。
 - **随时可搬走**：条目本体是思源原生块，随工作空间自由同步与备份；可在设置页「立即备份到容灾中心」或通过「全生态跨机恢复向导」一键导出或跨机合并恢复。
 
 ---
 
 ## 🔒 设计安全与已知限制说明
 
-- **条目容器（超级块）**：每个条目是库文档里的一个顶层块，多段正文装进一个超级块，条目元数据只写在这个块的 `custom-xlc-*` 属性上。已在隔离思源内核 `v3.8.12` + 真实思源桌面前端完成写入、读回、更新、删除、5 个示例包逐条回读与 [24 步真实宿主回归清单](scripts/e2e-real-checklist.cjs)（25/25 全部通过）。
+- **条目容器（超级块）**：每个条目是库文档里的一个顶层块，多段正文装进一个超级块，条目元数据只写在这个块的 `custom-xlc-*` 属性上；已在 SiYuan `v3.8.4+` / `v3.9+` 真实桌面与隔离内核全链路上通过写入、读回、更新、删除与示例包等价性验证（更多操作指南见 [小驴常用官网文档中心](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇)）。
 - **零 SQL 核心依赖红线**：严禁调用 `/api/query/sql`，所有块级操作严格使用官方结构化数据 API。
 - **移动端边界**：Android 真实设备触控与图片直接写系统剪贴板受限于移动端宿主沙箱，已做好优雅降级提示。
 
