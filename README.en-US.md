@@ -1,0 +1,274 @@
+<div align="center">
+
+<img src="icon.png" width="88" alt="Lv Common Logo" />
+
+# Lv Common (小驴常用)
+
+> **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
+> Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
+
+**Current Version: v2026.12.5** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+
+[![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
+[![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
+[![SiYuan](https://img.shields.io/badge/SiYuan-%3E%3D%203.8.4-brightgreen.svg)](https://b3log.org/siyuan)
+[![Docs](https://img.shields.io/badge/Docs-docs.68298100.xyz-5e59cb)](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇)
+[![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
+
+<br/>
+
+<img src="preview.png" alt="Lv Common Preview" width="880" />
+
+</div>
+
+---
+
+## 🚀 What's New in v2026.12.5 (2026-12-03 Ecosystem Release)
+
+- **Dynamic Variable Forms (`{{xlc:ask:...}}`), 35+ Macros & Ultra-Narrow Mini Mode**: Interactive prompt cards, 35+ dynamic macros, 7 content forms, and single-column Mini Mode; consolidated `local-ui-prefs.ts` into `localStorage`, sanitized inline tags, and restored brand icons;
+- **Shared `lv-kit` Ecosystem Upgrade**: Integrated **Lv Compass & Quick Action Dock** (20 built-in actions / 3 scene presets / short-alias direct trigger / no-code Custom Action Workshop), minimalist `lvNotify` center (with diagnostic separation), `Alt+B` Block Assistant, `lvAiGate` privacy guard, per-device cross-machine Vault (`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`), and SiYuan 3.9 native flashcard icon avoidance while keeping `disabledInPublish: false` and zero `:has(`.
+
+![Live Demo](assets/demo-xiaolv-common.webp)
+
+> 📺 Full interactive guides & HD video walkthroughs: [Lv Common Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) · [Ecosystem Integration Guide](https://docs.68298100.xyz/40-插件联动指南)
+
+<details>
+<summary>View Historical Release Highlights (v2026.12.3 and earlier)</summary>
+
+- **v2026.12.3 (2026-12-02 Ecosystem Hotfix & Style Isolation Release)**: Cross-version `lv-kit` style isolation (`<style id="lv-chunk-style-...">`), monotonic version guard, and Compass CSS self-healing.
+
+- **v2026.12.2 (2026-12-02 Wave 1B Sharding & Kit UX Release)**: Consolidated `local-ui-prefs.ts` into `localStorage` without polluting `state.json`/Vault, plus `doc#59` minimalist notifications and 7 Compass fixes.
+
+- **v2026.12.1 (2026-12-02 Wave 1A Ecosystem Hardening & Kit Release)**: Integrated `WeakMap`-backed `callerProof` + live host-registry verification and Wave 1A shared `lv-kit` hardening.
+
+- **v2026.12.0 (2026-12-01 Safety Hemostasis & Kit Consistency Release)**: Shared `lv-kit` alignment (`listOpenNotebooksStrict` fail-closed probe) and ecosystem reliability contract sync.
+
+- **v2026.11.1 (2026-11-30 Ecosystem v4.1 CalVer Milestone)**: P0 Quick-Edit/Omni block fidelity & attribute restore, P1 inline expansion token safety, and P2 XSS/target cleanup.
+
+- **v0.10.97 (2026-11-30 v4.0.1 Release)**: Shared `lv-kit` disk persistence for toggles and `make-superblock-card` catalog entry.
+
+- **v0.10.96 (2026-11-30 v4.0 Release)**: Shared `lv-kit` slimming, Task Horizon compatibility, Block Assistant 8px right-slot corridor, and release gate closure.
+
+- **v0.10.95 (2026-11-30 v3.1 Release)**: Build/marketplace fixes, `exam.statsRead` & `captureQuote` bridge closure, `lv-kit` Plan B Block Assistant, and Android/desktop-mirror fixes.
+
+- **v0.10.94 (2026-11-29 V3 Release)**: Native doc-section (`custom-sy` IAL) projection, clipboard privacy shield, prebuilt pinyin indexing, and `lv-kit` v210 R3 UI/Block-Assistant polish.
+
+- **v0.10.93 (2026-11-28 V2 Release)**: Shared `lv-kit` v200 slimming, restored SiYuan `litheness` compass icon, `lvSnapshotVault` disaster recovery, and `lvAiGate` privacy gate.
+
+- **v0.10.92 (2026-11-27 Maintenance Release)**: Graphite-Mist 3-screen redesign, home recent clipboard strip, and multi-round walkthrough polish.
+
+- **v0.10.91 (2026-11-26 Milestone Release)**: Compact topbar & unmasked floating, high-density cards, standalone always-on-top desktop float window, shared Launchpad/AI Router/Block Assistant hubs, `.lv-ai-thinking` AI wait UX, and zero `:has()` / zero heavy-blur 60fps polish.
+</details>
+
+---
+
+## 💡 Why Lv Common?
+
+In our daily writing, coding, communicating, and administrative workflows, we repeatedly type the same information: billing details, customer replies, well-tuned AI prompts, boilerplate SQL, and code snippets.
+
+Traditional solutions fall short:
+- **Pain point 1: External clipboard managers detach from your knowledge base**
+  Data in external tools forms isolated silos without bi-directional links back to notes and loses contextual relevance.
+- **Pain point 2: Static templates cannot adapt to dynamic contexts**
+  Copied templates often require manual edits (client name, date, amount, options), leading to frequent typos.
+- **Pain point 3: High-value snippets across notes are hard to retrieve instantly**
+  Valuable quotes and configs buried in your notes require tedious manual searching, disrupting your workflow.
+
+**Lv Common's Solution**:
+- **Anchored to real SiYuan blocks**: Every item is backed by a native SiYuan block with full metadata attributes and bi-directional links.
+- **Dynamic variables & macro evaluation**: Embed input fields, date math, random options, currency conversion, and data masking directly into templates.
+- **Sub-second Pinyin search & Omni-Search**: Instant recall via initial letter abbreviations, alias Tab direct insertion, and zero-SQL full-notebook search.
+- **Cross-app global usability**: Open APIs, window bridges, and scripts for Quicker, Raycast, and AutoHotkey.
+
+---
+
+## 🎯 Five Primary Use Cases
+
+| Scenario | Typical Content | Key Features |
+| :--- | :--- | :--- |
+| **👩‍💼 Customer Support & Operations** | Canned replies, refund policies, greeting templates | Interactive form cards `{{xlc:ask:name}}`, greeting macro `{{xlc:greeting}}`, privacy data masking `{{xlc:mask}}`, clean plain-text copy |
+| **🤖 AI Prompt Engineering** | Structured CoT prompts, role descriptions, code review rules | Surround selection mode (`⌥⇧W` wraps selected text into prompts), snippet nesting `{{xlc:snippet:...}}`, preset configs |
+| **💻 Development & Engineering** | Boilerplate SQL, Docker/K8s commands, regexes, configs | Code fence retention, JSON/Properties conversion, Base64/URL encoding, hash fingerprints, Tab/space indentation |
+| **📑 Business, Billing & Invoicing** | Corporate tax IDs, bank accounts, quotation templates | Chinese currency uppercase conversion `{{xlc:currency}}`, multi-line numeric sum & average (`sumNumericLines`), TSV to Markdown table |
+| **✍️ Writing & Knowledge Assets** | Academic citation templates, meeting notes, SOP checklists | Pangu spacing (`formatPanguSpacing`), task list batch toggling, line auto-numbering, executive summary extraction |
+
+---
+
+## 📦 Installation & Upgrade
+
+1. **SiYuan Marketplace (Recommended)**: Open `Settings → Marketplace → Plugins` in SiYuan, search for **"Lv Common"** (`小驴常用`), and click Install & Enable.
+2. **Manual Offline Install / Rollback**:
+   - Extract `package.zip` (or rollback archive `package-v0.10.96.zip`) into `<workspace>/data/plugins/xiaolv-common/`;
+   - Enable **Lv Common** in `Settings → Plugins`.
+
+---
+
+## 🚀 3-Step Quick Start
+
+### 1. Configure Library Document
+Upon first launch, an onboarding dialog will appear:
+- **Create Dedicated Library Doc (Recommended)**: Automatically creates a `Common Library` document in an existing notebook;
+- **Create Dedicated Notebook**: Isolates your common assets in a separate notebook;
+- **Bind Existing Document**: Uses any existing document as the storage target.
+
+### 2. Capture Content Assets
+- **Shortcut**: Press `⌥⇧N` (or `Alt+Shift+N`) to open the creation form;
+- **Selection Capture**: Select text in the editor and click the Lv Common icon in the floating toolbar;
+- **Clipboard Assetization**: Switch to `📋 Clipboard` view in the search dialog, select a snippet, and press `Alt+S`;
+- **Omni-Search Capture**: Search all notes in the workspace and press `Alt+S` to capture any block.
+
+### 3. Instant Recall & Invocation
+- **Open Launcher**: Click the top toolbar icon or use the hotkey;
+- **Pinyin Search**: Type initial letters (e.g., `cwbx` for `财务报销`);
+- **Action Matrix**:
+  - `Enter`: Insert directly at current editor cursor;
+  - `Ctrl + Enter` (Mac: `⌘ + Enter`): Copy plain text / rich HTML to clipboard;
+  - `Shift + Enter`: Insert as a live synced embed block;
+  - `Alt + Enter`: Insert as a SiYuan block reference (`((id 'anchor'))`);
+  - `Alt + 1 ~ 9`: Quick insert corresponding row item;
+  - `Alt + Shift + 1 ~ 9`: Quick copy corresponding row item;
+  - `Space`: Open Quick Look centered preview modal.
+
+---
+
+## 🛠️ Core Capabilities & Functions Overview
+
+### 1. Native Block Asset Single Source of Truth
+- **Native Block Storage**: All snippets, templates, and text assets are stored in native SiYuan blocks with `custom-xlc-*` attributes. Zero proprietary sidecar database lock-in; blocks remain searchable, editable, and linkable even without the plugin.
+- **Rich Content Types**: First-class support for Plain Text, Markdown, Code (with auto syntax highlighting), Web URLs, Images, Assets, Block References, and Complex Composite Structures.
+- **Multi-Dimensional Tagging**: Predefined semantic color badges (`Red`, `Orange`, `Green`, `Blue`, `Purple`) alongside infinite hierarchical `/` slash tags for flexible cataloging.
+- **Zero-SQL Redline**: Strictly enforces standard kernel document tree APIs, eliminating `/api/query/sql` to prevent kernel lockups and database corruption.
+
+### 2. Interactive Parameterized Form & Dynamic Macros
+- **On-Demand Variable Forms**: Embed `{{xlc:ask:client_name}}`, `{{xlc:ask:plan|Basic,Pro,VIP}}`, or textareas. Entering hotkey prompts a focused popup with instant preview.
+- **Preset Configuration Memory**: Save frequently used variable combinations (e.g., standard quotation vs. discounted quotation) for 1-click filling without retyping.
+- **Rich Dynamic Macro Engine**:
+  - **Date & Time**: `{{xlc:date}}`, `{{xlc:date|+3d}}`, `{{xlc:date|tomorrow}}`, `{{xlc:timeago|timestamp}}`, `{{xlc:lunar:year}}`;
+  - **Math & Security**: `{{xlc:calc|100*1.13}}` (recursive-descent parser), `{{xlc:password|16}}`, `{{xlc:uuid}}`, `{{xlc:nanoid}}`, `{{xlc:fingerprint}}`, `{{xlc:checksum}}`;
+  - **Text & Transformation**: `{{xlc:currency}}` (Chinese uppercase), `{{xlc:thousands}}`, `{{xlc:radix}}`, `{{xlc:case:camel}}`, `{{xlc:obfuscate}}`, `{{xlc:plural}}`, `{{xlc:initials}}`, `{{xlc:truncate}}`, `{{xlc:btruncate}}`, `{{xlc:mask}}`, `{{xlc:smask}}`, `{{xlc:censor}}`, `{{xlc:pad}}`, `{{xlc:seq}}`, `{{xlc:repeat}}`, `{{xlc:center}}`, `{{xlc:slash}}`, `{{xlc:revwords}}`, `{{xlc:randomname}}`, `{{xlc:if}}`, `{{xlc:shuffle}}`;
+  - **Structure & Context**: `{{xlc:snippet:title}}` nested expansion, `{{xlc:selection}}` selection surround placeholder, `{{xlc:template}}` key-value interpolation.
+
+### 3. Sub-Second Pinyin Retrieval & Omni-Search Penetration
+- **Full Pinyin & Initial Abbreviation Indexing**: Search `cwbx` to immediately match `财务报销`, with real-time matched character highlights.
+- **Workspace-Wide Omni-Search**: Search all blocks across the entire workspace notebook library via `@` or `/` prefix; assetize high-value snippets into Common Library with `Alt+S`.
+- **Frecency Intelligent Ranking**: Merges access frequency with time decay (recent 24h, 7d, 30d, 90d weights) to ensure most relevant items float to the top.
+- **Recall Alias Direct Insertion**: Assign short aliases (e.g. `addr`) to items; type in editor and press `Tab` to insert instantly without opening search modal.
+
+### 4. Universal Clipboard & Text Cleansing Engine
+- **80+ Pure Utility Functions**: Clean and transform text in 1 click from search dialog action menu or creation form toolbar.
+- **CJK Typography Formatting**: Pangu Chinese-English spacing, punctuation correction, NBSP and trailing whitespace stripping, CJK visual width measurement.
+- **Markdown Document Processing**: Heading-list bidirectional conversion, table column alignment & key-value/CSV conversion, footnote re-indexing, code fence language tagging, blockquote flattening, inline formatting stripping, task list status inversion & progress tracking.
+- **List & Data Processing**: Numeric range filtering, list shuffling, list indentation shifting, alphabetical grouping, delimiter sniffing & conversion, deduplication with count.
+
+### 5. Multi-Mode Output Matrix & Quick Look
+- **5-Way Insertion Matrix**:
+  - `Enter`: Insert plain/Markdown text directly into editor cursor;
+  - `Ctrl + Enter` (Mac: `⌘ + Enter`): Copy plain text or rich HTML to system clipboard;
+  - `Shift + Enter`: Insert as a live synchronized embed block (`{{id}}`);
+  - `Alt + Enter`: Insert as a standard bi-directional block reference (`((id 'anchor'))`);
+  - `⌥ + ⇧ + W`: Wrap current selected editor text with snippet template (Surround Mode).
+- **Sequential Paste Queue (Stacking)**: Multi-select items to form a queue, then sequentially paste items one by one with `⌥⇧Q`.
+- **Quick Look Immersive Modal**: Press `Space` in launcher to open centered large-card preview with syntax highlighting.
+
+### 6. Cross-Application Ecosystem & Protocol Bridges
+- **Global External Launcher Direct Access**: Support external tools (Quicker, Raycast, Alfred, AutoHotkey) invoking `window.xiaolvCommon.insertCommonItem()` or protocol commands.
+- **Lv Plugin Family Interoperability**: Seamlessly bridges with Lv SpeedSwitch, Lv Checkin, Lv Contacts, Lv Glean, and Lv Exam via the standardized `xiaolv-common/v1` protocol.
+
+### 7. Local-First Privacy, AI Gate & Snapshot Vault
+- **100% Local-First**: All snippets and settings live in your SiYuan workspace and local plugin storage — **zero telemetry, zero tracking, zero analytics SDKs**.
+- **Unified AI Privacy Gate**: AI features are off by default. Wait cards explicitly label the real destination (`SiYuan Built-in AI`, `User Custom Domain`, or `Local Ollama`). Enabling SiYuan-only AI mode or revoking shared-key permission hard-blocks external AI requests.
+- **Cross-Device Snapshot Vault**: `lvSnapshotVault` saves per-device isolated shards under `/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/` (`manifest.json` + `xiaolv-common.lvsnap.gz`), backing up your common library, templates, trigger rules, and preferences while **strictly excluding clipboard history, stripping any passwords/API keys/tokens, and never overwriting non-empty snapshots from an empty store**.
+
+---
+
+## ⚙️ Settings Reference
+
+| Section | Setting | Default | Description |
+| :--- | :--- | :--- | :--- |
+| **📦 Library** | Library Mode & Target | Unconfigured | Choose Dedicated Doc (recommended), Independent Notebook, or Document Tree |
+| **⚙️ Preferences** | Prompt for Variables (`promptVariables`) | `true` | Prompt a fill-in card when an item contains `{{xlc:ask:...}}` / `{{input:...}}` |
+| **⚙️ Preferences** | Record Usage (`recordUsage`) | `true` | Track usage count & recency locally for Frecency ranking and ROI insights |
+| **⚙️ Preferences** | Clear Variable Memory | On-demand | Clear locally remembered variable prefill history without touching templates |
+| **🤖 AI Assistant** | Enable AI / Share Content | `false` | Reuse SiYuan's configured AI model (zero plugin API keys) for tidy, draft, and `?` search |
+| **🔍 Search** | Pinyin Search / Dynamic Placeholders | `true` | Enable Chinese Pinyin matching and `{{xlc:...}}` macro evaluation on insert/copy |
+| **🏥 Health Doctor** | Run Health Check | On-demand | Diagnose snippet cycles, missing child snippets, broken placeholders, and dead links |
+| **💾 Data & Sync** | Export / Import / Sync Diff | On-demand | JSON backup, Markdown pack (with privacy sanitizer), CSV/TSV wizard, Espanso import, and Diff merge |
+
+---
+
+## ❓ Frequently Asked Questions (FAQ)
+
+- **Q1: Where is my data stored? Will uninstalling the plugin lose my snippets?**
+  All items are stored as real SiYuan blocks inside your chosen library document/notebook with `custom-xlc-*` block attributes. Even if you uninstall the plugin, your notes and blocks remain intact.
+- **Q2: Can I save multi-paragraph bodies, lists, and tables?**
+  Yes. Since v0.10.80 a multi-paragraph body is stored inside **one superblock** in the library document, so creating, editing, importing, and the example packs are no longer limited to a single line; all 25 built-in examples install. The only rule: a body line may not start with `{{{` / `}}}` (superblock boundary markers); put them in a code fence if needed. Legacy multi-part items from early versions stay readable with read-only bodies.
+- **Q3: How do `:shortcode` triggers work?**
+  Assign a shortcode like `:wk` or `:bug` when creating/editing an item (or import from Espanso). Typing `:wk` in search boosts it to the top (+500) and lets you press `Tab` or `Enter` to insert immediately.
+
+---
+
+## 🔒 Security Baseline & Known Boundaries
+
+- **Item container (superblock)**: Each item is one top-level block in the library document; multi-paragraph bodies live inside one superblock and item metadata stays on that block's `custom-xlc-*` attributes. End-to-end write, read-back, update, delete, and example pack round-trips are verified on SiYuan `v3.8.4+` / `v3.9+` kernels and real desktop frontends (full user guide at [Lv Common Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇)).
+- **Zero-SQL Redline**: Strictly zero calls to `/api/query/sql`; all operations rely on official structured APIs.
+- **Mobile Environment**: Touch and image clipboard operations on Android operate under graceful fallbacks.
+
+---
+
+## 🆕 Historical Release Highlights
+
+<details>
+<summary><b>📜 View Historical Release Highlights (v0.10.84 and earlier · Full history in CHANGELOG.md)</b></summary>
+
+- **v0.10.84 ~ v0.10.80**: Launchpad convergence debounce, Epoch 7 ecosystem hubs (`lvNotify` / `lvTicker` / `withDocLock` / `lvSurfaceStack` / `lvAi` / `lvActivity` / `lvBackup` / `lvOmnisearch`), Starter Packs Hub, Floating Mini Mode (`Alt+M`), clipboard-to-asset promotion, Protyle inline `/clip` slash triggers, and multi-paragraph superblock item containers.
+- **v0.10.0 ~ v0.10.79**: Pure text cleansing toolbox (80+ utility functions), `:shortcode` triggers, Sync Diff & CSV/TSV wizards, and native block single-source-of-truth storage.
+
+> 📌 For the complete version evolution history, please refer to [CHANGELOG.md](./CHANGELOG.md) or [Lv Common Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇).
+</details>
+
+---
+
+## ⌨️ Shortcut Reference
+
+| Windows/Linux | macOS | Context | Description |
+| :--- | :--- | :--- | :--- |
+| `Alt + Shift + N` | `⌥ + ⇧ + N` | Global | Open new item creation form |
+| `Alt + Shift + V` | `⌥ + ⇧ + V` | Global | Fast capture clipboard content into library |
+| `Alt + Shift + W` | `⌥ + ⇧ + W` | Editor | Surround current selected text with template |
+| `Alt + Shift + Q` | `⌥ + ⇧ + Q` | Global | Paste next item from continuous paste queue |
+| `Enter` | `Enter` | Launcher | Insert selected item at editor cursor |
+| `Ctrl + Enter` | `⌘ + Enter` | Launcher | Copy selected item as text/rich-text to clipboard |
+| `Shift + Enter` | `Shift + Enter` | Launcher | Insert selected item as live synced embed block |
+| `Alt + Enter` | `⌥ + Enter` | Launcher | Insert selected item as standard block reference |
+| `Alt + 1 ~ 9` | `⌥ + 1 ~ 9` | Launcher | Lightning insert: insert corresponding numbered item |
+| `Alt + Shift + 1 ~ 9` | `⌥ + ⇧ + 1 ~ 9` | Launcher | Lightning copy: copy corresponding numbered item |
+| `Space` | `Space` | Launcher | Open/close centered Quick Look preview modal |
+| `Tab` | `Tab` | Launcher | Quick recall alias match or toggle focus to preview |
+| `Alt + S` | `⌥ + S` | Launcher | Capture clipboard snippet or note block into library |
+| `Alt + M` | `⌥ + M` | Launcher | Toggle ultra-compact Floating Mini Mode / standard mode |
+| `Alt + T` | `⌥ + T` | Launcher | Cycle search scopes (All / Common / Recent / Star / Clip / Omni) |
+| `Alt + P` | `⌥ + P` | Launcher | Toggle pin window mode for continuous usage |
+| `Alt + Shift + D` | `⌥ + ⇧ + D` | Global | Toggle open/close snippet Dock panel |
+
+---
+
+## 🐴 Lv Plugin Ecosystem
+
+| Plugin | Core Purpose | Repository |
+| :--- | :--- | :--- |
+| **Lv Checkin** | Local-first habit tracking, countdowns, and yearly heatmaps | [xiaolv-suite/siyuan-checkin](https://github.com/xiaolv-suite/siyuan-checkin) |
+| **Lv Home** | 1-to-1 `.sy` household archive, expiry alerts, and LifeLog sync | [xiaolv-suite/siyuan-home](https://github.com/xiaolv-suite/siyuan-home) |
+| **Lv Contacts** | One-person-one-doc PRM, offline China map, and pre-meeting briefs | [xiaolv-suite/siyuan-contacts](https://github.com/xiaolv-suite/siyuan-contacts) |
+| **Lv Glean** | Deep reading library, grounded library Q&A, and 4 academic citations | [xiaolv-suite/siyuan-glean](https://github.com/xiaolv-suite/siyuan-glean) |
+| **Lv Cards** | Native FSRS flashcards, SiYuan 3.9 V2 compatibility, and authoring studio | [xiaolv-suite/siyuan-lv-cards](https://github.com/xiaolv-suite/siyuan-lv-cards) |
+| **Lv Exam** | Timed mock exams, targeted wrongbook drills, and A4 dual-column printing | [xiaolv-suite/siyuan-exam](https://github.com/xiaolv-suite/siyuan-exam) |
+| **Lv Common** | Native block snippets, dynamic variable forms, and safe clipboard history | [xiaolv-suite/xiaolv-common](https://github.com/xiaolv-suite/xiaolv-common) |
+| **Lv SpeedSwitch** | Instant tab switcher, sequential snippet stack, snippet lab, and FAB | [xiaolv-suite/siyuan-speed-switch](https://github.com/xiaolv-suite/siyuan-speed-switch) |
+
+---
+
+## 💬 Community & Feedback
+
+- **Community & Feedback QQ Group**: **871707735**
+- **Issue Tracker**: [GitHub Issues](https://github.com/xiaolv-suite/xiaolv-common/issues)
+- **License**: [MIT License](./LICENSE)
