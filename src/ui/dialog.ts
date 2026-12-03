@@ -54,7 +54,7 @@ import {getRecommendedEntries, DocumentContext} from "../model/contextual-recomm
 import {callBridge, getBridgeSafely} from "../ecosystem-bridge-kit";
 import {getCommonBridgeCallerProof} from "../service/bridge-caller-proof";
 import {getClipboardTimeGroup, MiniPosition, calculateMagneticSnap} from "../model/storage";
-import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, DEFAULT_PRESET_CATEGORIES, getDefaultPresetEntries} from "../service/prompt-pack";
+import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, getDefaultPresetEntries} from "../service/prompt-pack";
 import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
 import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee} from "../model/mini-mode";
 import {DesktopFloatHandle, isElectronFloatAvailable, openDesktopFloatWindow} from "./desktop-float-window";
@@ -332,7 +332,7 @@ export class CommonSearchDialog {
     /** 迷你悬浮条停留坐标与折叠状态（CAND-022 / CAND-023） */
     private miniPosition?: MiniPosition;
     private miniCollapsed = false;
-    private miniViewTab: "home" | "common" | "clipboard" | "favorites" = "home";
+    private miniViewTab: "home" | "clipboard" | "favorites" = "home";
     private miniViewTabsEl: HTMLElement | null = null;
     private collapsedPillEl: HTMLElement | null = null;
     private miniHeroCardEl: HTMLElement | null = null;
@@ -1211,15 +1211,14 @@ export class CommonSearchDialog {
 
         searchBlock.appendChild(search);
 
-        // 迷你悬浮顶层视图页签栏：清晰分离「首页 / 常用语 / 剪贴板 / 星标」
+        // 迷你悬浮顶层视图页签栏：清晰分离「全部常用 / 最近剪贴板 / 置顶」
         const miniViewTabs = document.createElement("div");
         miniViewTabs.className = "xlc-mini-view-tabs";
         miniViewTabs.dataset.xlcControl = "search.mini.view-tabs";
         miniViewTabs.setAttribute("role", "tablist");
         miniViewTabs.setAttribute("aria-label", "迷你视图切换");
-        const tabDefs: Array<{key: "home" | "common" | "clipboard" | "favorites"; label: string}> = [
+        const tabDefs: Array<{key: "home" | "clipboard" | "favorites"; label: string}> = [
             {key: "home", label: "全部常用"},
-            {key: "common", label: "常用语"},
             {key: "clipboard", label: "最近剪贴板"},
             {key: "favorites", label: "置顶"},
         ];
@@ -1549,13 +1548,14 @@ export class CommonSearchDialog {
         gmTypeSelect.setAttribute("aria-label", "按类型筛选");
         const gmTypeOpts: Array<{value: string; label: string}> = [
             {value: "", label: "类型：全部"},
-            {value: "text", label: "片段模板"},
-            {value: "blockref", label: "文档与块"},
-            {value: "url", label: "常用网址"},
-            {value: "code", label: "快捷命令"},
+            {value: "text", label: "纯文本"},
             {value: "markdown", label: "Markdown"},
-            {value: "image", label: "图片素材"},
-            {value: "asset", label: "文档附件"},
+            {value: "blockref", label: "块引用"},
+            {value: "structure", label: "块结构"},
+            {value: "url", label: "网址"},
+            {value: "code", label: "代码"},
+            {value: "image", label: "图片"},
+            {value: "asset", label: "附件"},
         ];
         for (const optDef of gmTypeOpts) {
             const opt = document.createElement("option");
@@ -9875,21 +9875,19 @@ export class CommonSearchDialog {
     }
 
     /**
-     * 切换迷你顶层视图页签：首页(剪贴板多条+常用语) / 常用语 / 剪贴板 / 星标
+     * 切换迷你顶层视图页签：全部常用(剪贴板速览+常用语) / 最近剪贴板 / 置顶，并重置残留分类筛选
      */
-    private switchMiniViewTab(tab: "home" | "common" | "clipboard" | "favorites"): void {
+    private switchMiniViewTab(tab: "home" | "clipboard" | "favorites"): void {
         this.miniViewTab = tab;
         const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+        this.activeCategoryPath = "";
+        this.featuredViewActive = false;
+        if (categorySelect) categorySelect.value = "";
+        this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
         if (tab === "clipboard") {
             this.currentScope = "clipboard";
-            this.activeCategoryPath = "";
-            if (categorySelect) categorySelect.value = "";
-            this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
         } else if (tab === "favorites") {
             this.currentScope = "favorites";
-            this.activeCategoryPath = "";
-            if (categorySelect) categorySelect.value = "";
-            this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
         } else {
             this.currentScope = "all";
         }
@@ -10133,7 +10131,7 @@ export class CommonSearchDialog {
         if (!this.miniCategoryChipsEl) return;
         this.miniCategoryChipsEl.replaceChildren();
 
-        const showCats = this.miniMode && !this.deps.isMobile() && (this.miniViewTab === "home" || this.miniViewTab === "common");
+        const showCats = this.miniMode && !this.deps.isMobile() && this.miniViewTab === "home";
         if (this.miniCategoryChipsWrapEl) {
             this.miniCategoryChipsWrapEl.style.display = showCats ? "flex" : "none";
         }
@@ -10185,7 +10183,7 @@ export class CommonSearchDialog {
                     const nextCat = currentCatFilter === chip.catVal ? "" : (chip.catVal || "");
                     this.currentScope = "all";
                     if (this.miniViewTab === "clipboard" || this.miniViewTab === "favorites") {
-                        this.miniViewTab = "common";
+                        this.miniViewTab = "home";
                     }
                     this.activeCategoryPath = nextCat;
                     if (categorySelect) categorySelect.value = nextCat;
@@ -11582,8 +11580,7 @@ export class CommonSearchDialog {
         const body = this.categoryTreeBodyEl;
         body.replaceChildren();
 
-        const rawCats = categories || this.cachedCategories || [];
-        const cats = rawCats.length > 0 ? rawCats : DEFAULT_PRESET_CATEGORIES;
+        const cats = categories || this.cachedCategories || [];
 
         // 1. 系统置顶视图项：全部、收藏、最近
         const systemGroup = document.createElement("div");
@@ -11686,12 +11683,6 @@ export class CommonSearchDialog {
                 if (r.category) {
                     countsMap.set(r.category, (countsMap.get(r.category) || 0) + 1);
                 }
-            }
-            if (countsMap.size === 0) {
-                countsMap.set("问候礼貌", 3);
-                countsMap.set("商务财务", 3);
-                countsMap.set("售后沟通", 2);
-                countsMap.set("研发效率", 2);
             }
 
             const treeNodes = buildHierarchyTree(cats, countsMap);
@@ -12813,8 +12804,15 @@ export class CommonSearchDialog {
     private renderGmRailGroups(): void {
         if (!this.gmRailGroupsEl) return;
         this.gmRailGroupsEl.replaceChildren();
-        const rawCats = this.cachedCategories || [];
-        const cats = rawCats.length > 0 ? rawCats : DEFAULT_PRESET_CATEGORIES;
+        const cats = this.cachedCategories || [];
+        if (cats.length === 0) {
+            const emptyHint = document.createElement("div");
+            emptyHint.className = "xlc-cat-empty-hint";
+            emptyHint.textContent = this.dualT("dualPanel.emptyGroups", "暂无自定义分组");
+            this.gmRailGroupsEl.appendChild(emptyHint);
+            this.syncGmChrome();
+            return;
+        }
         for (const cat of cats) {
             const btn = document.createElement("button");
             btn.type = "button";

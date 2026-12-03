@@ -71,19 +71,22 @@ export function mapItemTypeToIconKind(itemType: ItemType | string | undefined): 
 
 export function getGmTypeLabel(itemType: ItemType | string | undefined): string {
     switch (itemType) {
+        case "markdown":
+            return "Markdown";
         case "blockref":
+            return "块引用";
         case "structure":
-            return "文档与块";
+            return "块结构";
         case "url":
-            return "常用网址";
+            return "网址";
         case "code":
-            return "快捷命令";
+            return "代码";
         case "image":
-            return "图片素材";
+            return "图片";
         case "asset":
-            return "文档附件";
+            return "附件";
         default:
-            return "片段模板";
+            return "纯文本";
     }
 }
 

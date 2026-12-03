@@ -1,6 +1,7 @@
 {
   "pluginName": "LvCommon",
   "contentLabel": "Content (Markdown)",
+  "open": "Open LvCommon",
   "openSearch": "Open LvCommon",
   "saveSelection": "Save selected content",
   "insertCmd": "Search and insert common item",
@@ -256,6 +257,7 @@
   "importPolicySkip": "Skip duplicates (keep existing)",
   "importPolicyOverwrite": "Overwrite duplicates",
   "importPolicyRename": "Keep both (new id)",
+  "importCompleteClose": "Done & Close",
   "importPreview": "File contains %s items; %s invalid entries will be skipped. Choose conflict policy:",
   "insertToDoc": "Insert into chosen doc",
   "insertToDocPick": "Pick target doc (type to search)",

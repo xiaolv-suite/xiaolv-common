@@ -217,10 +217,8 @@ export function openCaptureFormDialog(
 
     const typeSelect = document.createElement("select");
     typeSelect.id = typeSelectId;
-    typeSelect.className = "b3-select xlc-form-type xlc-gm-type-select-hidden";
+    typeSelect.className = "b3-select xlc-form-type xlc-gm-type-select";
     typeSelect.dataset.xlcControl = "capture.type";
-    typeSelect.tabIndex = -1;
-    typeSelect.setAttribute("aria-hidden", "true");
     typeSelect.setAttribute("aria-label", t("type"));
     for (const it of ["text", "markdown", "url", "code", "image", "asset", "blockref", "structure"] as ItemType[]) {
         const opt = document.createElement("option");
@@ -232,7 +230,7 @@ export function openCaptureFormDialog(
 
     const chipDefs: Array<{key: string; label: string; targetType: ItemType; matches: ItemType[]}> = [
         {key: "snippet", label: "片段模板", targetType: "text", matches: ["text", "markdown"]},
-        {key: "block", label: "文档与块", targetType: "blockref", matches: ["blockref", "structure", "image", "asset"]},
+        {key: "block", label: "文档与块", targetType: overrides?.targetBlockId ? "blockref" : "structure", matches: ["blockref", "structure", "image", "asset"]},
         {key: "url", label: "常用网址", targetType: "url", matches: ["url"]},
         {key: "command", label: "快捷命令", targetType: "code", matches: ["code"]},
     ];

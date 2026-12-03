@@ -221,8 +221,10 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
         {id: "xlc-settings-ai", label: "AI 模型"},
         {id: "xlc-settings-prefs", label: "偏好设置"},
         {id: "xlc-settings-search", label: "搜索配置"},
+        {id: "xlc-settings-saved-views", label: "常用视图"},
         {id: "xlc-settings-health", label: "健康体检"},
         {id: "xlc-settings-ext", label: "外部联动"},
+        {id: "xlc-settings-providers", label: "其他插件内容"},
         {id: "xlc-settings-data", label: "导入导出"},
     ];
     // 激活态统一入口：点击导航与滚动感知（scroll-spy）共用，避免两处口径漂移。
@@ -645,6 +647,7 @@ async function openPackExportDialog(ctx: SettingsUiContext): Promise<void> {
     cancelBtn.dataset.xlcControl = "settings.pack-export.cancel";
     cancelBtn.textContent = t("cancel");
     cancelBtn.setAttribute("aria-label", t("cancel"));
+    cancelBtn.addEventListener("click", () => dialog.destroy());
     actions.appendChild(cancelBtn);
     const exportBtn = document.createElement("button");
     exportBtn.type = "button";
@@ -1210,6 +1213,7 @@ function buildInsertSection(ctx: SettingsUiContext, root: HTMLElement): void {
 function buildProviderSection(ctx: SettingsUiContext, root: HTMLElement): void {
     const t = ctx.t;
     const provSec = document.createElement("div");
+    provSec.id = "xlc-settings-providers";
     provSec.className = "xlc-form-field xlc-card";
     const provLabel = document.createElement("span");
     provLabel.className = "xlc-form-label";
@@ -2463,6 +2467,7 @@ function buildSearchSection(ctx: SettingsUiContext, root: HTMLElement): void {
 function buildSavedViewsSection(ctx: SettingsUiContext, root: HTMLElement, beforeOpen?: () => void): void {
     const t = ctx.t;
     const sec = document.createElement("div");
+    sec.id = "xlc-settings-saved-views";
     sec.className = "xlc-form-field xlc-card xlc-saved-views";
     sec.dataset.xlcControl = "settings.saved-views";
     const label = document.createElement("span");
@@ -4164,6 +4169,9 @@ export function openImportPolicyDialog(
                 policyCards.forEach((card) => {
                     card.removeAttribute("aria-busy");
                 });
+                doneBtn.classList.add("xlc-btn-primary");
+                doneBtn.textContent = t("importCompleteClose") || "完成并关闭";
+                doneBtn.focus();
             }
         } catch (err) {
             // 执行期失败≠校验失败：写入可能已部分完成，文案不得谎称「原始数据未改动」。
@@ -4188,6 +4196,16 @@ export function openImportPolicyDialog(
             });
         }
     };
+    const policyActions = document.createElement("div");
+    policyActions.className = "xlc-form-actions";
+    const doneBtn = document.createElement("button");
+    doneBtn.type = "button";
+    doneBtn.className = "b3-button";
+    doneBtn.dataset.xlcControl = "settings.import.done";
+    doneBtn.textContent = t("close");
+    doneBtn.addEventListener("click", () => dialog.destroy());
+    policyActions.appendChild(doneBtn);
+
     // 策略卡（原型屏 8）：标题+说明+推荐档高亮；逐卡整行可点
     const policyList = document.createElement("div");
     policyList.className = "xlc-policy-list";
@@ -4249,6 +4267,7 @@ export function openImportPolicyDialog(
     }
     wrap.appendChild(policyList);
     wrap.appendChild(receiptHint);
+    wrap.appendChild(policyActions);
 
     wrap.addEventListener("keydown", (e) => {
         if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;

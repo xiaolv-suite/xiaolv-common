@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.5** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.6** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,9 +26,9 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.5 · 2026-12-03 生态罗盘动作坞与实机焕新版）
+## 🚀 本次更新要点（v2026.12.6 · 2026-12-03 竖排防挤压、9 项缺陷清零与罗盘 Phase 3 版）
 
-- **动态变量表单、35+ 宏求值与 7 种形态极简体验**：支持 `{{xlc:ask:...}}` 动态交互填参、35+ 宏实时求值、7 种内容形态与极窄单列迷你模式；`local-ui-prefs.ts` 本机布局偏好收敛至 `localStorage`，清洗行内标签残留并恢复品牌图标显示；
+- **动态变量表单、35+ 宏求值与 8 种形态极简体验**：支持 `{{xlc:ask:...}}` 动态交互填参、35+ 宏实时求值、8 种内容形态与极窄单列迷你模式；`local-ui-prefs.ts` 本机布局偏好收敛至 `localStorage`，清洗行内标签残留并恢复品牌图标显示；
 - **全生态 `lv-kit` 共享底座升级**：接入**小驴罗盘与快捷动作坞**（20 项动作 / 3 套场景 / 短别名直触发 / 无代码自定义工坊）、极简统一通知中心（诊断分离）、`Alt+B` 块助手、`lvAiGate` 隐私闸门、设备独占分片跨机容灾（`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`）、SiYuan 3.9 原生闪卡图标避让与 `390px` 防溢出，保持 `disabledInPublish: false` 与 0 `:has(`。
 
 ![实机演示](assets/demo-xiaolv-common.webp)
@@ -106,7 +106,7 @@
 
 ### 1. 思源原生内容资产层（Zero-SQL 安全真源）
 - **条目即思源原生块**：条目本体就是你笔记库里的真实块，元数据通过 `custom-xlc-*` 属性存储，超级块（Superblock）承载多段图文与代码围栏，随工作空间自由同步与备份。
-- **7 种全形态支持**：纯文本 (Text)、Markdown、代码块 (Code)、网址 (URL)、图片 (Image)、资源文件 (Asset)、块引用 (Blockref) 与超级块结构 (Structure)。
+- **8 种全形态支持**：纯文本 (`text`)、Markdown (`markdown`)、代码块 (`code`)、网址 (`url`)、图片 (`image`)、附件 (`asset`)、块引用 (`blockref`) 与块结构 (`structure`)。
 - **富文本原生预览与 Callout 提示**：内置零安全隐患的富文本渲染器，原生支持代码高亮着色、Markdown 任务清单交互样式、表格多列对齐与 Callout 告警卡片化预览（💡 NOTE、🚀 TIP、⚠️ WARNING 等）。
 - **智能热度混合排序 (Frecency)**：结合使用频次与时间衰减阶梯（24小时/7天/30天/90天），高频常用条目自适应置顶。
 
@@ -145,7 +145,7 @@
 
 ### 1. 配置内容库
 首次启动插件时，系统会自动弹出引导卡片：
-- **新建专用库文档（推荐）**：在现有笔记本中一键创建名为 `小驴常用库` 的专属归档文档；
+- **新建专用库文档（推荐）**：在现有笔记本中一键创建名为 `常用内容库` 的专属归档文档；
 - **绑定已有文档**：选择已有任意文档作为常用语存放地。
 
 ### 2. 录入与资产沉淀
@@ -185,13 +185,19 @@
 
 | 分组 | 设置项名称 | 配置键 | 默认值 | 推荐与影响说明 |
 | :--- | :--- | :--- | :---: | :--- |
-| **库与存储** | 常用库文档 ID | `libraryDocId` | `自动生成` | 绑定存放常用条目超级块的思源文档，可在引导向导中随时重设 |
-| **检索偏好** | 默认检索范围 | `defaultScope` | `all` | `all`（全部常用库）、`current-doc`（当前文档）或 `clipboard`（剪贴板历史） |
-| **剪贴板** | 剪贴板历史采集 | `clipboardHistoryEnabled` | `true` | 开启后自动在内存中暂存近期复制历史，支持一键沉淀为常用语 |
-| **剪贴板** | 剪贴板容量上限 | `clipboardCapacity` | `30` | 内存中保留的最大复制历史条数（可选 30 / 50 / 100 档位） |
-| **界面交互** | 默认展示形态 | `viewMode` | `palette` | `palette`（标准大弹窗）或 `mini`（极窄单列迷你模式） |
-| **快捷调用** | 别名唯一匹配 Tab 直达 | `tabExactAlias` | `true` | 输入词与某条目别名完全一致且唯一时，按 `Tab` 键秒级插入 |
-| **排版习惯** | 插入时自动盘古空格 | `panguSpacingOnInsert` | `false` | 插入正文时自动在中英文与数字之间补齐标准排版空格 |
+| **库与存储** | 常用库配置 | `libraryConfig`（`containerDocIds` / `notebookIds`） | `未配置` | 绑定存放常用条目超级块的思源文档、文档树或独立笔记本，可在设置页随时切换 |
+| **偏好设置** | 插入前询问变量 | `insert.promptVariables` | `true` | 当条目含 `{{xlc:ask:...}}` / `{{input:...}}` 时自动弹出交互填参卡片 |
+| **偏好设置** | 记录使用次数 | `insert.recordUsage` | `true` | 本地记录条目调用频次与时间用于热度排序，不离开本机 |
+| **剪贴板** | 剪贴板历史采集 | `clipboardHistoryEnabled` | `true` | 开启后在内存中暂存近期复制历史，支持一键转存为常用条目 |
+| **剪贴板** | 剪贴板容量上限 | `clipboardHistoryLimit` | `30` | 剪贴板历史保留条数（支持 30 / 50 / 80 / 100 或自定义 10–100 条） |
+| **剪贴板** | 剪贴板智能匹配 | `clipboardSmartMatchEnabled` | `false` | 可选开启，基于当前剪贴板内容提示关联常用条目 |
+| **搜索配置** | 拼音模糊检索 | `search.pinyin` | `true` | 支持全拼与拼音首字母缩写快速匹配（如 `cwbx` → `财务报销`） |
+| **搜索配置** | 动态占位符求值 | `search.placeholders` | `true` | 插入/复制时自动计算 `{{xlc:...}}` 动态宏，库文档内始终保留模板原文 |
+| **搜索配置** | 文档标题分段聚合 | `search.docSectionEnabled` / `search.docSectionHeadingLevel` | `true` / `2` | 按库文档 `##`（或 `###`）标题分段自动聚合为可检索常用条目 |
+| **搜索配置** | 全库标签只读投影 | `search.tagProjectionEnabled` | `true` | 只读投影全库带 `#常用语#` 标签的块到检索结果 |
+| **搜索配置** | 编辑器行内简码展开 | `search.inlineShortcodeExpand` | `false` | 可选开启，在 Protyle 编辑器中输入 `:简码` 触发轻量自展开 |
+| **界面形态** | 极窄迷你悬浮模式 | `search.miniMode` | `false` | 切换标准大弹窗与极窄单列无遮罩迷你悬浮窗 |
+| **AI 模型** | 启用 AI 助手 | `ai.enabled` / `ai.shareContent` | `false` / `false` | 默认关闭；开启后复用思源内置 AI 或兼容配置，需显式授权正文外发 |
 
 ---
 
@@ -238,7 +244,7 @@
 ## ❓ 常见问题 (FAQ)
 
 - **Q1：常用语数据存放在哪里？会污染我平时的笔记本吗？**  
-  **答：** 条目正文作为标准思源块保存在你指定的专用库文档（如《小驴常用库》）中，绝不随地散落。所有元数据通过 `custom-xlc-*` 块属性存储，既能享受思源原生的双链与版本历史，又完全受控于单个文档之内。
+  **答：** 条目正文作为标准思源块保存在你指定的专用库文档（如《常用内容库》）中，绝不随地散落。所有元数据通过 `custom-xlc-*` 块属性存储，既能享受思源原生的双链与版本历史，又完全受控于单个文档之内。
 - **Q2：能否支持多段落的复杂模板、列表和代码？**  
   **答：完全支持！** 从 v0.10.80 起，多段内容会自动装入一个思源超级块（Superblock），段落、有序列表、代码块均能原样保留高亮与格式，插入时分毫不差。
 - **Q3：手机端能正常使用吗？**  

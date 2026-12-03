@@ -5,6 +5,7 @@ import type {XiaolvCommonPluginContext} from "./plugin-context";
 export function setupPluginCommands(plugin: XiaolvCommonPluginContext): void {
     plugin.addCommand({
         langKey: "open",
+        langText: plugin.i18nFn()("openSearch"),
         hotkey: "⌥⇧A",
         callback: () => plugin.openSearch(),
     });

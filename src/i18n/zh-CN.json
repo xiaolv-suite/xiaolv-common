@@ -1,6 +1,7 @@
 {
   "pluginName": "小驴常用",
   "contentLabel": "内容（Markdown）",
+  "open": "打开小驴常用",
   "openSearch": "打开小驴常用",
   "saveSelection": "保存选中内容",
   "insertCmd": "搜索并插入常用条目",
@@ -256,6 +257,7 @@
   "importPolicySkip": "跳过重复（保留现有）",
   "importPolicyOverwrite": "覆盖重复",
   "importPolicyRename": "重名并存",
+  "importCompleteClose": "完成并关闭",
   "importPreview": "文件包含 %s 个条目，其中 %s 条格式无效将被跳过。选择重复处理策略：",
   "insertToDoc": "插入到指定文档",
   "insertToDocPick": "选择目标文档（输入关键词搜索）",

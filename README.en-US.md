@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.5** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.6** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,9 +23,9 @@
 
 ---
 
-## 🚀 What's New in v2026.12.5 (2026-12-03 Ecosystem Release)
+## 🚀 What's New in v2026.12.6 (2026-12-03 Ecosystem Release)
 
-- **Dynamic Variable Forms (`{{xlc:ask:...}}`), 35+ Macros & Ultra-Narrow Mini Mode**: Interactive prompt cards, 35+ dynamic macros, 7 content forms, and single-column Mini Mode; consolidated `local-ui-prefs.ts` into `localStorage`, sanitized inline tags, and restored brand icons;
+- **Dynamic Variable Forms (`{{xlc:ask:...}}`), 35+ Macros & Ultra-Narrow Mini Mode**: Interactive prompt cards, 35+ dynamic macros, 8 content forms, and single-column Mini Mode; consolidated `local-ui-prefs.ts` into `localStorage`, sanitized inline tags, and restored brand icons;
 - **Shared `lv-kit` Ecosystem Upgrade**: Integrated **Lv Compass & Quick Action Dock** (20 built-in actions / 3 scene presets / short-alias direct trigger / no-code Custom Action Workshop), minimalist `lvNotify` center (with diagnostic separation), `Alt+B` Block Assistant, `lvAiGate` privacy guard, per-device cross-machine Vault (`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`), and SiYuan 3.9 native flashcard icon avoidance while keeping `disabledInPublish: false` and zero `:has(`.
 
 ![Live Demo](assets/demo-xiaolv-common.webp)
@@ -183,16 +183,17 @@ Upon first launch, an onboarding dialog will appear:
 
 ## ⚙️ Settings Reference
 
-| Section | Setting | Default | Description |
-| :--- | :--- | :--- | :--- |
-| **📦 Library** | Library Mode & Target | Unconfigured | Choose Dedicated Doc (recommended), Independent Notebook, or Document Tree |
-| **⚙️ Preferences** | Prompt for Variables (`promptVariables`) | `true` | Prompt a fill-in card when an item contains `{{xlc:ask:...}}` / `{{input:...}}` |
-| **⚙️ Preferences** | Record Usage (`recordUsage`) | `true` | Track usage count & recency locally for Frecency ranking and ROI insights |
-| **⚙️ Preferences** | Clear Variable Memory | On-demand | Clear locally remembered variable prefill history without touching templates |
-| **🤖 AI Assistant** | Enable AI / Share Content | `false` | Reuse SiYuan's configured AI model (zero plugin API keys) for tidy, draft, and `?` search |
-| **🔍 Search** | Pinyin Search / Dynamic Placeholders | `true` | Enable Chinese Pinyin matching and `{{xlc:...}}` macro evaluation on insert/copy |
-| **🏥 Health Doctor** | Run Health Check | On-demand | Diagnose snippet cycles, missing child snippets, broken placeholders, and dead links |
-| **💾 Data & Sync** | Export / Import / Sync Diff | On-demand | JSON backup, Markdown pack (with privacy sanitizer), CSV/TSV wizard, Espanso import, and Diff merge |
+| Section | Setting | Key | Default | Description |
+| :--- | :--- | :--- | :---: | :--- |
+| **📦 Library** | Library Mode & Target | `libraryConfig` | Unconfigured | Choose Dedicated Doc (recommended), Independent Notebook, or Document Tree |
+| **⚙️ Preferences** | Prompt for Variables | `insert.promptVariables` | `true` | Prompt a fill-in card when an item contains `{{xlc:ask:...}}` / `{{input:...}}` |
+| **⚙️ Preferences** | Record Usage | `insert.recordUsage` | `true` | Track usage count & recency locally for Frecency ranking and ROI insights |
+| **⚙️ Preferences** | Clipboard History & Limit | `clipboardHistoryEnabled` / `clipboardHistoryLimit` | `true` / `30` | Capture recent clipboard entries locally (configurable limit 10–100) |
+| **🤖 AI Assistant** | Enable AI / Share Content | `ai.enabled` / `ai.shareContent` | `false` / `false` | Reuse SiYuan's configured AI model (zero plugin API keys) for tidy, draft, and `?` search |
+| **🔍 Search** | Pinyin / Dynamic Placeholders | `search.pinyin` / `search.placeholders` | `true` / `true` | Enable Chinese Pinyin matching and `{{xlc:...}}` macro evaluation on insert/copy |
+| **🔍 Search** | Doc Sections / Tag Projection | `search.docSectionEnabled` / `search.tagProjectionEnabled` | `true` / `true` | Auto-aggregate `##`/`###` sections in library docs and project `#常用语#` tagged blocks |
+| **🏥 Health Doctor** | Run Health Check | On-demand | — | Diagnose snippet cycles, missing child snippets, broken placeholders, and dead links |
+| **💾 Data & Sync** | Export / Import / Sync Diff | On-demand | — | JSON backup, Markdown pack (with privacy sanitizer), CSV/TSV wizard, Espanso import, and Diff merge |
 
 ---
 

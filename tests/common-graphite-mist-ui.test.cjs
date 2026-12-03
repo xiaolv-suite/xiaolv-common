@@ -1109,7 +1109,7 @@ test("GM-08: WCAG >= 4.5:1 对比度令牌、Alt+M 一致切换、捕获焦点�
     assert.equal(copiedCount, 0, "Alt+M 不得误复制");
     dlg.destroy();
 
-    // 4. 捕获弹窗隐藏 typeSelect tabIndex=-1 & aria-hidden="true"
+    // 4. 捕获弹窗真实类型 select 保持可聚焦可见，且「文档与块」无 targetBlockId 时默认选 structure
     const capHost = {formOpen: false, currentDialog: null};
     openCaptureFormDialog(capHost, {
         t: tZh,
@@ -1126,9 +1126,12 @@ test("GM-08: WCAG >= 4.5:1 对比度令牌、Alt+M 一致切换、捕获焦点�
         findDuplicate: async () => null,
     }, "", "text", null);
     const capEl = Dialog.instances[Dialog.instances.length - 1].element;
-    const hiddenSelect = capEl.querySelector('[data-xlc-control="capture.type"]');
-    assert.equal(hiddenSelect.tabIndex, -1);
-    assert.equal(hiddenSelect.getAttribute("aria-hidden"), "true");
+    const typeSelect = capEl.querySelector('[data-xlc-control="capture.type"]');
+    assert.notEqual(typeSelect.tabIndex, -1);
+    assert.notEqual(typeSelect.getAttribute("aria-hidden"), "true");
+    assert.equal(typeSelect.querySelectorAll("option").length, 8);
+    capEl.querySelector('[data-xlc-control="capture.type.block"]').click();
+    assert.equal(typeSelect.value, "structure");
     Dialog.instances[Dialog.instances.length - 1].destroy();
 });
 

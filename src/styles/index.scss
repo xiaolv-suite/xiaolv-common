@@ -1286,6 +1286,7 @@
 
   .xlc-row {
     display: flex;
+    flex-wrap: wrap;
     // 顶对齐（原型屏 1）：星标与标题行齐平，两行内容时右侧不悬空
     align-items: flex-start;
     gap: var(--xlc-space-2);
@@ -1309,8 +1310,8 @@
     }
 
     .xlc-row-main {
-      flex: 1 1 auto;
-      min-width: 100px;
+      flex: 1 1 160px;
+      min-width: min(160px, 100%);
       overflow: hidden;
     }
 
@@ -1524,7 +1525,7 @@
     }
 
     .xlc-row-action-wrap {
-      display: inline-flex;
+      display: none;
       align-items: center;
       justify-content: flex-end;
       gap: 3px;
@@ -1532,7 +1533,6 @@
       flex-wrap: wrap;
       margin-left: auto;
       max-width: 100%;
-      opacity: 0;
       pointer-events: none;
       transition: opacity 0.15s ease;
 
@@ -1582,17 +1582,19 @@
       }
     }
 
-    // 收藏行 / 触屏 / 悬停 / 激活行：操作按钮浮出
+    // 收藏行 / 触屏 / 悬停 / 激活行：操作按钮浮出（非激活行不占位，杜绝窄列挤压正文）
     &--fav .xlc-row-action,
     &--active .xlc-row-action-wrap,
     &:hover .xlc-row-action-wrap,
     &:focus-within .xlc-row-action-wrap {
+      display: inline-flex;
       opacity: 1;
       pointer-events: auto;
     }
 
     @media (hover: none), (pointer: coarse) {
       .xlc-row-action-wrap {
+        display: inline-flex;
         opacity: 1;
         pointer-events: auto;
       }
@@ -5027,6 +5029,7 @@
   .xlc-row {
     position: relative;
     flex: 0 0 auto !important;
+    flex-wrap: wrap;
     padding: 4px 8px !important;
     min-height: 36px !important;
     gap: 6px !important;
@@ -5051,7 +5054,7 @@
     }
 
     .xlc-row-main {
-      flex: 1 1 auto !important;
+      flex: 1 1 140px !important;
       width: auto !important;
       max-width: 100% !important;
       min-width: 0 !important;
@@ -11054,6 +11057,7 @@
 }
 
 .xlc-dialog.xlc-gm-surface .xlc-row {
+  flex-wrap: wrap;
   padding: 9px 12px;
   gap: 10px;
   min-height: 48px;
@@ -11070,6 +11074,11 @@
     border-color: var(--xlc-line) !important;
   }
 
+  .xlc-row-main {
+    flex: 1 1 160px;
+    min-width: min(160px, 100%);
+  }
+
   .xlc-row-title {
     margin-bottom: 1px;
     gap: 6px;
@@ -11078,6 +11087,10 @@
     font-size: 13px;
     font-weight: 600;
     color: var(--xlc-ink);
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
   }
   .xlc-row-meta {
     font-size: 12px;
@@ -11088,6 +11101,8 @@
 .xlc-gm-row-ops {
   display: inline-flex;
   align-items: center;
+  flex-wrap: wrap;
+  max-width: 100%;
   gap: 3px;
   flex-shrink: 0;
   opacity: 0.78;
@@ -11455,12 +11470,11 @@
     }
   }
 
-  .xlc-gm-type-select-hidden {
-    position: absolute;
-    width: 1px;
-    height: 1px;
-    opacity: 0;
-    pointer-events: none;
+  .xlc-gm-type-select {
+    margin-top: 6px;
+    width: 100%;
+    min-height: 30px;
+    font-size: 12px;
   }
 
   .xlc-gm-alias-feedback {
