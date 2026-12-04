@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.6** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.7** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,10 +26,10 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.6 · 2026-12-03 竖排防挤压、9 项缺陷清零与罗盘 Phase 3 版）
+## 🚀 本次更新要点（v2026.12.7 · 2026-12-05 lv-kit 通知避让版）
 
-- **动态变量表单、35+ 宏求值与 8 种形态极简体验**：支持 `{{xlc:ask:...}}` 动态交互填参、35+ 宏实时求值、8 种内容形态与极窄单列迷你模式；`local-ui-prefs.ts` 本机布局偏好收敛至 `localStorage`，清洗行内标签残留并恢复品牌图标显示；
-- **全生态 `lv-kit` 共享底座升级**：接入**小驴罗盘与快捷动作坞**（20 项动作 / 3 套场景 / 短别名直触发 / 无代码自定义工坊）、极简统一通知中心（诊断分离）、`Alt+B` 块助手、`lvAiGate` 隐私闸门、设备独占分片跨机容灾（`/data/storage/petal/xiaolv-suite/vault/devices/<deviceId>/`）、SiYuan 3.9 原生闪卡图标避让与 `390px` 防溢出，保持 `disabledInPublish: false` 与 0 `:has(`。
+- **全生态 `lv-kit` 通知卡片移动端避让（topic#50）**：窄屏下清理桌面端 inline right/bottom 偏移与避让标记，桌面分支仍保留避让；
+- **本地收口与构建校验**：统一升至 `2026.12.7`，完成类型检查与生产构建。
 
 ![实机演示](assets/demo-xiaolv-common.webp)
 
