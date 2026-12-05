@@ -14,6 +14,8 @@ const {
     calculateMiniPopoverPosition,
     formatCollapsedPillMarquee,
     resolveMiniDigitShortcut,
+    resolveMiniPreviewZIndex,
+    reserveMiniPreviewHostZIndex,
 } = miniMode;
 
 const dialogTs = fs.readFileSync(path.resolve(__dirname, "../src/ui/dialog.ts"), "utf-8");
@@ -468,4 +470,59 @@ test("20261122-01 / P1 悬浮预览修复: Popover 气泡在分屏/窄视口自�
         /pointer-events:\s*auto/,
         "气泡必须声明 pointer-events: auto 供长文滚动查阅"
     );
+});
+
+test("20261205-01 / P2 UI 层级: 迷你预览浮层跟随宿主 zIndex 栈，Esc/外部点击/销毁均卸载", () => {
+    // 纯函数：宿主未就绪回落 1000；宿主层级递增后始终 +10 且不写死 99999
+    assert.equal(resolveMiniPreviewZIndex(undefined), 1000);
+    assert.equal(resolveMiniPreviewZIndex(null), 1000);
+    assert.equal(resolveMiniPreviewZIndex(0), 1000);
+    assert.equal(resolveMiniPreviewZIndex(-5), 1000);
+    assert.equal(resolveMiniPreviewZIndex("1200"), 1000);
+    assert.equal(resolveMiniPreviewZIndex(1200), 1210);
+    assert.equal(resolveMiniPreviewZIndex(5000), 5010);
+    assert.equal(resolveMiniPreviewZIndex(99999), 100009);
+
+    // 打开预览必须把预留层级写回宿主：下一个思源 Dialog 执行 ++zIndex 后必高于预览
+    const host = { zIndex: 1200 };
+    const previewZ = reserveMiniPreviewHostZIndex(host);
+    assert.equal(previewZ, 1210);
+    assert.equal(host.zIndex, previewZ, "预览层级必须写回 siyuan.zIndex");
+    assert.ok(++host.zIndex > previewZ, "后开 Dialog 的 ++zIndex 必须高于预览");
+
+    const fallbackHost = { zIndex: undefined };
+    const fallbackZ = reserveMiniPreviewHostZIndex(fallbackHost);
+    assert.equal(fallbackZ, 1000);
+    assert.equal(fallbackHost.zIndex, 1000);
+    assert.ok(++fallbackHost.zIndex > fallbackZ, "宿主未就绪时下一 Dialog 也须高于预览");
+
+    const dialogSource = fs.readFileSync(path.resolve(__dirname, "../src/ui/dialog.ts"), "utf-8");
+    const scssSource = fs.readFileSync(path.resolve(__dirname, "../src/styles/index.scss"), "utf-8");
+    const miniCss = scssSource.slice(
+        scssSource.indexOf(".xlc-mini-preview-popover"),
+        scssSource.indexOf(".xlc-mini-popover-head"),
+    );
+
+    // 静态 99999 必须移除，层级在打开时按宿主栈写入
+    assert.doesNotMatch(miniCss, /z-index\s*:/, "mini preview CSS 不得写死 z-index");
+    assert.doesNotMatch(miniCss, /99999/, "mini preview CSS 不得保留 99999");
+    assert.match(dialogSource, /reserveMiniPreviewHostZIndex\(\(window as any\)\.siyuan\)/);
+    assert.match(dialogSource, /popover\.style\.zIndex\s*=\s*String\(reserveMiniPreviewHostZIndex/);
+
+    // 点击外部卸载：注册 + 移除成对出现，避免监听器泄漏
+    assert.match(dialogSource, /miniPreviewOutsideHandler\s*=\s*\(ev: PointerEvent\)/);
+    assert.match(dialogSource, /document\.addEventListener\("pointerdown", this\.miniPreviewOutsideHandler, true\)/);
+    assert.match(dialogSource, /document\.removeEventListener\("pointerdown", this\.miniPreviewOutsideHandler, true\)/);
+
+    // Esc 只卸载预览，不误关搜索弹窗
+    const escStart = dialogSource.indexOf("this.miniMode && e.key === \"Escape\"");
+    assert.ok(escStart > 0, "必须存在迷你预览 Esc 优先卸载分支");
+    const escHide = dialogSource.indexOf("this.hideMiniPreviewPopover();", escStart);
+    const escReturn = dialogSource.indexOf("return;", escHide);
+    const quickLookEsc = dialogSource.indexOf("this.quickLookOpen && e.key === \"Escape\"", escStart);
+    assert.ok(escHide > escStart && escReturn > escHide, "Esc 分支必须先卸载预览并 return");
+    assert.ok(escReturn < quickLookEsc, "迷你预览 Esc 必须先于极速预览/弹窗销毁处理");
+
+    // 主窗关闭/销毁路径必须兜底卸载
+    assert.match(dialogSource, /destroy\([\s\S]*?this\.hideMiniPreviewPopover\(\);[\s\S]*?this\.miniPreviewCache\.clear\(\)/);
 });
