@@ -5832,7 +5832,7 @@
 // 迷你单列气泡预览浮层 (20261121-01 / 20261122-01)
 .xlc-mini-preview-popover {
   position: fixed;
-  z-index: 99999;
+  // 层级由 openMiniPreview 按宿主 window.siyuan.zIndex 动态写入，禁止在此写死高 z-index。
   width: min(340px, 92vw);
   max-height: min(450px, 85vh);
   display: flex;

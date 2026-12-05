@@ -56,7 +56,7 @@ import {getCommonBridgeCallerProof} from "../service/bridge-caller-proof";
 import {getClipboardTimeGroup, MiniPosition, calculateMagneticSnap} from "../model/storage";
 import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, getDefaultPresetEntries} from "../service/prompt-pack";
 import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
-import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee} from "../model/mini-mode";
+import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee, reserveMiniPreviewHostZIndex} from "../model/mini-mode";
 import {DesktopFloatHandle, isElectronFloatAvailable, openDesktopFloatWindow} from "./desktop-float-window";
 import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "./gm-icons";
 
@@ -348,6 +348,7 @@ export class CommonSearchDialog {
     private miniPreviewActiveEntryId: string | null = null;
     private miniPreviewCache: Map<string, string> = new Map();
     private miniPreviewHideTimer: any = null;
+    private miniPreviewOutsideHandler: ((ev: PointerEvent) => void) | null = null;
     /** 常用语购物车暂存托盘（CAND-019 / TODO-FEAT-018） */
     private pasteTrayItems: Array<{id: string; title: string; content?: string}> = [];
     private pasteTrayEl: HTMLElement | null = null;
@@ -8974,6 +8975,14 @@ export class CommonSearchDialog {
                 return;
             }
         }
+        // 迷你模式悬停预览浮层优先吞下 Esc：只卸载浮层，不误关整个搜索弹窗
+        if (this.miniMode && e.key === "Escape" && (this.miniPreviewPopoverEl || this.miniPreviewTimer)) {
+            e.preventDefault();
+            e.stopPropagation();
+            this.hideMiniPreviewPopover();
+            return;
+        }
+
         // 极速预览浮层优先吞下 Esc，避免误关整个搜索弹窗
         if (this.quickLookOpen && e.key === "Escape") {
             e.preventDefault();
@@ -10268,6 +10277,8 @@ export class CommonSearchDialog {
             const popover = document.createElement("div");
             popover.className = "xlc-mini-preview-popover xlc-gm-surface";
             popover.dataset.xlcControl = "search.mini.popover";
+            // 跟随并预留宿主层级栈：写回 siyuan.zIndex，保证下一个 ++Dialog 高于预览
+            popover.style.zIndex = String(reserveMiniPreviewHostZIndex((window as any).siyuan));
 
             const head = document.createElement("div");
             head.className = "xlc-mini-popover-head";
@@ -10415,10 +10426,21 @@ export class CommonSearchDialog {
 
             this.miniPreviewPopoverEl = popover;
             document.body.appendChild(popover);
+            // 点击预览外部（含弹窗其他区域）立即卸载，避免 hover 浮层滞留压住确认框
+            this.miniPreviewOutsideHandler = (ev: PointerEvent) => {
+                const target = ev.target as Node | null;
+                if (target && popover.contains(target)) return;
+                this.hideMiniPreviewPopover();
+            };
+            document.addEventListener("pointerdown", this.miniPreviewOutsideHandler, true);
         }, 100);
     }
 
     private hideMiniPreviewPopoverDOM(): void {
+        if (this.miniPreviewOutsideHandler) {
+            document.removeEventListener("pointerdown", this.miniPreviewOutsideHandler, true);
+            this.miniPreviewOutsideHandler = null;
+        }
         if (this.miniPreviewPopoverEl) {
             this.miniPreviewPopoverEl.remove();
             this.miniPreviewPopoverEl = null;

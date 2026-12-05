@@ -188,3 +188,36 @@ export function resolveMiniDigitShortcut(event: {
     };
 }
 
+/**
+ * 迷你预览浮层动态层级：跟随宿主 siyuan.zIndex 栈，而不是写死 99999。
+ * - 宿主未就绪时回落到 1000，保证高于普通内容；
+ * - 宿主打开新 Dialog 后 zIndex 增大，下一次预览自然排在其上；
+ * - 预览为 hover 浮层，不压过用户后续主动打开的确认框。
+ */
+export function resolveMiniPreviewZIndex(hostZIndex: unknown): number {
+    const host = typeof hostZIndex === "number" && Number.isFinite(hostZIndex)
+        ? Math.floor(hostZIndex)
+        : 0;
+    return Math.max(1000, host > 0 ? host + 10 : 1000);
+}
+
+export interface MiniPreviewHostLike {
+    zIndex?: unknown;
+}
+
+/**
+ * 打开迷你预览时预留宿主层级：
+ * 1. 计算 preview z（宿主 + 10，缺省 1000）；
+ * 2. 写回宿主 `siyuan.zIndex`，保证思源下一个原生 Dialog 执行 `++zIndex` 后高于预览。
+ * 这样键盘/程序化打开确认框时也不会被 hover 预览盖住，而不只依赖外部点击卸载。
+ */
+export function reserveMiniPreviewHostZIndex(host: MiniPreviewHostLike | null | undefined): number {
+    const z = resolveMiniPreviewZIndex(host?.zIndex);
+    if (host && typeof host === "object") {
+        try {
+            host.zIndex = z;
+        } catch { /* 宿主对象只读时保持原层级，外部点击/Esc 仍可卸载 */ }
+    }
+    return z;
+}
+

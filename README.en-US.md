@@ -76,6 +76,7 @@ Traditional solutions fall short:
 
 **Lv Common's Solution**:
 - **Anchored to real SiYuan blocks**: Every item is backed by a native SiYuan block with full metadata attributes and bi-directional links.
+- **8 content forms out of the box**: plain text (`text`), Markdown (`markdown`), code fence (`code`), URL (`url`), image (`image`), attachment (`asset`), block reference (`blockref`), and block structure (`structure`), all previewed and inserted natively.
 - **Dynamic variables & macro evaluation**: Embed input fields, date math, random options, currency conversion, and data masking directly into templates.
 - **Sub-second Pinyin search & Omni-Search**: Instant recall via initial letter abbreviations, alias Tab direct insertion, and zero-SQL full-notebook search.
 - **Cross-app global usability**: Open APIs, window bridges, and scripts for Quicker, Raycast, and AutoHotkey.
