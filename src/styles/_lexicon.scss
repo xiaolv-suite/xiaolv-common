@@ -1,0 +1,1450 @@
+// 个人词库 · Batch 1 Line E 样式
+// 全部选择器以 .xlc-lexicon 作用域开头，不污染 SiYuan 全局与既有 .xlc-* 组件。
+// 颜色优先使用插件 tokens-r187 的 --xlc-*；独立弹窗挂到 body 时回退到宿主 --b3-*。
+
+.xlc-lexicon,
+.xlc-lexicon-modal {
+  --lx-surface: var(--xlc-surface, var(--b3-theme-surface, #fff));
+  --lx-canvas: var(--xlc-canvas, var(--b3-theme-background, #f6f6fb));
+  --lx-soft: var(--xlc-soft, var(--b3-theme-surface-lighter, #f0f0f8));
+  --lx-ink: var(--xlc-ink, var(--b3-theme-on-background, #222133));
+  --lx-muted: var(--xlc-muted, var(--b3-theme-on-surface, #6b697e));
+  --lx-line: var(--xlc-line, var(--b3-border-color, rgba(44, 43, 62, 0.1)));
+  --lx-line-strong: var(--xlc-line-strong, var(--b3-border-color, rgba(44, 43, 62, 0.16)));
+  --lx-accent: var(--xlc-accent, var(--b3-theme-primary, #5e59cb));
+  --lx-accent-text: var(--xlc-accent-text, var(--b3-theme-primary, #504abd));
+  --lx-accent-contrast: var(--xlc-accent-contrast, var(--b3-theme-on-primary, #fff));
+  --lx-accent-soft: var(--xlc-lavender, color-mix(in srgb, var(--lx-accent) 12%, transparent));
+  --lx-success: var(--xlc-success, var(--b3-theme-primary, #059669));
+  --lx-success-soft: var(--xlc-success-soft, color-mix(in srgb, var(--lx-success) 12%, transparent));
+  --lx-warn: var(--xlc-warning, #855318);
+  --lx-warn-soft: var(--xlc-warm, #fff0d4);
+  --lx-danger: var(--xlc-danger, #a34151);
+  --lx-danger-soft: var(--xlc-danger-soft, #fcf0f1);
+  --lx-radius: var(--xlc-radius, 12px);
+  --lx-radius-sm: var(--xlc-radius-sm, 8px);
+  --lx-font: var(--xlc-font-family, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  --lx-shadow: var(--xlc-shadow-md, 0 8px 28px rgba(30, 26, 58, 0.14));
+  color: var(--lx-ink);
+  font-family: var(--lx-font);
+}
+
+.xlc-lexicon {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+  background: var(--lx-canvas);
+}
+
+.xlc-lexicon *,
+.xlc-lexicon *::before,
+.xlc-lexicon *::after,
+.xlc-lexicon-modal *,
+.xlc-lexicon-modal *::before,
+.xlc-lexicon-modal *::after {
+  box-sizing: border-box;
+}
+
+.xlc-lexicon-icon {
+  flex: 0 0 auto;
+  fill: none !important;
+  stroke: currentColor !important;
+  vertical-align: -2px;
+}
+
+.xlc-lexicon-shell {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  min-height: 0;
+  height: 100%;
+}
+
+.xlc-lexicon-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 8px;
+}
+
+.xlc-lexicon-title-wrap {
+  min-width: 0;
+  flex: 1;
+}
+
+.xlc-lexicon-title {
+  margin: 0;
+  font-size: 16px;
+  line-height: 1.3;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.xlc-lexicon-sub {
+  margin: 3px 0 0;
+  color: var(--lx-muted);
+  font-size: 11px;
+  line-height: 1.55;
+}
+
+.xlc-lexicon-location {
+  margin: 4px 0 0;
+  color: var(--lx-muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
+}
+
+.xlc-lexicon-location[hidden] {
+  display: none;
+}
+
+.xlc-lexicon-actions {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex: 0 0 auto;
+}
+
+.xlc-lexicon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 5px;
+  height: 30px;
+  padding: 0 10px;
+  border: 1px solid var(--lx-line-strong);
+  border-radius: var(--lx-radius-sm);
+  background: var(--lx-surface);
+  color: var(--lx-ink);
+  font: 500 11.5px/1 var(--lx-font);
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
+}
+
+.xlc-lexicon-btn:hover {
+  background: var(--lx-soft);
+}
+
+.xlc-lexicon-btn--primary {
+  border-color: var(--lx-accent);
+  background: var(--lx-accent);
+  color: var(--lx-accent-contrast);
+}
+
+.xlc-lexicon-btn--primary:hover {
+  background: var(--lx-accent);
+  filter: brightness(1.04);
+}
+
+.xlc-lexicon-btn--ghost {
+  border-color: transparent;
+  background: transparent;
+  color: var(--lx-muted);
+}
+
+.xlc-lexicon-btn--ghost:hover {
+  background: var(--lx-soft);
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-btn:disabled,
+.xlc-lexicon-icon-btn:disabled {
+  opacity: 0.42;
+  cursor: not-allowed;
+}
+
+.xlc-lexicon-icon-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 30px;
+  height: 30px;
+  border: 1px solid transparent;
+  border-radius: var(--lx-radius-sm);
+  background: transparent;
+  color: var(--lx-muted);
+  cursor: pointer;
+}
+
+.xlc-lexicon-icon-btn:hover {
+  background: var(--lx-soft);
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-icon-btn:focus-visible {
+  outline: 2px solid var(--lx-accent);
+  outline-offset: 1px;
+}
+
+.xlc-lexicon-close-btn:hover {
+  background: var(--lx-danger-soft);
+  color: var(--lx-danger);
+}
+
+.xlc-lexicon-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 0 16px 10px;
+}
+
+.xlc-lexicon-search {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex: 1 1 220px;
+  min-width: 150px;
+  height: 34px;
+  padding: 0 10px;
+  border: 1px solid var(--lx-line-strong);
+  border-radius: var(--lx-radius-sm);
+  background: var(--lx-surface);
+  color: var(--lx-muted);
+}
+
+.xlc-lexicon-search:focus-within {
+  border-color: var(--lx-accent);
+  box-shadow: 0 0 0 3px var(--lx-accent-soft);
+}
+
+.xlc-lexicon-search-input {
+  flex: 1;
+  min-width: 0;
+  height: 100%;
+  padding: 0;
+  border: 0;
+  outline: 0;
+  background: transparent;
+  color: var(--lx-ink);
+  font: 400 12px/1 var(--lx-font);
+}
+
+.xlc-lexicon-search-input::placeholder {
+  color: var(--lx-muted);
+}
+
+.xlc-lexicon-chips {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+
+.xlc-lexicon-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  height: 26px;
+  padding: 0 8px;
+  border: 1px solid var(--lx-line);
+  border-radius: 6px;
+  background: var(--lx-surface);
+  color: var(--lx-muted);
+  font: 500 10.5px/1 var(--lx-font);
+  cursor: pointer;
+}
+
+.xlc-lexicon-chip:hover {
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-chip[aria-pressed="true"] {
+  border-color: transparent;
+  background: var(--lx-accent-soft);
+  color: var(--lx-accent-text);
+  font-weight: 600;
+}
+
+.xlc-lexicon-chip-count {
+  font-size: 9px;
+  opacity: 0.72;
+}
+
+.xlc-lexicon-body {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 242px;
+  flex: 1;
+  min-height: 0;
+  border-top: 1px solid var(--lx-line);
+}
+
+.xlc-lexicon-list {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 4px 8px 14px;
+}
+
+.xlc-lexicon-group {
+  display: flex;
+  align-items: center;
+  padding: 10px 7px 4px;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.xlc-lexicon-group-count {
+  margin-left: auto;
+  font-weight: 500;
+  letter-spacing: 0;
+  text-transform: none;
+}
+
+.xlc-lexicon-row {
+  display: flex;
+  align-items: flex-start;
+  gap: 8px;
+  padding: 8px 7px;
+  border-radius: 7px;
+  cursor: pointer;
+  outline: 0;
+}
+
+.xlc-lexicon-row:hover {
+  background: var(--lx-soft);
+}
+
+.xlc-lexicon-row:focus-visible {
+  outline: 2px solid var(--lx-accent);
+  outline-offset: -2px;
+}
+
+.xlc-lexicon-row.is-selected {
+  background: var(--lx-accent-soft);
+}
+
+.xlc-lexicon-kind {
+  display: grid;
+  place-items: center;
+  flex: 0 0 auto;
+  width: 24px;
+  height: 24px;
+  border-radius: 6px;
+  background: var(--lx-soft);
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 700;
+}
+
+.xlc-lexicon-kind.is-term {
+  background: var(--lx-accent-soft);
+  color: var(--lx-accent-text);
+}
+
+.xlc-lexicon-kind.is-phrase {
+  background: var(--lx-success-soft);
+  color: var(--lx-success);
+}
+
+.xlc-lexicon-row-main {
+  min-width: 0;
+  flex: 1;
+}
+
+.xlc-lexicon-row-title {
+  display: block;
+  color: var(--lx-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.45;
+  overflow-wrap: anywhere;
+}
+
+.xlc-lexicon-row-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 5px;
+  margin-top: 2px;
+  color: var(--lx-muted);
+  font-size: 10px;
+  line-height: 1.4;
+}
+
+.xlc-lexicon-code {
+  padding: 0 3px;
+  border: 1px solid var(--lx-line);
+  border-radius: 3px;
+  background: var(--lx-surface);
+  color: var(--lx-muted);
+  font-family: var(--xlc-font-mono, Consolas, monospace);
+  font-size: 9.5px;
+}
+
+.xlc-lexicon-alias {
+  max-width: 190px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xlc-lexicon-tag {
+  display: inline-flex;
+  align-items: center;
+  height: 18px;
+  padding: 0 5px;
+  border-radius: 4px;
+  background: var(--lx-soft);
+  color: var(--lx-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.xlc-lexicon-tag.is-ok {
+  background: var(--lx-success-soft);
+  color: var(--lx-success);
+}
+
+.xlc-lexicon-tag.is-warn {
+  background: var(--lx-warn-soft);
+  color: var(--lx-warn);
+}
+
+.xlc-lexicon-tag.is-read {
+  background: var(--lx-accent-soft);
+  color: var(--lx-accent-text);
+}
+
+.xlc-lexicon-row-side {
+  display: flex;
+  align-items: center;
+  gap: 2px;
+  flex: 0 0 auto;
+  margin-left: 6px;
+}
+
+.xlc-lexicon-usage {
+  margin-right: 2px;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+  white-space: nowrap;
+}
+
+.xlc-lexicon-row-act {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  background: transparent;
+  color: var(--lx-muted);
+  opacity: 0;
+  visibility: hidden;
+}
+
+.xlc-lexicon-row:hover .xlc-lexicon-row-act,
+.xlc-lexicon-row.is-selected .xlc-lexicon-row-act,
+.xlc-lexicon-row:focus-within .xlc-lexicon-row-act {
+  opacity: 1;
+  visibility: visible;
+}
+
+.xlc-lexicon-row-act:hover {
+  border-color: var(--lx-line);
+  background: var(--lx-surface);
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-detail {
+  min-width: 0;
+  overflow-y: auto;
+  padding: 13px;
+  border-left: 1px solid var(--lx-line);
+  background: var(--lx-surface);
+}
+
+.xlc-lexicon-detail-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.xlc-lexicon-detail-title {
+  margin: 7px 0 3px;
+  color: var(--lx-ink);
+  font-size: 15px;
+  line-height: 1.35;
+  font-weight: 600;
+  overflow-wrap: anywhere;
+}
+
+.xlc-lexicon-detail-sub {
+  margin: 0;
+  color: var(--lx-muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.xlc-lexicon-kv {
+  display: grid;
+  grid-template-columns: 44px minmax(0, 1fr);
+  gap: 5px 8px;
+  margin: 10px 0 0;
+  font-size: 10.5px;
+}
+
+.xlc-lexicon-kv dt {
+  color: var(--lx-muted);
+}
+
+.xlc-lexicon-kv dd {
+  margin: 0;
+  color: var(--lx-ink);
+  overflow-wrap: anywhere;
+}
+
+.xlc-lexicon-detail-body {
+  max-height: 112px;
+  margin-top: 10px;
+  padding-top: 9px;
+  border-top: 1px dashed var(--lx-line);
+  overflow: auto;
+  color: var(--lx-muted);
+  font-size: 10.5px;
+  line-height: 1.7;
+  white-space: pre-line;
+}
+
+.xlc-lexicon-source {
+  display: flex;
+  align-items: baseline;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-top: 9px;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+  line-height: 1.6;
+}
+
+.xlc-lexicon-link {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--lx-accent-text);
+  font: inherit;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.xlc-lexicon-detail-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+  margin-top: 11px;
+}
+
+.xlc-lexicon-detail-actions .xlc-lexicon-btn {
+  height: 28px;
+  font-size: 10.5px;
+}
+
+.xlc-lexicon-detail-actions .xlc-lexicon-btn.is-wide {
+  grid-column: 1 / -1;
+}
+
+.xlc-lexicon-edit,
+.xlc-lexicon-diff {
+  margin-top: 11px;
+  padding-top: 10px;
+  border-top: 1px dashed var(--lx-line);
+}
+
+.xlc-lexicon-field {
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  margin-bottom: 7px;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+}
+
+.xlc-lexicon-input,
+.xlc-lexicon-select,
+.xlc-lexicon-textarea {
+  width: 100%;
+  min-width: 0;
+  height: 30px;
+  padding: 0 7px;
+  border: 1px solid var(--lx-line-strong);
+  border-radius: 6px;
+  outline: 0;
+  background: var(--lx-surface);
+  color: var(--lx-ink);
+  font: 400 11px/1.4 var(--lx-font);
+}
+
+.xlc-lexicon-textarea {
+  height: auto;
+  min-height: 52px;
+  padding: 7px;
+  resize: vertical;
+}
+
+.xlc-lexicon-input:focus,
+.xlc-lexicon-select:focus,
+.xlc-lexicon-textarea:focus {
+  border-color: var(--lx-accent);
+  box-shadow: 0 0 0 3px var(--lx-accent-soft);
+}
+
+.xlc-lexicon-edit-hint {
+  margin: 6px 0;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+  line-height: 1.55;
+}
+
+.xlc-lexicon-edit-actions {
+  display: flex;
+  gap: 6px;
+  margin-top: 7px;
+}
+
+.xlc-lexicon-edit-actions .xlc-lexicon-btn {
+  flex: 1;
+  height: 28px;
+  font-size: 10.5px;
+}
+
+.xlc-lexicon-edit.is-busy {
+  opacity: 0.65;
+  pointer-events: none;
+}
+
+.xlc-lexicon-diff-title {
+  margin-bottom: 6px;
+  color: var(--lx-ink);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.xlc-lexicon-diff-row {
+  display: grid;
+  grid-template-columns: 30px minmax(0, 1fr) 12px minmax(0, 1fr);
+  gap: 4px;
+  align-items: baseline;
+  padding: 3px 0;
+  font-size: 9.5px;
+  line-height: 1.5;
+}
+
+.xlc-lexicon-diff-field {
+  color: var(--lx-muted);
+}
+
+.xlc-lexicon-diff-before {
+  color: var(--lx-muted);
+  text-decoration: line-through;
+  overflow-wrap: anywhere;
+}
+
+.xlc-lexicon-diff-arrow {
+  color: var(--lx-muted);
+  text-align: center;
+}
+
+.xlc-lexicon-diff-after {
+  color: var(--lx-ink);
+  overflow-wrap: anywhere;
+}
+
+.xlc-lexicon-empty,
+.xlc-lexicon-detail-empty {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 34px 12px;
+  color: var(--lx-muted);
+  font-size: 11px;
+  line-height: 1.6;
+  text-align: center;
+}
+
+.xlc-lexicon-empty b {
+  color: var(--lx-ink);
+  font-size: 12px;
+}
+
+.xlc-lexicon-empty-actions {
+  display: flex;
+  justify-content: center;
+  gap: 6px;
+  margin-top: 8px;
+  flex-wrap: wrap;
+}
+
+.xlc-lexicon-inline-toast {
+  position: absolute;
+  left: 50%;
+  bottom: 14px;
+  max-width: calc(100% - 24px);
+  padding: 6px 10px;
+  border-radius: 6px;
+  background: var(--lx-ink);
+  color: var(--lx-surface);
+  font-size: 10.5px;
+  line-height: 1.5;
+  text-align: center;
+  opacity: 0;
+  transform: translate(-50%, 6px);
+  pointer-events: none;
+  transition: opacity 140ms ease, transform 140ms ease;
+  z-index: 3;
+}
+
+.xlc-lexicon-inline-toast.is-visible {
+  opacity: 1;
+  transform: translate(-50%, 0);
+}
+
+.xlc-lexicon-inline-toast.is-error {
+  background: var(--lx-danger);
+  color: #fff;
+}
+
+.xlc-lexicon-shell {
+  position: relative;
+}
+
+/* Batch 2：词库视角接管既有 dialog workspace，普通视图完全隐藏但保留状态。 */
+.xlc-lexicon-host {
+  display: none;
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.xlc-lexicon-host .xlc-lexicon {
+  height: 100%;
+}
+
+.xlc-gm-workspace.xlc-gm-lexicon-active > :not(.xlc-lexicon-host):not(.xlc-gm-phone-bottom-nav) {
+  display: none !important;
+}
+
+.xlc-gm-workspace.xlc-gm-lexicon-active > .xlc-lexicon-host {
+  display: flex;
+  flex-direction: column;
+}
+
+/* ---------- modal ---------- */
+.xlc-lexicon-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 18px;
+  background: rgba(20, 17, 35, 0.42);
+  backdrop-filter: blur(2px);
+}
+
+/* 复用插件 .xlc-dialog 的 tokens 根，只重置外壳布局。 */
+.xlc-lexicon-modal.xlc-dialog {
+  position: fixed;
+  inset: 0;
+  z-index: 4000;
+  height: 100%;
+  padding: 18px;
+  gap: 0;
+  flex-direction: row;
+  background: rgba(20, 17, 35, 0.42);
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-dialog {
+  display: flex;
+  flex-direction: column;
+  width: min(920px, 92vw);
+  max-width: 100%;
+  max-height: min(86vh, 880px);
+  border: 1px solid var(--lx-line-strong);
+  border-radius: var(--lx-radius);
+  background: var(--lx-surface);
+  box-shadow: var(--lx-shadow);
+  overflow: hidden;
+  outline: 0;
+}
+
+.xlc-lexicon-modal-head {
+  display: flex;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 14px 16px 10px;
+  border-bottom: 1px solid var(--lx-line);
+}
+
+.xlc-lexicon-modal-title-wrap {
+  flex: 1;
+  min-width: 0;
+}
+
+.xlc-lexicon-modal-kicker {
+  color: var(--lx-accent-text);
+  font-size: 9.5px;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+}
+
+.xlc-lexicon-modal-title {
+  margin: 2px 0 0;
+  color: var(--lx-ink);
+  font-size: 16px;
+  line-height: 1.35;
+  font-weight: 600;
+}
+
+.xlc-lexicon-modal-sub {
+  margin: 3px 0 0;
+  color: var(--lx-muted);
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.xlc-lexicon-modal-close {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex: 0 0 auto;
+  width: 28px;
+  height: 28px;
+  border: 0;
+  border-radius: 6px;
+  background: var(--lx-soft);
+  color: var(--lx-muted);
+  cursor: pointer;
+}
+
+.xlc-lexicon-modal-close:hover {
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-modal-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+  padding: 14px 16px;
+}
+
+.xlc-lexicon-modal-foot {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  flex-wrap: wrap;
+  padding: 10px 16px;
+  border-top: 1px solid var(--lx-line);
+  background: var(--lx-soft);
+}
+
+.xlc-lexicon-foot-info {
+  margin-right: auto;
+  color: var(--lx-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.xlc-lexicon-modal-error,
+.xlc-lexicon-modal-warn {
+  margin: 8px 0;
+  padding: 7px 9px;
+  border-radius: 6px;
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.xlc-lexicon-modal-error {
+  background: var(--lx-danger-soft);
+  color: var(--lx-danger);
+}
+
+.xlc-lexicon-modal-warn {
+  background: var(--lx-warn-soft);
+  color: var(--lx-warn);
+}
+
+.xlc-lexicon-scope-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 7px;
+}
+
+.xlc-lexicon-scope {
+  display: flex;
+  align-items: flex-start;
+  gap: 7px;
+  padding: 9px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 7px;
+  background: var(--lx-surface);
+  cursor: pointer;
+}
+
+.xlc-lexicon-scope.is-active {
+  border-color: color-mix(in srgb, var(--lx-accent) 45%, var(--lx-line));
+  background: color-mix(in srgb, var(--lx-surface) 92%, var(--lx-accent-soft));
+}
+
+.xlc-lexicon-scope-radio {
+  margin-top: 2px;
+  accent-color: var(--lx-accent);
+}
+
+.xlc-lexicon-scope-text b {
+  display: block;
+  color: var(--lx-ink);
+  font-size: 11.5px;
+  font-weight: 600;
+}
+
+.xlc-lexicon-scope-text small {
+  display: block;
+  margin-top: 1px;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+  line-height: 1.4;
+}
+
+.xlc-lexicon-sendbox {
+  margin-top: 9px;
+  padding: 9px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 7px;
+  background: var(--lx-soft);
+  font-size: 10.5px;
+  line-height: 1.6;
+}
+
+.xlc-lexicon-sendbox-head {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+  color: var(--lx-muted);
+}
+
+.xlc-lexicon-sendbox-head b {
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-sendbox-head .xlc-lexicon-link {
+  margin-left: auto;
+}
+
+.xlc-lexicon-send-meta {
+  margin: 5px 0 0;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+}
+
+.xlc-lexicon-send-preview,
+.xlc-lexicon-write-pre,
+.xlc-lexicon-export-pre {
+  overflow: auto;
+  border-radius: 6px;
+  background: var(--xlc-dark-card, #171622);
+  color: var(--xlc-dark-card-ink, #e9e7f5);
+  font-family: var(--xlc-font-mono, "Cascadia Code", Consolas, monospace);
+  font-size: 10px;
+  line-height: 1.65;
+  white-space: pre;
+}
+
+.xlc-lexicon-send-preview {
+  max-height: 160px;
+  margin: 7px 0 0;
+  padding: 8px;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.xlc-lexicon-hint {
+  margin: 8px 0 0;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+  line-height: 1.6;
+}
+
+.xlc-lexicon-ai-loading {
+  display: grid;
+  gap: 7px;
+  padding: 8px 0;
+}
+
+.xlc-lexicon-skeleton {
+  height: 38px;
+  border-radius: 7px;
+  background: linear-gradient(90deg, var(--lx-soft) 25%, var(--lx-surface) 37%, var(--lx-soft) 63%);
+  background-size: 400% 100%;
+  animation: xlc-lexicon-skeleton 1.2s ease infinite;
+}
+
+@keyframes xlc-lexicon-skeleton {
+  0% { background-position: 100% 0; }
+  100% { background-position: -100% 0; }
+}
+
+.xlc-lexicon-ai-summary {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  flex-wrap: wrap;
+  padding: 8px 10px;
+  border-radius: 7px;
+  background: var(--lx-soft);
+  color: var(--lx-muted);
+  font-size: 10px;
+  line-height: 1.5;
+}
+
+.xlc-lexicon-ai-summary b {
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-ai-summary-hint {
+  margin-left: auto;
+  font-size: 9.5px;
+}
+
+.xlc-lexicon-candidate-list {
+  display: grid;
+  gap: 7px;
+  margin-top: 9px;
+}
+
+.xlc-lexicon-candidate {
+  display: grid;
+  grid-template-columns: 18px minmax(0, 1fr);
+  gap: 8px;
+  padding: 9px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 8px;
+  background: var(--lx-surface);
+}
+
+.xlc-lexicon-candidate.is-checked {
+  border-color: color-mix(in srgb, var(--lx-accent) 38%, var(--lx-line));
+}
+
+.xlc-lexicon-candidate.is-blocked {
+  opacity: 0.68;
+  background: var(--lx-soft);
+}
+
+.xlc-lexicon-candidate-check {
+  margin-top: 4px;
+  accent-color: var(--lx-accent);
+}
+
+.xlc-lexicon-candidate-main {
+  min-width: 0;
+}
+
+.xlc-lexicon-candidate-top {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.xlc-lexicon-candidate-title {
+  flex: 1 1 160px;
+  min-width: 100px;
+  height: 28px;
+  padding: 0 5px;
+  border: 1px solid transparent;
+  border-radius: 5px;
+  outline: 0;
+  background: transparent;
+  color: var(--lx-ink);
+  font: 600 12.5px/1.4 var(--lx-font);
+}
+
+.xlc-lexicon-candidate-title:hover {
+  border-color: var(--lx-line);
+}
+
+.xlc-lexicon-candidate-title:focus {
+  border-color: var(--lx-accent);
+  background: var(--lx-surface);
+}
+
+.xlc-lexicon-candidate-title[readonly] {
+  cursor: default;
+}
+
+.xlc-lexicon-candidate-conf {
+  color: var(--lx-muted);
+  font-size: 9px;
+  white-space: nowrap;
+}
+
+.xlc-lexicon-candidate-fields {
+  display: grid;
+  grid-template-columns: 1fr 1.4fr 0.8fr;
+  gap: 6px;
+  margin-top: 5px;
+}
+
+.xlc-lexicon-candidate-field {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+  color: var(--lx-muted);
+  font-size: 8.5px;
+}
+
+.xlc-lexicon-candidate-field .xlc-lexicon-input,
+.xlc-lexicon-candidate-field .xlc-lexicon-select {
+  height: 26px;
+  font-size: 10px;
+}
+
+.xlc-lexicon-candidate-note {
+  margin: 5px 0 0;
+  color: var(--lx-muted);
+  font-size: 9px;
+  line-height: 1.5;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xlc-lexicon-candidate-note.is-warn {
+  color: var(--lx-warn);
+}
+
+.xlc-lexicon-write-preview {
+  margin-top: 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 7px;
+  background: var(--lx-soft);
+}
+
+.xlc-lexicon-write-preview summary {
+  padding: 8px 10px;
+  color: var(--lx-muted);
+  font-size: 10px;
+  font-weight: 600;
+  cursor: pointer;
+  list-style: none;
+}
+
+.xlc-lexicon-write-preview summary::-webkit-details-marker {
+  display: none;
+}
+
+.xlc-lexicon-write-preview summary::before {
+  content: "▸ ";
+  color: var(--lx-muted);
+}
+
+.xlc-lexicon-write-preview[open] summary::before {
+  content: "▾ ";
+}
+
+.xlc-lexicon-write-pre {
+  max-height: 190px;
+  margin: 0;
+  padding: 0 10px 10px;
+  background: transparent;
+  color: var(--lx-muted);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+/* ---------- export ---------- */
+.xlc-lexicon-export-dialog {
+  width: min(1040px, 94vw);
+  max-height: min(88vh, 900px);
+}
+
+.xlc-lexicon-export-layout {
+  display: grid;
+  grid-template-columns: 220px minmax(0, 1fr);
+  gap: 14px;
+  min-height: 460px;
+}
+
+.xlc-lexicon-export-targets {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.xlc-lexicon-export-target {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  width: 100%;
+  padding: 7px 8px;
+  border: 0;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--lx-muted);
+  font: 400 10.5px/1.4 var(--lx-font);
+  text-align: left;
+  cursor: pointer;
+}
+
+.xlc-lexicon-export-target:hover {
+  background: var(--lx-soft);
+  color: var(--lx-ink);
+}
+
+.xlc-lexicon-export-target.is-active {
+  background: var(--lx-accent-soft);
+  color: var(--lx-accent-text);
+  font-weight: 600;
+}
+
+.xlc-lexicon-export-target-label {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.xlc-lexicon-export-target-badge {
+  margin-left: auto;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: var(--lx-surface);
+  color: var(--lx-muted);
+  font-size: 8px;
+  font-weight: 500;
+  white-space: nowrap;
+}
+
+.xlc-lexicon-export-main {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.xlc-lexicon-export-title {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+
+.xlc-lexicon-export-title h4 {
+  margin: 0;
+  color: var(--lx-ink);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.xlc-lexicon-export-desc {
+  margin: 3px 0 0;
+  color: var(--lx-muted);
+  font-size: 10px;
+  line-height: 1.55;
+}
+
+.xlc-lexicon-export-options {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex-wrap: wrap;
+  margin-top: 8px;
+  color: var(--lx-muted);
+  font-size: 10px;
+}
+
+.xlc-lexicon-check {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+}
+
+.xlc-lexicon-check input {
+  accent-color: var(--lx-accent);
+}
+
+.xlc-lexicon-export-count {
+  margin-left: auto;
+  color: var(--lx-muted);
+  font-size: 9.5px;
+}
+
+.xlc-lexicon-export-pre {
+  flex: 1;
+  min-height: 320px;
+  max-height: 56vh;
+  margin: 8px 0 0;
+  padding: 10px;
+}
+
+.xlc-lexicon-clipboard-fallback {
+  position: fixed;
+  left: -9999px;
+  top: 0;
+  width: 1px;
+  height: 1px;
+  opacity: 0;
+}
+
+@media (max-width: 760px) {
+  .xlc-lexicon-modal {
+    padding: 0;
+    align-items: flex-end;
+  }
+
+  .xlc-lexicon-modal.xlc-dialog {
+    padding: 0;
+  }
+
+  .xlc-lexicon-dialog {
+    width: 100%;
+    max-height: 92vh;
+    max-height: 92dvh;
+    height: auto;
+    border-radius: 14px 14px 0 0;
+    border-left: 0;
+    border-right: 0;
+    border-bottom: 0;
+  }
+
+  .xlc-lexicon-body {
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+  }
+
+  .xlc-lexicon-list {
+    flex: 1 1 auto;
+    min-height: 0;
+    overflow-y: auto;
+  }
+
+  .xlc-lexicon-detail {
+    flex: 0 0 42%;
+    max-height: 42%;
+    border-left: 0;
+    border-top: 1px solid var(--lx-line);
+    overflow-y: auto;
+  }
+
+  .xlc-lexicon-usage {
+    display: none;
+  }
+
+  .xlc-lexicon-row-act {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .xlc-lexicon-scope-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .xlc-lexicon-candidate-fields {
+    grid-template-columns: 1fr 1fr;
+  }
+
+  .xlc-lexicon-candidate-field:last-child {
+    grid-column: span 2;
+  }
+
+  .xlc-lexicon-export-layout {
+    grid-template-columns: 1fr;
+    gap: 8px;
+    min-height: 0;
+  }
+
+  .xlc-lexicon-export-targets {
+    flex-direction: row;
+    overflow-x: auto;
+    gap: 4px;
+    padding-bottom: 3px;
+  }
+
+  .xlc-lexicon-export-target {
+    width: auto;
+    flex: 0 0 auto;
+    border: 1px solid var(--lx-line);
+    padding: 5px 7px;
+    white-space: nowrap;
+  }
+
+  .xlc-lexicon-export-target-badge {
+    display: none;
+  }
+
+  .xlc-lexicon-export-pre {
+    min-height: 200px;
+    max-height: 300px;
+  }
+
+  .xlc-lexicon-modal-foot {
+    padding: 9px 12px;
+  }
+
+  .xlc-lexicon-modal-body {
+    padding: 12px;
+  }
+
+  .xlc-lexicon-modal-head {
+    padding: 12px 12px 9px;
+  }
+}
+
+@media (max-width: 480px) {
+  .xlc-lexicon-head {
+    padding: 12px 12px 7px;
+  }
+
+  .xlc-lexicon-toolbar {
+    padding: 0 12px 8px;
+  }
+
+  .xlc-lexicon-list {
+    padding: 2px 6px 12px;
+  }
+
+  .xlc-lexicon-usage {
+    display: none;
+  }
+
+  .xlc-lexicon-row-act {
+    opacity: 1;
+    visibility: visible;
+  }
+
+  .xlc-lexicon-actions .xlc-lexicon-btn span {
+    display: none;
+  }
+
+  .xlc-lexicon-actions .xlc-lexicon-btn {
+    width: 30px;
+    padding: 0;
+  }
+
+  .xlc-lexicon-detail-actions {
+    grid-template-columns: 1fr;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .xlc-lexicon-btn,
+  .xlc-lexicon-inline-toast,
+  .xlc-lexicon-skeleton {
+    transition: none !important;
+    animation: none !important;
+  }
+}
