@@ -59,6 +59,13 @@ export class SettingsHelper {
             getSavedDiscoveryViews: () => this.plugin.state.search.savedDiscoveryViews ?? [],
             openSavedDiscoveryView: (view: any) => this.plugin.openSavedDiscoveryView(view),
             deleteSavedDiscoveryView: (id: string) => this.plugin.deleteSavedDiscoveryView(id),
+            getLexiconDocId: () => this.plugin.state.lexiconDocId ?? "",
+            bindLexiconDoc: (docId: string) => this.plugin.lexiconBridge.bindDoc(docId),
+            bindCurrentLexiconDoc: () => this.plugin.lexiconBridge.bindCurrentDoc(),
+            createLexiconDoc: () => this.plugin.lexiconBridge.createDefaultDoc(),
+            openLexiconDoc: () => {
+                this.plugin.lexiconBridge.openDoc();
+            },
         };
     }
 

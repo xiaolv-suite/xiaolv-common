@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.7** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.8** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,10 +26,12 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.7 · 2026-12-05 lv-kit 通知避让版）
+## 🚀 本次更新要点（v2026.12.8 · 2026-12-07 lv-kit 通知避让版）
 
-- **全生态 `lv-kit` 通知卡片移动端避让（topic#50）**：窄屏下清理桌面端 inline right/bottom 偏移与避让标记，桌面分支仍保留避让；
-- **本地收口与构建校验**：统一升至 `2026.12.7`，完成类型检查与生产构建。
+- **词库默认落「🐴 小驴生态」（topic#63）**：优先复用生态本内《个人词库》，不再新建独立库；绑定暂不可读时提示重试，绝不重复建第二份；词库头部与设置页显示当前位置。
+- **词库滚动 P0 修复**：主列表可正常滑动到底，移除误拦截滚动的事件处理。
+- **旧示例清理**：移除早期版本遗留、与当前词库无关的示例条目。
+- **手机端尺度统一（topic#75）**：390×844 下正文、按钮与触控热区统一收敛，触控目标 ≥44px。
 
 ![实机演示](assets/demo-xiaolv-common.webp)
 

@@ -84,6 +84,12 @@ import * as miniMode from "../src/model/mini-mode";
 import * as dialog from "../src/ui/dialog";
 import * as perf from "../src/model/perf";
 import * as docSections from "../src/model/doc-sections";
+import * as lexiconContract from "../src/model/lexicon-contract";
+import * as lexiconFilter from "../src/model/lexicon-filter";
+import * as lexiconWriter from "../src/model/lexicon-writer";
+import * as lexiconAi from "../src/service/lexicon-ai";
+import * as lexiconExport from "../src/service/lexicon-export";
+import * as lexiconBridge from "../src/service/lexicon-bridge";
 import * as clipboardPrivacy from "../src/model/clipboard-privacy";
 import * as inlineExpansion from "../src/service/inline-expansion";
 import * as kernelHealth from "../src/service/kernel-health";
@@ -175,6 +181,12 @@ export {
     dialog,
     perf,
     docSections,
+    lexiconContract,
+    lexiconFilter,
+    lexiconWriter,
+    lexiconAi,
+    lexiconExport,
+    lexiconBridge,
     clipboardPrivacy,
     inlineExpansion,
     kernelHealth,

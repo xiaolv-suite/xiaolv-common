@@ -28,6 +28,12 @@ export interface SettingsUiContext {
     getSavedDiscoveryViews?(): readonly SavedDiscoveryView[];
     openSavedDiscoveryView?(view: SavedDiscoveryView): void;
     deleteSavedDiscoveryView?(id: string): void;
+    /** 个人词库：绑定/新建/打开；具体写入由 lexiconBridge 负责。 */
+    getLexiconDocId?: () => string;
+    bindLexiconDoc?: (docId: string) => Promise<{ok: boolean; message?: string; docId?: string}>;
+    bindCurrentLexiconDoc?: () => Promise<{ok: boolean; message?: string; docId?: string}>;
+    createLexiconDoc?: () => Promise<{ok: boolean; message?: string; docId?: string}>;
+    openLexiconDoc?: () => void;
 }
 
 export interface SetupDialogOptions {

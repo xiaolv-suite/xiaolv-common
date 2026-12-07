@@ -59,6 +59,12 @@ import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
 import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee, reserveMiniPreviewHostZIndex} from "../model/mini-mode";
 import {DesktopFloatHandle, isElectronFloatAvailable, openDesktopFloatWindow} from "./desktop-float-window";
 import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "./gm-icons";
+import {LexiconView} from "./lexicon-view";
+import {LexiconAiDialog} from "./lexicon-ai-dialog";
+import {LexiconExportDialog} from "./lexicon-export-dialog";
+import type {LexiconAiSourceRequest, LexiconSourcePayload} from "./lexicon-types";
+import type {LexiconBridge} from "../service/lexicon-bridge";
+import type {LexiconAiService} from "../service/lexicon-ai";
 
 /**
  * 提取条目关联的真实 22 位思源物理块 ID（T-0757 / FN-02）：
@@ -70,7 +76,16 @@ export function resolveEntryBlockId(entry: SearchEntry): string {
     return candidates.find((id): id is string => typeof id === "string" && isBlockId(id)) ?? "";
 }
 
+export interface LexiconDialogIntegration {
+    bridge: LexiconBridge;
+    createAiService: () => LexiconAiService;
+    getSource: (request: LexiconAiSourceRequest) => Promise<LexiconSourcePayload | null>;
+    openSettings: () => void;
+}
+
 export interface DialogDeps {
+    /** 个人词库集成；未注入时不显示词库入口，既有面板完全不受影响。 */
+    lexicon?: LexiconDialogIntegration;
     t: (key: string, ...args: string[]) => string;
     notify?: (kind: "info" | "error", message: string) => void;
     /** 打开搜索面板时主动注入的初始查询词（例如从编辑器划选文本时带入） */
@@ -262,6 +277,12 @@ export class CommonSearchDialog {
     private quickLookSeq = 0;
     private quickLookReturnFocus: HTMLElement | null = null;
     private currentScope: SearchScope = "all";
+    private lexiconActive = false;
+    private lexiconHost: HTMLElement | null = null;
+    private lexiconView: LexiconView | null = null;
+    private lexiconAiDialog: LexiconAiDialog | null = null;
+    private lexiconExportDialog: LexiconExportDialog | null = null;
+    private lexiconTrapDetached = false;
     private autoSwitchedToAllNotes = false;
     private lastPreviewId: string | null = null;
     /** 应用内固定模式（悬浮于思源编辑区之上，连续调用时不关闭弹窗，Alt+P 切换） */
@@ -2387,10 +2408,11 @@ export class CommonSearchDialog {
             phoneNav.className = "xlc-gm-phone-bottom-nav";
             phoneNav.setAttribute("role", "tablist");
             phoneNav.setAttribute("aria-label", "移动端视图导航");
-            const navDefs: Array<{key: string; icon: "all" | "star" | "clipboard" | "search"; label: string; onClick: () => void}> = [
+            const navDefs: Array<{key: string; icon: "all" | "star" | "clipboard" | "search" | "snippet"; label: string; onClick: () => void}> = [
                 {
                     key: "all", icon: "all", label: "全部常用",
                     onClick: () => {
+                        this.hideLexiconView();
                         this.featuredViewActive = false;
                         this.activeCategoryPath = "";
                         this.currentScope = "all";
@@ -2402,6 +2424,7 @@ export class CommonSearchDialog {
                 {
                     key: "favorites", icon: "star", label: "置顶",
                     onClick: () => {
+                        this.hideLexiconView();
                         this.featuredViewActive = false;
                         this.activeCategoryPath = "";
                         this.currentScope = "favorites";
@@ -2412,6 +2435,7 @@ export class CommonSearchDialog {
                 {
                     key: "clipboard", icon: "clipboard", label: "剪贴板",
                     onClick: () => {
+                        this.hideLexiconView();
                         this.featuredViewActive = false;
                         this.activeCategoryPath = "";
                         this.currentScope = "clipboard";
@@ -2423,10 +2447,17 @@ export class CommonSearchDialog {
                 {
                     key: "search", icon: "search", label: "极速搜",
                     onClick: () => {
+                        this.hideLexiconView();
                         this.focusInput();
                     },
                 },
             ];
+            if (this.deps.lexicon) {
+                navDefs.splice(3, 0, {
+                    key: "lexicon", icon: "snippet", label: "词库",
+                    onClick: () => { void this.showLexiconView(); },
+                });
+            }
             for (const nd of navDefs) {
                 const btn = document.createElement("button");
                 btn.type = "button";
@@ -2441,6 +2472,14 @@ export class CommonSearchDialog {
             }
             this.gmPhoneNavEl = phoneNav;
             workspace.appendChild(phoneNav);
+        }
+
+        if (this.deps.lexicon) {
+            const host = document.createElement("div");
+            host.className = "xlc-lexicon-host";
+            host.setAttribute("aria-label", "个人词库");
+            workspace.appendChild(host);
+            this.lexiconHost = host;
         }
 
         // 迷你模式贴边折叠灵动药丸胶囊（CAND-023 / TODO-FEAT-021 / 20261121-01）
@@ -11310,6 +11349,15 @@ export class CommonSearchDialog {
         this.gmMainSubEl = null;
         this.gmPhoneTitleEl = null;
         this.gmPhoneNavEl = null;
+        this.lexiconAiDialog?.destroy();
+        this.lexiconAiDialog = null;
+        this.lexiconExportDialog?.destroy();
+        this.lexiconExportDialog = null;
+        this.lexiconView?.destroy();
+        this.lexiconView = null;
+        this.lexiconHost = null;
+        this.lexiconActive = false;
+        this.lexiconTrapDetached = false;
         this.gmTypeSelectEl = null;
         this.gmSortSelectEl = null;
         this.categoryTreeEl = null;
@@ -12739,6 +12787,7 @@ export class CommonSearchDialog {
         };
 
         const switchView = (scope: SearchScope, catPath = "", featured = false) => {
+            this.hideLexiconView();
             this.featuredViewActive = featured;
             this.activeCategoryPath = catPath;
             this.currentScope = scope;
@@ -12754,6 +12803,9 @@ export class CommonSearchDialog {
         rail.appendChild(mkRailBtn("favorites", "star", "置顶常用", () => switchView("favorites")));
         rail.appendChild(mkRailBtn("recent", "clock", "最近使用", () => switchView("recent")));
         rail.appendChild(mkRailBtn("clipboard", "clipboard", "剪贴板历史", () => switchView("clipboard")));
+        if (this.deps.lexicon) {
+            rail.appendChild(mkRailBtn("lexicon", "folder", "个人词库", () => { void this.showLexiconView(); }));
+        }
 
         const groupSecRow = document.createElement("div");
         groupSecRow.className = "xlc-gm-rail-sec-row";
@@ -13095,6 +13147,168 @@ export class CommonSearchDialog {
     }
 
     /** 同步石墨清雾外框状态（导航激活态、标题文案、计数、置顶区与手机底栏） */
+    private detachLexiconHostTrap(): void {
+        if (this.lexiconTrapDetached) return;
+        if (this.hostTrapDetached) {
+            this.lexiconTrapDetached = true;
+            return;
+        }
+        const trap = (this.dialog as unknown as {trapFocus?: EventListener})?.trapFocus;
+        if (typeof trap === "function" && typeof document !== "undefined" && this.dialog?.element?.isConnected) {
+            document.removeEventListener("keydown", trap, true);
+            this.lexiconTrapDetached = true;
+        }
+    }
+
+    private attachLexiconHostTrap(): void {
+        if (!this.lexiconTrapDetached) return;
+        if (this.hostTrapDetached) {
+            this.lexiconTrapDetached = false;
+            return;
+        }
+        const trap = (this.dialog as unknown as {trapFocus?: EventListener})?.trapFocus;
+        if (typeof trap === "function" && typeof document !== "undefined" && this.dialog?.element?.isConnected) {
+            document.addEventListener("keydown", trap, true);
+        }
+        this.lexiconTrapDetached = false;
+    }
+
+    private async showLexiconView(): Promise<void> {
+        const integration = this.deps.lexicon;
+        if (!integration || !this.lexiconHost) {
+            this.deps.notify?.("error", "个人词库尚未接线");
+            return;
+        }
+        this.lexiconActive = true;
+        this.lexiconHost.parentElement?.classList.add("xlc-gm-lexicon-active");
+        this.syncGmChrome();
+        try {
+            await integration.bridge.refresh();
+            if (!this.lexiconView) this.createLexiconView();
+            this.lexiconView?.refresh();
+            this.syncGmChrome();
+            const error = integration.bridge.getLastError();
+            if (error) this.deps.notify?.("error", "词库读取失败，请检查绑定的《个人词库》文档是否可读。");
+        } catch (err) {
+            this.deps.notify?.("error", toErrorMessage(err));
+        }
+    }
+
+    private hideLexiconView(): void {
+        if (!this.lexiconActive) return;
+        this.lexiconAiDialog?.close();
+        this.lexiconExportDialog?.close();
+        this.lexiconActive = false;
+        this.lexiconHost?.parentElement?.classList.remove("xlc-gm-lexicon-active");
+        this.syncGmChrome();
+    }
+
+    private createLexiconView(): void {
+        const integration = this.deps.lexicon;
+        if (!integration || !this.lexiconHost) return;
+        const bridge = integration.bridge;
+        this.lexiconView = new LexiconView(this.lexiconHost, {
+            getEntries: () => bridge.getEntries(),
+            isBound: () => bridge.isBound(),
+            getDocPath: () => bridge.getDocPathLabel(),
+            onInsert: async (entry) => {
+                const text = (entry.kind === "term" ? entry.title : (entry.bodyPreview || entry.title) || "").trim();
+                if (!text) throw new Error("条目没有可插入的内容");
+                const ok = await this.deps.insertRaw(text);
+                if (!ok) throw new Error("插入失败，请确认当前有打开的文档");
+                this.deps.recordUsage?.(entry.id);
+                bridge.refreshUsage();
+                this.lexiconView?.refresh();
+            },
+            onCopy: async (entry) => {
+                const text = (entry.kind === "term" ? entry.title : (entry.bodyPreview || entry.title) || "").trim();
+                if (!text) throw new Error("条目没有可复制的内容");
+                const ok = await this.deps.copyText(text);
+                if (!ok) throw new Error("复制失败");
+                this.deps.recordUsage?.(entry.id);
+                bridge.refreshUsage();
+                this.lexiconView?.refresh();
+            },
+            onOpenSource: async (entry) => {
+                if (entry.blockId && this.deps.openDocBlock) {
+                    await this.deps.openDocBlock(entry.blockId);
+                    return;
+                }
+                bridge.openDoc(entry.blockId);
+            },
+            onPreviewMetaEdit: (entry, patch) => bridge.previewMetaEdit(entry, patch),
+            onApplyMetaEdit: (entry, patch, token) => bridge.applyMetaEdit(entry, patch, token),
+            onRequestAi: () => this.openLexiconAiDialog(),
+            onRequestExport: () => this.openLexiconExportDialog(),
+            onOpenDoc: () => { bridge.openDoc(); },
+            onClose: () => { this.dialog?.destroy(); },
+            onRefresh: async () => {
+                await bridge.refresh();
+                this.lexiconView?.refresh();
+            },
+            onBindDoc: async () => {
+                const result = await bridge.bindCurrentDoc();
+                if (!result.ok) throw new Error(result.message || "绑定失败");
+                await bridge.refresh();
+            },
+            onCreateDoc: async () => {
+                const result = await bridge.createDefaultDoc();
+                if (!result.ok) throw new Error(result.message || "新建失败");
+                await bridge.refresh();
+            },
+            onNotify: this.deps.notify ? (message, kind) => this.deps.notify?.(kind, message) : undefined,
+            t: this.deps.t,
+        });
+    }
+
+    private openLexiconAiDialog(): void {
+        const integration = this.deps.lexicon;
+        if (!integration) return;
+        if (!integration.bridge.isBound()) {
+            this.deps.notify?.("error", "请先在词库空态或设置中绑定《个人词库》");
+            return;
+        }
+        this.lexiconAiDialog?.destroy();
+        this.lexiconAiDialog = new LexiconAiDialog({
+            service: integration.createAiService(),
+            getSource: integration.getSource,
+            dedupe: (candidate) => integration.bridge.dedupeCandidate({title: candidate.text, aliases: candidate.aliases}),
+            onConfirm: async (candidates) => {
+                const result = await integration.bridge.addCandidates(candidates);
+                if (result.ok) {
+                    this.lexiconView?.refresh();
+                    this.syncGmChrome();
+                }
+                return {ok: result.ok, added: result.added, skipped: result.skipped, message: result.message};
+            },
+            onNotify: (message, kind) => this.deps.notify?.(kind, message),
+            onOpen: () => this.detachLexiconHostTrap(),
+            onClose: () => this.attachLexiconHostTrap(),
+            t: this.deps.t,
+        });
+        this.lexiconAiDialog.open();
+    }
+
+    private openLexiconExportDialog(): void {
+        const integration = this.deps.lexicon;
+        if (!integration) return;
+        if (!integration.bridge.isBound()) {
+            this.deps.notify?.("error", "请先绑定《个人词库》");
+            return;
+        }
+        this.lexiconExportDialog?.destroy();
+        this.lexiconExportDialog = new LexiconExportDialog({
+            build: (target, options) => integration.bridge.buildExport(target, options),
+            getEntryCount: () => integration.bridge.getEntries().length,
+            onAfterSave: (result) => integration.bridge.recordExportBaseline(result),
+            onNotify: (message, kind) => this.deps.notify?.(kind, message),
+            onOpen: () => this.detachLexiconHostTrap(),
+            onClose: () => this.attachLexiconHostTrap(),
+            t: this.deps.t,
+        });
+        this.lexiconExportDialog.open();
+    }
+
     private syncGmChrome(): void {
         const headingMap: Record<string, [string, string]> = {
             all: ["全部常用", "高频项置顶一键直达，其余按分组清爽收纳"],
@@ -13103,10 +13317,13 @@ export class CommonSearchDialog {
             clipboard: ["剪贴板历史", "最近复制内容按需查看，一键插入或沉淀为常用"],
             "current-doc": ["当前文档", "当前打开文档内的内容块"],
             "all-notes": ["全库笔记", "思源全部笔记本与文档内容检索"],
+            lexicon: ["个人词库", "词条与短语的唯一真源，编辑请回到思源文档"],
         };
-        const [headingText, subText]: [string, string] = this.activeCategoryPath
-            ? [this.activeCategoryPath, "按分组整理收纳，支持快速筛选与直达"]
-            : (headingMap[this.currentScope] ?? ["全部常用", "高频项置顶一键直达，其余按分组清爽收纳"]);
+        const [headingText, subText]: [string, string] = this.lexiconActive
+            ? headingMap.lexicon ?? ["个人词库", ""]
+            : this.activeCategoryPath
+                ? [this.activeCategoryPath, "按分组整理收纳，支持快速筛选与直达"]
+                : (headingMap[this.currentScope] ?? ["全部常用", "高频项置顶一键直达，其余按分组清爽收纳"]);
 
         if (this.gmMainHeadingEl) this.gmMainHeadingEl.textContent = headingText;
         if (this.gmMainSubEl) this.gmMainSubEl.textContent = subText;
@@ -13132,7 +13349,11 @@ export class CommonSearchDialog {
                 const nav = btn.dataset.gmNav;
                 const cat = btn.dataset.gmCat;
                 let active = false;
-                if (cat) {
+                if (nav === "lexicon") {
+                    active = this.lexiconActive;
+                } else if (this.lexiconActive) {
+                    active = false;
+                } else if (cat) {
                     active = this.currentScope === "all" && this.activeCategoryPath === cat;
                 } else if (nav === "all") {
                     active = this.currentScope === "all" && !this.activeCategoryPath && !this.featuredViewActive;
@@ -13144,6 +13365,11 @@ export class CommonSearchDialog {
             const clipsCount = this.deps.getClipboardHistory ? this.deps.getClipboardHistory().length : 0;
             const clipBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="clipboard"]');
             if (clipBadge) clipBadge.textContent = clipsCount > 0 ? String(clipsCount) : "";
+            const lexBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="lexicon"]');
+            if (lexBadge) {
+                const count = this.deps.lexicon?.bridge.getEntries().length ?? 0;
+                lexBadge.textContent = count > 0 ? String(count) : "";
+            }
             if (this.currentScope === "all" && !this.activeCategoryPath && !this.lastQueryText) {
                 const allBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="all"]');
                 if (allBadge) allBadge.textContent = String(this.results.length);
@@ -13154,9 +13380,11 @@ export class CommonSearchDialog {
         }
 
         if (this.gmPhoneNavEl) {
-            const key = this.currentScope === "favorites"
-                ? "favorites"
-                : (this.currentScope === "clipboard" ? "clipboard" : "all");
+            const key = this.lexiconActive
+                ? "lexicon"
+                : this.currentScope === "favorites"
+                    ? "favorites"
+                    : (this.currentScope === "clipboard" ? "clipboard" : "all");
             this.gmPhoneNavEl.querySelectorAll<HTMLButtonElement>(".xlc-gm-phone-nav-item").forEach((b) => {
                 b.classList.toggle("is-active", b.dataset.gmPhoneNav === key);
             });

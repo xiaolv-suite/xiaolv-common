@@ -52,6 +52,36 @@ export interface DocSectionSnippet {
     bodyMarkdown: string;
     summary: string;
     varCount: number;
+    /** 标题 + 元信息、没有真正正文的空壳；仅词库投影过滤，不改变普通片段索引。 */
+    metaOnly?: boolean;
+    /** 标题块 `updated` 属性的毫秒时间戳；缺失或无法解析时为 0（只读展示，不参与写入判断）。 */
+    updatedAt: number;
+}
+
+/**
+ * 兼容思源常见的两种 `updated` 值：
+ * - `YYYYMMDDHHmmss`（本地时间，14 位）
+ * - ISO / epoch 时间串
+ * 无法解析时返回 0，由调用方显示“未知”，绝不猜测。
+ */
+export function parseBlockUpdatedAt(value: unknown): number {
+    if (typeof value === "number" && Number.isFinite(value) && value > 0) return value;
+    if (typeof value !== "string") return 0;
+    const raw = value.trim();
+    if (!raw) return 0;
+    const compact = raw.match(/^(\d{4})(\d{2})(\d{2})(\d{2})(\d{2})(\d{2})$/);
+    if (compact) {
+        const [, y, mo, d, h, mi, s] = compact;
+        const parsed = new Date(Number(y), Number(mo) - 1, Number(d), Number(h), Number(mi), Number(s)).getTime();
+        return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
+    }
+    if (/^\d+$/.test(raw)) {
+        const num = Number(raw);
+        if (!Number.isFinite(num) || num <= 0) return 0;
+        return raw.length <= 10 ? num * 1000 : num;
+    }
+    const parsed = Date.parse(raw);
+    return Number.isFinite(parsed) && parsed > 0 ? parsed : 0;
 }
 
 export interface CommonTagProjectionParse {
@@ -252,8 +282,11 @@ export function groupDocumentSections(
         let alias = "";
         let category = heading.category;
         const mergedTags = [...heading.info.tags];
+        let metaOnly = false;
 
-        // 若标题后紧跟一行纯元信息块且后面还有真正正文块，提取元信息后剥离该元信息行
+        // 若标题后紧跟一行纯元信息块，提取元信息后剥离该元信息行。
+        // 向后兼容：只有「标题 + 元信息」的普通小节继续把元信息段作为正文；
+        // 词库空壳由 metaOnly 标记交给 lexicon-contract 过滤，不改变普通片段索引。
         if (contentBlocks.length >= 2 && contentBlocks[0]!.type === "p") {
             const meta = parseDocSectionMetaBlock(contentBlocks[0]!.kramdown, contentBlocks[0]!.type);
             if (meta.isMetaOnly) {
@@ -265,6 +298,9 @@ export function groupDocumentSections(
                 }
                 contentBlocks = contentBlocks.slice(1);
             }
+        } else if (contentBlocks.length === 1 && contentBlocks[0]!.type === "p") {
+            const meta = parseDocSectionMetaBlock(contentBlocks[0]!.kramdown, contentBlocks[0]!.type);
+            metaOnly = meta.isMetaOnly;
         }
 
         const nonEmptyBodies: string[] = [];
@@ -317,6 +353,8 @@ export function groupDocumentSections(
             bodyMarkdown: fullBody,
             summary: deriveSummary(fullBody),
             varCount: Math.min(varCount, LIMITS.maxAskFields),
+            metaOnly,
+            updatedAt: parseBlockUpdatedAt(heading.block.attrs?.["updated"]),
         });
     };
 

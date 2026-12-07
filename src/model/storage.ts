@@ -298,6 +298,36 @@ export interface PluginState {
     clipboardSmartMatchEnabled?: boolean;
     /** 手机端高频直达行固定条目 ID 列表 (Mobile Spec v2) */
     pinnedTopChips?: string[];
+    /** 绑定的《个人词库》文档 ID；只存 ID，不存词库明文。 */
+    lexiconDocId?: string;
+    /** 增量导出的基线（时间 + id→指纹），不含词库正文。 */
+    lexiconExportBaseline?: LexiconExportBaseline;
+}
+
+export interface LexiconExportBaseline {
+    exportedAt: string;
+    fingerprints: Record<string, string>;
+}
+
+function normalizeLexiconDocId(raw: unknown): string | undefined {
+    return typeof raw === "string" && isBlockId(raw) ? raw : undefined;
+}
+
+function normalizeLexiconExportBaseline(raw: unknown): LexiconExportBaseline | undefined {
+    if (!raw || typeof raw !== "object") return undefined;
+    const obj = raw as Record<string, unknown>;
+    const exportedAt = typeof obj.exportedAt === "string" ? obj.exportedAt.trim().slice(0, 64) : "";
+    const fingerprints: Record<string, string> = {};
+    if (obj.fingerprints && typeof obj.fingerprints === "object") {
+        for (const [id, value] of Object.entries(obj.fingerprints as Record<string, unknown>)) {
+            if (typeof id !== "string" || !id || id.length > 80) continue;
+            if (typeof value !== "string" || value.length > 128) continue;
+            fingerprints[id] = value;
+            if (Object.keys(fingerprints).length >= 2000) break;
+        }
+    }
+    if (!exportedAt && Object.keys(fingerprints).length === 0) return undefined;
+    return {exportedAt, fingerprints};
 }
 
 export function normalizeState(raw: unknown): PluginState {
@@ -425,6 +455,10 @@ export function normalizeState(raw: unknown): PluginState {
         pinnedTopChips: Array.isArray(obj.pinnedTopChips)
             ? obj.pinnedTopChips.filter((x): x is string => typeof x === "string" && x.startsWith("xlc-") && x.length <= 48).slice(0, 5)
             : [],
+        ...(normalizeLexiconDocId(obj.lexiconDocId) ? {lexiconDocId: normalizeLexiconDocId(obj.lexiconDocId)} : {}),
+        ...(normalizeLexiconExportBaseline(obj.lexiconExportBaseline)
+            ? {lexiconExportBaseline: normalizeLexiconExportBaseline(obj.lexiconExportBaseline)}
+            : {}),
     };
 }
 

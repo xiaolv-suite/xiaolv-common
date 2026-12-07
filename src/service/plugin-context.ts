@@ -12,6 +12,7 @@ import type {ActionExecutor, HostBridge} from "./commands";
 import type {AiAssistant} from "./ai";
 import type {ProviderRegistry} from "./providers";
 import type {XiaolvCommonService} from "./service";
+import type {LexiconBridge} from "./lexicon-bridge";
 import type {StorageManager} from "./storage-manager";
 import type {ClipboardMonitor} from "./clipboard-monitor";
 import type {PreviewCacheService} from "./preview-cache";
@@ -41,6 +42,7 @@ export interface XiaolvCommonPluginContext {
     registry: ProviderRegistry;
     ai: AiAssistant;
     service: XiaolvCommonService;
+    lexiconBridge: LexiconBridge;
     discovery: DiscoveryService;
     omniSearch: OmniSearchService;
     state: PluginState;

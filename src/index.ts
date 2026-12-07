@@ -9,6 +9,7 @@ import {SearchContext} from "./model/search"; import {formatLocalDate} from "./m
 import {getPinyinAdapter, setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library"; import {ActionExecutor, HostBridge, getSelectionText, parseDocPath} from "./service/commands";
 import {AiAssistant, type TemplateExpansionContext} from "./service/ai"; import {ProviderRegistry} from "./service/providers"; import {XiaolvCommonService} from "./service/service"; import {StorageManager} from "./service/storage-manager";
+import {LexiconBridge} from "./service/lexicon-bridge";
 import {ClipboardMonitor} from "./service/clipboard-monitor"; import {PreviewCacheService} from "./service/preview-cache"; import {SearchCoordinator} from "./service/search-coordinator"; import {CaptureCoordinator} from "./service/capture-coordinator";
 import {DiscoveryCoordinator} from "./service/discovery-coordinator"; import {DiscoveryReceipt, DiscoveryService, DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService} from "./service/omni-search"; import type {CommonSearchDialog} from "./ui/dialog"; import type {SearchScope} from "./ui/empty-state"; import type {DiscoveryDialogController} from "./ui/discovery-dialog";
@@ -42,6 +43,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
 
     public kernelClient!: IKernelClient; public library!: LibraryService; public host!: HostBridge;
     public executor!: ActionExecutor; public registry!: ProviderRegistry; public ai!: AiAssistant;
+    public lexiconBridge!: LexiconBridge;
     public service!: XiaolvCommonService; public discovery!: DiscoveryService; public omniSearch!: OmniSearchService;
     public capture: CaptureDialog | null = null; public state!: PluginState; public config!: LibraryConfig | null;
     public get libraryConfig(): LibraryConfig | null { return this.config; } public set libraryConfig(cfg: LibraryConfig | null) { this.config = cfg; }
@@ -178,6 +180,22 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.discoveryCoordinator = new DiscoveryCoordinator({ discovery: this.discovery, library: this.library, notify: (k, m) => this.notify(k, m) });
         this.disposer.add(this.discoveryCoordinator);
         this.host = new HostBridge(this.app, this);
+        this.lexiconBridge = new LexiconBridge({
+            kernel,
+            library: this.library,
+            getDocId: () => this.state?.lexiconDocId,
+            setDocId: (docId) => {
+                if (docId) this.state.lexiconDocId = docId;
+                else delete this.state.lexiconDocId;
+            },
+            getUsage: (id) => this.state?.usage?.[id]?.count ?? 0,
+            getActiveDocId: () => this.host.currentDocId() ?? undefined,
+            getBaseline: () => this.state?.lexiconExportBaseline,
+            setBaseline: (baseline) => { this.state.lexiconExportBaseline = baseline; },
+            openDoc: (docId, blockId) => this.host.openDoc(docId, blockId),
+            persist: () => this.persistSoon(),
+            notify: (kind, message) => this.notify(kind, message),
+        });
         this.captureCoordinator = new CaptureCoordinator({ library: this.library, host: this.host, notify: (k, m) => this.notify(k, m), onItemCreated: (item) => { this.service?.touchRecent(item.id); this.recordUsage(item.id); }, getOrCreateDialog: () => this.getCapture() });
         this.disposer.add(this.captureCoordinator);
         this.omniSearch = new OmniSearchService(kernel, () => this.host.currentDocInfo());

@@ -15,6 +15,7 @@ import {lvActivity, lvSurfaceStack, showDocTreeNativeMenu, safeDocTitleFromHPath
 import {confirmDelete} from "../ui/dialog-dom";
 import {buildProviderRows} from "../model/provider-section";
 import {queryEcosystemItems} from "./ecosystem";
+import {createLexiconAiService} from "./lexicon-bridge";
 import {pushRecentQuery, removeRecentQuery} from "../model/storage";
 import {loadLocalUiLayoutPrefs, saveLocalUiLayoutPrefs} from "../model/local-ui-prefs";
 import {SearchMetaEntry, TransformKind} from "./ai";
@@ -447,6 +448,32 @@ export function openSearchModal(
             },
             getProfilePresets: () => plugin.state.profilePresets ?? {},
             getAllEntries: () => plugin.library.getIndex()?.entries ?? [],
+            lexicon: {
+                bridge: plugin.lexiconBridge,
+                createAiService: () => createLexiconAiService({
+                    enabled: plugin.state.ai.enabled === true,
+                    shareContent: plugin.state.ai.shareContent === true,
+                }),
+                getSource: async ({scope}) => {
+                    const info = plugin.host.currentDocInfo();
+                    if (!info?.docId) return null;
+                    const title = (info.hPath || "").split("/").filter(Boolean).pop() || "当前笔记";
+                    if (scope === "selection") {
+                        const selected = plugin.host.getSelectionText?.() ?? "";
+                        if (!selected.trim()) return null;
+                        return {text: selected, label: `选中段落《${title}》`, noteTitle: title};
+                    }
+                    if (scope !== "note") return null;
+                    try {
+                        const doc = await plugin.library.exportDocContent(info.docId);
+                        if (!doc.ok || !doc.data.content.trim()) return null;
+                        return {text: doc.data.content, label: `当前笔记《${title}》`, noteTitle: title};
+                    } catch {
+                        return null;
+                    }
+                },
+                openSettings: () => plugin.openSettings(),
+            },
             getDocumentContext: () => {
                 const info = plugin.host.currentDocInfo();
                 return {

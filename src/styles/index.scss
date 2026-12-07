@@ -1,4 +1,5 @@
 @use "./tokens-r187";
+@use "./lexicon";
 
 // R187：R54 视觉变量和公共组件见 tokens-r187.scss；此文件保留各表面的布局和交互状态。
 // 所有规则限定插件根/已标记弹窗，不改变思源全局主题。
@@ -3105,6 +3106,11 @@
     color: var(--b3-theme-on-surface);
   }
 
+  .xlc-settings-lexicon-path {
+    overflow-wrap: anywhere;
+    word-break: break-word;
+  }
+
   .xlc-form-error {
     color: var(--xlc-badge-warn);
     font-size: var(--xlc-font-xs);
@@ -3644,6 +3650,60 @@
   .xlc-form.xlc-setup .xlc-setup-quickstart-dot { flex-basis: 22px; width: 22px; height: 22px; font-size: var(--xlc-font-xs); }
   .xlc-form.xlc-setup .xlc-setup-quickstart-item-title { font-size: var(--xlc-font-sm); line-height: var(--xlc-line-control); }
   .xlc-form.xlc-setup .xlc-setup-quickstart-item-desc { font-size: var(--xlc-font-2xs); line-height: var(--xlc-line-compact); }
+}
+
+// 首启主行动按钮：桌面保持 36px 视觉；手机在下方移动端作用域抬到 44px 热区。
+.xlc-setup-oneclick-btn { min-height: 36px; }
+
+@media (max-width: 620px) {
+  .b3-dialog__container.xlc-mobile-modal,
+  .xlc-dialog--mobile {
+    --lv-m-text-body: 14.5px;
+    --lv-m-text-meta: 12.5px;
+    --lv-m-text-title: 17px;
+    --lv-m-control: 44px;
+    --lv-m-row-2: 72px;
+  }
+
+  .xlc-form.xlc-setup {
+    .xlc-setup-quickstart-title {
+      font-size: var(--lv-m-text-title);
+    }
+
+    // 三行步骤保持内容完整，只压字号与行高：64px → 56px。
+    .xlc-setup-quickstart-copy {
+      gap: 0;
+      line-height: 1.38;
+    }
+
+    .xlc-setup-quickstart-item-title {
+      font-size: var(--lv-m-text-body);
+      line-height: 1.38;
+    }
+
+    .xlc-setup-quickstart-item-desc {
+      font-size: var(--lv-m-text-meta);
+      line-height: 1.44;
+    }
+
+    // 新建库名称行改为输入 + 创建同排，表单区 96px → 一行 44px（字段整体约 72px）；
+    // 320 窄屏另开换行兜底，390 及桌面窄容器保持同排。
+    .xlc-form-row {
+      flex-direction: row;
+      flex-wrap: nowrap;
+      align-items: center;
+    }
+
+    .xlc-setup-oneclick-btn {
+      min-height: var(--lv-m-control);
+    }
+  }
+}
+
+@media (max-width: 359px) {
+  .xlc-form.xlc-setup .xlc-form-row {
+    flex-wrap: wrap;
+  }
 }
 
 // 设置/首跑/导入等页面共用中性画布，内容卡片用更亮的面层建立层级。
@@ -11740,7 +11800,9 @@
   .xlc-list {
     flex: 1 0 auto;
     min-height: 160px;
-    overflow-y: visible;
+    // 必须同时放开两个轴：基础规则仍带 overflow-x:auto，只写 overflow-y:visible 会被
+    // CSS 计算成 auto，内层变成“无溢出的滚动容器”并吞掉 390 触摸/滚轮手势。
+    overflow: visible;
   }
 
   .xlc-gm-recent-clip-row {

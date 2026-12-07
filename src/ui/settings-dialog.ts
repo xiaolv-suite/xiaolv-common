@@ -12,6 +12,7 @@ import type {LibraryService} from "../service/library";
 import {CommonItem, newLogicalId} from "../model/item";
 import {writeRichClipboard} from "../model/clipboard";
 import {formatKernelErrorForUser, toErrorMessage} from "../model/errors";
+import {formatLexiconDocPath} from "../model/lexicon-path";
 import {collectTags} from "../model/search";
 import {PROMPT_PACK_MD, REFORMULATION_PACK_MD, TASK_HORIZON_PACK_MD, CALLOUT_PACK_MD, ACADEMIC_CITATION_PACK_MD} from "../service/prompt-pack";
 import type {SavedDiscoveryScope, SavedDiscoveryView} from "../model/storage";
@@ -218,6 +219,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     navBar.setAttribute("aria-label", "设置分区导航");
     const navTabs = [
         {id: "xlc-settings-lib", label: "库配置"},
+        {id: "xlc-settings-lexicon", label: "个人词库"},
         {id: "xlc-settings-ai", label: "AI 模型"},
         {id: "xlc-settings-prefs", label: "偏好设置"},
         {id: "xlc-settings-search", label: "搜索配置"},
@@ -365,6 +367,140 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     });
     libSec.appendChild(pickerHost);
     root.appendChild(libSec);
+
+    // 个人词库：只绑定文档 ID；正文由思源维护，写入由 lexiconBridge/受控写入器负责。
+    const lexSec = document.createElement("div");
+    lexSec.id = "xlc-settings-lexicon";
+    lexSec.className = "xlc-form-field xlc-card";
+    const lexLabel = document.createElement("span");
+    lexLabel.className = "xlc-form-label";
+    lexLabel.textContent = t("lexiconSettingsTitle");
+    lexSec.appendChild(lexLabel);
+    const lexStatus = document.createElement("div");
+    lexStatus.className = "xlc-form-hint xlc-settings-lexicon-path";
+    const currentLexDocId = ctx.getLexiconDocId?.() ?? "";
+    lexStatus.textContent = currentLexDocId
+        ? t("lexiconSettingsBound", currentLexDocId)
+        : t("lexiconSettingsUnbound");
+    if (currentLexDocId) void ctx.library.getDocPath(currentLexDocId).then((path) => {
+        if (!path || !lexStatus.isConnected) return;
+        lexStatus.textContent = `${t("lexiconSettingsBound", currentLexDocId)} · 当前位置：${formatLexiconDocPath(path)}`;
+    });
+    lexSec.appendChild(lexStatus);
+
+    const lexRow = document.createElement("div");
+    lexRow.className = "xlc-setting-row";
+    lexRow.style.flexWrap = "wrap";
+    const lexActions = document.createElement("div");
+    lexActions.style.display = "flex";
+    lexActions.style.flexWrap = "wrap";
+    lexActions.style.gap = "8px";
+    lexRow.appendChild(lexActions);
+
+    const setLexStatus = (docId: string, suffix?: string): void => {
+        lexStatus.textContent = suffix || t("lexiconSettingsBound", docId);
+        if (docId) void ctx.library.getDocPath(docId).then((path) => {
+            if (path) lexStatus.textContent = `${suffix || t("lexiconSettingsBound", docId)} · 当前位置：${formatLexiconDocPath(path)}`;
+        });
+    };
+
+    if (ctx.bindCurrentLexiconDoc) {
+        const bindCurrent = document.createElement("button");
+        bindCurrent.type = "button";
+        bindCurrent.className = "b3-button";
+        bindCurrent.textContent = t("lexiconBindCurrent");
+        bindCurrent.addEventListener("click", () => {
+            bindCurrent.disabled = true;
+            void ctx.bindCurrentLexiconDoc?.().then((result) => {
+                bindCurrent.disabled = false;
+                if (!result.ok) {
+                    ctx.notify("error", result.message || t("lexiconBindFailed"));
+                    return;
+                }
+                if (result.docId) setLexStatus(result.docId);
+                ctx.notify("info", t("lexiconBound"));
+            }).catch((err) => {
+                bindCurrent.disabled = false;
+                ctx.notify("error", toErrorMessage(err));
+            });
+        });
+        lexActions.appendChild(bindCurrent);
+    }
+    if (ctx.createLexiconDoc) {
+        const create = document.createElement("button");
+        create.type = "button";
+        create.className = "b3-button xlc-btn-primary";
+        create.textContent = t("lexiconCreateDoc");
+        create.addEventListener("click", () => {
+            create.disabled = true;
+            void ctx.createLexiconDoc?.().then((result) => {
+                create.disabled = false;
+                if (!result.ok) {
+                    ctx.notify("error", result.message || t("lexiconCreateFailed"));
+                    return;
+                }
+                if (result.docId) setLexStatus(result.docId);
+                ctx.notify("info", t("lexiconCreated"));
+            }).catch((err) => {
+                create.disabled = false;
+                ctx.notify("error", toErrorMessage(err));
+            });
+        });
+        lexActions.appendChild(create);
+    }
+    if (currentLexDocId && ctx.openLexiconDoc) {
+        const open = document.createElement("button");
+        open.type = "button";
+        open.className = "b3-button";
+        open.textContent = t("lexiconOpenDoc");
+        open.addEventListener("click", () => {
+            dialog.destroy();
+            ctx.openLexiconDoc?.();
+        });
+        lexActions.appendChild(open);
+    }
+    lexSec.appendChild(lexRow);
+
+    const lexIdRow = document.createElement("div");
+    lexIdRow.className = "xlc-setting-row";
+    const lexIdInput = document.createElement("input");
+    lexIdInput.type = "text";
+    lexIdInput.className = "b3-text-field";
+    lexIdInput.placeholder = t("lexiconDocIdPlaceholder");
+    lexIdInput.value = currentLexDocId;
+    lexIdInput.style.flex = "1";
+    lexIdInput.style.minWidth = "180px";
+    const bindById = document.createElement("button");
+    bindById.type = "button";
+    bindById.className = "b3-button";
+    bindById.textContent = t("lexiconBindById");
+    bindById.addEventListener("click", () => {
+        const id = lexIdInput.value.trim();
+        if (!id) {
+            ctx.notify("error", t("lexiconDocIdRequired"));
+            return;
+        }
+        bindById.disabled = true;
+        void (ctx.bindLexiconDoc?.(id) ?? Promise.resolve({ok: false, message: t("lexiconBindFailed")})).then((result) => {
+            bindById.disabled = false;
+            if (!result.ok) {
+                ctx.notify("error", result.message || t("lexiconBindFailed"));
+                return;
+            }
+            setLexStatus(id);
+            ctx.notify("info", t("lexiconBound"));
+        }).catch((err) => {
+            bindById.disabled = false;
+            ctx.notify("error", toErrorMessage(err));
+        });
+    });
+    lexIdRow.append(lexIdInput, bindById);
+    lexSec.appendChild(lexIdRow);
+    const lexHint = document.createElement("p");
+    lexHint.className = "xlc-form-hint";
+    lexHint.textContent = t("lexiconSettingsHint");
+    lexSec.appendChild(lexHint);
+    root.appendChild(lexSec);
 
     if (cfg) {
         const modeLabel = libStatus.textContent ?? "";
@@ -1358,9 +1494,9 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
 
     const oneClickBtn = document.createElement("button");
     oneClickBtn.type = "button";
-    oneClickBtn.className = "b3-button xlc-btn-primary";
+    oneClickBtn.className = "b3-button xlc-btn-primary xlc-setup-oneclick-btn";
     oneClickBtn.dataset.xlcControl = "setup.oneclick.create";
-    oneClickBtn.style.cssText = "min-height: 36px; font-size: 14px; font-weight: 600; justify-content: center;";
+    oneClickBtn.style.cssText = "font-size: 14px; font-weight: 600; justify-content: center;";
     oneClickBtn.textContent = "✨ 一键创建并开始使用（全自动）";
     let oneClickBusy = false;
     oneClickBtn.addEventListener("click", async () => {
