@@ -282,6 +282,8 @@ export interface PluginState {
     variableMemory: VariableMemory;
     /** 剪贴板历史开关（默认 true 开启，可在设置中随时关闭；关闭时不读取剪贴板，已有记录保留） */
     clipboardHistoryEnabled?: boolean;
+    /** 回到思源时自动读取系统剪贴板（默认 true；关闭后仅手动按钮可读） */
+    clipboardAutoReadOnFocus?: boolean;
     /** 剪贴板历史暂存容量上限（默认 30 条，支持 30/50/80/100 或自由输入，严格上限 100 条） */
     clipboardHistoryLimit?: number;
     /** 剪贴板历史暂存（流式暂存栈，上限根据设置动态修剪 10~100 条，只存侧车不建块） */
@@ -445,6 +447,7 @@ export function normalizeState(raw: unknown): PluginState {
         },
         variableMemory: normalizeVariableMemory(obj.variableMemory),
         clipboardHistoryEnabled: !(obj.clipboardHistoryEnabled === false),
+        clipboardAutoReadOnFocus: !(obj.clipboardAutoReadOnFocus === false),
         clipboardHistoryLimit: normalizeClipboardLimit(obj.clipboardHistoryLimit),
         clipboardHistory: normalizeClipboardHistory(obj.clipboardHistory, normalizeClipboardLimit(obj.clipboardHistoryLimit)),
         variablePresets: normalizeVariablePresets(obj.variablePresets),

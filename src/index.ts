@@ -67,6 +67,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     public idleWarmup = new IdleWarmupManager(this);
 
     private clipboardTrackingTimer: ReturnType<typeof setTimeout> | null = null;
+    private clipboardReadDeniedNotified = false;
     private menuHandler: ((e: any) => void) | null = null;
     public linkMenuHandler: any = null; public imageMenuHandler: any = null; public docTreeMenuHandler: any = null;
     public blockIconMenuHandler: any = null; public editorTitleMenuHandler: any = null; public switchProtyleHandler: any = null;
@@ -104,12 +105,17 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
             setHistory: (history) => { this.state.clipboardHistory = history; },
             getLimit: () => this.state.clipboardHistoryLimit ?? 30,
             persistSoon: () => this.storageManager?.persistStateSoon(this.state),
-            shouldReadOnFocus: () => Boolean(this.searchDialog?.isOpen?.() || this.dockView?.isVisible?.()),
+            shouldReadOnFocus: () => this.state.clipboardAutoReadOnFocus !== false,
             onSensitiveBlocked: (_reason, label) => {
                 const now = Date.now();
                 if (now - lastSensitiveToastAt < 8000) return;
                 lastSensitiveToastAt = now;
                 this.notify("info", this.i18nFn()("clipboardSensitiveBlocked", label));
+            },
+            onReadError: () => {
+                if (this.clipboardReadDeniedNotified) return;
+                this.clipboardReadDeniedNotified = true;
+                this.notify("info", "系统未允许读取剪贴板。可在浏览器/系统设置中允许后，用「读取剪贴板」手动重试。");
             },
         });
         this.disposer.add(this.clipboardMonitor);

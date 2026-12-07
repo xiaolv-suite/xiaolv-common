@@ -16,6 +16,8 @@ export interface ClipboardMonitorOptions {
     shouldReadOnFocus?: () => boolean;
     /** 拦截高敏内容时的可选回调（用于轻提示，绝不透传原敏感正文） */
     onSensitiveBlocked?: (reason: SensitiveClipboardReason, label: string) => void;
+    /** 自动读取被系统权限拒绝时的回调（只用于首次提示） */
+    onReadError?: () => void;
 }
 
 export class ClipboardMonitor implements IDisposable {
@@ -26,6 +28,7 @@ export class ClipboardMonitor implements IDisposable {
     private readonly persistSoon: () => void;
     private readonly shouldReadOnFocus?: () => boolean;
     private readonly onSensitiveBlocked?: (reason: SensitiveClipboardReason, label: string) => void;
+    private readonly onReadError?: () => void;
 
     private trackingTimer: ReturnType<typeof setTimeout> | null = null;
     private listenerCleanup: (() => void) | null = null;
@@ -42,6 +45,7 @@ export class ClipboardMonitor implements IDisposable {
         this.persistSoon = options.persistSoon;
         this.shouldReadOnFocus = options.shouldReadOnFocus;
         this.onSensitiveBlocked = options.onSensitiveBlocked;
+        this.onReadError = options.onReadError;
     }
 
     public pauseRecording(durationMs = DEFAULT_CLIPBOARD_PAUSE_MS, now = Date.now()): number {
@@ -151,7 +155,7 @@ export class ClipboardMonitor implements IDisposable {
                     }
                 }
             } catch {
-                // ignore
+                this.onReadError?.();
             }
         };
 
@@ -207,3 +211,4 @@ export class ClipboardMonitor implements IDisposable {
         this.stop();
     }
 }
+

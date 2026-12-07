@@ -3486,6 +3486,18 @@
     display: none;
   }
 
+  // 桌面：10 个分区别挤在一行被裁切，允许换行全部露出（topic#83 视觉 P1）。
+  @media (min-width: 681px) {
+    flex-wrap: wrap;
+    overflow-x: visible;
+  }
+
+  // 手机：保持单行横滑，但显示细滚动条作为可滑动提示。
+  @media (max-width: 680px) {
+    scrollbar-width: thin;
+    padding-bottom: 10px;
+  }
+
   .xlc-settings-nav-pill {
     padding: 5px 11px;
     border-radius: var(--xlc-radius-pill);

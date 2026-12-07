@@ -348,6 +348,13 @@ test("AI 候选：查重后只追加新词，重复候选跳过；取消/未确�
     assert.equal(entries.filter((entry) => entry.title === "工作复盘").length, 1);
 });
 
+test("剪贴板自动读取默认开启，可显式关闭", () => {
+    const storage = modules.storage;
+    assert.equal(storage.normalizeState(null).clipboardAutoReadOnFocus, true);
+    assert.equal(storage.normalizeState({}).clipboardAutoReadOnFocus, true);
+    assert.equal(storage.normalizeState({clipboardAutoReadOnFocus: false}).clipboardAutoReadOnFocus, false);
+});
+
 test("侧车：只保存绑定 ID、导出时间与指纹，不保存词库正文", () => {
     const storage = modules.storage;
     const state = storage.normalizeState({
@@ -362,6 +369,41 @@ test("侧车：只保存绑定 ID、导出时间与指纹，不保存词库正�
     assert.equal(defaultState.lexiconExportBaseline, undefined);
     const invalid = storage.normalizeState({lexiconDocId: "not-a-doc", lexiconExportBaseline: {fingerprints: {"x": 1}}});
     assert.equal(invalid.lexiconDocId, undefined);
+});
+
+test("导出：按当前筛选 ID 与简码策略过滤", async () => {
+    const kernel = setup();
+    const {bridge} = setupBridge(kernel);
+    await bridge.bindDoc(DOC);
+    const term = bridge.getEntries().find((entry) => entry.kind === "term");
+    assert.ok(term);
+    const onlyTerm = bridge.buildExport("rime", {includePhrases: true, entryIds: [term.id], shortcodeStrategy: "keep"});
+    assert.equal(onlyTerm.count, 1);
+    assert.match(onlyTerm.text, /工作复盘/);
+    assert.doesNotMatch(onlyTerm.text, /会议纪要开头/);
+});
+
+test("导出：缺简码跳过时在结果里累计 skippedCount", async () => {
+    const kernel = setup();
+    const {bridge} = setupBridge(kernel);
+    await bridge.bindDoc(DOC);
+    const draft = {
+        kind: "term",
+        title: "无简码词",
+        body: "用于验证缺简码跳过计数。",
+        shortcode: "",
+        aliases: [],
+        category: "词库/词条/工作方法",
+        tags: [],
+        status: "approved",
+    };
+    const added = await bridge.addDrafts([draft]);
+    assert.equal(added.ok, true);
+    const entry = bridge.getEntries().find((item) => item.title === "无简码词");
+    assert.ok(entry);
+    const out = bridge.buildExport("rime", {includePhrases: true, entryIds: [entry.id], shortcodeStrategy: "skip"});
+    assert.equal(out.count, 0);
+    assert.equal(out.skippedCount, 1);
 });
 
 test("导出：8 个目标均可由绑定词库生成，快照含 SHA-256", async () => {
@@ -471,11 +513,40 @@ test("新建标准文档：持续建本失败时返回真实错误，不吞错",
     assert.equal(bridge.isBound(), false);
 });
 
+test("手动新建：addDrafts 追加待审核词条并即时刷新，重复标题被拦截", async () => {
+    const kernel = setup();
+    const {bridge} = setupBridge(kernel);
+    await bridge.bindDoc(DOC);
+    const draft = {
+        kind: "term",
+        title: "客户拜访",
+        body: "拜访前确认目标、参会人和后续动作。",
+        shortcode: "khbf",
+        aliases: ["拜访"],
+        category: "词库/词条/客户",
+        tags: ["客户"],
+        status: "pending",
+    };
+    const result = await bridge.addDrafts([draft]);
+    assert.equal(result.ok, true);
+    assert.equal(result.added, 1);
+    assert.equal(kernel.calls.append, 1);
+    const entry = bridge.getEntries().find((item) => item.title === "客户拜访");
+    assert.ok(entry);
+    assert.equal(entry.status, "pending");
+    assert.equal(entry.shortcode, "khbf");
+
+    const duplicate = await bridge.addDrafts([{...draft, shortcode: "khbf2"}]);
+    assert.equal(duplicate.ok, false);
+    assert.equal(duplicate.added, 0);
+    assert.equal(kernel.calls.append, 1, "冲突时不得再次 append");
+});
+
 function buildBrowserViewBundle() {
     const outfile = path.join(__dirname, ".build", "lexicon-view-browser.js");
     esbuild.buildSync({
         stdin: {
-            contents: 'import {LexiconView} from "../src/ui/lexicon-view"; window.__LexiconView = LexiconView;',
+            contents: 'import {LexiconView} from "../src/ui/lexicon-view"; import {LexiconEntryDialog} from "../src/ui/lexicon-entry-dialog"; window.__LexiconView = LexiconView; window.__LexiconEntryDialog = LexiconEntryDialog;',
             resolveDir: __dirname,
             sourcefile: "lexicon-view-browser-entry.ts",
             loader: "ts",
@@ -570,6 +641,49 @@ test("DOM：词库头部显示「当前位置：🐴 小驴生态 / 个人词库
         });
         assert.equal(result.text, "当前位置：🐴 小驴生态 / 个人词库");
         assert.equal(result.hidden, false);
+    } finally {
+        await browser.close().catch(() => undefined);
+    }
+});
+
+test("DOM：新建词条弹窗把标题/正文/分类交给 addDrafts 回调", async (t) => {
+    let chromium;
+    try {
+        ({chromium} = require("playwright"));
+    } catch {
+        t.skip("playwright unavailable");
+        return;
+    }
+    let browser = null;
+    try {
+        browser = await chromium.launch({channel: "chrome", headless: true});
+    } catch (error) {
+        t.skip(`chrome unavailable: ${error.message}`);
+        return;
+    }
+    try {
+        const page = await browser.newPage();
+        await page.setContent("<!doctype html><html><body></body></html>");
+        await page.addScriptTag({content: buildBrowserViewBundle()});
+        const result = await page.evaluate(async () => {
+            let captured = null;
+            const dialog = new window.__LexiconEntryDialog({
+                onSave: async (draft) => { captured = draft; return {ok: true, added: 1, skipped: 0}; },
+                t: (_key, fallback) => fallback,
+            });
+            dialog.open({kind: "term", title: "客户拜访", body: "拜访前确认目标、参会人和后续动作。"});
+            const save = [...document.querySelectorAll("button")].find((node) => node.textContent.includes("追加到词库"));
+            save?.click();
+            await new Promise((resolve) => setTimeout(resolve, 80));
+            return {captured, closed: document.querySelectorAll(".xlc-lexicon-modal").length === 0};
+        });
+        assert.ok(result.captured, "应调用 onSave");
+        assert.equal(result.captured.kind, "term");
+        assert.equal(result.captured.title, "客户拜访");
+        assert.equal(result.captured.body, "拜访前确认目标、参会人和后续动作。");
+        assert.ok(result.captured.category.startsWith("词库/词条/"));
+        assert.equal(result.captured.status, "approved");
+        assert.equal(result.closed, true);
     } finally {
         await browser.close().catch(() => undefined);
     }

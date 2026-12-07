@@ -147,7 +147,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     const dialog = new Dialog({
         title: t("openSettings"),
         content: "",
-        width: isMobileModal ? "100vw" : "min(720px, 92vw)",
+        width: isMobileModal ? "100vw" : "min(920px, 92vw)",
         height: isMobileModal ? "100dvh" : "min(860px, 92vh)", // 固定高：展开/收起/提示行显隐不再顶跳弹窗（R146）
         disableClose: false,
         ...({closedOnEsc: true} as Record<string, unknown>),
@@ -919,6 +919,19 @@ function buildInsertSection(ctx: SettingsUiContext, root: HTMLElement): void {
     const clipSwitchInput = clipSwitchRow.querySelector<HTMLInputElement>("input[type='checkbox']");
     if (clipSwitchInput) clipSwitchInput.dataset.xlcControl = "settings.prefs.clipboardHistoryEnabled";
     sec.appendChild(clipSwitchRow);
+
+    const clipAutoReadRow = buildSwitchRow(
+        t("clipboardAutoReadToggle"),
+        t("clipboardAutoReadSub"),
+        ctx.state.clipboardAutoReadOnFocus !== false,
+        (value) => {
+            ctx.state.clipboardAutoReadOnFocus = value;
+            ctx.persistSoon();
+        },
+    );
+    const clipAutoReadInput = clipAutoReadRow.querySelector<HTMLInputElement>("input[type='checkbox']");
+    if (clipAutoReadInput) clipAutoReadInput.dataset.xlcControl = "settings.prefs.clipboardAutoReadOnFocus";
+    sec.appendChild(clipAutoReadRow);
 
     // 剪贴板历史容量设置行（默认 30 条，支持 30/50/80/100 或自定义，最大 100 条）
     const clipLimitRow = document.createElement("div");

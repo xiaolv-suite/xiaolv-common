@@ -72,6 +72,17 @@ const TARGETS: readonly TargetMeta[] = [
     {id: "snapshot", label: "静态 JSON 快照", desc: "带版本与校验和的只读 JSON。", badge: "只读"},
 ];
 
+const IMPORT_HINTS: Record<LexiconExportTarget, string> = {
+    rime: "保存 .dict.yaml 到 Rime 用户目录，点「重新部署」；在输入方案中启用后即可使用。",
+    sogou: "打开搜狗输入法属性 → 词库 → 自定义短语 → 导入 .txt；缩写与内容按行生效。",
+    doubao: "豆包输入法 → 常用语 → 导入模板（匹配码,=短语，约 500 条上限）；超出请分批。",
+    apple: "macOS：系统设置 → 键盘 → 文本替换；或直接导入 .plist。iPhone 可随 iCloud 同步。",
+    "typefree-android": "TypeFree Android 基于 Rime：把词表放入用户目录，重新部署后启用。",
+    "typefree-macos": "Typefree 语音输入：把纯文本热词清单粘贴到「专有名词/热词」，用于 ASR 纠错。",
+    delta: "复制增量清单，手动添加到微信/豆包常用语；保存文件会记录本次增量基线。",
+    snapshot: "只读 JSON 快照，用于备份、离线查看或后续在线订阅；不会写入任何输入法。",
+};
+
 function badgeClass(badge: string): string {
     if (badge === "直接") return "is-ok";
     if (badge === "只读") return "is-read";
@@ -85,6 +96,8 @@ export class LexiconExportDialog {
     private onDocumentKeydown: ((event: KeyboardEvent) => void) | null = null;
     private target: LexiconExportTarget = "rime";
     private includePhrases = true;
+    private scope: "filtered" | "all" = "filtered";
+    private shortcodeStrategy: "keep" | "skip" | "title" = "keep";
     private result: LexiconExportResult | null = null;
     private error = "";
 
@@ -149,7 +162,8 @@ export class LexiconExportDialog {
     private refreshResult(): void {
         this.error = "";
         try {
-            this.result = this.deps.build(this.target, {includePhrases: this.includePhrases});
+            const entryIds = this.scope === "filtered" ? this.deps.getFilteredEntryIds?.() : undefined;
+            this.result = this.deps.build(this.target, {includePhrases: this.includePhrases, entryIds, shortcodeStrategy: this.shortcodeStrategy});
         } catch (err) {
             this.result = null;
             this.error = toErrorMessage(err);
@@ -177,6 +191,11 @@ export class LexiconExportDialog {
 
         const body = el(document, "div", "xlc-lexicon-modal-body");
         this.dialog.appendChild(body);
+        const steps = el(document, "div", "xlc-lexicon-export-steps");
+        ["1 目标", "2 范围", "3 简码", "4 预览与导入"].forEach((label, index) => {
+            steps.appendChild(el(document, "span", "xlc-lexicon-export-step" + (index === 0 ? " is-active" : ""), label));
+        });
+        body.appendChild(steps);
         const layout = el(document, "div", "xlc-lexicon-export-layout");
         const targets = el(document, "nav", "xlc-lexicon-export-targets");
         targets.setAttribute("aria-label", "导出目标");
@@ -226,12 +245,48 @@ export class LexiconExportDialog {
         approvedLabel.append(approved, el(document, "span", "", "仅已审核"));
         options.appendChild(approvedLabel);
 
+        const scopeLabel = el(document, "label", "xlc-lexicon-export-select");
+        scopeLabel.appendChild(el(document, "span", "", "范围"));
+        const scopeSelect = el(document, "select", "b3-select");
+        for (const [value, label] of [["filtered", "当前筛选"], ["all", "全部词库"]] as const) {
+            const opt = el(document, "option", "", label);
+            opt.value = value;
+            scopeSelect.appendChild(opt);
+        }
+        scopeSelect.value = this.scope;
+        scopeSelect.addEventListener("change", () => {
+            this.scope = scopeSelect.value === "all" ? "all" : "filtered";
+            this.refreshResult();
+            this.render();
+        });
+        scopeLabel.appendChild(scopeSelect);
+        options.appendChild(scopeLabel);
+
+        const codeLabel = el(document, "label", "xlc-lexicon-export-select");
+        codeLabel.appendChild(el(document, "span", "", "简码"));
+        const codeSelect = el(document, "select", "b3-select");
+        for (const [value, label] of [["keep", "保留原简码"], ["skip", "缺失时跳过"], ["title", "缺失时用标题"]] as const) {
+            const opt = el(document, "option", "", label);
+            opt.value = value;
+            codeSelect.appendChild(opt);
+        }
+        codeSelect.value = this.shortcodeStrategy;
+        codeSelect.addEventListener("change", () => {
+            this.shortcodeStrategy = codeSelect.value === "skip" ? "skip" : codeSelect.value === "title" ? "title" : "keep";
+            this.refreshResult();
+            this.render();
+        });
+        codeLabel.appendChild(codeSelect);
+        options.appendChild(codeLabel);
+
         const count = this.deps.getEntryCount?.();
         options.appendChild(el(
             document,
             "span",
             "xlc-lexicon-export-count",
-            this.result ? `输出 ${this.result.count} 条` : (count != null ? `词库 ${count} 条` : ""),
+            this.result
+                ? `输出 ${this.result.count} 条${this.result.skippedCount ? ` · 跳过 ${this.result.skippedCount} 条` : ""}`
+                : (count != null ? `词库 ${count} 条` : ""),
         ));
         main.appendChild(options);
 
@@ -245,6 +300,11 @@ export class LexiconExportDialog {
         const pre = el(document, "pre", "xlc-lexicon-export-pre");
         pre.textContent = this.result?.text || "";
         main.appendChild(pre);
+        const importBox = el(document, "details", "xlc-lexicon-export-import");
+        const summary = el(document, "summary", "", `如何导入到 ${meta.label}`);
+        const hint = el(document, "p", "", IMPORT_HINTS[this.target]);
+        importBox.append(summary, hint);
+        main.appendChild(importBox);
         layout.appendChild(main);
         body.appendChild(layout);
 

@@ -471,7 +471,6 @@ export class LexiconBridge {
     }
 
     async addCandidates(candidates: readonly LexiconAiCandidate[]): Promise<{ok: boolean; added: number; skipped: number; message?: string}> {
-        if (candidates.length === 0) return {ok: true, added: 0, skipped: 0};
         const drafts: LexiconDraft[] = candidates.map((candidate) => ({
             title: candidate.text,
             kind: candidate.kind,
@@ -482,12 +481,39 @@ export class LexiconBridge {
             tags: candidate.tags,
             status: "approved",
         }));
+        return this.addDrafts(drafts);
+    }
+
+    /** 批量导入预览：只读，不写入。 */
+    async previewDrafts(drafts: readonly LexiconDraft[]): Promise<{ok: boolean; additions: readonly LexiconDraft[]; skipped: Array<{title: string; reason: string}>; conflicts: Array<{title: string; reason: string}>; message?: string}> {
+        try {
+            const writer = this.ensureWriterOrThrow();
+            const preview = await writer.previewAdd(drafts);
+            const first = preview.conflicts[0] || preview.skipped[0];
+            return {
+                ok: preview.ok,
+                additions: preview.additions,
+                skipped: preview.skipped.map((item) => ({title: item.title, reason: item.reason})),
+                conflicts: preview.conflicts.map((item) => ({title: item.title, reason: item.reason})),
+                message: first ? reasonText(first.reason) : undefined,
+            };
+        } catch (err) {
+            return {ok: false, additions: [], skipped: [], conflicts: [], message: readErrorText(err)};
+        }
+    }
+
+    /** 手动新建/批量导入共用：只追加，失败不落盘。 */
+    async addDrafts(drafts: readonly LexiconDraft[]): Promise<{ok: boolean; added: number; skipped: number; message?: string}> {
+        if (drafts.length === 0) return {ok: true, added: 0, skipped: 0};
         try {
             const writer = this.ensureWriterOrThrow();
             const preview = await writer.previewAdd(drafts);
             if (!preview.ok || !preview.plan) {
                 const issue = preview.conflicts[0] || preview.skipped[0];
                 return {ok: false, added: 0, skipped: preview.skipped.length, message: reasonText(issue?.reason)};
+            }
+            if (preview.additions.length === 0) {
+                return {ok: false, added: 0, skipped: preview.skipped.length, message: reasonText(preview.skipped[0]?.reason)};
             }
             const result = await writer.append(preview.plan);
             if (!result.ok) return {ok: false, added: result.added.length, skipped: result.skipped.length, message: reasonText(result.reason)};
@@ -498,27 +524,40 @@ export class LexiconBridge {
         }
     }
 
-    buildExport(target: LexiconExportTarget, options: {includePhrases: boolean; baseline?: {exportedAt: string; fingerprints: Record<string, string>}}): LexiconExportResult {
-        const entries: LexiconExportEntry[] = this.items.map((item) => ({
-            id: item.logicalId,
-            kind: item.kind,
-            title: item.title,
-            body: item.bodyMarkdown,
-            code: stripShortcodePrefix(item.shortcode),
-            aliases: [...item.aliases],
-            category: item.category,
-            tags: [...item.tags],
-            usage: this.deps.getUsage?.(item.logicalId) ?? 0,
-            status: item.status,
-            updatedAt: item.updatedAt,
-        }));
+    buildExport(target: LexiconExportTarget, options: {includePhrases: boolean; baseline?: {exportedAt: string; fingerprints: Record<string, string>}; entryIds?: readonly string[]; shortcodeStrategy?: "keep" | "skip" | "title"}): LexiconExportResult {
+        const allowed = options.entryIds ? new Set(options.entryIds) : null;
+        const sourceItems = allowed ? this.items.filter((item) => allowed.has(item.logicalId)) : this.items;
+        const entries: LexiconExportEntry[] = sourceItems.map((item) => {
+            let code = stripShortcodePrefix(item.shortcode);
+            if (!code && options.shortcodeStrategy === "title") {
+                code = item.title.replace(/\s+/g, "").slice(0, 16);
+            }
+            return {
+                id: item.logicalId,
+                kind: item.kind,
+                title: item.title,
+                body: item.bodyMarkdown,
+                code,
+                aliases: [...item.aliases],
+                category: item.category,
+                tags: [...item.tags],
+                usage: this.deps.getUsage?.(item.logicalId) ?? 0,
+                status: item.status,
+                updatedAt: item.updatedAt,
+            };
+        }).filter((entry) => options.shortcodeStrategy !== "skip" || Boolean(entry.code));
         const exportOptions: LexiconExportOptions = {
             includePhrases: options.includePhrases,
             ...(options.baseline || (target === "delta" && this.deps.getBaseline?.())
                 ? {baseline: options.baseline ?? this.deps.getBaseline?.()}
                 : {}),
         };
-        return exportLexicon(target, entries, exportOptions);
+        const skippedByShortcode = options.shortcodeStrategy === "skip"
+            ? sourceItems.filter((item) => !stripShortcodePrefix(item.shortcode)).length
+            : 0;
+        const output = exportLexicon(target, entries, exportOptions);
+        if (skippedByShortcode > 0) output.skippedCount = (output.skippedCount ?? 0) + skippedByShortcode;
+        return output;
     }
 
     recordExportBaseline(output: LexiconExportResult): void {

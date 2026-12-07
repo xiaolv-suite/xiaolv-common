@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.8** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.9** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,12 +26,11 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.8 · 2026-12-07 lv-kit 通知避让版）
+## 🚀 本次更新要点（v2026.12.9 · 2026-12-08 词库与窄窗版）
 
-- **词库默认落「🐴 小驴生态」（topic#63）**：优先复用生态本内《个人词库》，不再新建独立库；绑定暂不可读时提示重试，绝不重复建第二份；词库头部与设置页显示当前位置。
-- **词库滚动 P0 修复**：主列表可正常滑动到底，移除误拦截滚动的事件处理。
-- **旧示例清理**：移除早期版本遗留、与当前词库无关的示例条目。
-- **手机端尺度统一（topic#75）**：390×844 下正文、按钮与触控热区统一收敛，触控目标 ≥44px。
+- **词库新建与批量导入（topic#85）**：支持新建词条/短语、从剪贴板新建、批量导入与去重预览。
+- **导出向导与剪贴板读取开关（topic#85）**：新增分步导出向导（目标、选项、预览、复制/保存），剪贴板监听提供独立开关与暂停控制。
+- **390 窄窗与设置标签栏（topic#90）**：390×844 下设置标签栏不再横向溢出，词库表单与列表操作区适配窄窗。
 
 ![实机演示](assets/demo-xiaolv-common.webp)
 

@@ -108,6 +108,60 @@
   flex: 0 0 auto;
 }
 
+.xlc-lexicon-new-wrap {
+  position: relative;
+  display: inline-flex;
+}
+
+.xlc-lexicon-new-caret {
+  margin-left: 2px;
+  font-size: 9px;
+  opacity: 0.8;
+}
+
+.xlc-lexicon-new-menu {
+  position: absolute;
+  top: calc(100% + 6px);
+  right: 0;
+  z-index: 20;
+  display: grid;
+  min-width: 160px;
+  padding: 5px;
+  border: 1px solid var(--lx-line-strong);
+  border-radius: 10px;
+  background: var(--lx-surface);
+  box-shadow: var(--lx-shadow);
+}
+
+.xlc-lexicon-new-menu[hidden] {
+  display: none;
+}
+
+.xlc-lexicon-new-item {
+  min-height: 34px;
+  padding: 0 10px;
+  border: 0;
+  border-radius: 7px;
+  background: transparent;
+  color: var(--lx-ink);
+  font: inherit;
+  font-size: 12.5px;
+  text-align: left;
+  cursor: pointer;
+}
+
+.xlc-lexicon-new-item:hover,
+.xlc-lexicon-new-item:focus-visible {
+  background: var(--lx-soft);
+  outline: none;
+}
+
+@media (max-width: 760px) {
+  .xlc-lexicon-new-item {
+    min-height: 44px;
+  }
+}
+
 .xlc-lexicon-btn {
   display: inline-flex;
   align-items: center;
@@ -838,6 +892,225 @@
   padding: 14px 16px;
 }
 
+/* 批量导入 */
+.xlc-lexicon-import-dialog {
+  width: min(860px, 94vw);
+}
+
+.xlc-lexicon-import-tabs {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 10px;
+}
+
+.xlc-lexicon-import-tab {
+  min-height: 32px;
+  padding: 0 12px;
+  border: 1px solid var(--lx-line);
+  border-radius: 8px;
+  background: var(--lx-surface);
+  color: var(--lx-muted);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.xlc-lexicon-import-tab.is-active {
+  border-color: transparent;
+  background: var(--lx-accent-soft);
+  color: var(--lx-accent-text);
+  font-weight: 650;
+}
+
+.xlc-lexicon-import-text {
+  width: 100%;
+  min-height: 150px;
+  resize: vertical;
+}
+
+.xlc-lexicon-import-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  flex-wrap: wrap;
+  margin: 10px 0;
+}
+
+.xlc-lexicon-import-count {
+  color: var(--lx-muted);
+  font-size: 11px;
+}
+
+.xlc-lexicon-import-table {
+  border: 1px solid var(--lx-line);
+  border-radius: 10px;
+  overflow: hidden;
+  margin-top: 8px;
+}
+
+.xlc-lexicon-import-row {
+  display: grid;
+  grid-template-columns: minmax(0, 1.5fr) 100px minmax(0, 1fr) 120px;
+  gap: 8px;
+  align-items: center;
+  padding: 6px 8px;
+  border-bottom: 1px solid var(--lx-line);
+}
+
+.xlc-lexicon-import-row:last-child {
+  border-bottom: 0;
+}
+
+.xlc-lexicon-import-row.is-head {
+  background: var(--lx-soft);
+  color: var(--lx-muted);
+  font-size: 10.5px;
+  font-weight: 650;
+}
+
+.xlc-lexicon-import-row .b3-text-field {
+  min-height: 32px;
+  font-size: 12px;
+}
+
+.xlc-lexicon-import-cat {
+  color: var(--lx-muted);
+  font-size: 11px;
+  overflow-wrap: anywhere;
+}
+
+.xlc-lexicon-import-state {
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.xlc-lexicon-import-state.is-ok {
+  color: var(--lx-success);
+}
+
+.xlc-lexicon-import-state.is-warn {
+  color: var(--lx-warn);
+}
+
+.xlc-lexicon-import-hint {
+  margin: 8px 0;
+  color: var(--lx-muted);
+  font-size: 11px;
+}
+
+@media (max-width: 760px) {
+  .xlc-lexicon-import-dialog {
+    width: 100%;
+    max-height: 92dvh;
+  }
+
+  .xlc-lexicon-import-tab,
+  .xlc-lexicon-import-row .b3-text-field {
+    min-height: 44px;
+  }
+
+  .xlc-lexicon-import-row {
+    grid-template-columns: minmax(0, 1fr) 82px;
+  }
+
+  .xlc-lexicon-import-cat,
+  .xlc-lexicon-import-state {
+    grid-column: 1 / -1;
+  }
+}
+
+/* 手动新建词条/短语 */
+.xlc-lexicon-entry-dialog {
+  width: min(680px, 94vw);
+}
+
+.xlc-lexicon-entry-form {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.xlc-lexicon-entry-kind {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.xlc-lexicon-entry-seg {
+  display: inline-flex;
+  gap: 6px;
+}
+
+.xlc-lexicon-entry-seg-btn {
+  min-height: 34px;
+  padding: 0 14px;
+  border: 1px solid var(--lx-line-strong);
+  border-radius: 8px;
+  background: var(--lx-surface);
+  color: var(--lx-muted);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.xlc-lexicon-entry-seg-btn.is-active {
+  border-color: var(--lx-accent);
+  background: var(--lx-accent-soft);
+  color: var(--lx-accent-text);
+  font-weight: 600;
+}
+
+.xlc-lexicon-entry-field {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.xlc-lexicon-entry-label {
+  color: var(--lx-muted);
+  font-size: 11px;
+  font-weight: 600;
+}
+
+.xlc-lexicon-entry-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 10px;
+}
+
+.xlc-lexicon-entry-field .b3-text-field,
+.xlc-lexicon-entry-field .b3-select {
+  width: 100%;
+  min-height: 38px;
+}
+
+.xlc-lexicon-entry-field textarea.b3-text-field {
+  min-height: 96px;
+  resize: vertical;
+}
+
+@media (max-width: 760px) {
+  .xlc-lexicon-entry-dialog {
+    width: 100%;
+    max-height: 92dvh;
+  }
+
+  .xlc-lexicon-entry-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .xlc-lexicon-entry-seg-btn {
+    min-height: 44px;
+  }
+
+  .xlc-lexicon-entry-field .b3-text-field,
+  .xlc-lexicon-entry-field .b3-select {
+    min-height: 44px;
+  }
+}
+
 .xlc-lexicon-modal-foot {
   display: flex;
   align-items: center;
@@ -1254,6 +1527,64 @@
   color: var(--lx-muted);
   font-size: 10px;
   line-height: 1.55;
+}
+
+.xlc-lexicon-export-steps {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+  margin-bottom: 12px;
+}
+
+.xlc-lexicon-export-step {
+  padding: 3px 9px;
+  border: 1px solid var(--lx-line);
+  border-radius: 999px;
+  background: var(--lx-surface);
+  color: var(--lx-muted);
+  font-size: 10.5px;
+  font-weight: 600;
+}
+
+.xlc-lexicon-export-step.is-active {
+  border-color: transparent;
+  background: var(--lx-accent-soft);
+  color: var(--lx-accent-text);
+}
+
+.xlc-lexicon-export-select {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--lx-muted);
+  font-size: 10.5px;
+}
+
+.xlc-lexicon-export-select .b3-select {
+  height: 30px;
+  max-width: 150px;
+  font-size: 11px;
+}
+
+.xlc-lexicon-export-import {
+  margin-top: 8px;
+  padding: 8px 10px;
+  border: 1px solid var(--lx-line);
+  border-radius: 8px;
+  background: var(--lx-soft);
+  color: var(--lx-muted);
+  font-size: 11px;
+}
+
+.xlc-lexicon-export-import summary {
+  cursor: pointer;
+  color: var(--lx-ink);
+  font-weight: 600;
+}
+
+.xlc-lexicon-export-import p {
+  margin: 6px 0 0;
+  line-height: 1.6;
 }
 
 .xlc-lexicon-export-options {

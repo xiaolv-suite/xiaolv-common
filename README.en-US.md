@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.8** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.9** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,12 +23,11 @@
 
 ---
 
-## 🚀 What's New in v2026.12.8 (2026-12-07 Maintenance Release)
+## 🚀 What's New in v2026.12.9 (2026-12-08 Lexicon & Narrow-Screen Release)
 
-- **Lexicon defaults to the “🐴 小驴生态” notebook (topic#63)**: reuses an existing《个人词库》inside the ecosystem notebook and never creates a separate notebook; if the bound path is temporarily unreadable it asks to retry instead of creating a duplicate; the current location is shown in the lexicon header and settings.
-- **Lexicon scroll P0 fix**: the main list now scrolls to the bottom, with the event handler that blocked scrolling removed.
-- **Legacy sample cleanup**: removed sample entries left by early versions that were unrelated to the current lexicon.
-- **Unified mobile scale (topic#75)**: body text, buttons and touch targets normalized at 390×844 with ≥44px touch targets.
+- **Create and bulk-import lexicon entries (topic#85)**: create terms/phrases, create from clipboard, bulk import, and preview de-duplication.
+- **Export wizard & clipboard toggle (topic#85)**: a step-by-step export wizard (target, options, preview, copy/save) plus an independent clipboard-reading toggle with pause control.
+- **390 narrow window & settings tabs (topic#90)**: settings tabs no longer overflow horizontally at 390×844, and lexicon forms/lists adapt to narrow screens.
 
 ![Live Demo](assets/demo-xiaolv-common.webp)
 

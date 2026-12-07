@@ -959,6 +959,7 @@ export function openSearchModal(
             syncSystemClipboard: async () => {
                 return plugin.clipboardMonitor?.syncSystemClipboard() ?? null;
             },
+            shouldAutoReadClipboard: () => plugin.state.clipboardAutoReadOnFocus !== false,
             preview: async (itemId: any) => {
                 return plugin.searchCoordinator.getPreview(itemId, async () => {
                     const got = await plugin.library.getItem(itemId);

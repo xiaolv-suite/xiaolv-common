@@ -84,6 +84,9 @@ export interface LexiconViewDeps {
     /** 用户确认差异后才调用 */
     onApplyMetaEdit?: (entry: LexiconEntry, patch: LexiconMetaPatch, token: string) => Promise<LexiconWriteResult>;
     onRequestAi?: () => void;
+    onCreateEntry?: (kind: "term" | "phrase") => void;
+    onCreateFromClipboard?: () => void;
+    onImportEntries?: () => void;
     onRequestExport?: () => void;
     onOpenDoc?: () => void;
     onRefresh?: () => void;
@@ -161,11 +164,13 @@ export interface LexiconExportResult {
 
 export type LexiconExportBuilder = (
     target: LexiconExportTarget,
-    options: LexiconExportOptions,
+    options: LexiconExportOptions & {entryIds?: readonly string[]; shortcodeStrategy?: "keep" | "skip" | "title"},
 ) => LexiconExportResult;
 
 export interface LexiconExportDialogDeps {
     build: LexiconExportBuilder;
+    /** 最近一次筛选后的条目 ID 清单（「当前筛选」范围用） */
+    getFilteredEntryIds?: () => readonly string[];
     /** 用于显示“当前 N 条”，可选；不参与构建 */
     getEntryCount?: () => number;
     onSave?: (result: LexiconExportResult) => void | Promise<void>;

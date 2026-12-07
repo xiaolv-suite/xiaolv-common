@@ -85,6 +85,7 @@ export class LexiconView {
     private readonly doc: Document;
     private state: LexiconFilterState = {scope: "all", query: ""};
     private selectedId = "";
+    private newMenuCleanup?: () => void;
     private editing = false;
     private pendingPatch: LexiconMetaPatch | null = null;
     private diffToken = "";
@@ -176,6 +177,8 @@ export class LexiconView {
     }
 
     destroy(): void {
+        this.newMenuCleanup?.();
+        this.newMenuCleanup = undefined;
         if (this.toastTimer != null) {
             this.doc.defaultView?.clearTimeout(this.toastTimer);
             this.toastTimer = null;
@@ -205,6 +208,50 @@ export class LexiconView {
 
     private renderActions(): void {
         this.actions.replaceChildren();
+        this.newMenuCleanup?.();
+        this.newMenuCleanup = undefined;
+        if (this.deps.onCreateEntry || this.deps.onCreateFromClipboard) {
+            const wrap = el(this.doc, "div", "xlc-lexicon-new-wrap");
+            const newBtn = button(this.doc, "xlc-lexicon-btn xlc-lexicon-btn--primary", this.tr("lexiconNew", "新建"), "plus");
+            newBtn.appendChild(el(this.doc, "span", "", this.tr("lexiconNew", "新建")));
+            newBtn.appendChild(el(this.doc, "span", "xlc-lexicon-new-caret", "▾"));
+            newBtn.setAttribute("aria-haspopup", "menu");
+            newBtn.setAttribute("aria-expanded", "false");
+            const menu = el(this.doc, "div", "xlc-lexicon-new-menu");
+            menu.setAttribute("role", "menu");
+            menu.hidden = true;
+            const item = (label: string, run: () => void) => {
+                const b = el(this.doc, "button", "xlc-lexicon-new-item", label);
+                b.type = "button";
+                b.setAttribute("role", "menuitem");
+                b.addEventListener("click", () => {
+                    menu.hidden = true;
+                    newBtn.setAttribute("aria-expanded", "false");
+                    run();
+                });
+                menu.appendChild(b);
+            };
+            item(this.tr("lexiconNewTerm", "新建词条"), () => this.deps.onCreateEntry?.("term"));
+            item(this.tr("lexiconNewPhrase", "新建短语"), () => this.deps.onCreateEntry?.("phrase"));
+            if (this.deps.onCreateFromClipboard) item(this.tr("lexiconNewFromClipboard", "从剪贴板新建"), () => this.deps.onCreateFromClipboard?.());
+            if (this.deps.onImportEntries) item(this.tr("lexiconImport", "批量导入…"), () => this.deps.onImportEntries?.());
+            newBtn.addEventListener("click", (event) => {
+                event.stopPropagation();
+                const open = menu.hidden;
+                menu.hidden = !open;
+                newBtn.setAttribute("aria-expanded", open ? "true" : "false");
+            });
+            wrap.append(newBtn, menu);
+            this.actions.appendChild(wrap);
+            const dismiss = (event: MouseEvent) => {
+                if (!wrap.contains(event.target as Node)) {
+                    menu.hidden = true;
+                    newBtn.setAttribute("aria-expanded", "false");
+                }
+            };
+            this.doc.addEventListener("click", dismiss, true);
+            this.newMenuCleanup = () => this.doc.removeEventListener("click", dismiss, true);
+        }
         if (this.deps.onRequestAi) {
             const aiBtn = button(this.doc, "xlc-lexicon-btn", this.tr("lexiconAi", "AI 生词"), "sparkle");
             aiBtn.appendChild(el(this.doc, "span", "", this.tr("lexiconAi", "AI 生词")));
@@ -232,6 +279,11 @@ export class LexiconView {
             closeBtn.addEventListener("click", () => this.deps.onClose?.());
             this.actions.appendChild(closeBtn);
         }
+    }
+
+    /** 当前筛选后的条目 ID，供导出范围「当前筛选」使用。 */
+    getVisibleIds(): string[] {
+        return this.filtered().map((entry) => entry.id);
     }
 
     private filtered(): LexiconEntry[] {
