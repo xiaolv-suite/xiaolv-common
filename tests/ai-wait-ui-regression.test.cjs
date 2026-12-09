@@ -172,11 +172,7 @@ function makeDomNode(tag = "div") {
     return el;
 }
 
-function installGlobalDom(t) {
-    const prevDoc = global.document;
-    const prevWin = global.window;
-    const prevFetch = global.fetch;
-    const prevGetComputedStyle = global.getComputedStyle;
+function createSharedDom() {
     const docEl = makeDomNode("html");
     const head = makeDomNode("head");
     const body = makeDomNode("body");
@@ -194,6 +190,19 @@ function installGlobalDom(t) {
         addEventListener: () => {},
         removeEventListener: () => {},
     };
+    return {docEl, head, body, doc};
+}
+
+function installGlobalDom(t) {
+    const prevDoc = global.document;
+    const prevWin = global.window;
+    const prevFetch = global.fetch;
+    const prevGetComputedStyle = global.getComputedStyle;
+    // 复用同一份 document：lv-kit 在模块加载时捕获 DOC，换成新对象会让 chunk 永远看不到测试 DOM。
+    const {docEl, head, body, doc} = SHARED_DOM;
+    head.replaceChildren();
+    body.replaceChildren();
+    doc.activeElement = null;
     const win = {
         __LV_KIT_CHUNKS__: {
             "lv-kit-ai-hub": require(path.join(ROOT, "public", "lv-kit-ai-hub.js")),
@@ -297,6 +306,10 @@ function loadSource(relativePath, siyuanOverrides = {}) {
     return shim.exports;
 }
 
+// 必须在加载 bundle 前装好 document：lv-kit 在模块顶层捕获 DOC，晚装会让 AI 等待卡/通知宿主永远为空。
+const SHARED_DOM = createSharedDom();
+global.document = SHARED_DOM.doc;
+global.window = {document: SHARED_DOM.doc, setTimeout, clearTimeout, setInterval, clearInterval};
 const bundle = require("./.build/entry.cjs");
 
 test("AIWAIT-COMMON-001: AiAssistant 透传 AbortSignal 并映射取消错误", async (t) => {

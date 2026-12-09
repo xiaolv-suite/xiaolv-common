@@ -463,14 +463,15 @@ test("=== 4. 真实生产类 XiaolvCommonPlugin 提前卸载与在途守卫契�
         harness.advanceTime(5000);
         assert.equal(harness.getListenerCount("focus"), 1, "5000ms 后后台 focus 监听必须成功注册");
 
-        // 弹窗与 Dock 均未打开时，focus 绝不触发后台剪贴板读取（消除后台权限弹窗）
+        // topic85 决策（2026-12-09）：focus 自动读取只由开关决定，不再看搜索弹窗/Dock 是否可见。
+        // 旧断言“弹窗关闭时不得读取”已被产品决策推翻，改为守当前契约。
+        assert.match(
+            indexSource,
+            /shouldReadOnFocus: \(\) => this\.state\.clipboardAutoReadOnFocus !== false,/,
+            "focus 自动读取必须只由 clipboardAutoReadOnFocus 开关决定"
+        );
         window.dispatchEvent(new Event("focus"));
-        assert.equal(readStarted, false, "弹窗与 Dock 均不可见时 focus 不应后台读取剪贴板");
-
-        // 模拟搜索弹窗处于打开状态，真实触发 focus 事件，发起剪贴板挂起读取
-        pluginB.searchDialog = { isOpen: () => true, destroy() {} };
-        window.dispatchEvent(new Event("focus"));
-        assert.equal(readStarted, true, "派发 focus 事件后 navigator.clipboard.readText 必须已在途中");
+        assert.equal(readStarted, true, "自动读取开启时 focus 应发起剪贴板读取");
         assert.equal(typeof resolveDelayedRead, "function", "延迟读取 Promise 必须处于挂起状态");
 
         // 在途读取未完成时，立即执行 onunload 让插件进入 unloading 态

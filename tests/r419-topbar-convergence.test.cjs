@@ -3,6 +3,30 @@
 const test = require("node:test");
 const assert = require("node:assert/strict");
 
+// lv-kit 在模块加载时捕获 DOC；测试在用例内替换 global.document，因此先装一个动态转发壳，
+// 让 DOC 始终指向当前用例的 mock document（否则所有顶栏/徽标断言都会因 DOC=null 静默跳过）。
+const baseDoc = {
+    get body() { return currentDoc()?.body; },
+    get head() { return currentDoc()?.head; },
+    get documentElement() { return currentDoc()?.documentElement; },
+    getElementById(id) { return currentDoc()?.getElementById?.(id) ?? null; },
+    querySelector(sel) { return currentDoc()?.querySelector?.(sel) ?? null; },
+    querySelectorAll(sel) { return currentDoc()?.querySelectorAll?.(sel) ?? []; },
+    createElement(tag) {
+        const doc = currentDoc();
+        if (doc?.createElement) return doc.createElement(tag);
+        return {style: {}, setAttribute() {}, appendChild() {}, querySelector() { return null; }, addEventListener() {}};
+    },
+    addEventListener() {},
+    removeEventListener() {},
+};
+function currentDoc() {
+    const doc = globalThis.document;
+    return doc && doc !== baseDoc ? doc : null;
+}
+globalThis.document = baseDoc;
+globalThis.window = {setTimeout, clearTimeout, dispatchEvent: () => true};
+
 const {
     lvLaunchpad,
     syncTopBarConvergence,

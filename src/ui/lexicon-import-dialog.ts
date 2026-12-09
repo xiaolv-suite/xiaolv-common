@@ -86,15 +86,39 @@ function csvRows(text: string): string[][] {
     return rows;
 }
 
+const CSV_HEADER_ALIASES: Record<"title" | "shortcode" | "aliases" | "category" | "body", readonly string[]> = {
+    title: ["title", "标题"],
+    shortcode: ["shortcode", "code", "简码"],
+    aliases: ["aliases", "alias", "别名"],
+    category: ["category", "分类"],
+    body: ["body", "content", "正文", "内容"],
+};
+
+function looksLikeCsvHeader(cells: readonly string[]): boolean {
+    const normalized = cells.map((cell) => cell.trim().toLowerCase());
+    const matches = (names: readonly string[]) =>
+        names.some((alias) => normalized.includes(alias.toLowerCase()));
+    const matchedColumns = Object.values(CSV_HEADER_ALIASES).filter((aliases) => matches(aliases)).length;
+    if (matchedColumns >= 3) return true;
+    // 只有零星单元格碰巧叫“别名/正文”时不能误判成表头；标题列在首位且有第二个列名才算。
+    return matches(CSV_HEADER_ALIASES.title) && matchedColumns >= 2;
+}
+
 export function parseLexiconImport(mode: LexiconImportMode, text: string): LexiconDraft[] {
     const source = String(text ?? "").replace(/\r\n/g, "\n").trim();
     if (!source) return [];
     if (mode === "csv") {
         const rows = csvRows(source);
-        if (rows.length < 2) return [];
-        const header = (rows[0] ?? []).map((item) => item.trim().toLowerCase());
-        const idx = (name: string, fallback: number) => {
-            const found = header.indexOf(name);
+        if (rows.length === 0) return [];
+        // 无表头也能导入：只有首行确实像表头时才跳过它，避免静默丢掉第一条数据。
+        const hasHeader = looksLikeCsvHeader(rows[0] ?? []);
+        const header = hasHeader ? (rows[0] ?? []).map((item) => item.trim().toLowerCase()) : [];
+        const dataRows = hasHeader ? rows.slice(1) : rows;
+        if (dataRows.length === 0) return [];
+        const idx = (name: keyof typeof CSV_HEADER_ALIASES, fallback: number) => {
+            if (!hasHeader) return fallback;
+            const aliases = CSV_HEADER_ALIASES[name].map((alias) => alias.toLowerCase());
+            const found = header.findIndex((cell) => aliases.includes(cell));
             return found >= 0 ? found : fallback;
         };
         const titleIdx = idx("title", 0);
@@ -102,10 +126,13 @@ export function parseLexiconImport(mode: LexiconImportMode, text: string): Lexic
         const aliasIdx = idx("aliases", 2);
         const categoryIdx = idx("category", 3);
         const bodyIdx = idx("body", 4);
-        return rows.slice(1).map((row) => {
+        return dataRows.map((row) => {
             const title = (row[titleIdx] || "").trim();
-            const category = normalizeCategory(row[categoryIdx] || "", "term");
-            return draftOf(title, row[codeIdx] || "", row[aliasIdx] || "", category, row[bodyIdx] || "", "", "term");
+            const categoryRaw = (row[categoryIdx] || "").trim();
+            // 分类里的 kind 是真源：CSV 没有独立类型列时，不能把“短语”强改成“词条”。
+            const kind = parseLexiconCategory(categoryRaw)?.kind ?? "term";
+            const category = normalizeCategory(categoryRaw, kind);
+            return draftOf(title, row[codeIdx] || "", row[aliasIdx] || "", category, row[bodyIdx] || "", "", kind);
         }).filter((draft): draft is LexiconDraft => Boolean(draft));
     }
     if (mode === "markdown") {

@@ -2,6 +2,8 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
+// 先在模块加载前装好 mock DOM：lv-kit 在顶层捕获 DOC，晚装会让通知宿主永远挂到空文档上。
+const initialDom = setupMockDom();
 const {lvNoticeKit, ai} = require("./.build/entry.cjs");
 const {lvNotify, lvSurfaceStack, withDocLock, lvTicker, lvActivity, lvAi, lvBackup, lvEcosystem, lvLaunchpad, lvOmnisearch, lvAutomation} = lvNoticeKit;
 const {aiSmartExpandTemplate, aiSmartFillVariables, aiGenerateSnippetVariants} = ai;
@@ -93,7 +95,12 @@ function setupMockDom() {
     };
 
     global.document = mockDoc;
-    global.window = {
+    // 每个用例都换新 window；chunk 模块若被 require 缓存，会把旧 window/fetch 一起带过来。
+    for (const chunk of ["lv-kit-ai-hub", "lv-kit-compass", "lv-kit-vault"]) {
+        try { delete require.cache[require.resolve(`../public/${chunk}.js`)]; } catch {}
+    }
+    const win = {
+        document: mockDoc,
         __LV_KIT_CHUNKS__: {
             "lv-kit-ai-hub": require("../public/lv-kit-ai-hub.js"),
             "lv-kit-compass": require("../public/lv-kit-compass.js"),
@@ -131,9 +138,31 @@ function setupMockDom() {
             clearInterval(t);
         }
     };
+    // 测试在用例内部替换 global.fetch；chunk 通过 window.fetch 取用，必须动态转发。
+    Object.defineProperty(win, "fetch", {get: () => global.fetch, configurable: true});
+    global.window = win;
     global.localStorage = mockLocalStorage;
 
     return {
+        reset() {
+            try { global.window?.__LV_NOTICE_HUB__?.destroy?.(); } catch {}
+            if (global.window) delete global.window.__LV_NOTICE_HUB__;
+            elements.clear();
+            mockStorage.clear();
+            eventListeners.clear();
+            // 监听器表被清空后，单例若还留着就不会重新绑定 keydown；一并清掉让下个用例重新注册。
+            for (const key of ["__LV_SURFACE_STACK__", "__LV_AI_GATEWAY__", "__LV_TICKER__"]) delete win[key];
+            // 重新加载 chunk 模块并清空实例缓存，避免上一个用例捕获的 fetch/DOM 泄漏到下一个用例。
+            for (const chunk of ["lv-kit-ai-hub", "lv-kit-compass", "lv-kit-vault"]) {
+                try {
+                    const id = require.resolve(`../public/${chunk}.js`);
+                    delete require.cache[id];
+                    win.__LV_KIT_CHUNKS__[chunk] = require(id);
+                } catch {}
+            }
+            win.__LV_KIT_CHUNK_INSTANCES__ = new Map();
+            win.__LV_KIT_CHUNK_PROMISES__ = {};
+        },
         dispatchKeydown(key) {
             const event = {
                 type: "keydown",
@@ -157,9 +186,7 @@ function setupMockDom() {
             delete global.window.__LV_LAUNCHPAD__;
             delete global.window.__LV_OMNISEARCH__;
             delete global.window.__LV_AUTOMATION__;
-            delete global.document;
-            delete global.window;
-            delete global.localStorage;
+            // 保留 document/window/localStorage：同文件后续用例仍会初始化 chunk 宿主。
         }
     };
 }
@@ -168,11 +195,12 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
     let domScope;
 
     t.beforeEach(() => {
-        domScope = setupMockDom();
+        initialDom.reset();
+        domScope = initialDom;
     });
 
-    t.afterEach(() => {
-        domScope.teardown();
+    t.after(() => {
+        domScope?.teardown?.();
     });
 
     await t.test("inline 原位微动效：直接给触发目标添加临时微动效类，坚决不向 DOM 添加弹窗", () => {

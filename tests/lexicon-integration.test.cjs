@@ -406,6 +406,78 @@ test("导出：缺简码跳过时在结果里累计 skippedCount", async () => {
     assert.equal(out.skippedCount, 1);
 });
 
+test("导出：增量基线只覆盖本次导出作用域，第二次不重复、子集导出不漏条目", async () => {
+    const kernel = setup();
+    const {bridge} = setupBridge(kernel);
+    await bridge.bindDoc(DOC);
+
+    // 首次增量：全部导出并记录基线
+    const full = bridge.buildExport("delta", {includePhrases: true});
+    assert.equal(full.count, 2, "首次增量应包含词条与短语");
+    bridge.recordExportBaseline(full);
+
+    // 同口径再导一次：必须收敛为 0，而不是因简码冒号/未导出条目而永远全量
+    const second = bridge.buildExport("delta", {includePhrases: true});
+    assert.equal(second.count, 0, "未改动时增量应为 0 条");
+
+    // 只导出词条子集：未导出的短语必须保持“未同步”，下次仍出现
+    const term = bridge.getEntries().find((entry) => entry.kind === "term");
+    assert.ok(term);
+    const subset = bridge.buildExport("delta", {includePhrases: true, entryIds: [term.id]});
+    assert.equal(subset.count, 0, "子集中的词条未改动，不应重复导出");
+    bridge.recordExportBaseline(subset);
+    const third = bridge.buildExport("delta", {includePhrases: true});
+    assert.equal(third.count, 1, "被过滤掉的短语应重新进入增量清单");
+    assert.match(third.text, /会议纪要开头/);
+});
+
+test("元信息编辑：清空分类回到词条根分类，不把“未分类”写成真实子分类", async () => {
+    const kernel = setup();
+    const {bridge} = setupBridge(kernel);
+    await bridge.bindDoc(DOC);
+    const entry = bridge.getEntries().find((item) => item.title === "工作复盘");
+    assert.ok(entry);
+    assert.equal(entry.category, "工作方法");
+
+    const diff = await bridge.previewMetaEdit(entry, {category: ""});
+    assert.equal(diff.rows.some((row) => row.field === "分类"), true);
+    const result = await bridge.applyMetaEdit(entry, {category: ""}, diff.token);
+    assert.equal(result.ok, true);
+    assert.match(kernel.kramdown[B1], /分类: 词库\/词条(?:\s|·|$)/);
+    assert.doesNotMatch(kernel.kramdown[B1], /未分类/);
+});
+
+test("UI：编辑资料只提交实际改动字段，“未分类”占位不参与写回", async () => {
+    const outfile = path.join(__dirname, ".build", "lexicon-meta-patch.cjs");
+    esbuild.buildSync({
+        entryPoints: [path.join(__dirname, "..", "src", "ui", "lexicon-view.ts")],
+        outfile,
+        bundle: true,
+        format: "cjs",
+        platform: "node",
+        target: "node18",
+        logLevel: "error",
+    });
+    const {buildMetaPatchFromForm} = require(outfile);
+    const entry = {
+        id: "xlc-1", kind: "term", title: "工作复盘", status: "approved",
+        shortcode: "gzfp", alias: "复盘", category: "未分类", tags: ["术语", "客户"],
+    };
+    // 未改动的“未分类”和原值都不得进入 patch
+    assert.deepEqual(buildMetaPatchFromForm(entry, {
+        shortcode: "gzfp", alias: "复盘", category: "", tags: ["术语", "客户"],
+    }), {});
+    // 只改别名：只带 alias
+    assert.deepEqual(buildMetaPatchFromForm(entry, {
+        shortcode: "gzfp", alias: "复盘2", category: "", tags: ["客户", "术语"],
+    }), {alias: "复盘2"});
+    // 清空分类：带空串，由 bridge 归一为根分类
+    const withSub = {...entry, category: "工作方法"};
+    assert.deepEqual(buildMetaPatchFromForm(withSub, {
+        shortcode: "gzfp", alias: "复盘", category: "", tags: ["术语", "客户"],
+    }), {category: ""});
+});
+
 test("导出：8 个目标均可由绑定词库生成，快照含 SHA-256", async () => {
     const kernel = setup();
     const {bridge} = setupBridge(kernel);

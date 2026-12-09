@@ -18,6 +18,33 @@ import {toErrorMessage} from "../model/errors";
 import {formatLexiconDocPath} from "../model/lexicon-path";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
+const UNCATEGORIZED_LABEL = "未分类";
+
+export interface LexiconMetaFormValues {
+    shortcode: string;
+    alias: string;
+    category: string;
+    tags: readonly string[];
+}
+
+/**
+ * 只把用户实际改过的字段带进 patch：详情里的“未分类”只是展示占位符，
+ * 未改动时不得写回成真实子分类；清空分类表示回到 词库/词条 根分类。
+ */
+export function buildMetaPatchFromForm(entry: LexiconEntry, values: LexiconMetaFormValues): LexiconMetaPatch {
+    const patch: LexiconMetaPatch = {};
+    const shortcode = values.shortcode.trim();
+    if (shortcode !== (entry.shortcode ?? "")) patch.shortcode = shortcode;
+    const alias = values.alias.trim();
+    if (alias !== (entry.alias ?? "")) patch.alias = alias;
+    const baselineCategory = entry.category === UNCATEGORIZED_LABEL ? "" : (entry.category ?? "");
+    const category = values.category.trim();
+    if (category !== baselineCategory) patch.category = category;
+    const nextTags = [...values.tags].map((tag) => tag.trim()).filter(Boolean).sort();
+    const currentTags = [...(entry.tags ?? [])].map((tag) => tag.trim()).filter(Boolean).sort();
+    if (nextTags.join("\u0001") !== currentTags.join("\u0001")) patch.tags = nextTags;
+    return patch;
+}
 
 type IconName = "search" | "sparkle" | "export" | "plus" | "copy" | "edit" | "open" | "refresh" | "close";
 
@@ -557,7 +584,7 @@ export class LexiconView {
         const fields: Array<{key: keyof LexiconMetaPatch; label: string; value: string; multiline?: boolean}> = [
             {key: "shortcode", label: "简码", value: entry.shortcode || ""},
             {key: "alias", label: "别名", value: entry.alias || ""},
-            {key: "category", label: "分类", value: entry.category || ""},
+            {key: "category", label: "分类", value: entry.category === UNCATEGORIZED_LABEL ? "" : (entry.category || "")},
             {key: "tags", label: "标签", value: (entry.tags || []).join(", ")},
         ];
         const inputs: Partial<Record<keyof LexiconMetaPatch, HTMLInputElement>> = {};
@@ -567,6 +594,7 @@ export class LexiconView {
             const input = el(this.doc, "input", "xlc-lexicon-input");
             input.type = "text";
             input.value = field.value;
+            if (field.key === "category") input.placeholder = "留空 = 回到词库根分类";
             input.autocomplete = "off";
             input.addEventListener("input", () => {
                 this.pendingPatch = null;
@@ -597,12 +625,12 @@ export class LexiconView {
 
         form.addEventListener("submit", (event) => {
             event.preventDefault();
-            const patch: LexiconMetaPatch = {
-                shortcode: inputs.shortcode?.value.trim() || "",
-                alias: inputs.alias?.value.trim() || "",
-                category: inputs.category?.value.trim() || "",
-                tags: (inputs.tags?.value || "").split(/[,，、\s]+/).map((tag) => tag.trim()).filter(Boolean),
-            };
+            const patch = buildMetaPatchFromForm(entry, {
+                shortcode: inputs.shortcode?.value ?? "",
+                alias: inputs.alias?.value ?? "",
+                category: inputs.category?.value ?? "",
+                tags: (inputs.tags?.value || "").split(/[,，、\s]+/),
+            });
             void this.requestDiff(entry, patch, form);
         });
         this.detailHost.appendChild(form);

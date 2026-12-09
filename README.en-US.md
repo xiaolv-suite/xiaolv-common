@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.9** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.10** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,11 +23,12 @@
 
 ---
 
-## 🚀 What's New in v2026.12.9 (2026-12-08 Lexicon & Narrow-Screen Release)
+## 🚀 What's New in v2026.12.10 (2026-12-09 Lexicon Fix Release)
 
-- **Create and bulk-import lexicon entries (topic#85)**: create terms/phrases, create from clipboard, bulk import, and preview de-duplication.
-- **Export wizard & clipboard toggle (topic#85)**: a step-by-step export wizard (target, options, preview, copy/save) plus an independent clipboard-reading toggle with pause control.
-- **390 narrow window & settings tabs (topic#90)**: settings tabs no longer overflow horizontally at 390×844, and lexicon forms/lists adapt to narrow screens.
+- **Incremental export baseline**: only entries actually exported are stamped, so an unchanged export is 0 items and filtered-out entries are not permanently skipped.
+- **Metadata edits no longer write "Uncategorized"**: only changed fields are submitted, clearing a category returns to the lexicon root, and the diff preview shows the real change.
+- **CSV import**: supports headerless data and Chinese/English headers, and preserves the "phrase" type from the category prefix.
+- **Search dialog guard**: when the lexicon bridge is not ready, the dialog degrades to 0 entries instead of crashing.
 
 ![Live Demo](assets/demo-xiaolv-common.webp)
 

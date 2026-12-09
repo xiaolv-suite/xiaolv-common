@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.9** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.10** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,11 +26,12 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.9 · 2026-12-08 词库与窄窗版）
+## 🚀 本次更新要点（v2026.12.10 · 2026-12-09 词库修复版）
 
-- **词库新建与批量导入（topic#85）**：支持新建词条/短语、从剪贴板新建、批量导入与去重预览。
-- **导出向导与剪贴板读取开关（topic#85）**：新增分步导出向导（目标、选项、预览、复制/保存），剪贴板监听提供独立开关与暂停控制。
-- **390 窄窗与设置标签栏（topic#90）**：390×844 下设置标签栏不再横向溢出，词库表单与列表操作区适配窄窗。
+- **增量导出基线同口径**：只记录本次真正导出的条目，未改动时增量为 0 条，被筛选排除的条目不再永久漏同步。
+- **元信息编辑不再写「未分类」**：只提交用户实际改动的字段，清空分类回到词库根分类，差异预览显示真实改动。
+- **CSV 批量导入**：支持无表头数据、识别中英文表头，并按分类前缀保留「短语」类型。
+- **搜索弹窗防御**：词库桥尚未初始化时降级显示 0 条，不再整体崩溃。
 
 ![实机演示](assets/demo-xiaolv-common.webp)
 

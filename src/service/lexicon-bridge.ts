@@ -14,7 +14,7 @@ import {
 } from "../model/lexicon-contract";
 import {createLexiconWriter, LexiconWriter, type LexiconMetaPatch as WriterMetaPatch, type LexiconMetaPlan} from "../model/lexicon-writer";
 import type {LibraryService} from "./library";
-import {exportLexicon, entryFingerprint, type LexiconExportEntry, type LexiconExportOptions, type LexiconExportTarget} from "./lexicon-export";
+import {exportLexicon, entryFingerprint, selectExportEntries, type LexiconExportEntry, type LexiconExportOptions, type LexiconExportTarget} from "./lexicon-export";
 import {LexiconAiError, LexiconAiService, type LexiconAiCandidate, type LexiconAiSettings} from "./lexicon-ai";
 import {assertCommonExternalAiAllowed} from "./ai";
 import {toErrorMessage} from "../model/errors";
@@ -118,6 +118,14 @@ function composeCategory(kind: "term" | "phrase", raw: string | undefined): stri
     return buildLexiconCategory(kind, value);
 }
 
+/** 元信息编辑专用：空串/“未分类”表示回到根分类，不能把展示占位符写成真实子分类。 */
+function resolveMetaCategory(kind: "term" | "phrase", raw: string | undefined): string {
+    const value = String(raw ?? "").trim();
+    if (!value || value === "未分类") return buildLexiconCategory(kind);
+    if (parseLexiconCategory(value)) return value;
+    return buildLexiconCategory(kind, value);
+}
+
 function readErrorText(err: unknown): string {
     const message = toErrorMessage(err);
     return /snapshot incomplete|getBlockKramdown/i.test(message)
@@ -167,6 +175,8 @@ export class LexiconBridge {
     private docPath = "";
     private docPathDocId = "";
     private readonly metaPlans = new Map<string, {plan: LexiconMetaPlan; entryId: string}>();
+    /** 每次导出的基线作用域：只包含真正进入本次输出的条目，避免把未导出的条目盖章为“已同步”。 */
+    private readonly exportScopes = new WeakMap<LexiconExportResult, {fingerprints: Record<string, string>}>();
 
     constructor(private readonly deps: LexiconBridgeDeps) {}
 
@@ -411,7 +421,7 @@ export class LexiconBridge {
             ...(entry.updatedAt ? {expectedUpdated: entry.updatedAt} : {}),
             ...(patch.shortcode !== undefined ? {shortcode: patch.shortcode} : {}),
             ...(patch.alias !== undefined ? {aliases: parseLexiconAliases(patch.alias)} : {}),
-            ...(patch.category !== undefined ? {category: composeCategory(entry.kind, patch.category)} : {}),
+            ...(patch.category !== undefined ? {category: resolveMetaCategory(entry.kind, patch.category)} : {}),
             ...(patch.tags !== undefined ? {tags: [...patch.tags]} : {}),
         };
         const preview = await writer.previewMeta([writerPatch]).catch((err: unknown) => {
@@ -429,7 +439,11 @@ export class LexiconBridge {
         };
         add("简码", entry.shortcode || "", patch.shortcode ?? entry.shortcode ?? "");
         add("别名", entry.alias || "", patch.alias ?? entry.alias ?? "");
-        add("分类", entry.category || "", patch.category ?? entry.category ?? "");
+        const beforeCategory = entry.category || "未分类";
+        const afterCategory = patch.category === undefined
+            ? beforeCategory
+            : (parseLexiconCategory(resolveMetaCategory(entry.kind, patch.category))?.subcategory || "未分类");
+        add("分类", beforeCategory, afterCategory);
         add("标签", (entry.tags || []).join(", "), (patch.tags ?? entry.tags ?? []).join(", "));
         return {
             token,
@@ -555,29 +569,26 @@ export class LexiconBridge {
         const skippedByShortcode = options.shortcodeStrategy === "skip"
             ? sourceItems.filter((item) => !stripShortcodePrefix(item.shortcode)).length
             : 0;
+        // 基线与导出必须同口径：用 exporter 相同的筛选（排除待审核/空正文/不导短语），
+        // 且 code 已由 stripShortcodePrefix 归一；不能拿原始 item.shortcode 另算一份指纹。
+        const exportable = selectExportEntries(entries, {includePhrases: options.includePhrases});
         const output = exportLexicon(target, entries, exportOptions);
+        this.exportScopes.set(output, {
+            fingerprints: Object.fromEntries(exportable.map((entry) => [entry.id, entryFingerprint(entry)])),
+        });
         if (skippedByShortcode > 0) output.skippedCount = (output.skippedCount ?? 0) + skippedByShortcode;
         return output;
     }
 
     recordExportBaseline(output: LexiconExportResult): void {
         if (output.target !== "delta") return;
-        const exportedAt = new Date().toISOString();
-        const fingerprints: Record<string, string> = {};
-        for (const item of this.items) {
-            fingerprints[item.logicalId] = entryFingerprint({
-                id: item.logicalId,
-                kind: item.kind,
-                title: item.title,
-                body: item.bodyMarkdown,
-                code: item.shortcode,
-                aliases: item.aliases,
-                category: item.category,
-                tags: item.tags,
-                updatedAt: item.updatedAt,
-            });
-        }
-        this.deps.setBaseline?.({exportedAt, fingerprints});
+        const scope = this.exportScopes.get(output);
+        if (!scope) return;
+        this.deps.setBaseline?.({
+            exportedAt: new Date().toISOString(),
+            // 整体替换而非合并：本次未进入作用域的条目保持“未同步”，下次增量仍会被列出。
+            fingerprints: {...scope.fingerprints},
+        });
         this.deps.persist?.();
     }
 

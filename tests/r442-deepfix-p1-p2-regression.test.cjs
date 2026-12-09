@@ -332,7 +332,7 @@ test("P1-2: 钉住浮窗在途插入期间切换文档页签，严禁持 A 锁�
         // 4. 在 Doc B 上重新发起插入：正常写入 Doc B！
         const resB = await dlg.deps.insertProviderPayload("写入B的片段");
         assert.equal(resB, true);
-        assert.deepEqual(insertCalls, [{md: "写入B的片段", targetDocId: DOC_B}]);
+        assert.deepEqual(insertCalls, [{md: "写入B的片段", targetDocId: DOC_B}], JSON.stringify({clipboardCalls, notifications}));
     } finally {
         global.document = origDoc;
         global.window = origWin;

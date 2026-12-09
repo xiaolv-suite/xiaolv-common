@@ -766,6 +766,12 @@ test("R445-P2-8: 5 处边界修复（CSV 全文哈希 / miniPosition 视口钳�
     svc.syncLaunchpadRegistry();
     assert.equal(oldCleanerCalled, 1, "syncLaunchpadRegistry 重注前必须先调旧 cleaner");
     assert.ok(globalThis.window.__LV_HOST_API__?.openTab, "syncLaunchpadRegistry 必须通过 lvLaunchpad.registerHostApi 注册宿主 API");
+    // 顶栏收敛有 80ms 防抖；用例结束前清掉，避免 teardown 删掉 document 后定时器再访问 DOM。
+    const pendingConvergence = globalThis.window?.__LV_TOPBAR_CONVERGENCE_TIMER__;
+    if (pendingConvergence) {
+        clearTimeout(pendingConvergence);
+        globalThis.window.__LV_TOPBAR_CONVERGENCE_TIMER__ = null;
+    }
 
     // 4. settings-dialog.ts 引导步骤条与部分失败恢复策略卡源码契约
     const settingsTs = fs.readFileSync(path.join(ROOT, "src", "ui", "settings-dialog.ts"), "utf8");

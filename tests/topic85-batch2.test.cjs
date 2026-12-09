@@ -42,6 +42,40 @@ test("批量导入：CSV 表头与引号内逗号", () => {
     assert.match(drafts[0].body, /参会人,和后续动作/);
 });
 
+test("批量导入：CSV 无表头时不丢第一条数据", () => {
+    const drafts = parseLexiconImport("csv", [
+        "客户拜访,khbf,拜访,词库/词条/客户,拜访前确认目标",
+        "会议纪要,hyjy,会议模板,词库/词条/会议,主题：",
+    ].join("\n"));
+    assert.equal(drafts.length, 2);
+    assert.equal(drafts[0].title, "客户拜访");
+    assert.equal(drafts[0].shortcode, "khbf");
+    assert.equal(drafts[1].title, "会议纪要");
+    // 单行无表头数据同样应解析出 1 条
+    assert.equal(parseLexiconImport("csv", "只有一条,one,别名,词库/词条/单条,正文").length, 1);
+});
+
+test("批量导入：CSV 分类声明为短语时保留短语类型与分类", () => {
+    const drafts = parseLexiconImport("csv", [
+        "title,shortcode,aliases,category,body",
+        "会议纪要开头,hyjy,会议模板,词库/短语/会议,主题：\\n时间：",
+    ].join("\n"));
+    assert.equal(drafts.length, 1);
+    assert.equal(drafts[0].kind, "phrase");
+    assert.equal(drafts[0].category, "词库/短语/会议");
+});
+
+test("批量导入：CSV 中文表头按列名映射，不只认英文", () => {
+    const drafts = parseLexiconImport("csv", [
+        "标题,简码,别名,分类,正文",
+        "客户拜访,khbf,拜访,词库/词条/客户,拜访前确认目标",
+    ].join("\n"));
+    assert.equal(drafts.length, 1);
+    assert.equal(drafts[0].title, "客户拜访");
+    assert.equal(drafts[0].shortcode, "khbf");
+    assert.deepEqual(drafts[0].aliases, ["拜访"]);
+});
+
 test("批量导入：Markdown 小节复用分类/别名/标签", () => {
     const drafts = parseLexiconImport("markdown", [
         "## 工作复盘 :gzfp",

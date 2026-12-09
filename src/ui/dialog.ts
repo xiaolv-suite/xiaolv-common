@@ -13495,7 +13495,7 @@ export class CommonSearchDialog {
             if (clipBadge) clipBadge.textContent = clipsCount > 0 ? String(clipsCount) : "";
             const lexBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="lexicon"]');
             if (lexBadge) {
-                const count = this.deps.lexicon?.bridge.getEntries().length ?? 0;
+                const count = this.deps.lexicon?.bridge?.getEntries?.().length ?? 0;
                 lexBadge.textContent = count > 0 ? String(count) : "";
             }
             if (this.currentScope === "all" && !this.activeCategoryPath && !this.lastQueryText) {
