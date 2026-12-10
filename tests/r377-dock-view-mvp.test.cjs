@@ -244,7 +244,7 @@ test("DockView: instantiates and renders compact header, search, chips, and list
             setData(k, v) { this.data[k] = v; },
         };
         row0.dispatchEvent({ type: "dragstart", dataTransfer: mockDataTransfer });
-        assert.ok(mockDataTransfer.data["text/plain"].includes("纳税人识别号"));
+        assert.equal(mockDataTransfer.data["text/plain"], "完整发票抬头内容");
 
         // 5. 验证快捷动作按钮
         const actionsWrap = row0.querySelector(".xlc-dock-row-actions");

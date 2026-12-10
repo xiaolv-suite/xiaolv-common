@@ -1779,3 +1779,47 @@
     animation: none !important;
   }
 }
+
+/* ---------- 390 / 触屏：词库子弹窗触控尺寸与非键盘遮挡 ---------- */
+@media (max-width: 760px), (pointer: coarse) {
+  .xlc-lexicon-btn {
+    height: 44px;
+    padding: 0 14px;
+  }
+
+  .xlc-lexicon-modal-close,
+  .xlc-lexicon-icon-btn {
+    width: 44px;
+    height: 44px;
+  }
+
+  .xlc-lexicon-row-act {
+    width: 44px;
+    height: 44px;
+  }
+
+  .xlc-lexicon-actions .xlc-lexicon-btn {
+    width: 44px;
+  }
+
+  .xlc-lexicon-detail-actions .xlc-lexicon-btn,
+  .xlc-lexicon-edit-actions .xlc-lexicon-btn {
+    height: 44px;
+  }
+
+  /* bindMobileKeyboardViewport 会在浮层写 --xlc-vv-h / .lv-keyboard-open */
+  .xlc-lexicon-modal.lv-keyboard-open {
+    align-items: flex-start;
+    padding-top: max(8px, env(safe-area-inset-top, 0px));
+    padding-bottom: 8px;
+  }
+
+  .xlc-lexicon-modal.lv-keyboard-open .xlc-lexicon-dialog {
+    max-height: calc(var(--xlc-vv-h, 100dvh) - 16px);
+  }
+}
+
+/* Home 指示条：底栏始终避让安全区 */
+.xlc-lexicon-modal-foot {
+  padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
+}

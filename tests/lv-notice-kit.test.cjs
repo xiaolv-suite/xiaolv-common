@@ -429,7 +429,12 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
         const md = lvActivity.formatAsMarkdown();
         assert.ok(md.includes("### 🐴 小驴全家桶 · 今日活动汇编"), "Markdown 汇编应包含全家桶头部");
         assert.ok(md.includes("[常用] 💡 应用常用模版「工作周报」"), "Markdown 应正确识别 note 类型的 💡 图标与来源前缀");
-        assert.ok(md.includes("siyuan://blocks/20261103120000-block123"), "Markdown 应包含思源块引用超链接");
+        // 思源块引用已统一为原生语法 ((id "锚文本"))；过渡期兼容旧的 siyuan://blocks/ 形式。
+        const blockRef = /\(\(\s*20261103120000-block123\s+"[^"]*"\s*\)\)/;
+        assert.ok(
+            blockRef.test(md) || md.includes("siyuan://blocks/20261103120000-block123"),
+            'Markdown 应包含思源块引用（新语法 ((id "锚文本"))，兼容旧 siyuan://blocks/）'
+        );
 
         unlisten();
     });

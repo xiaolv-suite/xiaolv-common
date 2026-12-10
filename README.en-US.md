@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.10** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.11** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,12 +23,13 @@
 
 ---
 
-## 🚀 What's New in v2026.12.10 (2026-12-09 Lexicon Fix Release)
+## 🚀 What's New in v2026.12.11 (2026-12-10 Preset Persistence & Drag Fix Release)
 
-- **Incremental export baseline**: only entries actually exported are stamped, so an unchanged export is 0 items and filtered-out entries are not permanently skipped.
-- **Metadata edits no longer write "Uncategorized"**: only changed fields are submitted, clearing a category returns to the lexicon root, and the diff preview shows the real change.
-- **CSV import**: supports headerless data and Chinese/English headers, and preserves the "phrase" type from the category prefix.
-- **Search dialog guard**: when the lexicon bridge is not ready, the dialog degrades to 0 entries instead of crashing.
+- **Variable presets persist**: saving a Dock/slash variable preset writes `state.variablePresets` and persists immediately; reusing keeps other schemes and deleting the last one cleans the entry.
+- **⌥⇧W selection wrap**: the selection captured at command time wins over live DOM, so wrapping works even after the palette takes focus.
+- **Dock drag uses the full body**: when the full text is not cached the drag is blocked with a hint instead of silently writing a 240-char summary.
+- **Mobile keyboard viewport guard**: new `mobile-viewport.ts` maintains `--lv-vv-h`/`--xlc-vv-h` and `lv-keyboard-open` so dialogs are not covered by the soft keyboard.
+- **Ecosystem base (lv-kit)**: the daily activity digest now writes native SiYuan refs `((blockId "anchor"))` instead of raw Markdown-link text; today's activity is persisted per day so a restart does not reset it; the omnisearch provider timeout is raised to 2.5s with timeouts counted separately; the restore wizard now states that it overwrites from the chosen snapshot and backs up local data first.
 
 ![Live Demo](assets/demo-xiaolv-common.webp)
 

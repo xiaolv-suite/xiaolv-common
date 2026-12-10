@@ -232,10 +232,10 @@ test("DockView Phase 2: Category tree folding, advanced drag-and-drop modifiers,
         assert.ok(rows.length >= 1);
         const firstRow = rows[0];
 
-        // 3.1 普通拖拽 -> 纯文本
+        // 3.1 普通拖拽 -> 完整正文（不允许回退到 summary）
         let mockTransfer = { data: {}, setData(k, v) { this.data[k] = v; } };
         firstRow.dispatchEvent({ type: "dragstart", dataTransfer: mockTransfer, altKey: false, shiftKey: false });
-        assert.ok(mockTransfer.data["text/plain"].includes("纳税人识别号"));
+        assert.equal(mockTransfer.data["text/plain"], "预览正文");
 
         // 3.2 Alt 键拖拽 -> 思源块引用语法
         mockTransfer = { data: {}, setData(k, v) { this.data[k] = v; } };

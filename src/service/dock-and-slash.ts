@@ -27,6 +27,26 @@ export class DockAndSlashService {
         }
     }
 
+    /** 与主搜索面板同口径的「预设方案」持久化（Dock/斜杠/简码入口此前只存内存，关窗即丢）。 */
+    private presetHandlers(itemId: string): Pick<VariableFillOptions, "presets" | "onSavePreset" | "onDeletePreset"> {
+        const state = this.plugin.state;
+        return {
+            presets: state.variablePresets?.[itemId],
+            onSavePreset: (name: string, fills: Record<string, string>) => {
+                const all = (state.variablePresets ??= {});
+                all[itemId] = {...(all[itemId] ?? {}), [name]: {...fills}};
+                this.plugin.persistSoon();
+            },
+            onDeletePreset: (name: string) => {
+                const schemes = state.variablePresets?.[itemId];
+                if (!schemes || !(name in schemes)) return;
+                delete schemes[name];
+                if (Object.keys(schemes).length === 0 && state.variablePresets) delete state.variablePresets[itemId];
+                this.plugin.persistSoon();
+            },
+        };
+    }
+
     async mountDockView(element: HTMLElement): Promise<DockView | null> {
         this.plugin.dockView?.destroy();
         try {
@@ -99,6 +119,7 @@ export class DockAndSlashService {
                             defaults: collectDefaults(this.plugin.state.variableMemory, labels),
                             templateText: expanded,
                             itemId: item.id,
+                            ...this.presetHandlers(item.id),
                             onConfirm: (filled: any) => {
                                 try {
                                     this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, filled, Date.now());
@@ -169,6 +190,7 @@ export class DockAndSlashService {
                     itemId: item.id,
                     templateText: expanded,
                     fields,
+                    ...this.presetHandlers(item.id),
                     defaults: collectDefaults(this.plugin.state.variableMemory, fields.map((f: any) => f.name)),
                     onConfirm: async (fills: Record<string, string>) => {
                         try {

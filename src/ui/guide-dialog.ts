@@ -182,7 +182,7 @@ export function openStepByStepGuideDialog(deps: GuideDialogDeps): void {
                 </p>
                 <div class="xlc-guide-feature-grid">
                     <div class="xlc-guide-feature-box">
-                        <span class="xlc-guide-kbd">Alt + Shift + C</span>
+                        <span class="xlc-guide-kbd">Alt + Shift + A</span>
                         <div class="xlc-guide-box-title">打开检索</div>
                         <div class="xlc-guide-box-desc">默认快捷键，可在思源快捷键设置中修改。跨应用迷你条默认使用 Alt + Shift + M。</div>
                     </div>

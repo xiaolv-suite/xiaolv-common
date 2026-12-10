@@ -836,7 +836,7 @@ export class ActionExecutor {
         return (await this.applyOutput(payload, item)) ?? payload;
     }
 
-    private async applyOutput(text: string | undefined, item?: CommonItem, outerVault?: LiteralVault): Promise<string | undefined> {
+    private async applyOutput(text: string | undefined, item?: CommonItem, outerVault?: LiteralVault, selectionOverride?: string): Promise<string | undefined> {
         if (text === undefined) return undefined;
         if (item?.itemType === "code") return text;
         if (!this.placeholders) return text;
@@ -847,11 +847,12 @@ export class ActionExecutor {
             const needsDoc = listPlaceholders(text).some((k) => k === "title" || k === "path" || k === "doc" || k === "selection");
             const docInfo = needsDoc ? await this.placeholders.currentDoc() : null;
             let selectionText = "";
-            if (needsDoc && this.placeholders.selection) {
+            if (needsDoc && (selectionOverride !== undefined || this.placeholders.selection)) {
                 try {
-                    selectionText = (await this.placeholders.selection()) ?? "";
+                    // 选区包裹（⌥⇧W）用命令触发时捕获的文本，不依赖面板打开后实时 DOM 是否还保有选区。
+                    selectionText = selectionOverride !== undefined ? selectionOverride : ((await this.placeholders.selection?.()) ?? "");
                 } catch {
-                    selectionText = "";
+                    selectionText = selectionOverride ?? "";
                 }
             }
             const doc = docInfo
@@ -1194,14 +1195,14 @@ export class ActionExecutor {
         }
     }
 
-    run(item: CommonItem, mode: InsertMode, opts?: {fills?: Record<string, string>; editorTarget?: EditorInsertTargetSnapshot | null; smartExpand?: boolean; context?: {before?: string; after?: string; docTitle?: string}}): Promise<ExecutionReceipt> {
+    run(item: CommonItem, mode: InsertMode, opts?: {fills?: Record<string, string>; editorTarget?: EditorInsertTargetSnapshot | null; smartExpand?: boolean; context?: {before?: string; after?: string; docTitle?: string}; selectionText?: string}): Promise<ExecutionReceipt> {
         // Supplied targets belong to a search dialog or an outer service scope.
         const ctxOptions = opts?.smartExpand ? { ...opts.context, smartExpand: true } : opts?.context;
-        if (opts?.editorTarget !== undefined) return this.runAtTarget(item, mode, opts.fills, opts.editorTarget, ctxOptions);
-        return this.withInsertTargetScope(mode, (target) => this.runAtTarget(item, mode, opts?.fills, target, ctxOptions));
+        if (opts?.editorTarget !== undefined) return this.runAtTarget(item, mode, opts.fills, opts.editorTarget, ctxOptions, opts.selectionText);
+        return this.withInsertTargetScope(mode, (target) => this.runAtTarget(item, mode, opts?.fills, target, ctxOptions, opts?.selectionText));
     }
 
-    private async runAtTarget(item: CommonItem, mode: InsertMode, fills: Record<string, string> | undefined, editorTarget: EditorInsertTargetSnapshot | null | undefined, context?: {before?: string; after?: string; docTitle?: string; smartExpand?: boolean}): Promise<ExecutionReceipt> {
+    private async runAtTarget(item: CommonItem, mode: InsertMode, fills: Record<string, string> | undefined, editorTarget: EditorInsertTargetSnapshot | null | undefined, context?: {before?: string; after?: string; docTitle?: string; smartExpand?: boolean}, selectionText?: string): Promise<ExecutionReceipt> {
         const vault = new LiteralVault();
         const content = await this.resolveWithFills(item, fills, context, vault);
         if (!content) {
@@ -1224,16 +1225,16 @@ export class ActionExecutor {
         if ((plan.mode === "copy" || plan.mode === "copy-content") && !plan.clipboardText) {
             return {ok: false, mode: plan.mode, message: "empty-plan", downgraded: plan.downgraded, pendingVerification: plan.pendingVerification};
         }
-        return this.execute(item, plan, editorTarget, vault);
+        return this.execute(item, plan, editorTarget, vault, selectionText);
     }
 
-    private async execute(item: CommonItem, plan: InsertPlan, editorTarget?: EditorInsertTargetSnapshot | null, vault = new LiteralVault()): Promise<ExecutionReceipt> {
+    private async execute(item: CommonItem, plan: InsertPlan, editorTarget?: EditorInsertTargetSnapshot | null, vault = new LiteralVault(), selectionText?: string): Promise<ExecutionReceipt> {
         // 插入语义输出：未填充 ask 兜底为 __名称__（可见可改），计算光标偏移并移除光标标记；复制路径保持模板原样
         const insertRenderWithCursor = async (text: string | undefined): Promise<{text: string | undefined; cursorOffset: number | null}> => {
             if (text === undefined) return {text: undefined, cursorOffset: null};
             if (item.itemType === "code" || plan.mode === "insert-ref" || plan.mode === "insert-embed") return {text: vault.unseal(text), cursorOffset: null};
             const withDefaults = applyAskDefaults(text);
-            const withOutput = (await this.applyOutput(withDefaults, item, vault)) ?? withDefaults;
+            const withOutput = (await this.applyOutput(withDefaults, item, vault, selectionText)) ?? withDefaults;
             let cursorSentinel = "";
             let replacedFirstCursor = false;
             const withCursorSentinel = withOutput.replace(CURSOR_PATTERN, () => {
@@ -1333,7 +1334,7 @@ export class ActionExecutor {
             });
         }
         if (plan.mode === "copy" || plan.mode === "copy-content") {
-            const rawOut = (await this.applyOutput(plan.clipboardText, item, vault)) ?? "";
+            const rawOut = (await this.applyOutput(plan.clipboardText, item, vault, selectionText)) ?? "";
             const text = vault.unseal(rawOut);
             let html: string | undefined;
             if (item.itemType === "markdown" || (item.itemType === "text" && isMarkdownFormattingPresent(text))) {

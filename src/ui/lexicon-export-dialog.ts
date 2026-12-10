@@ -6,6 +6,7 @@
  */
 
 import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
+import {bindMobileKeyboardViewport} from "./mobile-viewport";
 import type {
     LexiconExportDialogDeps,
     LexiconExportResult,
@@ -93,6 +94,7 @@ export class LexiconExportDialog {
     private root: HTMLElement | null = null;
     private dialog: HTMLElement | null = null;
     private trap: FocusTrapInstance | null = null;
+    private keyboardCleanup: (() => void) | null = null;
     private onDocumentKeydown: ((event: KeyboardEvent) => void) | null = null;
     private target: LexiconExportTarget = "rime";
     private includePhrases = true;
@@ -117,6 +119,7 @@ export class LexiconExportDialog {
         this.root = overlay;
         this.dialog = dialog;
         doc.body.appendChild(overlay);
+        this.keyboardCleanup = bindMobileKeyboardViewport(overlay, {container: dialog});
 
         overlay.addEventListener("mousedown", (event) => {
             if (event.target === overlay) this.close();
@@ -144,6 +147,8 @@ export class LexiconExportDialog {
             this.onDocumentKeydown = null;
         }
         this.dialog = null;
+        try { this.keyboardCleanup?.(); } catch { /* ignore */ }
+        this.keyboardCleanup = null;
         this.root.remove();
         this.root = null;
         this.deps.onClose?.();

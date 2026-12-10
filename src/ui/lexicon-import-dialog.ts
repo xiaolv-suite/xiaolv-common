@@ -3,6 +3,7 @@
  * 解析只生成草稿；写入仍走 bridge.previewDrafts / addDrafts。
  */
 import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
+import {bindMobileKeyboardViewport} from "./mobile-viewport";
 import {buildLexiconCategory, parseLexiconCategory} from "../model/lexicon-contract";
 import type {LexiconDraft} from "../model/lexicon-contract";
 import {toErrorMessage} from "../model/errors";
@@ -191,6 +192,7 @@ export class LexiconImportDialog {
     private root: HTMLElement | null = null;
     private dialog: HTMLElement | null = null;
     private trap: FocusTrapInstance | null = null;
+    private keyboardCleanup: (() => void) | null = null;
     private onKeydown: ((event: KeyboardEvent) => void) | null = null;
     private mode: LexiconImportMode = "lines";
     private text = "";
@@ -215,6 +217,7 @@ export class LexiconImportDialog {
         this.root = overlay;
         this.dialog = dialog;
         doc.body.appendChild(overlay);
+        this.keyboardCleanup = bindMobileKeyboardViewport(overlay, {container: dialog});
         overlay.addEventListener("mousedown", (event) => {
             if (event.target === overlay) this.close();
         });
@@ -239,6 +242,8 @@ export class LexiconImportDialog {
             this.onKeydown = null;
         }
         this.dialog = null;
+        try { this.keyboardCleanup?.(); } catch { /* ignore */ }
+        this.keyboardCleanup = null;
         this.root.remove();
         this.root = null;
         this.deps.onClose?.();

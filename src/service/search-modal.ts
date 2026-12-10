@@ -1055,7 +1055,9 @@ export function openSearchModal(
                 const receipt = await plugin.executor.run(
                     got.data,
                     mode,
-                    mode.startsWith("insert") ? {editorTarget: snapshot ?? null} : undefined,
+                    mode.startsWith("insert")
+                        ? {editorTarget: snapshot ?? null, selectionText: surroundText}
+                        : {selectionText: surroundText},
                 );
                 const msg = receipt.ok
                     ? receiptText(plugin, receipt.message, got.data.title, receipt.pendingVerification)
@@ -1076,7 +1078,9 @@ export function openSearchModal(
                 const receipt = await plugin.executor.run(
                     got.data,
                     mode,
-                    mode.startsWith("insert") ? {fills, editorTarget: snapshot ?? null} : {fills},
+                    mode.startsWith("insert")
+                        ? {fills, editorTarget: snapshot ?? null, selectionText: surroundText}
+                        : {fills, selectionText: surroundText},
                 );
                 const msg = receipt.ok
                     ? receiptText(plugin, receipt.message, got.data.title, receipt.pendingVerification)

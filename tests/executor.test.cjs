@@ -67,6 +67,44 @@ test("桌面插入：成功并发出使用记录", async () => {
     assert.equal(used, "xlc-exec01");
 });
 
+test("⌥⇧W 选区包裹：命令捕获的选区优先于实时 DOM 选区", async () => {
+    const macroKernel = {
+        request(endpoint, payload = {}) {
+            switch (endpoint) {
+                case "getChildBlocks":
+                    return Promise.resolve([{id: BLOCK, type: "p"}]);
+                case "getBlockKramdown":
+                    return Promise.resolve({id: payload.id, kramdown: "前缀{{xlc:selection}}后缀"});
+                case "checkBlocksExist":
+                    return Promise.resolve({[DOC]: true, [BLOCK]: true});
+                case "getFile":
+                    return Promise.resolve(null);
+                default:
+                    return Promise.resolve(null);
+            }
+        },
+    };
+    const library = new LibraryService(macroKernel);
+    library.setConfig({mode: "doc", notebookIds: [], containerDocIds: [DOC], createdDocIds: [], configuredAt: 1});
+    let inserted = "";
+    const host = makeHost({insertMarkdown: (md) => { inserted = md; return true; }});
+    const placeholders = {
+        enabled: () => true,
+        now: () => new Date("2026-01-01T00:00:00Z"),
+        currentDoc: async () => ({title: "测试文档", path: "/测试"}),
+        selection: () => "LIVE",
+    };
+    const executor = new ActionExecutor(library, host, () => {}, undefined, placeholders);
+
+    const receipt = await executor.run(makeItem(), "insert", {selectionText: "CAPTURED"});
+    assert.equal(receipt.ok, true);
+    assert.equal(inserted, "前缀CAPTURED后缀");
+
+    // 未提供捕获值时仍回退实时选区（旧行为不变）
+    await executor.run(makeItem(), "insert");
+    assert.equal(inserted, "前缀LIVE后缀");
+});
+
 test("无活动编辑器：降级为复制且回执明示（不假装插入成功）", async () => {
     const clipboard = [];
     const executor = makeExecutor(makeHost({hasActiveEditor: () => false, writeClipboard: async (t) => {

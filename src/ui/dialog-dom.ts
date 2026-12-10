@@ -3,6 +3,7 @@ import {Dialog, confirm} from "siyuan";
 import {PLUGIN_DISPLAY_VERSION} from "../constants";
 import {isMobileFrontend, lvSurfaceStack} from "../libs/lv-notice-kit";
 import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
+import {bindMobileKeyboardViewport} from "./mobile-viewport";
 
 /**
  * 判定当前弹窗是否运行于移动端或窄屏（<=640px）视口环境。
@@ -93,7 +94,6 @@ export function resolveItemTypeLabel(
     return ITEM_TYPE_LABEL_FALLBACKS[raw] || "条目";
 }
 
-const mobileKeyboardCleanups = new WeakMap<HTMLElement, () => void>();
 const mobileAdaptedDialogs = new WeakSet<object>();
 
 /**
@@ -587,69 +587,5 @@ export function confirmDelete(t: (key: string, ...args: string[]) => string, tit
     });
 }
 
-/**
- * 移动端弹窗软键盘自适应视口守卫（兼容 Android adjustResize 与 iOS non-adjustResize）：
- * 维护历史基线高度 baseHeight，动态写入 --lv-vv-h 并切换 lv-keyboard-open 类，返回解绑函数。
- */
-export function bindMobileKeyboardViewport(
-    dialogElement: HTMLElement | null | undefined,
-    options?: {
-        container?: HTMLElement | null;
-        onKeyboardOpen?: () => void;
-    },
-): () => void {
-    if (typeof window === "undefined" || !window.visualViewport || !dialogElement) {
-        return () => {};
-    }
-    const prevCleanup = mobileKeyboardCleanups.get(dialogElement);
-    if (prevCleanup) {
-        prevCleanup();
-    }
-    const vv = window.visualViewport;
-    let lastWidth = window.innerWidth || 0;
-    let baseHeight = Math.max(window.innerHeight || 0, Math.round(vv.height || 0));
-    let cleaned = false;
-    const cleanup = (): void => {
-        if (cleaned) return;
-        cleaned = true;
-        vv.removeEventListener("resize", syncKeyboardViewport);
-        vv.removeEventListener("scroll", syncKeyboardViewport);
-        window.removeEventListener("resize", syncKeyboardViewport);
-        if (mobileKeyboardCleanups.get(dialogElement) === cleanup) {
-            mobileKeyboardCleanups.delete(dialogElement);
-        }
-    };
-    const syncKeyboardViewport = (): void => {
-        if (dialogElement.isConnected === false) {
-            cleanup();
-            return;
-        }
-        const currentWidth = window.innerWidth || 0;
-        const currentInner = window.innerHeight || 0;
-        const currentH = Math.round(vv.height || currentInner);
-        if (Math.abs(currentWidth - lastWidth) > 80) {
-            lastWidth = currentWidth;
-            baseHeight = Math.max(currentInner, currentH);
-        } else if (Math.max(currentInner, currentH) > baseHeight) {
-            baseHeight = Math.max(currentInner, currentH);
-        }
-        if (currentH > 0) {
-            dialogElement.style?.setProperty?.("--lv-vv-h", `${currentH}px`);
-            dialogElement.style?.setProperty?.("--xlc-vv-h", `${currentH}px`);
-            options?.container?.style?.setProperty?.("--lv-vv-h", `${currentH}px`);
-            options?.container?.style?.setProperty?.("--xlc-vv-h", `${currentH}px`);
-        }
-        const keyboardOpen = Math.max(baseHeight, currentInner) - currentH > 110;
-        dialogElement.classList?.toggle?.("lv-keyboard-open", keyboardOpen);
-        options?.container?.classList?.toggle?.("lv-keyboard-open", keyboardOpen);
-        if (keyboardOpen) {
-            options?.onKeyboardOpen?.();
-        }
-    };
-    syncKeyboardViewport();
-    vv.addEventListener("resize", syncKeyboardViewport);
-    vv.addEventListener("scroll", syncKeyboardViewport, {passive: true});
-    window.addEventListener("resize", syncKeyboardViewport, {passive: true});
-    mobileKeyboardCleanups.set(dialogElement, cleanup);
-    return cleanup;
-}
+/** 移动端弹窗软键盘视口守卫（实现见 mobile-viewport，单独成文件以便无 siyuan 依赖的浮层复用）。 */
+export {bindMobileKeyboardViewport};

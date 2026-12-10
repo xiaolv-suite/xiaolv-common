@@ -56,6 +56,9 @@ export interface DockViewDeps {
     setCustomOrder?: (order: Record<string, number>) => void;
 }
 
+/** 渲染后预取完整正文的行数上限：dragstart 是同步的，首屏必须提前热身；其余行由 pointerdown 触发。 */
+const DOCK_DRAG_PREFETCH_ROWS = 12;
+
 export class DockView {
     private container: HTMLElement;
     private deps: DockViewDeps;
@@ -634,18 +637,36 @@ export class DockView {
         };
         row.addEventListener("mouseenter", prefetchFullBody);
         row.addEventListener("pointerdown", prefetchFullBody);
+        // 首屏行在渲染后即预取完整正文（限量，避免一次刷出过多内核往返）；
+        // dragstart 是同步事件，做不到“等到取回再拖”，所以只能提前热身。
+        if (index < DOCK_DRAG_PREFETCH_ROWS) prefetchFullBody();
 
-        // 原生 HTML5 拖拽属性支持（F2：支持按住 Alt 拖出块引用、按住 Shift 拖出嵌入块；普通拖拽优先使用完整正文而非 240 字截断摘要）
+        // 原生 HTML5 拖拽属性支持（F2：支持按住 Alt 拖出块引用、按住 Shift 拖出嵌入块）。
+        // 普通拖拽必须是完整正文：SearchEntry 没有 content，summary 是去格式后截 240 字的摘要，
+        // 用它回退会把截断/失真的内容静默写进正文。取不到完整正文时宁可阻止本次拖拽并提示。
         row.draggable = true;
         row.addEventListener("dragstart", (e) => {
             const targetId = entry.targetBlockId || entry.sourceBlockId || entry.blockId || entry.id;
-            let dragPayload = this.fullBodyCache.get(entry.id) || entry.content || entry.summary || entry.title || "";
+            let dragPayload = "";
             if (e.altKey && targetId) {
                 dragPayload = `((${targetId} '${entry.title || "引用"}'))`;
                 this.deps.notify?.("info", "已拖出块引用链接");
             } else if (e.shiftKey && targetId) {
                 dragPayload = `{{select * from blocks where id='${targetId}'}}`;
                 this.deps.notify?.("info", "已拖出同步嵌入块");
+            } else {
+                const cached = this.fullBodyCache.get(entry.id);
+                if (!cached) {
+                    e.preventDefault();
+                    prefetchFullBody();
+                    this.deps.notify?.("info", "完整正文加载中，请稍后再拖拽");
+                    return;
+                }
+                dragPayload = cached;
+            }
+            if (!dragPayload) {
+                e.preventDefault();
+                return;
             }
             e.dataTransfer?.setData("text/plain", dragPayload);
             e.dataTransfer?.setData("text/siyuan", dragPayload);
