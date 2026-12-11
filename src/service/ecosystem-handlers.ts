@@ -81,9 +81,9 @@ export class EcosystemHandlers {
         if (!item) throw new Error("条目不存在");
         const kdRes = await this.plugin.library.getStoredItemKramdown(item);
         if (!kdRes.ok || !kdRes.data) throw new Error("无法读取条目内容");
-        const {aiGenerateSnippetVariants, assertCommonExternalAiAllowed, resolveCommonAiDestination} = await import(/* webpackChunkName: "ai-service" */ "./ai");
-        assertCommonExternalAiAllowed();
-        const dest = resolveCommonAiDestination("external");
+        const {aiGenerateSnippetVariants, assertCommonAiDestinationAllowed, resolveCommonAiDestination} = await import(/* webpackChunkName: "ai-service" */ "./ai");
+        assertCommonAiDestinationAllowed();
+        const dest = resolveCommonAiDestination();
         const variants = await withLvAiWait({
             scenario: "general",
             title: `AI 智能变体生成 · ${item.title}`,
@@ -113,9 +113,9 @@ export class EcosystemHandlers {
     }
 
     async smartExpandTemplate(templateText: string, context?: TemplateExpansionContext): Promise<string> {
-        const {aiSmartExpandTemplate, assertCommonExternalAiAllowed, resolveCommonAiDestination} = await import(/* webpackChunkName: "ai-service" */ "./ai");
-        assertCommonExternalAiAllowed();
-        const dest = resolveCommonAiDestination("external");
+        const {aiSmartExpandTemplate, assertCommonAiDestinationAllowed, resolveCommonAiDestination} = await import(/* webpackChunkName: "ai-service" */ "./ai");
+        assertCommonAiDestinationAllowed();
+        const dest = resolveCommonAiDestination();
         return withLvAiWait({
             scenario: "transform",
             title: "AI 模板智能展开",

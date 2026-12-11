@@ -12,7 +12,7 @@ import {extractCursorPosition, listAskFields} from "../model/variables";
 import {ActionExecutor, type EditorInsertTargetSnapshot} from "./commands";
 import {kramdownToPlainText} from "../model/item";
 import {renderSafeHtmlFromMarkdown, isMarkdownFormattingPresent} from "../model/clipboard";
-import {AiAssistant} from "./ai";
+import {AiAssistant, describeCommonAiRoute} from "./ai";
 import {LibraryService, NewItemInput} from "./library";
 import {ProviderRegistry} from "./providers";
 import {getPinyinAdapter} from "../model/pinyin";
@@ -157,9 +157,9 @@ export class XiaolvCommonService {
                     semanticSearch: ai.getSettings().enabled,
                 };
                 base.limitations = [
-                    "host-ai-only: 使用思源 设置→人工智能 的模型，插件不保存密钥",
+                    describeCommonAiRoute(),
                     "metadata-only-semantic: 语义找条目仅发送元数据（标题/别名/标签/分类/摘要）",
-                    "kernel-chat-cache: /api/ai/chatGPT 带内核级会话缓存，一次性任务以自包含 prompt 缓解",
+                    "kernel-chat-cache: 思源内核 AI 带内核级会话缓存，一次性任务以自包含 prompt 缓解",
                 ];
             }
             return base;

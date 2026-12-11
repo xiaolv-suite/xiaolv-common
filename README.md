@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.11** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.12** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,13 +26,13 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.11 · 2026-12-10 预设持久化与拖拽修复版）
+## 🚀 本次更新要点（v2026.12.12 · 2026-12-11 AI 共享路由优先版）
 
-- **变量预设持久化**：Dock/斜杠变量卡「存为预设」写入 `state.variablePresets` 并立即持久化，复用不覆盖其他方案，删除最后一个方案时清空条目键。
-- **⌥⇧W 选区包裹**：命令触发时捕获的选区优先于实时 DOM，面板打开后选区丢失也能正确包裹。
-- **Dock 拖拽完整正文**：取不到完整正文时宁可阻止拖拽并提示，不再把 240 字摘要静默写进正文。
-- **移动端键盘视口守卫**：新增 `mobile-viewport.ts`，统一维护 `--lv-vv-h`/`--xlc-vv-h` 与 `lv-keyboard-open`，弹窗不再被软键盘遮挡。
-- **生态底座（lv-kit）**：今日活动汇编写入日记改用思源原生块引用 `((blockId "锚文本"))`，不再显示 Markdown 链接原文；活动流按日持久化，重启后今日活动不清零；全库搜索 provider 超时放宽到 2.5s 并把超时单独计数；恢复向导如实说明「按所选快照整份覆盖、恢复前自动备份本机」。
+- **AI 走生态共享路由（ADR-0169）**：AI 请求优先走生态共享路由（思源内置 AI → 自配 Key → 本机 Ollama），路由缺失或全部失败时才回退到自配 Key；任何降级草稿都不会被当成正式结果返回。
+- **能力如实展示**：设置里直接标出当前是「生态共享路由」还是「仅共享 Key」，不再让用户猜哪些功能可用。
+- **「仅思源 AI」不再误拦**：开启该策略且生态路由可用时只校验思源通道，不再把可用配置判为不可用。
+- **设置页清理与预检加速**：撤除 Quicker / AHK / Raycast / cURL 示例，只保留窗口桥 `window.xiaolvCommon` 的说明与调用示例；AI 预检只做模型列表与 Ollama 端口探测，不再整条链路跑一遍。
+- **生态底座（lv-kit）**：AI 路由升级为协议 v2，同页多个插件复用同一路由实例；等待总时长改为真正的硬中断，不再出现远超预期的空白等待；新增只读去向预检，各插件统一显示真实首个通道与是否离开本机；第 5 级固定为「离线规则草稿」并如实标注；五级通道文案去掉过度承诺（T4 标注约 45 秒/次与每日 100 次上限）。
 
 ![实机演示](assets/demo-xiaolv-common.webp)
 

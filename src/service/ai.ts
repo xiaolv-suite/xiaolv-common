@@ -1,15 +1,17 @@
-// AI 助手服务：基于宿主思源「设置→人工智能」的配置（插件不读取/不存储任何密钥）。
-// 端点（上游核实）：POST /api/ai/chatGPT {msg} → data:string（一次性补全）；
+// AI 助手服务：优先经小驴 AI 共享路由（思源内置 AI / 本地 Ollama / 自配 Key），
+// 路由不可用或全部通道失败时回退既有共享 Key 网关（lvAi.chat，仅 user_custom）。插件不读取/不存储任何密钥。
+// 端点（上游核实）：POST /api/ai/editor/chat 或 /api/ai/chat（思源内核，经共享路由）；
 //                  POST /ai/listModels {} → 已配置模型清单（可用性预检）。
 // 硬边界（docs/positioning.md §四）：
 //  - 默认关（aiEnabled）；正文出域须 aiShareContent 显式开启
 //  - prompt 版本化（可审计）；自包含（不依赖/不清除内核会话缓存）
 //  - 空响应=失败（上游吞错为空串，model/ai.go L75-78），绝不拿假结果兜底
+//  - 离线规则兜底内容（isFallback=true）绝不冒充 AI 成功
 //  - AI 结果永不回写来源块
 import {LIMITS} from "../constants";
 import {formatAiError as formatAiErrorBase, getErrorProperty} from "../model/errors";
 import {listAskFields} from "../model/variables";
-import {assertLvAiChannelAllowed, lvAi, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
+import {assertLvAiChannelAllowed, getLvEcosystemToggles, lvAi, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
 import {LvAiPolicyBlockedError, type LvAiDestinationInfo} from "../libs/lv-ai-gate";
 
 export interface IKernelTransport {
@@ -40,9 +42,70 @@ export function isAiPolicyBlockedError(err: unknown): boolean {
     return name === "LvAiPolicyBlockedError" || code === "LV_AI_POLICY_BLOCKED";
 }
 
-export function resolveCommonAiDestination(mode: "siyuan" | "external" = "external"): LvAiDestinationInfo {
-    if (mode === "siyuan") {
-        return resolveLvAiDestinationLabel({channel: "siyuan", endpoint: "/api/ai/chatGPT"});
+/** 思源内置 AI 的实际主链端点（共享路由 Tier 1）；仅用于去向标签与门禁判定。 */
+const SIYUAN_AI_ENDPOINT = "/api/ai/editor/chat";
+
+interface SharedAiRouterChatResult {
+    ok?: boolean;
+    isFallback?: boolean;
+    content?: string;
+    provider?: string;
+    model?: string;
+    error?: string;
+}
+
+/** 小驴 AI 共享路由的最小调用面（由任一安装了 lv-kit 路由的插件挂载到 window） */
+interface SharedAiRouterLike {
+    chat: (payload: Record<string, unknown>) => Promise<SharedAiRouterChatResult>;
+    getConfig?: () => Record<string, unknown>;
+    probeTier3?: () => Promise<{ok?: boolean}>;
+}
+
+/**
+ * 读取生态共享 AI 路由。存在时才能到思源内置 AI / 本地 Ollama；
+ * 不存在时只有共享 Key 网关，能力文案必须如实说明（不自称已接思源内置 AI）。
+ */
+export function getSharedAiRouterBridge(): SharedAiRouterLike | null {
+    try {
+        const w = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null;
+        const getter = w?.["getSharedAiRouter"];
+        if (typeof getter !== "function") return null;
+        const router = (getter as () => unknown)();
+        if (!router || typeof router !== "object") return null;
+        if (typeof (router as {chat?: unknown}).chat !== "function") return null;
+        return router as SharedAiRouterLike;
+    } catch {
+        return null;
+    }
+}
+
+/** 能力声明/设置页说明用：如实描述当前可用的 AI 链路。 */
+export function describeCommonAiRoute(): string {
+    return getSharedAiRouterBridge()
+        ? "ai-shared-router: 经小驴 AI 路由优先复用思源「设置→人工智能」的模型，其次共享 Key / 本地 Ollama；插件不保存密钥"
+        : "shared-key-only: 未检测到小驴 AI 路由，仅走共享 Key 网关（user_custom）；需要共享 Key，不调用思源内置 AI";
+}
+
+/** 是否已有可用的自配/共享 Key 配置（只读判断，不发请求） */
+function hasUserCustomConfig(): boolean {
+    const cfg = lvAi.getConfig();
+    if (cfg?.apiKey && cfg.apiKey.trim()) return true;
+    if (cfg?.hasSecret === true) return true;
+    const router = getSharedAiRouterBridge();
+    if (!router?.getConfig) return false;
+    try {
+        const cfgRaw = router.getConfig();
+        const uc = (cfgRaw?.userCustom ?? null) as {hasSecret?: boolean; baseUrl?: string; model?: string; apiKey?: string} | null;
+        if (!uc) return false;
+        return uc.hasSecret === true || Boolean(uc.baseUrl) || Boolean(uc.model) || Boolean(uc.apiKey && uc.apiKey.trim());
+    } catch {
+        return false;
+    }
+}
+
+export function resolveCommonAiDestination(mode: "siyuan" | "external" | "auto" = "auto"): LvAiDestinationInfo {
+    if (mode === "siyuan" || (mode === "auto" && getLvEcosystemToggles().aiSiyuanOnly === true)) {
+        return resolveLvAiDestinationLabel({channel: "siyuan", endpoint: SIYUAN_AI_ENDPOINT});
     }
     const cfg = lvAi.getConfig();
     const endpoint = cfg?.endpoint || "https://api.deepseek.com/v1";
@@ -60,6 +123,104 @@ export function assertCommonExternalAiAllowed(): LvAiDestinationInfo & {pluginId
         endpoint,
         usesSharedKey,
     });
+}
+
+/**
+ * 出域前置门禁（AI 生成动作开始前调用，用于先弹去向/授权提示）：
+ * - aiSiyuanOnly 且共享路由可用：只允许思源通道，不再按外部通道误拦截；
+ * - 其余情况：维持既有外部共享 Key 门禁。
+ */
+export function assertCommonAiDestinationAllowed(): LvAiDestinationInfo & {pluginId: string} {
+    if (getLvEcosystemToggles().aiSiyuanOnly === true && getSharedAiRouterBridge()) {
+        return assertLvAiChannelAllowed({
+            pluginId: "xiaolv-common",
+            source: "小驴常用",
+            channel: "siyuan",
+            endpoint: SIYUAN_AI_ENDPOINT,
+        });
+    }
+    return assertCommonExternalAiAllowed();
+}
+
+export interface CommonAiChatRequest {
+    messages: Array<{role: "system" | "user" | "assistant"; content: string}>;
+    temperature?: number;
+    signal?: AbortSignal;
+    taskType?: string;
+}
+
+function isCancellation(err: unknown): boolean {
+    return getErrorProperty(err, "kind") === "cancelled"
+        || getErrorProperty(err, "name") === "KernelCancelledError"
+        || getErrorProperty(err, "name") === "AbortError";
+}
+
+function mapSharedRouterFailure(error: unknown): AiUnavailableError {
+    const msg = String(getErrorProperty(error, "message") ?? (typeof error === "string" ? error : ""));
+    if (/timeout|timed out|超时/i.test(msg)) return new AiUnavailableError("timeout");
+    if (/未配置|未启用|not.?configured|no model|为空|empty/i.test(msg)) return new AiUnavailableError("not-configured");
+    return new AiUnavailableError("transport");
+}
+
+/**
+ * 统一补全入口（唯一出网口）：
+ * 1) 共享路由 chat（思源内置 AI → 自配 Key → 本地 Ollama，aiSiyuanOnly 由路由自身硬限制）；
+ *    路由返回 ok=false / isFallback=true 的内容一律丢弃（离线规则草稿不算 AI 结果）。
+ * 2) 路由缺失或全部通道失败 → 回退既有 lvAi.chat（仅 user_custom，门禁/错误分类保持）。
+ */
+export async function requestCommonAiCompletion(req: CommonAiChatRequest): Promise<string> {
+    if (req.signal?.aborted) throw new AiUnavailableError("cancelled");
+    const router = getSharedAiRouterBridge();
+    const siyuanOnly = getLvEcosystemToggles().aiSiyuanOnly === true;
+    let routerFailure: unknown = null;
+    if (router) {
+        try {
+            const res = await router.chat({
+                source: "小驴常用",
+                messages: req.messages,
+                temperature: req.temperature,
+                // 常用不擅自启用公网免费池：只走思源 / 本地 Ollama / 用户自配 Key
+                allowPublicFree: false,
+                taskType: req.taskType,
+                signal: req.signal,
+            });
+            if (req.signal?.aborted || res?.error === "aborted") throw new AiUnavailableError("cancelled");
+            const text = typeof res?.content === "string" ? res.content.trim() : "";
+            if (res?.ok === true && res?.isFallback !== true && text) return text;
+            routerFailure = res?.error || (res?.isFallback ? "offline_rule_fallback" : "empty-response");
+        } catch (err) {
+            if (isAiPolicyBlockedError(err)) throw err;
+            if (req.signal?.aborted || isCancellation(err)) throw new AiUnavailableError("cancelled");
+            routerFailure = err;
+        }
+    }
+    if (siyuanOnly) {
+        if (!router) assertCommonExternalAiAllowed(); // 无路由时维持既有策略拦截错误分类
+        throw routerFailure ? mapSharedRouterFailure(routerFailure) : new AiUnavailableError("not-configured");
+    }
+    const dest = assertCommonExternalAiAllowed();
+    try {
+        const res = await lvAi.chat({
+            source: "小驴常用",
+            expectedOrigin: dest.origin || undefined,
+            messages: req.messages,
+            temperature: req.temperature,
+            signal: req.signal,
+        } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
+        const text = typeof res?.content === "string" ? res.content.trim() : "";
+        if (!text) throw new AiUnavailableError("empty-response");
+        return text;
+    } catch (err) {
+        if (isAiPolicyBlockedError(err)) throw err;
+        if (err instanceof AiUnavailableError) throw err;
+        if (req.signal?.aborted || isCancellation(err)) throw new AiUnavailableError("cancelled");
+        const msg = String(getErrorProperty(err, "message") ?? "");
+        if (getErrorProperty(err, "name") === "KernelTimeoutError" || /timeout|timed out/i.test(msg)) {
+            throw new AiUnavailableError("timeout");
+        }
+        if (msg.includes("未配置")) throw new AiUnavailableError("not-configured");
+        throw new AiUnavailableError("transport");
+    }
 }
 
 export function formatAiError(err: unknown, t: (key: string, ...args: string[]) => string): string {
@@ -261,21 +422,33 @@ export class AiAssistant {
         return {...this.settings};
     }
 
-    /** 可用性预检：未启用 → disabled；模型清单为空 → not-configured；预检失败视为未配置（上游吞错）。 */
+    /**
+     * 可用性预检：未启用 → disabled；思源内置模型 / 共享 Key / 本地 Ollama 都不可用 → not-configured。
+     * 只做轻量探测（listModels + Ollama 端口），绝不为了预检发付费补全请求。
+     */
     async preflight(): Promise<{ok: true} | {ok: false; reason: "disabled" | "not-configured" | "transport"}> {
         if (!this.settings.enabled) return {ok: false, reason: "disabled"};
-        assertLvAiChannelAllowed({
-            pluginId: "xiaolv-common",
-            source: "小驴常用",
-            channel: "siyuan",
-            endpoint: "/api/ai/listModels",
-        });
-        try {
-            const models = await this.transport.request<Array<unknown>>("listModels", {});
-            return Array.isArray(models) && models.length > 0 ? {ok: true} : {ok: false, reason: "not-configured"};
-        } catch {
-            return {ok: false, reason: "not-configured"};
+        const siyuanReady = await (async () => {
+            try {
+                const models = await this.transport.request<Array<unknown>>("listModels", {});
+                return Array.isArray(models) && models.length > 0;
+            } catch {
+                return false;
+            }
+        })();
+        if (siyuanReady) return {ok: true};
+        if (getLvEcosystemToggles().aiSiyuanOnly === true) return {ok: false, reason: "not-configured"};
+        if (hasUserCustomConfig()) return {ok: true};
+        const router = getSharedAiRouterBridge();
+        if (router?.probeTier3) {
+            try {
+                const probe = await router.probeTier3();
+                if (probe?.ok === true) return {ok: true};
+            } catch {
+                // 本机 Ollama 未启动：按未配置处理
+            }
         }
+        return {ok: false, reason: "not-configured"};
     }
 
     private async complete(prompt: string, needContentPermission: boolean, content?: string, signal?: AbortSignal): Promise<string> {
@@ -286,40 +459,10 @@ export class AiAssistant {
             throw new AiUnavailableError("content-too-long");
         }
         if (signal?.aborted) throw new AiUnavailableError("cancelled");
-        const dest = assertCommonExternalAiAllowed();
-        let raw: unknown;
-        try {
-            const res = await lvAi.chat({
-                source: "小驴常用",
-                expectedOrigin: dest.origin || undefined,
-                messages: [{role: "user", content: prompt}],
-                signal,
-            } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
-            raw = res?.content;
-        } catch (err) {
-            if (isAiPolicyBlockedError(err)) throw err;
-            if (
-                signal?.aborted
-                || getErrorProperty(err, "kind") === "cancelled"
-                || getErrorProperty(err, "name") === "KernelCancelledError"
-                || getErrorProperty(err, "name") === "AbortError"
-            ) {
-                throw new AiUnavailableError("cancelled");
-            }
-            const errMsg = String(getErrorProperty(err, "message") ?? "");
-            if (getErrorProperty(err, "name") === "KernelTimeoutError" || /timeout|timed out/i.test(errMsg)) {
-                throw new AiUnavailableError("timeout");
-            }
-            if (errMsg.includes("未配置")) {
-                throw new AiUnavailableError("not-configured");
-            }
-            throw new AiUnavailableError("transport");
-        }
-        if (signal?.aborted) throw new AiUnavailableError("cancelled");
-        if (typeof raw !== "string" || raw.trim().length === 0) {
-            throw new AiUnavailableError("empty-response");
-        }
-        return raw.trim();
+        return await requestCommonAiCompletion({
+            messages: [{role: "user", content: prompt}],
+            signal,
+        });
     }
 
     /** 捕获表单「AI 整理」：需要正文出域权限。 */
@@ -396,7 +539,6 @@ export async function aiSmartExpandTemplate(
     signal?: AbortSignal,
 ): Promise<string> {
     assertAiContentAllowed(settings, templateText.length);
-    const dest = assertCommonExternalAiAllowed();
     if (signal?.aborted) throw new AiUnavailableError("cancelled");
     const fields = listAskFields(templateText);
     const prompt = [
@@ -411,17 +553,15 @@ export async function aiSmartExpandTemplate(
     ].filter(Boolean).join("\n");
 
     try {
-        const res = await lvAi.chat({
-            source: "小驴常用",
-            expectedOrigin: dest.origin || undefined,
+        const content = await requestCommonAiCompletion({
             messages: [
                 { role: "system", content: "你是一个专业的高效写作与排版助手。严格按照用户的上下文对模板进行变量填充与展开，保持原有 Markdown 排版格式，直接输出结果。" },
                 { role: "user", content: prompt }
             ],
             temperature: 0.3,
             signal,
-        } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
-        return res.content.trim() || templateText;
+        });
+        return content.trim() || templateText;
     } catch (err) {
         if (isAiPolicyBlockedError(err)) throw err;
         if (signal?.aborted || getErrorProperty(err, "name") === "AbortError") {
@@ -441,7 +581,6 @@ export async function aiSmartFillVariables(
     settings: AiSettings = DEFAULT_AI_SETTINGS,
 ): Promise<Record<string, string>> {
     assertAiContentAllowed(settings, templateText.length);
-    const dest = assertCommonExternalAiAllowed();
     const fields = listAskFields(templateText);
     if (fields.length === 0) return {};
     const prompt = [
@@ -454,16 +593,14 @@ export async function aiSmartFillVariables(
     ].filter(Boolean).join("\n");
 
     try {
-        const res = await lvAi.chat({
-            source: "小驴常用",
-            expectedOrigin: dest.origin || undefined,
+        const content = await requestCommonAiCompletion({
             messages: [
                 { role: "system", content: "你是一个智能表单变量分析助手。分析上下文并只输出形如 {\"varName\": \"value\"} 的 JSON 键值对。" },
                 { role: "user", content: prompt }
             ],
-            temperature: 0.2
-        } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
-        const jsonStr = res.content.match(/\{[\s\S]*\}/)?.[0];
+            temperature: 0.2,
+        });
+        const jsonStr = content.match(/\{[\s\S]*\}/)?.[0];
         if (jsonStr) {
             return JSON.parse(jsonStr);
         }
@@ -484,7 +621,6 @@ export async function aiGenerateSnippetVariants(
     signal?: AbortSignal,
 ): Promise<SnippetVariant[]> {
     assertAiContentAllowed(settings, content.length);
-    const dest = assertCommonExternalAiAllowed();
     if (signal?.aborted) throw new AiUnavailableError("cancelled");
     const prompt = [
         `请为常用文本片段「${title}」生成 3 个不同语气的变体版本：`,
@@ -503,18 +639,16 @@ export async function aiGenerateSnippetVariants(
         `}`
     ].join("\n");
 
-    let res;
+    let text: string;
     try {
-        res = await lvAi.chat({
-            source: "小驴常用",
-            expectedOrigin: dest.origin || undefined,
+        text = await requestCommonAiCompletion({
             messages: [
                 { role: "system", content: "你是一个专业的文本重构与文案润色大师。严格按要求的格式输出三个语气的变体 JSON。" },
                 { role: "user", content: prompt }
             ],
             temperature: 0.4,
             signal,
-        } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
+        });
     } catch (err) {
         if (isAiPolicyBlockedError(err)) throw err;
         if (signal?.aborted || getErrorProperty(err, "name") === "AbortError") {
@@ -523,7 +657,7 @@ export async function aiGenerateSnippetVariants(
         throw err;
     }
 
-    const jsonMatch = res.content.match(/\{[\s\S]*\}/);
+    const jsonMatch = text.match(/\{[\s\S]*\}/);
     if (!jsonMatch) {
         throw new Error("AI 变体响应格式解析失败");
     }

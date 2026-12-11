@@ -12,7 +12,7 @@ import {LibraryService, SourceHealth} from "./library";
 import {isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown, writeRichClipboard} from "../model/clipboard";
 import {callBridge} from "../ecosystem-bridge-kit";
 import {lvActivity, withDocLock, withLvAiWait} from "../libs/lv-notice-kit";
-import {aiSmartExpandTemplate, assertCommonExternalAiAllowed, isAiPolicyBlockedError, resolveCommonAiDestination, type AiSettings} from "./ai";
+import {aiSmartExpandTemplate, assertCommonAiDestinationAllowed, isAiPolicyBlockedError, resolveCommonAiDestination, type AiSettings} from "./ai";
 import {
     detectMobileHost,
     getSelectionInfo,
@@ -1160,8 +1160,8 @@ export class ActionExecutor {
             if (fills) {
                 kramdown = expandAsks(kramdown, fills, vault ? (v) => vault.seal(v) : undefined);
             } else if (context?.smartExpand) {
-                assertCommonExternalAiAllowed();
-                const dest = resolveCommonAiDestination("external");
+                assertCommonAiDestinationAllowed();
+                const dest = resolveCommonAiDestination();
                 try {
                     kramdown = await withLvAiWait({
                         scenario: "transform",

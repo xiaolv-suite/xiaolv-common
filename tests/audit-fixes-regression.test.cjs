@@ -760,20 +760,27 @@ test("Audit P1-2 & P1-3 · 设置页非 HTTPS 局域网无 navigator.clipboard �
         const dialogEl = doc.querySelector(".b3-dialog");
         assert.ok(dialogEl, "设置弹窗必须渲染");
 
-        // P1-2: 依次点击 Quicker / AHK / Raycast / cURL / AV 规则复制按钮，验证无 TypeError 且走 execCommand 降级成功
+        // P1-2: 外部调用示例已按孙堃 ruling 1 撤除（3.9：/api/plugin/rpc 只分发给内核插件，
+        // 纯客户端插件无法注册）；设置页只保留窗口桥说明，这里同时钉住"示例确实已移除"。
         const allButtons = dialogEl.querySelectorAll("button");
-        const targetCopyBtns = allButtons.filter((b) => {
+        const externalCopyBtns = allButtons.filter((b) => {
             const txt = b.textContent || "";
-            return txt.includes("Quicker") || txt.includes("AutoHotkey") || txt.includes("Raycast") || txt.includes("cURL") || txt.includes("复制数据库收集规则说明");
+            return txt.includes("Quicker") || txt.includes("AutoHotkey") || txt.includes("Raycast") || txt.includes("cURL");
         });
-        assert.equal(targetCopyBtns.length, 5, "必须找到 5 个外联/AV 复制按钮");
-        for (const btn of targetCopyBtns) {
-            btn.click();
-        }
+        assert.equal(externalCopyBtns.length, 0, "外部脚本示例按钮必须已撤除（AHK/cURL/Raycast/Quicker）");
+        const extSection = dialogEl.querySelector("[data-xlc-control='settings.external-integration']");
+        assert.ok(extSection, "外部集成设置分区必须存在");
+        const extText = extSection.textContent || "";
+        assert.match(extText, /window\.xiaolvCommon/, "分区必须保留窗口桥 window.xiaolvCommon 说明");
+        assert.ok(!extText.includes("/api/plugin/rpc"), "不得保留不可用的 /api/plugin/rpc 示例");
+
+        // 仍保留 AV 收集规则说明复制按钮，验证无 TypeError 且走 execCommand 降级成功
+        const avCopyBtns = allButtons.filter((b) => (b.textContent || "").includes("复制数据库收集规则说明"));
+        assert.equal(avCopyBtns.length, 1, "必须保留 1 个 AV 收集规则复制按钮");
+        avCopyBtns[0].click();
         await new Promise((r) => setTimeout(r, 30));
-        assert.equal(copiedExecCommands.length, 5, "HTTP 局域网无 navigator.clipboard 时 5 个复制按钮均须降级 execCommand('copy') 成功");
-        assert.ok(copiedExecCommands[0].includes("xiaolv-common"), "Quicker 配置应写入剪贴板");
-        assert.ok(copiedExecCommands[4].includes("custom-xlc-id"), "AV 收集规则应写入剪贴板");
+        assert.equal(copiedExecCommands.length, 1, "HTTP 局域网无 navigator.clipboard 时复制按钮须降级 execCommand('copy') 成功");
+        assert.ok(copiedExecCommands[0].includes("custom-xlc-id"), "AV 收集规则应写入剪贴板");
 
         // P1-3: 点击「一键全面体检」，验证传递了完整 CommonItem 且零报错
         const healthBtn = dialogEl.querySelector("[data-xlc-control='settings.health.run']");

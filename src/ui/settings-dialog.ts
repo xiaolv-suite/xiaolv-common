@@ -522,7 +522,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     buildSearchSection(ctx, root);
     buildSavedViewsSection(ctx, root, () => dialog.destroy());
     buildHealthSection(ctx, root);
-    buildExternalIntegrationSection(ctx, root);
+    buildExternalIntegrationSection(root);
     buildProviderSection(ctx, root);
     buildDataSection(ctx, root);
     const ecoOverviewBadge = document.createElement("div");
@@ -2892,8 +2892,7 @@ function buildHealthSection(ctx: SettingsUiContext, root: HTMLElement): void {
     root.appendChild(sec);
 }
 
-function buildExternalIntegrationSection(ctx: SettingsUiContext, root: HTMLElement): void {
-    const t = ctx.t;
+function buildExternalIntegrationSection(root: HTMLElement): void {
     const sec = document.createElement("div");
     sec.id = "xlc-settings-ext";
     sec.className = "xlc-form-field xlc-card xlc-external-integration";
@@ -2901,20 +2900,26 @@ function buildExternalIntegrationSection(ctx: SettingsUiContext, root: HTMLEleme
 
     const label = document.createElement("span");
     label.className = "xlc-form-label";
-    label.textContent = "全局可用与外部调用联动 (Quicker / Headless API)";
+    label.textContent = "全局可用与插件间调用（窗口桥 window.xiaolvCommon）";
     sec.appendChild(label);
 
     const desc = document.createElement("div");
     desc.className = "xlc-form-hint";
     desc.style.lineHeight = "1.6";
-    desc.textContent = "小驴常用已全面开放 Headless 纯求值与检索协议。支持在微信、Word、QQ、浏览器等任意外部窗口，通过全局热键、Quicker 动作或 AutoHotkey 脚本，免切思源窗口直接检索常用语并秒级喷射文本。";
+    desc.textContent = "小驴常用向思源内的兄弟插件、罗盘动作与脚本开放只读窗口桥 window.xiaolvCommon（协议 xiaolv-common/v1，四个别名挂载）。外部桌面工具（Quicker / AHK / Raycast）暂无可用通道——思源内核的插件 RPC 只分发给内核插件，纯客户端插件无法注册——因此不提供外部脚本示例；请在思源内使用全局热键、命令面板或罗盘动作取用。";
     sec.appendChild(desc);
+
+    const apiHint = document.createElement("div");
+    apiHint.className = "xlc-form-hint";
+    apiHint.style.lineHeight = "1.6";
+    apiHint.textContent = "调用示例：const r = await window.xiaolvCommon.recall(\"yq\", {客户姓名:\"张经理\"})；r.data.plainText 可直接写入剪贴板，r.data.richHtml 供富文本输入框。窗口桥为只读（搜索 / 求值 / 读取），写入仍在思源内完成。";
+    sec.appendChild(apiHint);
 
     const apiCard = document.createElement("div");
     apiCard.className = "xlc-api-code-block";
 
     apiCard.innerHTML = `
-        <div class="xlc-api-title">开放协议命令（思源内部命令 / WebSocket / 窗口桥）：</div>
+        <div class="xlc-api-title">窗口桥协议命令（window.xiaolvCommon · xiaolv-common/v1）：</div>
         <div>• <strong>xiaolv.common.recall</strong>: 别名闪电直达（输入别名或拼音缩写一步取回展开正文，含 plainText/richHtml）</div>
         <div>• <strong>xiaolv.common.resolve</strong>: 条目纯求值（自动展开嵌套片段并计算宏变量，支持填参 fills）</div>
         <div>• <strong>xiaolv.common.search</strong>: 按关键词检索常用条目清单（含别名/标签/分类/变量数）</div>
@@ -2924,130 +2929,6 @@ function buildExternalIntegrationSection(ctx: SettingsUiContext, root: HTMLEleme
     `;
     sec.appendChild(apiCard);
 
-    const btnRow = document.createElement("div");
-    btnRow.style.cssText = "display:flex; flex-wrap:wrap; gap:8px; margin-top:8px;";
-
-    const copyQuickerBtn = document.createElement("button");
-    copyQuickerBtn.type = "button";
-    copyQuickerBtn.className = "b3-button xlc-btn-ghost";
-    copyQuickerBtn.textContent = "⧉ 复制 Quicker 动作配置";
-    copyQuickerBtn.addEventListener("click", () => {
-        const examplePayload = JSON.stringify({
-            target: "xiaolv-common",
-            protocol: "xiaolv-common/v1",
-            operations: {
-                recall: { command: "xiaolv.common.recall", params: { alias: "yq", fills: { "客户姓名": "张经理" } } },
-                search: { command: "xiaolv.common.search", params: { keyword: "退款", limit: 20 } },
-                resolve: { command: "xiaolv.common.resolve", params: { itemId: "条目ID", fills: { "客户姓名": "张经理" } } },
-                clipboardHistory: { command: "xiaolv.common.getClipboardHistory" }
-            },
-            quickerNote: "向思源内核 POST /api/command 发送上述指令，获取 recall/resolve 结果中的 plainText（微信/QQ专用）或 richHtml（Word专用），由 Quicker 写入剪贴板并模拟 Ctrl+V 喷射。"
-        }, null, 2);
-
-        void writeRichClipboard(examplePayload).then((ok) => {
-            if (!ok) { ctx.notify("error", t("copyFailed")); return; }
-            copyQuickerBtn.textContent = "✓ 已复制 Quicker 配置";
-            setTimeout(() => {
-                copyQuickerBtn.textContent = "⧉ 复制 Quicker 动作配置";
-            }, 3000);
-        });
-    });
-
-    const copyAhkBtn = document.createElement("button");
-    copyAhkBtn.type = "button";
-    copyAhkBtn.className = "b3-button xlc-btn-ghost";
-    copyAhkBtn.textContent = "⚡ 复制 AutoHotkey (AHK) 全局直喷脚本";
-    copyAhkBtn.addEventListener("click", () => {
-        const ahkScript = `; ==========================================
-; 小驴常用 · AutoHotkey 全局直出脚本 (Ctrl+Alt+V)
-; 适用：微信、Word、QQ、浏览器输入框秒级上屏
-; ==========================================
-^!v::
-    InputBox, alias, 小驴常用, 请输入常用语别名或拼音缩写:,, 300, 130
-    if (ErrorLevel || alias = "")
-        return
-    ; 调用思源本地内核 HTTP API 执行 recall 别名闪电直达
-    url := "http://127.0.0.1:6806/api/plugin/callPlugin"
-    body := "{""plugin"":""xiaolv-common"",""action"":""recall"",""data"":{""alias"":""" . alias . """}}"
-    http := ComObjCreate("MSXML2.ServerXMLHTTP.6.0")
-    http.open("POST", url, false)
-    http.setRequestHeader("Content-Type", "application/json")
-    http.send(body)
-    resp := http.responseText
-    ; 提取 plainText 并粘贴到当前微信/Word 窗口
-    RegExMatch(resp, """plainText"":""(.*?)""", m)
-    if (m1 != "") {
-        Clipboard := m1
-        ClipWait, 1
-        Send, ^v
-    }
-return`;
-
-        void writeRichClipboard(ahkScript).then((ok) => {
-            if (!ok) { ctx.notify("error", t("copyFailed")); return; }
-            copyAhkBtn.textContent = "✓ 已复制 AHK 脚本";
-            setTimeout(() => {
-                copyAhkBtn.textContent = "⚡ 复制 AutoHotkey (AHK) 全局直喷脚本";
-            }, 3000);
-        });
-    });
-
-    const copyCurlBtn = document.createElement("button");
-    copyCurlBtn.type = "button";
-    copyCurlBtn.className = "b3-button xlc-btn-ghost";
-    copyCurlBtn.textContent = "⌨ 复制 cURL / REST API 示例";
-    copyCurlBtn.addEventListener("click", () => {
-        const curlCmd = `curl -X POST "http://127.0.0.1:6806/api/plugin/callPlugin" \\
-  -H "Content-Type: application/json" \\
-  -d '{"plugin":"xiaolv-common","action":"recall","data":{"alias":"cwbx"}}'`;
-
-        void writeRichClipboard(curlCmd).then((ok) => {
-            if (!ok) { ctx.notify("error", t("copyFailed")); return; }
-            copyCurlBtn.textContent = "✓ 已复制 cURL 示例";
-            setTimeout(() => {
-                copyCurlBtn.textContent = "⌨ 复制 cURL / REST API 示例";
-            }, 3000);
-        });
-    });
-
-    const copyRaycastBtn = document.createElement("button");
-    copyRaycastBtn.type = "button";
-    copyRaycastBtn.className = "b3-button xlc-btn-ghost";
-    copyRaycastBtn.textContent = "⌘ 复制 Raycast Script 脚本";
-    copyRaycastBtn.addEventListener("click", () => {
-        const raycastScript = `#!/bin/bash
-# @raycast.schemaVersion 1
-# @raycast.title Xiaolv Recall
-# @raycast.mode silent
-# @raycast.packageName SiYuan
-# @raycast.argument1 { "type": "text", "placeholder": "常用语别名或拼音" }
-
-RES=$(curl -s -X POST "http://127.0.0.1:6806/api/plugin/callPlugin" \\
-  -H "Content-Type: application/json" \\
-  -d "{\\"plugin\\":\\"xiaolv-common\\",\\"action\\":\\"recall\\",\\"data\\":{\\"alias\\":\\"$1\\"}}")
-
-TEXT=$(echo "$RES" | grep -o '"plainText":"[^"]*' | cut -d'"' -f4)
-if [ -n "$TEXT" ]; then
-  echo -n "$TEXT" | pbcopy
-  osascript -e 'tell application "System Events" to keystroke "v" using command down'
-  echo "已上屏: $TEXT"
-else
-  echo "未找到对应常用语"
-fi`;
-
-        void writeRichClipboard(raycastScript).then((ok) => {
-            if (!ok) { ctx.notify("error", t("copyFailed")); return; }
-            copyRaycastBtn.textContent = "✓ 已复制 Raycast 脚本";
-            setTimeout(() => {
-                copyRaycastBtn.textContent = "⌘ 复制 Raycast Script 脚本";
-            }, 3000);
-        });
-    });
-
-    btnRow.append(copyQuickerBtn, copyAhkBtn, copyRaycastBtn, copyCurlBtn);
-    sec.appendChild(btnRow);
-
-    // 小驴家族生态联动矩阵
     const ecoTitle = document.createElement("div");
     ecoTitle.className = "xlc-eco-matrix-title";
     ecoTitle.textContent = "小驴家族全家桶协同状态（零强依赖，自动感知）：";

@@ -376,7 +376,7 @@
   "cursorHint": "Cursor",
   "itemCountBadge": "%s items",
   "invalidSkipBadge": "%s invalid items will be skipped",
-  "aiEnabledSub": "Uses the model from SiYuan Settings → AI; no keys stored",
+  "aiEnabledSub": "Via the Xiaolv AI router it prefers the model in SiYuan Settings → AI, then falls back to a shared key / local Ollama; no keys stored",
   "aiShareContentSub": "Needed by tidy/transform/draft; metadata-only when off",
   "pinyinToggleSub": "Local full-spelling / initials matching",
   "placeholdersToggleSub": "Replaces {{xlc:date}} etc. at insert/copy time; {{xlc:date|+3d}} date math, {{xlc:random|A,B}} random pick",

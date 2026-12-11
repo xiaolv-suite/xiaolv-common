@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.11** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.12** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,13 +23,13 @@
 
 ---
 
-## 🚀 What's New in v2026.12.11 (2026-12-10 Preset Persistence & Drag Fix Release)
+## 🚀 What's New in v2026.12.12 (2026-12-11 Ecosystem-Shared AI Routing Release)
 
-- **Variable presets persist**: saving a Dock/slash variable preset writes `state.variablePresets` and persists immediately; reusing keeps other schemes and deleting the last one cleans the entry.
-- **⌥⇧W selection wrap**: the selection captured at command time wins over live DOM, so wrapping works even after the palette takes focus.
-- **Dock drag uses the full body**: when the full text is not cached the drag is blocked with a hint instead of silently writing a 240-char summary.
-- **Mobile keyboard viewport guard**: new `mobile-viewport.ts` maintains `--lv-vv-h`/`--xlc-vv-h` and `lv-keyboard-open` so dialogs are not covered by the soft keyboard.
-- **Ecosystem base (lv-kit)**: the daily activity digest now writes native SiYuan refs `((blockId "anchor"))` instead of raw Markdown-link text; today's activity is persisted per day so a restart does not reset it; the omnisearch provider timeout is raised to 2.5s with timeouts counted separately; the restore wizard now states that it overwrites from the chosen snapshot and backs up local data first.
+- **AI goes through the shared ecosystem router (ADR-0169)**: requests prefer the shared route (SiYuan built-in AI → your own key → local Ollama) and only fall back to your own key when the router is missing or every hop fails; a degraded draft is never returned as a real result.
+- **Honest capability display**: settings state whether you are on the "shared ecosystem router" or "own key only", so you no longer have to guess which features are available.
+- **"SiYuan AI only" stops over-blocking**: with that policy on and the shared route available, only the SiYuan channel is checked, so a usable setup is no longer judged unusable.
+- **Settings cleanup and faster preflight**: the Quicker / AHK / Raycast / cURL samples are gone, leaving the `window.xiaolvCommon` bridge docs and example; AI preflight now only lists models and probes the Ollama port instead of running the whole chain.
+- **Ecosystem base (lv-kit)**: AI routing moves to protocol v2 with one shared router instance per page; the overall wait is now a real hard budget instead of open-ended waiting; a new read-only destination preflight shows each plugin's real first hop and whether data leaves the device; tier 5 is fixed to the "offline rule draft" label; tier copy drops over-promises (tier 4 documents ~45s per call and a 100/day cap).
 
 ![Live Demo](assets/demo-xiaolv-common.webp)
 

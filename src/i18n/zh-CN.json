@@ -376,7 +376,7 @@
   "cursorHint": "光标落点",
   "itemCountBadge": "%s 条目",
   "invalidSkipBadge": "%s 条格式无效将跳过",
-  "aiEnabledSub": "使用思源「设置 → 人工智能」中的模型，插件不保存密钥",
+  "aiEnabledSub": "经小驴 AI 路由优先使用思源「设置 → 人工智能」中的模型；未配置时回退共享 Key / 本地 Ollama，插件不保存密钥",
   "aiShareContentSub": "整理/变换/草稿需要；关闭时仅元数据",
   "pinyinToggleSub": "全拼/首字母本地匹配",
   "placeholdersToggleSub": "插入/复制时将 {{xlc:date}} 等替换为当前日期时间；{{xlc:date|+3d}} 日期算术、{{xlc:random|A,B}} 随机选择",
