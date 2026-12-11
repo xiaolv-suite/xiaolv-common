@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.12** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.13** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,8 +23,9 @@
 
 ---
 
-## 🚀 What's New in v2026.12.12 (2026-12-11 Ecosystem-Shared AI Routing Release)
+## 🚀 What's New in v2026.12.13 (2026-12-11 Unified Ecosystem Version)
 
+- **Unified 2026.12.13**: all 8 plugins in the ecosystem share this version; this repository has no feature changes and fully carries over the 2026.12.12 work (shared ecosystem AI routing, honest capability display and lv-kit protocol v2).
 - **AI goes through the shared ecosystem router (ADR-0169)**: requests prefer the shared route (SiYuan built-in AI → your own key → local Ollama) and only fall back to your own key when the router is missing or every hop fails; a degraded draft is never returned as a real result.
 - **Honest capability display**: settings state whether you are on the "shared ecosystem router" or "own key only", so you no longer have to guess which features are available.
 - **"SiYuan AI only" stops over-blocking**: with that policy on and the shared route available, only the SiYuan channel is checked, so a usable setup is no longer judged unusable.

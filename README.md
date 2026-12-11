@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.12** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.13** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,8 +26,9 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.12 · 2026-12-11 AI 共享路由优先版）
+## 🚀 本次更新要点（v2026.12.13 · 2026-12-11 生态统一版本号）
 
+- **统一版本 2026.12.13**：全生态 8 款插件同步升版；本仓无功能改动，完整承接 `2026.12.12` 的生态共享 AI 路由、能力如实展示与 lv-kit 协议 v2。
 - **AI 走生态共享路由（ADR-0169）**：AI 请求优先走生态共享路由（思源内置 AI → 自配 Key → 本机 Ollama），路由缺失或全部失败时才回退到自配 Key；任何降级草稿都不会被当成正式结果返回。
 - **能力如实展示**：设置里直接标出当前是「生态共享路由」还是「仅共享 Key」，不再让用户猜哪些功能可用。
 - **「仅思源 AI」不再误拦**：开启该策略且生态路由可用时只校验思源通道，不再把可用配置判为不可用。
