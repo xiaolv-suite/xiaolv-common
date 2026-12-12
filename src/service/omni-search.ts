@@ -13,6 +13,7 @@ import {bodyWriteRestriction, normalizeKramdownIal, storedKramdownToBody} from "
 import {getPinyinAdapter} from "../model/pinyin";
 import {formatKernelErrorForUser} from "../model/errors";
 import {safeDocTitleFromHPath} from "../libs/lv-notice-kit";
+import {assertBlockWritable} from "./encrypted-notebook";
 
 export interface OmniSearchOptions {
     maxCurrentDocBlocks?: number;
@@ -611,6 +612,7 @@ export async function updateDocBlock(
         return {success: false, error: "invalid block ID"};
     }
     try {
+        await assertBlockWritable(kernel, blockId, "快编更新块");
         const oldAttrs = parseAttrs(await kernel.request("getBlockAttrs", {id: blockId}));
         const attrsToRestore = restorableOmniBlockAttrs(oldAttrs);
         await kernel.request("updateBlock", {

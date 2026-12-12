@@ -38,15 +38,19 @@ test("P0-1a: updateDocBlock 先 getBlockAttrs 快照用户属性，updateBlock �
 
     const res = await omniSearch.updateDocBlock(kernel, blockId, "更新后的 **Markdown** 正文");
     assert.equal(res.success, true);
-    assert.equal(calls.length, 3);
-    assert.equal(calls[0].endpoint, "getBlockAttrs");
-    assert.deepEqual(calls[0].params, {id: blockId});
-    assert.equal(calls[1].endpoint, "updateBlock");
-    assert.equal(calls[1].params.id, blockId);
-    assert.equal(calls[1].params.data, "更新后的 **Markdown** 正文");
-    assert.equal(calls[2].endpoint, "setBlockAttrs");
-    assert.equal(calls[2].params.id, blockId);
-    assert.deepEqual(calls[2].params.attrs, {
+    // 加密本准入先做只读探测；写操作顺序与次数保持严格断言。
+    const probes = calls.filter((call) => call.endpoint === "lsNotebooks" || call.endpoint === "getBlockInfo");
+    const writes = calls.filter((call) => call.endpoint !== "lsNotebooks" && call.endpoint !== "getBlockInfo");
+    assert.equal(probes[0]?.endpoint, "lsNotebooks", "写前必须先做加密本只读探测");
+    assert.equal(writes.length, 3);
+    assert.equal(writes[0].endpoint, "getBlockAttrs");
+    assert.deepEqual(writes[0].params, {id: blockId});
+    assert.equal(writes[1].endpoint, "updateBlock");
+    assert.equal(writes[1].params.id, blockId);
+    assert.equal(writes[1].params.data, "更新后的 **Markdown** 正文");
+    assert.equal(writes[2].endpoint, "setBlockAttrs");
+    assert.equal(writes[2].params.id, blockId);
+    assert.deepEqual(writes[2].params.attrs, {
         "custom-lv-cards": "1",
         "custom-my-tag": "important",
         bookmark: "精选",

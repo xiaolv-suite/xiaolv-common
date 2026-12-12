@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.13** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.14** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,7 +26,15 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.13 · 2026-12-11 生态统一版本号）
+## 🚀 本次更新要点（v2026.12.14 · 2026-12-11 生态统一版本）
+
+- **词库 AI 回归唯一出网口**：个人词库的 AI 生成改走 `requestCommonAiCompletion` 与统一去向门禁，遵守 ADR-0169、`aiSiyuanOnly` 与本机 Ollama；错误映射为 `LexiconAiError`，离线草稿不会被当成成功。
+- **单装懒挂载共享路由**：只装小驴常用时按需动态加载 `lv-ai-router` chunk，不静态打进主入口；路由缺失或全部失败才回退共享 Key 网关。
+- **3.9 加密本准入**：新增薄适配 `src/service/encrypted-notebook.ts`，覆盖个人词库、库文档、词条写入/更新/删除、资产导入与快编更新等写入口；命中加密本即拒绝，读失败保持 fail-open。
+- **z-index 收口**：复制格式菜单不再硬编码 `99999`，改用 `resolveMiniPreviewZIndex` 跟随思源弹层层级。
+- **导入失败可诊断**：常用资产导入失败会写入诊断日志，不再静默返回失败。
+
+### v2026.12.13 原有发布内容
 
 - **统一版本 2026.12.13**：全生态 8 款插件同步升版；本仓无功能改动，完整承接 `2026.12.12` 的生态共享 AI 路由、能力如实展示与 lv-kit 协议 v2。
 - **AI 走生态共享路由（ADR-0169）**：AI 请求优先走生态共享路由（思源内置 AI → 自配 Key → 本机 Ollama），路由缺失或全部失败时才回退到自配 Key；任何降级草稿都不会被当成正式结果返回。

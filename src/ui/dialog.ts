@@ -56,7 +56,7 @@ import {getCommonBridgeCallerProof} from "../service/bridge-caller-proof";
 import {getClipboardTimeGroup, MiniPosition, calculateMagneticSnap} from "../model/storage";
 import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, getDefaultPresetEntries} from "../service/prompt-pack";
 import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
-import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee, reserveMiniPreviewHostZIndex} from "../model/mini-mode";
+import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee, reserveMiniPreviewHostZIndex, resolveMiniPreviewZIndex} from "../model/mini-mode";
 import {DesktopFloatHandle, isElectronFloatAvailable, openDesktopFloatWindow} from "./desktop-float-window";
 import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "./gm-icons";
 import {LexiconView} from "./lexicon-view";
@@ -6749,7 +6749,7 @@ export class CommonSearchDialog {
         menu.style.inset = "auto";
         menu.style.right = "auto";
         menu.style.bottom = "auto";
-        menu.style.zIndex = "99999";
+        menu.style.zIndex = String(resolveMiniPreviewZIndex((window as any).siyuan?.zIndex));
         document.body.appendChild(menu);
         const measured = menu.getBoundingClientRect();
         const menuW = measured.width || Math.min(290, Math.max(180, window.innerWidth - 16));

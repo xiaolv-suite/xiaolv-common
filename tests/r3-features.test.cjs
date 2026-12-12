@@ -187,11 +187,14 @@ test("R4：appendToDoc 走 appendBlock；空内容/非法 ID 拒绝", async () =
     const service = new libModule.LibraryService(kernel);
     const okCase = await service.appendToDoc("hello", "20240101120001-hijklmn");
     assert.equal(okCase, true);
-    assert.equal(calls[0].endpoint, "appendBlock");
-    assert.equal(calls[0].payload.parentID, "20240101120001-hijklmn");
+    // 加密本准入先做只读探测；真实写操作仍必须排在其后且只有一次。
+    const writes = calls.filter((call) => call.endpoint === "appendBlock");
+    assert.equal(calls[0].endpoint, "lsNotebooks", "加密本只读探测必须发生在 appendBlock 之前");
+    assert.equal(writes.length, 1);
+    assert.equal(writes[0].payload.parentID, "20240101120001-hijklmn");
     assert.equal(await service.appendToDoc("   ", "20240101120001-hijklmn"), false);
     assert.equal(await service.appendToDoc("hello", "junk"), false);
-    assert.equal(calls.length, 1, "rejected inputs must not hit kernel");
+    assert.equal(calls.filter((call) => call.endpoint === "appendBlock").length, 1, "rejected inputs must not hit kernel");
 });
 
 test("appendToDoc：幂等重试复用成功结果，失败返回可观察的 false", async () => {
@@ -208,7 +211,8 @@ test("appendToDoc：幂等重试复用成功结果，失败返回可观察的 fa
     const options = {idempotencyKey: "append-doc-submit-001"};
     assert.equal(await service.appendToDoc("hello", "20240101120001-hijklmn", options), true);
     assert.equal(await service.appendToDoc("hello", "20240101120001-hijklmn", options), true);
-    assert.equal(calls.length, 1, "same document and key must not append twice");
+    assert.equal(calls.filter((call) => call.endpoint === "appendBlock").length, 1, "same document and key must not append twice");
+    assert.equal(calls.filter((call) => call.endpoint === "lsNotebooks").length, 1, "幂等重试不得重复做加密本探测");
     rejectWrite = true;
     assert.equal(await service.appendToDoc("retry me", "20240101120002-bbbbbbb", options), false);
 });

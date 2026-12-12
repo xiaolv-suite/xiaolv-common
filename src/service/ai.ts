@@ -65,18 +65,73 @@ interface SharedAiRouterLike {
  * 读取生态共享 AI 路由。存在时才能到思源内置 AI / 本地 Ollama；
  * 不存在时只有共享 Key 网关，能力文案必须如实说明（不自称已接思源内置 AI）。
  */
-export function getSharedAiRouterBridge(): SharedAiRouterLike | null {
+function isSharedAiRouterLike(value: unknown): value is SharedAiRouterLike {
+    return Boolean(value && typeof value === "object" && typeof (value as {chat?: unknown}).chat === "function");
+}
+
+function readSharedAiRouter(): SharedAiRouterLike | null {
     try {
         const w = typeof window !== "undefined" ? (window as unknown as Record<string, unknown>) : null;
+        const mounted = w?.["__LV_AI_ROUTER__"];
+        if (isSharedAiRouterLike(mounted)) return mounted;
         const getter = w?.["getSharedAiRouter"];
         if (typeof getter !== "function") return null;
         const router = (getter as () => unknown)();
-        if (!router || typeof router !== "object") return null;
-        if (typeof (router as {chat?: unknown}).chat !== "function") return null;
-        return router as SharedAiRouterLike;
+        return isSharedAiRouterLike(router) ? router : null;
     } catch {
         return null;
     }
+}
+
+export function getSharedAiRouterBridge(): SharedAiRouterLike | null {
+    return readSharedAiRouter();
+}
+
+/**
+ * 单装兜底：只装小驴常用时没有其他插件挂载 window.getSharedAiRouter。
+ * 仅在真实思源宿主（window.siyuan 存在）内、且当前确实没有路由时，
+ * 才按需动态加载 lv-ai-router chunk（绝不静态 import 进主入口）。
+ */
+function canLazyMountSharedAiRouter(): boolean {
+    if (typeof window === "undefined") return false;
+    const w = window as unknown as Record<string, unknown>;
+    return Boolean(w["siyuan"])
+        && w["__LV_AI_ROUTER__"] === undefined
+        && typeof w["getSharedAiRouter"] !== "function";
+}
+
+type SharedAiRouterModuleLike = {getSharedAiRouter?: (config?: unknown) => unknown};
+
+async function mountSharedAiRouter(load: () => Promise<unknown>): Promise<SharedAiRouterLike | null> {
+    try {
+        const mod = await load() as SharedAiRouterModuleLike | null | undefined;
+        try {
+            mod?.getSharedAiRouter?.();
+        } catch {
+            // 挂载函数自身失败：保持无路由，由上层回退共享 Key 网关。
+        }
+        return readSharedAiRouter();
+    } catch {
+        return null;
+    }
+}
+
+let sharedRouterMount: Promise<SharedAiRouterLike | null> | null = null;
+
+/** 测试可传入假 loader；生产缺省走 webpack 动态 chunk。 */
+export function ensureCommonSharedAiRouter(load?: () => Promise<unknown>): Promise<SharedAiRouterLike | null> {
+    const existing = readSharedAiRouter();
+    if (existing) return Promise.resolve(existing);
+    if (load) return mountSharedAiRouter(load);
+    if (!canLazyMountSharedAiRouter()) return Promise.resolve(null);
+    if (sharedRouterMount) return sharedRouterMount;
+    const attempt = mountSharedAiRouter(() => import(/* webpackChunkName: "lv-ai-router" */ "../libs/lv-ai-router"))
+        .then((router) => {
+            if (!router) sharedRouterMount = null;
+            return router;
+        });
+    sharedRouterMount = attempt;
+    return attempt;
 }
 
 /** 能力声明/设置页说明用：如实描述当前可用的 AI 链路。 */
@@ -131,13 +186,19 @@ export function assertCommonExternalAiAllowed(): LvAiDestinationInfo & {pluginId
  * - 其余情况：维持既有外部共享 Key 门禁。
  */
 export function assertCommonAiDestinationAllowed(): LvAiDestinationInfo & {pluginId: string} {
-    if (getLvEcosystemToggles().aiSiyuanOnly === true && getSharedAiRouterBridge()) {
-        return assertLvAiChannelAllowed({
-            pluginId: "xiaolv-common",
-            source: "小驴常用",
-            channel: "siyuan",
-            endpoint: SIYUAN_AI_ENDPOINT,
-        });
+    if (getLvEcosystemToggles().aiSiyuanOnly === true) {
+        const router = getSharedAiRouterBridge();
+        // 单装宿主尚未挂载路由时，先按思源通道授权并触发懒挂载；
+        // 若最终挂载失败，requestCommonAiCompletion 会回到既有外部门禁并 fail-closed。
+        if (!router) void ensureCommonSharedAiRouter();
+        if (router || canLazyMountSharedAiRouter()) {
+            return assertLvAiChannelAllowed({
+                pluginId: "xiaolv-common",
+                source: "小驴常用",
+                channel: "siyuan",
+                endpoint: SIYUAN_AI_ENDPOINT,
+            });
+        }
     }
     return assertCommonExternalAiAllowed();
 }
@@ -170,7 +231,7 @@ function mapSharedRouterFailure(error: unknown): AiUnavailableError {
  */
 export async function requestCommonAiCompletion(req: CommonAiChatRequest): Promise<string> {
     if (req.signal?.aborted) throw new AiUnavailableError("cancelled");
-    const router = getSharedAiRouterBridge();
+    const router = await ensureCommonSharedAiRouter();
     const siyuanOnly = getLvEcosystemToggles().aiSiyuanOnly === true;
     let routerFailure: unknown = null;
     if (router) {

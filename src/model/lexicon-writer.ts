@@ -10,6 +10,7 @@ import {
 } from "../kernel/client";
 import {calculateChecksum} from "./checksum";
 import {toErrorMessage} from "./errors";
+import {assertBlockWritable} from "../service/encrypted-notebook";
 import {
     DocSectionInputBlock,
     DocSectionSnippet,
@@ -381,6 +382,11 @@ export class LexiconWriter {
         if (plan.entries.length > this.maxBatch) {
             return {...base, reason: "batch-limit", conflicts: [issue("", "batch-limit")]};
         }
+        try {
+            await assertBlockWritable(this.kernel, plan.docId, "写入个人词库");
+        } catch (error) {
+            return {...base, status: "rejected", conflicts: [issue("", toErrorMessage(error))]};
+        }
         const snapshot = await this.readSnapshot();
         if (snapshot.fingerprint !== plan.fingerprint) {
             return {...base, status: "stale", reason: "stale"};
@@ -551,6 +557,11 @@ export class LexiconWriter {
         const base: LexiconMetaResult = {ok: false, status: "rejected", updated: [], skipped: [], conflicts: []};
         if (plan.docId !== this.boundDocId) {
             return {...base, reason: "doc-mismatch", conflicts: [issue("", "doc-mismatch")]};
+        }
+        try {
+            await assertBlockWritable(this.kernel, plan.docId, "改写词库元信息");
+        } catch (error) {
+            return {...base, status: "rejected", conflicts: [issue("", toErrorMessage(error))]};
         }
         const snapshot = await this.readSnapshot();
         if (snapshot.fingerprint !== plan.fingerprint) {

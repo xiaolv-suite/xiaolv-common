@@ -7,6 +7,7 @@ import {EXPORT_SCHEMA_VERSION, PROTOCOL_NAME, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
 import {pushDiagError} from "../libs/lv-notice-kit";
 import {resolveTargetHPath} from "./commands";
+import {assertNotebookWritable} from "./encrypted-notebook";
 import type {StarterPackMeta} from "./prompt-pack";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
@@ -88,6 +89,7 @@ export class DataBackupService {
             const targetHPath = resolveTargetHPath(docTitle, isHubNb);
             const {buildDedicatedDocMarkdown} = await import(/* webpackChunkName: "prompt-pack" */ "./prompt-pack");
             const docMd = buildDedicatedDocMarkdown(pack);
+            await assertNotebookWritable(kernelClient, targetNotebookId, "导入常用资产");
             const res = await kernelClient.request<string>("createDocWithMd", {
                 notebook: targetNotebookId,
                 path: targetHPath,
@@ -99,7 +101,8 @@ export class DataBackupService {
                 return {ok: true, count: pack.itemCount, docId: res, hPath: targetHPath};
             }
             return {ok: false, count: 0};
-        } catch {
+        } catch (err) {
+            pushDiagError({source: "xiaolv-common.data-backup", message: toErrorMessage(err)});
             return {ok: false, count: 0};
         }
     }

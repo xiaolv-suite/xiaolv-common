@@ -55,6 +55,7 @@ import {
     stripCommonProjectionTags,
 } from "../model/doc-sections";
 import {buildInitialLibraryDocMarkdown} from "./initial-doc";
+import {assertBlockWritable, assertBlocksWritable, assertNotebookWritable} from "./encrypted-notebook";
 
 export interface IndexBuildResult {
     entries: SearchEntry[];
@@ -502,6 +503,7 @@ export class LibraryService {
                 if (previous) return previous;
             }
             try {
+                await assertNotebookWritable(this.kernel, notebookId, "新建库文档");
                 const initialMd = (options as {seedInitialDoc?: boolean}).seedInitialDoc
                     ? buildInitialLibraryDocMarkdown(normalizedTitle)
                     : `# ${normalizedTitle}\n\n`;
@@ -684,6 +686,7 @@ export class LibraryService {
         const action = async (): Promise<boolean> => {
             if (receiptKey && this.appendReceipts.has(receiptKey)) return true;
             try {
+                await assertBlockWritable(this.kernel, docId, "追加内容");
                 await this.kernel.request("appendBlock", {
                     data: markdown.slice(0, LIMITS.contentChars),
                     dataType: "markdown",
@@ -1427,6 +1430,11 @@ export class LibraryService {
         if (restriction) return fail("conflict", restriction);
         const targetDoc = libraryDocId ?? await this.resolveWriteDoc();
         if (!targetDoc || !isBlockId(targetDoc)) return fail("invalid-input", "no library doc");
+        try {
+            await assertBlockWritable(this.kernel, targetDoc, "写入条目");
+        } catch (err) {
+            return toFailureReceipt(err);
+        }
         const now = Date.now();
         let logicalId = input.logicalId ?? newLogicalId(now);
         if (!/^xlc-[0-9a-z]{10,40}$/.test(logicalId)) logicalId = newLogicalId(now);
@@ -1676,6 +1684,7 @@ export class LibraryService {
         let bodyWritten = false;
         let keepContainer = false;
         try {
+            await assertBlockWritable(this.kernel, item.blockId, "更新条目");
             const children = parseChildBlocks(await this.kernel.request("getChildBlocks", {id: item.libraryDocId}));
             const self = children.find((child) => child.id === item.blockId);
             if (!self) return fail("conflict", "item has moved out of its indexed library document");
@@ -1746,6 +1755,7 @@ export class LibraryService {
             return fail("conflict", "multi-block item deletion is unavailable until physical ownership is verified; open the library document to inspect it");
         }
         try {
+            await assertBlocksWritable(this.kernel, partIds, "删除条目");
             const children = parseChildBlocks(await this.kernel.request("getChildBlocks", {id: got.data.libraryDocId}));
             if (!children.some((child) => child.id === got.data.blockId)) return fail("conflict", "item has moved out of its indexed library document");
             for (const id of [...partIds].reverse()) {
@@ -1823,6 +1833,7 @@ export class LibraryService {
             }
 
             try {
+                await assertBlockWritable(this.kernel, item.blockId, "删除条目");
                 const first = await this.readConditionalDeleteState(item);
                 if (!first) {
                     outcomes.push({status: "skipped", itemId: item.id, blockId: item.blockId, reason: "identity-changed"});
@@ -2203,6 +2214,7 @@ export class LibraryService {
                     return fail("not-found", "来源块在思源中已不存在");
                 }
                 const oldSourceAttrs = parseAttrs(await this.kernel.request("getBlockAttrs", {id: sourceBlockId}));
+                await assertBlockWritable(this.kernel, sourceBlockId, "回写来源块");
                 await this.kernel.request("updateBlock", {
                     id: sourceBlockId,
                     dataType: "markdown",

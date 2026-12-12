@@ -16,10 +16,15 @@ import {createLexiconWriter, LexiconWriter, type LexiconMetaPatch as WriterMetaP
 import type {LibraryService} from "./library";
 import {exportLexicon, entryFingerprint, selectExportEntries, type LexiconExportEntry, type LexiconExportOptions, type LexiconExportTarget} from "./lexicon-export";
 import {LexiconAiError, LexiconAiService, type LexiconAiCandidate, type LexiconAiSettings} from "./lexicon-ai";
-import {assertCommonExternalAiAllowed} from "./ai";
+import {
+    AiUnavailableError,
+    assertCommonAiDestinationAllowed,
+    isAiPolicyBlockedError,
+    requestCommonAiCompletion,
+} from "./ai";
+import {assertNotebookWritable} from "./encrypted-notebook";
 import {toErrorMessage} from "../model/errors";
 import {formatLexiconDocPath} from "../model/lexicon-path";
-import {lvAi} from "../libs/lv-notice-kit";
 import {findLexiconDuplicate} from "../model/lexicon-contract";
 import type {
     LexiconEntry,
@@ -341,6 +346,7 @@ export class LexiconBridge {
                 notebookId = ecosystem.id;
                 docId = await this.findPersonalLexiconDoc(notebookId);
                 if (!docId) {
+                    await assertNotebookWritable(this.deps.kernel, notebookId, "新建个人词库文档");
                     const created = await this.deps.library.createLibraryDoc(notebookId, "个人词库", {seedInitialDoc: false});
                     if (!created.ok) return {ok: false, message: created.message || "在「🐴 小驴生态」中新建个人词库失败。"};
                     docId = created.data.docId;
@@ -358,6 +364,7 @@ export class LexiconBridge {
                 } else {
                     docId = await this.findPersonalLexiconDoc(notebookId);
                     if (!docId) {
+                        await assertNotebookWritable(this.deps.kernel, notebookId, "新建个人词库文档");
                         const created = await this.deps.library.createLibraryDoc(notebookId, "个人词库", {seedInitialDoc: false});
                         if (!created.ok) return {ok: false, message: created.message || "新建个人词库失败。"};
                         docId = created.data.docId;
@@ -607,22 +614,52 @@ export class LexiconBridge {
     }
 }
 
-/** 用现有 lvAi 通道与生态门禁创建词库 AI 服务；开关状态由调用方传入。 */
+/** 把统一 AI 补全错误映射为词库自己的错误分类（保留可展示原因，绝不把离线草稿当成功）。 */
+export function toLexiconAiError(err: unknown): LexiconAiError {
+    if (err instanceof LexiconAiError) return err;
+    if (isAiPolicyBlockedError(err)) {
+        return new LexiconAiError("blocked", err instanceof Error ? err.message : undefined);
+    }
+    if (err instanceof AiUnavailableError) {
+        switch (err.reason) {
+            case "disabled":
+                return new LexiconAiError("disabled", err.message);
+            case "content-not-allowed":
+                return new LexiconAiError("content-not-allowed", err.message);
+            case "content-too-long":
+                return new LexiconAiError("content-too-long", err.message);
+            case "empty-response":
+                return new LexiconAiError("empty-response", err.message);
+            case "parse":
+                return new LexiconAiError("parse", err.message);
+            case "cancelled":
+                return new LexiconAiError("cancelled", err.message);
+            default:
+                return new LexiconAiError("transport", err.message);
+        }
+    }
+    return new LexiconAiError("transport", err instanceof Error ? err.message : undefined);
+}
+
+/**
+ * 词库 AI 服务：与正文 AI 共用唯一出网口 requestCommonAiCompletion，
+ * 因而同样遵守 ADR-0169 去向门禁、aiSiyuanOnly 与本机 Ollama 回退；
+ * 不再绕行 lvAi.chat，也不在词库侧另起一套通道判断。
+ */
 export function createLexiconAiService(settings: LexiconAiSettings): LexiconAiService {
     return new LexiconAiService(
         settings,
         async (prompt, signal) => {
-            const destination = assertCommonExternalAiAllowed();
-            const response = await lvAi.chat({
-                source: "小驴常用",
-                expectedOrigin: destination.origin || undefined,
-                messages: [{role: "user", content: prompt}],
-                signal,
-            } as Parameters<typeof lvAi.chat>[0] & {expectedOrigin?: string});
-            const content = typeof response?.content === "string" ? response.content.trim() : "";
-            if (!content) throw new LexiconAiError("empty-response");
-            return content;
+            try {
+                return await requestCommonAiCompletion({
+                    messages: [{role: "user", content: prompt}],
+                    signal,
+                    taskType: "lexicon-candidates",
+                });
+            } catch (err) {
+                throw toLexiconAiError(err);
+            }
         },
-        () => assertCommonExternalAiAllowed(),
+        () => assertCommonAiDestinationAllowed(),
     );
 }

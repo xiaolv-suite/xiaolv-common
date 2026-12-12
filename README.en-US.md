@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.13** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.14** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,15 @@
 
 ---
 
-## 🚀 What's New in v2026.12.13 (2026-12-11 Unified Ecosystem Version)
+## 🚀 What's New in v2026.12.14 (2026-12-11 Unified Ecosystem Version)
+
+- **Lexicon AI returns to the single outbound path**: personal-lexicon AI generation now goes through `requestCommonAiCompletion` and the unified destination gate, following ADR-0169, `aiSiyuanOnly` and local Ollama; failures map to `LexiconAiError` and an offline draft is never treated as success.
+- **Lazy-mounted shared router for single-plugin installs**: when Lv Common is the only plugin installed, the `lv-ai-router` chunk is loaded on demand instead of being bundled into the main entry; the shared-key gateway is used only when the router is missing or every hop fails.
+- **3.9 encrypted-notebook admission**: a thin adapter at `src/service/encrypted-notebook.ts` guards lexicon creation, library docs, entry create/update/delete, asset import and quick-edit updates; a confirmed encrypted notebook is refused, while read failures stay fail-open.
+- **z-index cleanup**: the copy-format menu no longer hardcodes `99999` and uses `resolveMiniPreviewZIndex` to follow the SiYuan dialog level.
+- **Diagnosable import failures**: a failed common-asset import now writes a diagnostic log instead of returning failure silently.
+
+### v2026.12.13 Release Content
 
 - **Unified 2026.12.13**: all 8 plugins in the ecosystem share this version; this repository has no feature changes and fully carries over the 2026.12.12 work (shared ecosystem AI routing, honest capability display and lv-kit protocol v2).
 - **AI goes through the shared ecosystem router (ADR-0169)**: requests prefer the shared route (SiYuan built-in AI → your own key → local Ollama) and only fall back to your own key when the router is missing or every hop fails; a degraded draft is never returned as a real result.

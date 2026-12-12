@@ -75,12 +75,17 @@ test("updateDocBlock：合法块 ID 与合法单行正文应先快照属性再 u
     const res = await omniSearch.updateDocBlock(fakeKernel, blockId, content);
 
     assert.strictEqual(res.success, true);
-    assert.strictEqual(calls.length, 2);
-    assert.strictEqual(calls[0].cmd, "getBlockAttrs");
-    assert.strictEqual(calls[1].cmd, "updateBlock");
-    assert.strictEqual(calls[1].params.id, blockId);
-    assert.strictEqual(calls[1].params.dataType, "markdown");
-    assert.strictEqual(calls[1].params.data, content);
+    // 加密本准入会先做一次只读探测（lsNotebooks，必要时 getBlockInfo），不得混入真实写操作断言。
+    const probes = calls.filter((call) => call.cmd === "lsNotebooks" || call.cmd === "getBlockInfo");
+    const writes = calls.filter((call) => call.cmd !== "lsNotebooks" && call.cmd !== "getBlockInfo");
+    assert.strictEqual(probes.length >= 1, true, "写入前必须做一次加密本只读探测");
+    assert.strictEqual(probes[0].cmd, "lsNotebooks");
+    assert.strictEqual(writes.length, 2);
+    assert.strictEqual(writes[0].cmd, "getBlockAttrs");
+    assert.strictEqual(writes[1].cmd, "updateBlock");
+    assert.strictEqual(writes[1].params.id, blockId);
+    assert.strictEqual(writes[1].params.dataType, "markdown");
+    assert.strictEqual(writes[1].params.data, content);
 });
 
 test("OmniSearchService：包装类 updateBlockContent 贯通测试", async () => {
@@ -100,9 +105,11 @@ test("OmniSearchService：包装类 updateBlockContent 贯通测试", async () =
 
     const res = await service.updateBlockContent("20261020010000-abcdef1", "新内容测试");
     assert.strictEqual(res.success, true);
-    assert.strictEqual(calls.length, 2);
-    assert.strictEqual(calls[0].cmd, "getBlockAttrs");
-    assert.strictEqual(calls[1].cmd, "updateBlock");
+    const writes = calls.filter((call) => call.cmd !== "lsNotebooks" && call.cmd !== "getBlockInfo");
+    assert.strictEqual(calls.some((call) => call.cmd === "lsNotebooks"), true, "写入前必须做一次加密本只读探测");
+    assert.strictEqual(writes.length, 2);
+    assert.strictEqual(writes[0].cmd, "getBlockAttrs");
+    assert.strictEqual(writes[1].cmd, "updateBlock");
 });
 
 test("HostBridge：无活动编辑器时 currentDocInfo 安全返回 null 不崩溃", () => {
