@@ -55,7 +55,7 @@ for (const req of required) {
     if (!entries.includes(req)) failures.push(`缺少必需文件：${req}`);
 }
 if (!process.argv[2]) {
-    for (const kitChunk of ["lv-kit-compass.js", "lv-kit-compass-dock.js"]) {
+    for (const kitChunk of ["lv-kit-compass.js", "lv-kit-compass-dock.js", "lv-kit-compass-settings.js"]) {
         if (!entries.includes(kitChunk)) failures.push(`缺少必需分包：${kitChunk}`);
     }
 }

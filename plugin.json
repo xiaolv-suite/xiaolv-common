@@ -34,7 +34,8 @@
       "search-modal.js",
       "settings-dialog.js",
       "variable-form.js",
-      "variable-format-tools.js"
+      "variable-format-tools.js",
+      "lv-kit-compass-settings.js"
     ]
   },
   "backends": [
