@@ -297,10 +297,22 @@ test("OPT08-DOCK-02 非法块 ID 不再写出坏语法，降级为放弃拖拽",
     assert.equal(body.markdown, "正文");
 });
 
-test("OPT08-DATE-01 凌晨 0–8 点使用本地日期，不落成昨天", () => {
+test("OPT08-DATE-01 凌晨 0–8 点按本地日期计算，不依赖宿主时区", () => {
+    // 本地 2026-12-13 00:30：无论宿主 TZ 为何，formatLocalDate 都必须读本地字段。
     const earlyMorning = new Date(2026, 11, 13, 0, 30, 0);
-    assert.equal(mods.dateUtils.formatLocalDate(earlyMorning), "2026-12-13");
-    assert.notEqual(earlyMorning.toISOString().slice(0, 10), "2026-12-13", "UTC 口径确实会错日（回归前提）");
+    const pad = (n) => String(n).padStart(2, "0");
+    const expected = `${earlyMorning.getFullYear()}-${pad(earlyMorning.getMonth() + 1)}-${pad(earlyMorning.getDate())}`;
+    assert.equal(mods.dateUtils.formatLocalDate(earlyMorning), expected);
+
+    // 关键回归（与宿主 TZ 无关）：注入「本地 12-13 00:30 / UTC 仍是 12-12」的日期对象。
+    // 若实现退回 toISOString().slice(0,10)，这里在任何时区都会得到 2026-12-12。
+    class FixedLocalMorning extends Date {
+        getFullYear() { return 2026; }
+        getMonth() { return 11; }
+        getDate() { return 13; }
+        toISOString() { return "2026-12-12T16:30:00.000Z"; }
+    }
+    assert.equal(mods.dateUtils.formatLocalDate(new FixedLocalMorning()), "2026-12-13");
 });
 
 test("OPT08-SOURCE-01 dialog.ts 不再直接使用 UTC 日期做日报", () => {
