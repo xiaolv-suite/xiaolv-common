@@ -4807,6 +4807,7 @@
 .b3-dialog__container.xlc-varform-host {
   // 字段上限 16（textarea 字段更高）：卡限高，只滚字段区，插入/取消按钮常驻可见（R162）
   max-height: min(720px, 92vh);
+  max-height: min(720px, 92dvh);
   display: flex;
   flex-direction: column;
 
@@ -5907,6 +5908,7 @@
   // 层级由 openMiniPreview 按宿主 window.siyuan.zIndex 动态写入，禁止在此写死高 z-index。
   width: min(340px, 92vw);
   max-height: min(450px, 85vh);
+  max-height: min(450px, 85dvh);
   display: flex;
   flex-direction: column;
   gap: 8px;
@@ -7280,6 +7282,7 @@
     width: 100%;
     max-width: min(720px, 92vw);
     max-height: 80vh;
+    max-height: 80dvh;
     overflow: hidden;
     border: 1px solid var(--xlc-line);
     border-radius: var(--xlc-radius-2xl);
@@ -8158,6 +8161,7 @@
   .xlc-discovery .xlc-discovery-content {
     grid-template-columns: 1fr;
     grid-template-rows: minmax(200px, 34vh) minmax(260px, 42vh);
+    grid-template-rows: minmax(200px, 34dvh) minmax(260px, 42dvh);
     flex: 0 0 auto;
     min-height: 0;
   }
@@ -8232,6 +8236,7 @@
   width: 90vw;
   max-width: 880px;
   max-height: 85vh;
+  max-height: 85dvh;
   box-sizing: border-box;
 
   .xlc-sync-summary-cards {
@@ -9892,6 +9897,7 @@
     grid-template-columns: repeat(auto-fill, minmax(min(180px, 100%), 1fr));
     gap: var(--xlc-space-2);
     max-height: min(560px, 68vh);
+    max-height: min(560px, 68dvh);
     overflow-y: auto;
     padding: 2px 0;
 
@@ -10031,6 +10037,7 @@
     flex-direction: column;
     gap: var(--xlc-space-2);
     max-height: min(620px, 68vh);
+    max-height: min(620px, 68dvh);
     overflow-y: auto;
     padding: 2px;
   }
@@ -11978,3 +11985,41 @@
 }
 
 @import "./sovereign";
+
+/* ========================================================================= */
+/* OPT-11a (doc#161 v3): 移动端主触控目标补足 44×44 下限。                    */
+/* 仅窄屏 / 粗指针生效，桌面鼠标与键盘布局保持原尺寸。                        */
+/* ========================================================================= */
+@media (max-width: 680px), (pointer: coarse) {
+  .xlc-search .xlc-search-mini-btn,
+  .xlc-search .xlc-search-density-btn,
+  .xlc-dialog .xlc-history-clear {
+    width: 44px;
+    height: 44px;
+    min-width: 44px;
+    min-height: 44px;
+  }
+
+  .xlc-settings-nav-bar .xlc-settings-nav-pill {
+    min-height: 44px;
+  }
+
+  .xlc-varform .xlc-varform-multi-options .xlc-multi-option-pill {
+    min-height: 44px !important;
+  }
+
+  .xlc-dock .xlc-dock-row .xlc-dock-act-btn {
+    width: 44px !important;
+    height: 44px !important;
+    min-width: 44px !important;
+    min-height: 44px !important;
+  }
+
+  .xlc-dialog.xlc-gm-surface.xlc-dialog--mobile .xlc-search {
+    min-height: 44px;
+  }
+
+  .xlc-varbtn {
+    min-height: 44px;
+  }
+}

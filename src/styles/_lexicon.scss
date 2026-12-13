@@ -823,6 +823,7 @@
   width: min(920px, 92vw);
   max-width: 100%;
   max-height: min(86vh, 880px);
+  max-height: min(86dvh, 880px);
   border: 1px solid var(--lx-line-strong);
   border-radius: var(--lx-radius);
   background: var(--lx-surface);
@@ -1442,6 +1443,7 @@
 .xlc-lexicon-export-dialog {
   width: min(1040px, 94vw);
   max-height: min(88vh, 900px);
+  max-height: min(88dvh, 900px);
 }
 
 .xlc-lexicon-export-layout {
@@ -1617,6 +1619,7 @@
   flex: 1;
   min-height: 320px;
   max-height: 56vh;
+  max-height: 56dvh;
   margin: 8px 0 0;
   padding: 10px;
 }

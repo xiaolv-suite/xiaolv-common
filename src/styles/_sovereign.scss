@@ -145,6 +145,7 @@
   .b3-dialog__container.xlc-varform-host .b3-dialog__body {
     display: block !important;
     max-height: calc(100vh - 84px) !important;
+    max-height: calc(100dvh - 84px) !important;
     overflow-y: auto !important;
   }
 

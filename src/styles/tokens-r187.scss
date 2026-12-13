@@ -1569,10 +1569,12 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   .b3-dialog__container:not(.xlc-sheet):not(.xlc-mobile-modal) {
     margin: 6px auto !important;
     max-height: calc(100vh - 12px) !important;
+    max-height: calc(100dvh - 12px) !important;
   }
 
   :is(#{$roots}).b3-dialog__container.xlc-form-host {
     max-height: calc(100vh - 12px);
+    max-height: calc(100dvh - 12px);
     display: flex;
     flex-direction: column;
 
@@ -1605,6 +1607,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   :is(#{$roots}).xlc-dialog {
     gap: var(--xlc-space-1-5, 6px);
     max-height: calc(100vh - 68px);
+    max-height: calc(100dvh - 68px);
 
     .xlc-kbdrow,
     .xlc-search-hint,
