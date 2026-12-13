@@ -35,6 +35,9 @@ module.exports = (env, argv) => {
                 {from: "public/lv-kit-*.js", to: "./[name][ext]"},
                 {from: "public/lv-sponsor-card.png", to: "./[name][ext]"},
                 {from: "src/i18n", to: "./i18n"},
+                // i18n 兼容别名：源只保留 zh-CN/en 一份权威，构建时复制出思源下划线命名的副本。
+                {from: "src/i18n/zh-CN.json", to: "./i18n/zh_CN.json"},
+                {from: "src/i18n/en.json", to: "./i18n/en_US.json"},
             ],
         }),
     ];
