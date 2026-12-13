@@ -9,6 +9,8 @@ import {buildZip} from "../model/zip";
 import {buildMarkdownExport, ExportIntegrityError} from "../service/export-markdown";
 import {parseMarkdownPack} from "../service/import-markdown";
 import type {LibraryService} from "../service/library";
+// EN-wire（EN-04）：加密本「不可选」的判定统一走共享 annotateNotebookOptions，本仓只保留文案。
+import {annotateNotebookOptions} from "../libs/lv-encrypted-notebook";
 import {CommonItem, newLogicalId} from "../model/item";
 import {writeRichClipboard} from "../model/clipboard";
 import {formatKernelErrorForUser, toErrorMessage} from "../model/errors";
@@ -46,6 +48,10 @@ export interface DecoratedNotebookOption {
 /**
  * 选库下拉装饰：把加密本标灰并给出原因，普通本保持原样。
  * 纯函数，便于单测（不触碰 DOM / 内核）。
+ *
+ * EN-wire（EN-04）：**是否不可选**统一由共享 `annotateNotebookOptions` 判定
+ * （覆盖加密 / 已解锁 / state 四态），本仓只负责把原因换成自己的 i18n 文案，
+ * 避免「本仓判灰一套、kit 判灰一套」两处漂移。
  */
 export function decorateNotebookOptions(
     notebooks: ReadonlyArray<{id: string; name: string}>,
@@ -53,15 +59,19 @@ export function decorateNotebookOptions(
     t: (key: string, ...args: string[]) => string,
 ): DecoratedNotebookOption[] {
     const names = new Map(encrypted.map((nb) => [nb.id, nb.name || nb.id]));
-    return notebooks.map((nb) => {
-        const isEncrypted = names.has(nb.id);
-        const reason = isEncrypted ? t("encryptedNotebookOptionReason", names.get(nb.id) || nb.name) : "";
+    const annotated = annotateNotebookOptions(
+        notebooks.map((nb) => ({...nb, encrypted: names.has(nb.id)})),
+        {action: "设为常用库"},
+    );
+    return notebooks.map((nb, index) => {
+        const blocked = annotated[index]?.disabled === true;
+        const reason = blocked ? t("encryptedNotebookOptionReason", names.get(nb.id) || nb.name) : "";
         return {
             id: nb.id,
             name: nb.name,
-            encrypted: isEncrypted,
-            disabled: isEncrypted,
-            label: isEncrypted ? `${nb.name} · ${reason}` : nb.name,
+            encrypted: blocked,
+            disabled: blocked,
+            label: blocked ? `${nb.name} · ${reason}` : nb.name,
             reason,
         };
     });
