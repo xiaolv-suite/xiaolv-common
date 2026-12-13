@@ -22,5 +22,12 @@
   },
   "include": [
     "src/**/*.ts"
+  ],
+  // lv-kit 同步底座（vendored，尚未接线，Wave 1b EN-wire 才 import）：
+  // 本仓 noUncheckedIndexedAccess 最严，底座的传输层类型不在本仓门禁口径内。
+  "exclude": [
+    "src/libs/core",
+    "src/libs/lv-en-wire.ts",
+    "src/libs/lv-safe-mode.ts"
   ]
 }
