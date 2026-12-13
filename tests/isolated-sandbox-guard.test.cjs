@@ -112,7 +112,9 @@ test("负例：serve-isolated 拒绝陈旧记录、PID 重用、端口换主与�
     fs.mkdirSync(ws, { recursive: true });
     const port = 43925;
     const pid = 52345;
-    const kernelPath = "D:\\RJ\\SiYuan\\resources\\kernel\\SiYuan-Kernel.exe";
+    // 进程身份校验以 path.basename 判定可执行文件名；用宿主原生路径拼出
+    // SiYuan-Kernel.exe，避免在非 Windows 上把反斜杠当成文件名字符而误判。
+    const kernelPath = path.join(root, "SiYuan-Kernel.exe");
     const createdAtMs = 1764000000000;
 
     writeOwnerMarker(ws, {
@@ -213,7 +215,7 @@ test("负例：integration-kernel 拒绝复用未知端口监听者；real-accep
     );
 
     // 2. integration-kernel：端口被另一工作区的 SiYuan 占用时也必须拒绝复用
-    const kernelPath = "D:\\RJ\\SiYuan\\resources\\kernel\\SiYuan-Kernel.exe";
+    const kernelPath = path.join(root, "SiYuan-Kernel.exe");
     const createdAtMs = 1764000000000;
     const itPid = 77711;
     writeOwnerMarker(itWs, {
@@ -563,7 +565,7 @@ test("serve-isolated 纯 mock 负例：合法 workspace + 合法 owner，子目�
 test("e2e-isolated 纯 mock 负例：外部非受管 SIYUAN_E2E_WS、子目录 junction 或端口换主时 0 mkdir、0 HTTP 写", async () => {
     const root = path.join(os.tmpdir(), "xlc-e2e-mock-root");
     const ws = path.join(root, "e2e-ws");
-    const kernelPath = "D:\\RJ\\SiYuan\\resources\\kernel\\SiYuan-Kernel.exe";
+    const kernelPath = path.join(root, "SiYuan-Kernel.exe");
     const port = 16806;
     const spawnedPid = 66111;
     const createdAtMs = 1764000000000;
@@ -765,7 +767,7 @@ test("e2e-isolated 纯 mock 负例：外部非受管 SIYUAN_E2E_WS、子目录 j
 test("e2e-isolated 与 e2e-real-checklist 强制隔离 --home-dir 与 HOME/USERPROFILE/APPDATA，绝不触碰宿主 .config/siyuan", async () => {
     const root = path.join(os.tmpdir(), "xlc-e2e-hermetic-test");
     const ws = path.join(root, "ws");
-    const kernelPath = "D:\\RJ\\SiYuan\\resources\\kernel\\SiYuan-Kernel.exe";
+    const kernelPath = path.join(root, "SiYuan-Kernel.exe");
     const port = 16899;
     const spawnedPid = 66222;
     const createdAtMs = 1764000000000;

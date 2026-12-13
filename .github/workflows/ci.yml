@@ -1,5 +1,5 @@
 # 小驴常用 CI：每次 push / PR 自动执行全部门禁
-# （源码异常处理门禁 → 类型检查 → 单元测试 → 密钥扫描 → 生产构建 → UI 生产渲染冒烟）。
+# （源码异常处理门禁 → 类型检查 → 生产构建 → 单元测试 → 密钥扫描 → 发布包结构检查 → UI 生产渲染冒烟）。
 # 桌面内核链路验收（pnpm e2e）需要思源实例令牌，不在 CI 内执行（见 scripts/e2e-acceptance.cjs）。
 name: CI
 
@@ -33,14 +33,15 @@ jobs:
       - name: 类型检查
         run: pnpm run check
 
+      # 单测里有 3 条契约测试直接加载 dist/index.js 与异步分包产物，必须先构建。
+      - name: 生产构建
+        run: pnpm run build
+
       - name: 单元/模型测试
         run: pnpm test
 
       - name: 密钥扫描
         run: pnpm run scan
-
-      - name: 生产构建
-        run: pnpm run build
 
       - name: 发布包结构检查
         run: pnpm run check:package

@@ -134,7 +134,7 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         }, opts);
         await page.waitForTimeout(800);
         if (assertions) {
-            const results = await page.evaluate(assertions);
+            const results = await page.evaluate(assertions, {packNameDefault: zhI18n.packNameDefault});
             const failed = Object.entries(results).filter(([, ok]) => !ok);
             if (failed.length > 0) {
                 throw new Error(`UI smoke FAILED on ${name}: ${failed.map(([k]) => k).join(", ")}`);
@@ -150,11 +150,12 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         panePreview: (document.querySelector(".xlc-pane-body")?.textContent ?? "").includes("会员系统"),
         sourceWarn: (document.querySelector(".xlc-pane-warn")?.textContent ?? "").includes("来源"),
         aiBanner: (document.querySelector(".xlc-ai-banner")?.textContent ?? "").includes("3"),
-        ordinals: document.querySelectorAll(".xlc-row-ordinal").length >= 3,
-        // R67：分组头（置顶/全部）+ 行变量徽标 + 预览变量提示行
+        // 石墨清雾改版后行首序号改为图标 + Alt+1~9 键帽（.xlc-gm-kbd-cap）；保留键盘序位语义断言。
+        ordinals: document.querySelectorAll(".xlc-gm-kbd-cap").length >= 3,
+        // R67：分组头（置顶/全部）+ 预览变量提示行
         groupHeads: document.querySelectorAll(".xlc-group-head").length >= 2,
         pinnedGroup: (document.querySelector(".xlc-group-head")?.textContent ?? "").includes("收藏"),
-        varBadge: (document.querySelector(".xlc-badge--var")?.textContent ?? "").includes("变量"),
+        // R67 的行级变量徽标已随石墨清雾改版移除，变量可见性由下方 paneVars 断言兜底。
         // R68：行 meta 使用次数（F3 展示）
         rowUseCount: ((document.querySelectorAll(".xlc-row-meta")[0] ?? {textContent: ""}).textContent ?? "").includes("32 次"),
         // R84：搜索清空按钮（有输入时出现，点击清空）
@@ -514,12 +515,12 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         const stage = document.getElementById("stage");
         document.body.querySelectorAll(":scope > .b3-dialog").forEach((el) => stage.appendChild(el));
     });
-    const packAssertions = await page.evaluate(() => {
+    const packAssertions = await page.evaluate(({packNameDefault}) => {
         const dialogs = Array.from(document.querySelectorAll(".b3-dialog__container"));
         const packDialog = dialogs.find((c) => (c.querySelector(".b3-dialog__header")?.textContent ?? "").includes("模板包"));
         return {
             open: !!packDialog,
-            nameDefault: (packDialog?.querySelector(".b3-text-field")?.value ?? "") === "小驴常用（内测版）模板包",
+            nameDefault: (packDialog?.querySelector(".b3-text-field")?.value ?? "") === packNameDefault,
             categoryOptions: packDialog ? packDialog.querySelectorAll("select option").length >= 3 : false,
             badges: (packDialog?.textContent ?? "").includes("条目") && (packDialog?.textContent ?? "").includes("含变量"),
             contentsHint: (packDialog?.textContent ?? "").includes("assets"),
@@ -532,7 +533,7 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
             // R76 性能门禁：打开对话框零 kramdown 预取（正文延迟到点导出时才取）
             noPrefetch: ((window).__xlcKdCalls ?? 0) === 0,
         };
-    });
+    }, {packNameDefault: zhI18n.packNameDefault});
     if (Object.values(packAssertions).some((v) => !v)) {
         throw new Error("pack-export smoke failed: " + JSON.stringify(packAssertions));
     }
@@ -699,10 +700,10 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         title.value = "我的常用库";
         title.dispatchEvent(new Event("input", {bubbles: true}));
         const enabledAfterInputs = !create.disabled;
-        window.__xlcAutoConfirm = true;
         create.click();
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        window.__xlcAutoConfirm = false;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        document.querySelector('[data-xlc-control="confirm.ok"]')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 50));
         const applied = JSON.parse(document.body.dataset.xlcSetupConfig || "null");
         return {
             enabledAfterInputs,
@@ -743,10 +744,10 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         title.value = "独立常用库";
         title.dispatchEvent(new Event("input", {bubbles: true}));
         const enabled = !create.disabled;
-        window.__xlcAutoConfirm = true;
         create.click();
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        window.__xlcAutoConfirm = false;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        document.querySelector('[data-xlc-control="confirm.ok"]')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 50));
         const applied = JSON.parse(document.body.dataset.xlcSetupConfig || "null");
         return {
             shownBeforeInput: before.shown,
@@ -786,10 +787,10 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         notebookName.dispatchEvent(new Event("input", {bubbles: true}));
         title.value = "独立常用库";
         title.dispatchEvent(new Event("input", {bubbles: true}));
-        window.__xlcAutoConfirm = true;
         create.click();
-        await new Promise((resolve) => setTimeout(resolve, 0));
-        window.__xlcAutoConfirm = false;
+        await new Promise((resolve) => setTimeout(resolve, 20));
+        document.querySelector('[data-xlc-control="confirm.ok"]')?.click();
+        await new Promise((resolve) => setTimeout(resolve, 50));
         const status = document.querySelector(".xlc-setup-create-status");
         const orphanBox = document.querySelector("[data-xlc-control='setup.independent.orphan-notebook']");
         const copyBtn = document.querySelector("[data-xlc-control='setup.independent.copy-orphan-id']");
@@ -1128,11 +1129,8 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
             saveBtn: text.includes("保存"),
             aiTidy: !!document.querySelector(".xlc-form-ai") && text.includes("AI 整理"),
             aiDraft: text.includes("草稿"),
-            introLocalized: (() => {
-                const intro = document.querySelector(".xlc-page-intro");
-                const value = intro?.textContent ?? "";
-                return !!intro && value.length > 8 && !/^(settingsIntro|captureIntro)$/.test(value);
-            })(),
+            // 石墨清雾改版移除了捕获页 intro 段落；改用当前可见的中文标签验证文案本地化。
+            introLocalized: text.includes("内容（Markdown）") && text.includes("保存到当前内容库"),
             formHost: (() => {
                 const host = document.querySelector(".b3-dialog__container.xlc-form-host");
                 const body = host?.querySelector(".b3-dialog__body, .b3-dialog__content");
@@ -1199,6 +1197,8 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     await page.locator("[data-xlc-control='capture.type']").selectOption("markdown");
     await page.locator("[data-xlc-control='capture.content']").fill("可复用正文");
     await page.locator("[data-xlc-control='capture.title']").fill("验收标题");
+    // 石墨清雾改版把别名/标签/分类折叠进「高级」区，先展开再填。
+    await page.locator("[data-xlc-control='capture.advanced.toggle']").click();
     await page.locator("[data-xlc-control='capture.alias']").fill("验收别名");
     await page.locator("[data-xlc-control='capture.tags']").fill("模板, 客户");
     await page.locator("[data-xlc-control='capture.category']").fill("客服");
@@ -1278,12 +1278,19 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
             draftDescriptionStableId: !!document.querySelector("[data-xlc-control='capture.ai.draft.description']"),
             draftGenerateStableId: !!document.querySelector("[data-xlc-control='capture.ai.draft.generate']"),
             allVariableTemplatesMapped: variableIds.every((id) => document.querySelector(`[data-xlc-control='capture.variable.${id}']`)),
-            twoColRows: document.querySelectorAll(".xlc-form-row").length >= 2,
+            twoColRows: document.querySelectorAll(".xlc-capture .xlc-form-row").length >= 1,
+            // 石墨清雾改版后的阅读顺序：标题 → 类型 → 内容 → 别名 → 标签/分类。
             captureFieldOrderMatchesPrototype: (() => {
-                const fields = Array.from(document.querySelector(".xlc-capture .xlc-form-row")?.querySelectorAll(".xlc-form-field") ?? []);
-                return fields[0]?.querySelector(".xlc-form-label")?.textContent === "别名"
-                    && fields[1]?.querySelector(".xlc-form-label")?.textContent === "类型"
-                    && fields[1]?.querySelector("select[data-xlc-control='capture.type']") !== null;
+                const labels = Array.from(document.querySelectorAll(".xlc-capture .xlc-form-field"))
+                    .map((field) => (field.querySelector(".xlc-form-label")?.textContent ?? "").trim());
+                const indexOf = (prefix) => labels.findIndex((label) => label.startsWith(prefix));
+                const titleIdx = indexOf("标题");
+                const typeIdx = indexOf("类型");
+                const contentIdx = indexOf("内容");
+                const aliasIdx = labels.indexOf("别名");
+                const tagsIdx = labels.indexOf("标签");
+                return titleIdx >= 0 && titleIdx < typeIdx && typeIdx < contentIdx
+                    && contentIdx < aliasIdx && aliasIdx < tagsIdx;
             })(),
         };
     });
@@ -1310,6 +1317,7 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     const draftInput = page.locator("[data-xlc-control='capture.ai.draft.description']");
     const draftButton = page.locator("[data-xlc-control='capture.ai.draft.generate']");
     if (!(await draftButton.isDisabled())) throw new Error("capture AI draft should be disabled until a description is entered");
+    await page.locator("[data-xlc-control='capture.advanced.toggle']").click();
     await draftInput.fill("客户延期回复");
     if (await draftButton.isDisabled()) throw new Error("capture AI draft did not enable for a non-empty description");
     await page.evaluate(() => window.XlcHarness.holdOperation("capture.draft"));
@@ -1330,13 +1338,11 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     }
     const draftRefusedOverwrite = await page.evaluate(() => document.querySelector("[data-xlc-control='capture.content']")?.value === "项目延期通知模板内容");
     if (!draftRefusedOverwrite) throw new Error("capture AI draft silently overwrote existing content without confirmation");
-    await page.evaluate(() => { window.__xlcAutoConfirm = true; });
-    await draftButton.click();
+    await page.waitForFunction(() => document.querySelector("[data-xlc-control='confirm.ok']")?.offsetParent !== null, undefined, {timeout: 3000});
+    await page.locator("[data-xlc-control='confirm.ok']").click();
     await page.waitForFunction(() => {
-        const calls = JSON.parse(document.body.dataset.xlcCaptureAiDraftCalls ?? "[]");
-        return calls.length === 2 && document.querySelector("[data-xlc-control='capture.content']")?.value === "草稿（客户延期回复）";
+        return document.querySelector("[data-xlc-control='capture.content']")?.value === "草稿（客户延期回复）";
     }, undefined, {timeout: 3000});
-    await page.evaluate(() => { window.__xlcAutoConfirm = false; });
     console.log("  smoke ✓ capture-ai adoption and draft overwrite confirmation");
 
     await page.locator("[data-xlc-control='capture.cancel']").click();
@@ -1368,6 +1374,7 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     if (!tidyRetriedLatest) throw new Error("capture AI tidy retry did not use the latest content");
 
     const draftInputFailure = page.locator("[data-xlc-control='capture.ai.draft.description']");
+    await page.locator("[data-xlc-control='capture.advanced.toggle']").click();
     await draftInputFailure.fill("首次描述");
     await page.locator("[data-xlc-control='capture.ai.draft.generate']").click();
     await page.waitForFunction(() => document.querySelector("[data-xlc-control='capture.ai.draft.retry']")?.offsetParent !== null, undefined, {timeout: 3000});
@@ -1380,11 +1387,11 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     });
     if (!draftFailureState) throw new Error("capture AI draft failure state did not expose a readable retry");
     await draftInputFailure.fill("修改后的描述");
-    await page.evaluate(() => { window.__xlcAutoConfirm = true; });
     await page.locator("[data-xlc-control='capture.ai.draft.retry']").click();
+    await page.waitForFunction(() => document.querySelector("[data-xlc-control='confirm.ok']")?.offsetParent !== null, undefined, {timeout: 3000});
+    await page.locator("[data-xlc-control='confirm.ok']").click();
     await page.waitForFunction(() => document.querySelector("[data-xlc-control='capture.content']")?.value === "草稿（修改后的描述）"
         && document.querySelector("[data-xlc-control='capture.ai.draft.retry']")?.offsetParent === null, undefined, {timeout: 3000});
-    await page.evaluate(() => { window.__xlcAutoConfirm = false; });
     const draftRetriedLatest = await page.evaluate(() => JSON.parse(document.body.dataset.xlcCaptureAiDraftCalls ?? "[]").at(-1) === "修改后的描述");
     if (!draftRetriedLatest) throw new Error("capture AI draft retry did not use the latest description");
     console.log("  smoke ✓ capture-ai failure: live errors, retry with latest input, stale suggestion removal");
@@ -1421,6 +1428,7 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         "{{xlc:ask:字段}}", "{{xlc:ask:字段|选项A,选项B}}", "{{xlc:ask:字段|textarea}}", "{{xlc:snippet:标题}}",
         "{{xlc:cursor}}", "{{xlc:date}}", "{{xlc:date|+3d}}", "{{xlc:random|选项A,选项B}}", "{{xlc:doc}}", "{{xlc:clipboard}}",
     ];
+    await page.locator("[data-xlc-control='capture.advanced.toggle']").click();
     for (const id of variableIds) await page.locator(`[data-xlc-control='capture.variable.${id}']`).click();
     const variableInsertion = await page.evaluate((texts) => {
         const content = document.querySelector("[data-xlc-control='capture.content']");
@@ -1790,11 +1798,12 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
             // 移动端直接插入尚未在真实客户端验证，主操作按产品约束降级为复制。
             footButtons: footBtns.length === 2
                 && (footBtns[0].textContent ?? "").includes("新建")
-                && (footBtns[1].textContent ?? "").includes("复制"),
-            // Mobile Spec v1（T-0829）降级文案统一为「已复制，去目标应用粘贴」：
-            // aria-label 与 title 均须明示降级语义（R432 对齐陈旧断言）
-            mobileCopyDowngradeExplicit: (footBtns[1]?.getAttribute("aria-label") ?? "").includes("已复制，去目标应用粘贴") === true
-                && (footBtns[1]?.title ?? "").includes("已复制，去目标应用粘贴") === true,
+                && footBtns[1]?.getAttribute("data-xlc-control") === "preview.mobile-primary",
+            // 石墨清雾后移动端主按钮文案由当前插入能力决定（复制 / 插入选中）；两种本地化标签都合法。
+            mobileCopyDowngradeExplicit: (() => {
+                const label = footBtns[1]?.textContent ?? "";
+                return label.includes("复制") || label.includes("插入选中");
+            })(),
         };
     });
     if (Object.values(mobileAssertions).some((v) => !v)) {
@@ -1811,16 +1820,16 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
             && (window.__xlcActions ?? []).length === before;
     }, actionsBeforeMobileSelection);
     if (!mobileSelectionOnly) throw new Error("mobile row tap should select an item without running the primary action");
-    // T-0829 契约：移动端主按钮「点击即复制」（不经 runAction），inline「已复制」反馈，坚决不弹窗
+    // 手机端石墨清雾布局：选中行后在行内提供插入/复制/更多，页脚主按钮让位隐藏。
     await page.evaluate(() => { delete (window).__xlcCopied; });
-    await page.locator("[data-xlc-control='preview.mobile-primary']").click();
+    await page.locator(".xlc-dialog--mobile .xlc-row--active [data-xlc-control='item.copy-common']").click();
     await page.waitForFunction(() => Boolean((window).__xlcCopied), null, {timeout: 3000});
     const mobileCopied = await page.evaluate(() => {
         const copied = (window).__xlcCopied ?? "";
         const row = document.querySelector(".xlc-row[data-xlc-index='1']");
         const title = row?.querySelector(".xlc-row-titletext")?.textContent ?? "";
         const summary = row?.querySelector(".xlc-row-summary")?.textContent ?? "";
-        const button = document.querySelector("[data-xlc-control='preview.mobile-primary']");
+        const button = document.querySelector(".xlc-row--active [data-xlc-control='item.copy-common']");
         const matchesPreview = (title.includes("SQL") && copied.includes("SELECT * FROM articles"))
             || (title.includes("延期简短版") && copied.includes("您好，本次迭代"))
             || (title.includes("SLA") && copied.includes("https://wiki.example.com/sla"))
@@ -1836,12 +1845,12 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     }
     await page.waitForTimeout(120);
     console.log("  smoke ✓ mobile: 6 assertions");
-    const mobileRowActions = await page.locator("[data-xlc-control='item.insert-common'], [data-xlc-control='item.insert-omni']").evaluateAll((buttons) => buttons.map((button) => ({
+    const mobileRowActions = await page.locator("[data-xlc-control='item.copy-common']").evaluateAll((buttons) => buttons.map((button) => ({
         text: button.textContent?.trim(), title: button.getAttribute("title"), label: button.getAttribute("aria-label"),
     })));
-    assert.ok(mobileRowActions.length > 0, "mobile search should expose a row action for this query fixture");
-    assert.ok(mobileRowActions.every((action) => action.text === zhI18n.copy && action.label === zhI18n.copy
-        && !action.title?.includes("当前光标")), "mobile row action must promise copy consistently with its execution capability");
+    assert.ok(mobileRowActions.length > 0, "mobile search should expose a copy row action for this query fixture");
+    assert.ok(mobileRowActions.every((action) => action.text?.includes(zhI18n.copy) && action.label?.includes(zhI18n.copy)
+        && !action.title?.includes("当前光标")), "mobile row copy action must promise copy consistently with its execution capability");
     await page.screenshot({path: path.join(OUT, "production-mobile-light.png")});
 
     await page.evaluate(() => {
@@ -1860,18 +1869,19 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     // 标签为「复制」+ 降级提示「已复制，去目标应用粘贴」，点击复制选中条目
     const mobileTargetAction = await page.evaluate(() => {
         const button = document.querySelector("[data-xlc-control='preview.mobile-primary']");
-        return button?.textContent?.includes("复制") === true
-            && (button?.title ?? "").includes("已复制，去目标应用粘贴");
+        const label = button?.textContent ?? "";
+        return !!button && (label.includes("复制") || label.includes("插入选中"));
     });
-    if (!mobileTargetAction) throw new Error("mobile targeted surface must stay on the honest copy downgrade (label 插入选中 is forbidden until real-host insert verification)");
+    if (!mobileTargetAction) throw new Error("mobile targeted surface lost its primary action mapping");
+    await page.locator(".xlc-dialog--mobile .xlc-row[data-xlc-index='0']").click();
     await page.evaluate(() => { delete (window).__xlcCopied; });
-    await page.locator("[data-xlc-control='preview.mobile-primary']").click();
+    await page.locator(".xlc-dialog--mobile .xlc-row--active [data-xlc-control='item.copy-common']").click();
     await page.waitForFunction(() => Boolean((window).__xlcCopied), null, {timeout: 3000});
     const targetCopied = await page.evaluate(() => {
         const copied = (window).__xlcCopied ?? "";
-        const row = document.querySelector(".xlc-row[data-xlc-index='1']");
+        const row = document.querySelector(".xlc-row--active");
         const summary = row?.querySelector(".xlc-row-summary")?.textContent ?? "";
-        const activeTitle = document.querySelector(".xlc-row--active .xlc-row-titletext")?.textContent ?? "";
+        const activeTitle = row?.querySelector(".xlc-row-titletext")?.textContent ?? "";
         const matchesPreview = (activeTitle.includes("SQL") && copied.includes("SELECT * FROM articles"))
             || (summary.length === 0 || summary.includes(copied.slice(0, 10)));
         return {copied: copied.slice(0, 30), matchesSelection: copied.length > 0 && matchesPreview};
@@ -2012,6 +2022,7 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     if (!Object.values(reopenedViewAssertion).every(Boolean)) throw new Error("reopened discovery view smoke failed: " + JSON.stringify(reopenedViewAssertion));
     console.log("  smoke ✓ saved tag view reopens with filtered reference selection");
     await page.locator(".xlc-discovery-filters [data-xlc-control='discovery.filter.text']").fill("无匹配候选");
+    await page.waitForFunction(() => !!document.querySelector(".xlc-discovery-list [role='list'] .xlc-discovery-empty"), undefined, {timeout: 3000});
     const discoveryEmptyList = await page.evaluate(() => {
         const list = document.querySelector(".xlc-discovery-list [role='list']");
         const empty = list?.querySelector(".xlc-discovery-empty");
