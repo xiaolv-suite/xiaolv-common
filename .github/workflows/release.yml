@@ -27,6 +27,11 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # 与 CI 对齐：Playwright --with-deps 会装上 CJK 字体（fonts-wqy-zenhei 等）。
+      # 缺少中文字体时 390×844 首启尺度用例的说明文字只占一行，快捷行高度会误判为 38px。
+      - name: Install Chromium dependencies (fonts for mobile layout tests)
+        run: pnpm exec playwright install --with-deps chromium
+
       # Build 先于 Test/Check：EN-06 release-gate 要求同 job 内 Build 在 Test/Check 之前。
       - name: Build Package
         run: pnpm run build
