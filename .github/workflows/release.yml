@@ -27,15 +27,22 @@ jobs:
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
 
+      # Build 先于 Test/Check：EN-06 release-gate 要求同 job 内 Build 在 Test/Check 之前。
+      - name: Build Package
+        run: pnpm run build
+
+      - name: Bundle size gate (index.js gzip budget + 2% ratchet)
+        run: pnpm run check:budget
+
+      - name: Package SHA-256 sidecar
+        run: sha256sum package.zip > package.zip.sha256
+
       - name: Quality Gates
         run: |
           pnpm run check
           pnpm run check:errors
           pnpm run scan
           pnpm test
-
-      - name: Build Package
-        run: pnpm run build
 
       - name: Verify Package Structure
         run: pnpm run check:package
@@ -50,7 +57,9 @@ jobs:
           tag_name: ${{ github.ref_name }}
           name: ${{ github.ref_name }}
           body: ${{ steps.notes.outputs.body }}
-          files: package.zip
+          files: |
+            package.zip
+            package.zip.sha256
           draft: false
           prerelease: false
         env:

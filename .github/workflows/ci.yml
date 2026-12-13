@@ -37,6 +37,9 @@ jobs:
       - name: 生产构建
         run: pnpm run build
 
+      - name: Bundle size gate (index.js raw hard limit + 2% ratchet)
+        run: pnpm run check:budget
+
       - name: 单元/模型测试
         run: pnpm test
 

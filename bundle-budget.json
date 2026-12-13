@@ -1,5 +1,7 @@
 {
   "schemaVersion": 1,
+  "metric": "raw bytes (fs.statSync dist/index.js)",
+  "hardMaxBytes": 700000,
   "ratchetPercent": 2,
   "files": {
     "dist/index.js": {
