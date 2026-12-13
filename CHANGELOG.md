@@ -2,6 +2,18 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.17] — 2026-12-17
+
+### 生态 2026.12.17 · 稳定版：EN-wire、配置期加密守卫与 i18n 兼容
+> 8 款插件统一晋级 `2026.12.17`，功能冻结。本版补齐 Wave 1b EN-wire（EN-01/03/04），完成 OPT-08 配置期加密守卫、OPT-11a 移动交互与 OPT-11b i18n 兼容；`index.js` 距棘轮仅余 7,183 B，发版前不再加业务代码。
+
+- **EN-wire（EN-01/03/04）**：注册 `common.library` 只读体检项（库落点与目标数，纯计数、`safeForExport:true`，不含标题与正文；未配置给 warn，异常返回 undefined）；`lvBackup` 全量备份恢复回调套 `withPreMigrationSnapshot`，快照失败即 fail-closed 不写；选库「不可选」判定改由共享 `annotateNotebookOptions` 单点给出（加密/已解锁/state 四态），本仓只保留 i18n 文案。
+- **配置期加密本守卫（OPT-08）**：配置期选库下拉标灰并给中文原因、文档命中不可选、一键建库跳过加密本、历史配置只读提示与 `applyConfig` 兜底；AI 预检先懒挂载 `lv-ai-router` 再探测本机 Ollama，并补 60s 默认超时与只读 AI 通道徽标。
+- **交互与预算（OPT-08）**：Dock 拖拽 Alt/Shift 与插入语义统一走 `buildBlockRef`/`buildEmbedBlock`；备忘日期改本地日期（0–8 点不再错日）；`⌥⇧B`→`⌥⇧S` 避撞；5 个数字匿名 chunk 命名，新增 `bundle-budget.json` + `check:budget`（hard/基线+2% 棘轮、0 数字 chunk、publish.resources 齐全）。
+- **移动交互精修（OPT-11a）**：15 处 `vh` 后补 `dvh` 回退（4 个样式文件，桌面取值不变）；390 宽主触控目标补齐 44×44，限定窄屏/粗指针。
+- **i18n 兼容（OPT-11b）**：dist `i18n/` 同时产出 `zh-CN/zh_CN`、`en/en_US`（别名与本体逐字节一致，源单一权威），`plugin.json` 只加 `zh_CN`/`en_US`/`en` 语言键；别名进包后 `package.zip` 1,526,929 B，基线同步、hard 1,560,000 不变。
+- **体积与门禁**：`index.js` 672,995 B（棘轮 680,178，余 7,183 B，全场最紧）；`index.css` 51,767 B；`pnpm test` 1766/1766，`check` / `build` / `check:budget` / `check:package` / `scan` / `check:errors` / `test:ui` 全过。
+
 ## [2026.12.14] — 2026-12-11
 
 ### 生态 2026.12.14 · 词库 AI 统一路由、加密本准入与 z-index 收口

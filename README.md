@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.14** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.17** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,7 +26,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.14 · 2026-12-11 生态统一版本）
+## 🚀 本次更新要点（v2026.12.17 · 生态稳定版：EN-wire、配置期加密守卫与 i18n 兼容）
+
+> 8 仓统一稳定版，功能冻结：补齐 EN-wire（EN-01/03/04），完成配置期加密本守卫、移动交互精修与 i18n 兼容；`index.js` 距棘轮仅余 7,183 B，本版不夹带其它业务代码。
+
+### 2026.12.17 本版要点
+
+- **EN-wire 生态接线（EN-01/03/04）**：注册 `common.library` 只读体检项（库落点与目标数，纯计数、`safeForExport:true`，不含标题与正文）；全量备份恢复回调套 `withPreMigrationSnapshot`，快照失败即 fail-closed 不写；选库「不可选」判定改由共享 `annotateNotebookOptions` 单点给出（加密/已解锁/state 四态），本仓只保留 i18n 文案。
+- **加密本与配置期守卫（OPT-08）**：配置期选库下拉标灰并给中文原因、文档命中不可选、一键建库跳过加密本、历史配置只读提示与 `applyConfig` 兜底；AI 预检先懒挂载 `lv-ai-router` 再探测本机 Ollama，并补 60s 默认超时。
+- **交互与预算（OPT-08）**：Dock 拖拽 Alt/Shift 与插入语义统一走 `buildBlockRef`/`buildEmbedBlock`；备忘日期改本地日期（0–8 点不再错日）；`⌥⇧B`→`⌥⇧S` 避撞；5 个数字匿名 chunk 命名，新增 `bundle-budget.json` + `check:budget`（hard/基线+2% 棘轮、0 数字 chunk、publish.resources 齐全）。
+- **移动交互精修（OPT-11a）**：15 处 `vh` 后补 `dvh` 回退（4 个样式文件，桌面取值不变）；390 宽主触控目标补齐 44×44，限定窄屏/粗指针。
+- **i18n 兼容（OPT-11b）**：dist `i18n/` 同时产出 `zh-CN/zh_CN`、`en/en_US`（别名与本体逐字节一致），`plugin.json` 补 `zh_CN`/`en_US`/`en` 语言键；`package.zip` 基线同步 1,526,929 B（别名进包，hard 1,560,000 不变）。
+- **体积与门禁**：`index.js` 672,995 B（棘轮 680,178，余 7,183 B，全场最紧）；`index.css` 51,767 B；`pnpm test` 1766/1766，`check` / `build` / `check:budget` / `check:package` / `scan` / `check:errors` / `test:ui` 全过。
+
+### v2026.12.14 原有发布内容
 
 - **词库 AI 回归唯一出网口**：个人词库的 AI 生成改走 `requestCommonAiCompletion` 与统一去向门禁，遵守 ADR-0169、`aiSiyuanOnly` 与本机 Ollama；错误映射为 `LexiconAiError`，离线草稿不会被当成成功。
 - **单装懒挂载共享路由**：只装小驴常用时按需动态加载 `lv-ai-router` chunk，不静态打进主入口；路由缺失或全部失败才回退共享 Key 网关。

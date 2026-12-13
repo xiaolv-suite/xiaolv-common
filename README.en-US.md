@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.14** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.17** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,20 @@
 
 ---
 
-## 🚀 What's New in v2026.12.14 (2026-12-11 Unified Ecosystem Version)
+## 🚀 What's New in v2026.12.17 (Ecosystem Stable: EN-wire, Config-Time Encrypted Guard & i18n Compatibility)
+
+> The unified 8-plugin stable release with a feature freeze: EN-wire (EN-01/03/04), a config-time encrypted-notebook guard, mobile interaction polish and i18n compatibility. `index.js` has only 7,183 B of ratchet headroom, so this release carries no other business-code changes.
+
+### v2026.12.17 Highlights
+
+- **EN-wire (EN-01/03/04)**: registers the read-only `common.library` health check (library landing spot and target counts; pure counts with `safeForExport:true`, no titles or bodies); the full-backup restore callback takes a `withPreMigrationSnapshot` first and fails closed when the snapshot fails; the notebook "not selectable" decision now comes from the shared `annotateNotebookOptions` (encrypted / unlocked / state), leaving only i18n copy here.
+- **Encrypted notebooks and config-time guard (OPT-08)**: during configuration, encrypted notebooks are greyed out with a Chinese reason, matching documents are not selectable, one-click library creation skips encrypted notebooks, and historical configs show a read-only hint with an `applyConfig` fallback; AI preflight lazy-mounts `lv-ai-router` before probing local Ollama and gains a 60s default timeout.
+- **Interaction and budget (OPT-08)**: Dock drag Alt/Shift and insert semantics share `buildBlockRef`/`buildEmbedBlock`; memo dates use the local date (no more wrong day between 00:00 and 08:00); `⌥⇧B` moves to `⌥⇧S` to avoid a collision; five numeric anonymous chunks get names, and `bundle-budget.json` + `check:budget` (hard/baseline+2% ratchet, zero numeric chunks, complete publish.resources) join the gates.
+- **Mobile interaction polish (OPT-11a)**: 15 `vh` values gain a `dvh` fallback (4 style files, desktop unchanged); 390-wide primary touch targets reach 44×44 under narrow-screen/coarse-pointer media queries.
+- **i18n compatibility (OPT-11b)**: `dist/i18n/` emits `zh-CN/zh_CN` and `en/en_US` (byte-identical aliases), `plugin.json` gains `zh_CN`/`en_US`/`en` keys, and the `package.zip` baseline moves to 1,526,929 B (aliases ship in the archive; hard limit stays 1,560,000).
+- **Size and gates**: `index.js` is 672,995 B against a 680,178 ratchet (7,183 B headroom, the tightest in the ecosystem); `index.css` is 51,767 B; `pnpm test` 1766/1766 and `check` / `build` / `check:budget` / `check:package` / `scan` / `check:errors` / `test:ui` all pass.
+
+### v2026.12.14 Release Content
 
 - **Lexicon AI returns to the single outbound path**: personal-lexicon AI generation now goes through `requestCommonAiCompletion` and the unified destination gate, following ADR-0169, `aiSiyuanOnly` and local Ollama; failures map to `LexiconAiError` and an offline draft is never treated as success.
 - **Lazy-mounted shared router for single-plugin installs**: when Lv Common is the only plugin installed, the `lv-ai-router` chunk is loaded on demand instead of being bundled into the main entry; the shared-key gateway is used only when the router is missing or every hop fails.
