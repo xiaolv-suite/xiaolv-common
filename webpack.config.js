@@ -124,6 +124,43 @@ module.exports = (env, argv) => {
                     extractComments: false,
                 }),
             ],
+            // OPT-08：全部异步 chunk 必须有语义名，禁止 148.js/15.js 这类数字匿名 chunk。
+            // 数字 chunk 无法写进 plugin.json.publish.resources，也无法在发版审阅里定位来源。
+            splitChunks: {
+                chunks: "async",
+                cacheGroups: {
+                    previewRenderer: {
+                        test: /src[\\/]ui[\\/]preview-renderer\.ts$/,
+                        name: "preview-renderer",
+                        enforce: true,
+                        priority: 20,
+                    },
+                    helpDialogs: {
+                        test: /src[\\/]ui[\\/](guide-dialog|starter-packs-dialog)\.ts$/,
+                        name: "help-dialogs",
+                        enforce: true,
+                        priority: 20,
+                    },
+                    csvTsvImport: {
+                        test: /src[\\/]service[\\/]csv-tsv-import\.ts$/,
+                        name: "csv-tsv-import",
+                        enforce: true,
+                        priority: 20,
+                    },
+                    espansoImport: {
+                        test: /src[\\/]service[\\/]espanso-import\.ts$/,
+                        name: "espanso-import",
+                        enforce: true,
+                        priority: 20,
+                    },
+                    espansoYaml: {
+                        test: /[\\/]js-yaml[\\/]/,
+                        name: "espanso-import",
+                        enforce: true,
+                        priority: 10,
+                    },
+                },
+            },
             // R142 P0：压缩器必须用 webpack 默认 terser。esbuild-loader 的 EsbuildPlugin
             // 会丢掉 commonjs2 的 module.exports 赋值（真实前端 "has no export"，插件静默不装载，
             // A/B 实证：同一产物手工 esbuild 保留、EsbuildPlugin 丢失）。

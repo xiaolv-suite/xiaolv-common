@@ -21,7 +21,7 @@ import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doct
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
 import {isXiaoLvHubNotebook, lvEcosystem, lvSnapshotVault, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
-import {resolveCommonAiDestination} from "../service/ai";
+import {resolveCommonAiDestination, describeCommonAiChannelBadge} from "../service/ai";
 import {openSanitizerOptionsDialog} from "./export-sanitizer-modal";
 import type {SanitizerOptions} from "../model/export-sanitizer";
 import {openSyncDiffModal} from "./sync-diff-modal";
@@ -32,6 +32,51 @@ import {openStarterPacksHubDialog} from "./starter-packs-dialog";
 import {SettingsUiContext, SetupDialogOptions} from "./settings-types";
 
 export type {SettingsUiContext, SetupDialogOptions};
+
+/** 3.9 加密本在配置期一律不可选：下拉标灰 + 中文原因（读/搜索不受影响）。 */
+export interface DecoratedNotebookOption {
+    id: string;
+    name: string;
+    encrypted: boolean;
+    disabled: boolean;
+    label: string;
+    reason: string;
+}
+
+/**
+ * 选库下拉装饰：把加密本标灰并给出原因，普通本保持原样。
+ * 纯函数，便于单测（不触碰 DOM / 内核）。
+ */
+export function decorateNotebookOptions(
+    notebooks: ReadonlyArray<{id: string; name: string}>,
+    encrypted: ReadonlyArray<{id: string; name?: string}>,
+    t: (key: string, ...args: string[]) => string,
+): DecoratedNotebookOption[] {
+    const names = new Map(encrypted.map((nb) => [nb.id, nb.name || nb.id]));
+    return notebooks.map((nb) => {
+        const isEncrypted = names.has(nb.id);
+        const reason = isEncrypted ? t("encryptedNotebookOptionReason", names.get(nb.id) || nb.name) : "";
+        return {
+            id: nb.id,
+            name: nb.name,
+            encrypted: isEncrypted,
+            disabled: isEncrypted,
+            label: isEncrypted ? `${nb.name} · ${reason}` : nb.name,
+            reason,
+        };
+    });
+}
+
+/** 文档选择器命中项：box 属于加密本 → 不可选（返回原因，空串表示可选）。 */
+export function encryptedDocPickReason(
+    box: string | undefined,
+    encrypted: ReadonlyArray<{id: string; name?: string}>,
+    t: (key: string, ...args: string[]) => string,
+): string {
+    if (!box) return "";
+    const hit = encrypted.find((nb) => nb.id === box);
+    return hit ? t("encryptedNotebookOptionReason", hit.name || hit.id) : "";
+}
 
 // 设置/首次引导是单实例浮层。入口可能同时来自命令面板、空态和移动端底栏；
 // 复用已打开的实例可避免重复点击堆积多个遮罩层，并保持焦点与当前表单状态。
@@ -511,6 +556,14 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
                 const names = cfg.notebookIds.map((id) => result.data.find((nb) => nb.id === id)?.name ?? id);
                 if (names.length) setLocation(names.join(", "));
             });
+            // 历史配置落在加密本：只读提示（不擅自改用户配置，换库由用户点「更改库」）。
+            void ctx.listEncryptedNotebooks?.().then((encrypted) => {
+                const hit = encrypted.find((nb) => cfg.notebookIds.includes(nb.id));
+                if (!hit) return;
+                statusText.textContent = `${statusText.textContent} · ${t("encryptedNotebookOptionReason", hit.name)}`;
+                statusText.classList.add("xlc-form-error");
+                statusText.dataset.xlcEncryptedConfig = "1";
+            }).catch(() => undefined);
         } else {
             const docId = cfg.containerDocIds[0];
             if (docId) void ctx.library.getDocPath(docId).then((hPath) => { if (hPath) setLocation(hPath); });
@@ -1431,7 +1484,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
     const t = ctx.t;
     let step: 1 | 2 = 1;
     let setupRevision = 0;
-    let pickedDoc: {id: string; hPath: string} | null = null;
+    let pickedDoc: {id: string; hPath: string; box?: string} | null = null;
 
     let stepsEl = buildStepsEl(1, t("setupStep1"));
     root.appendChild(stepsEl);
@@ -1453,6 +1506,17 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
     root.appendChild(recommendation);
     const existingConfig = ctx.getConfig();
     const showQuickStart = !existingConfig;
+    // 3.9 加密本：配置期只读清单（一次加载，选库/选文档/一键建库共用）。
+    // 3.8 或读取失败时为空数组 → 全部可选（fail-open，不误伤）。
+    let encryptedNotebooks: Array<{id: string; name: string}> = [];
+    const loadEncryptedNotebooks = async (): Promise<void> => {
+        try {
+            encryptedNotebooks = (await ctx.listEncryptedNotebooks?.()) ?? [];
+        } catch {
+            encryptedNotebooks = [];
+        }
+    };
+    const encryptedListPromise = loadEncryptedNotebooks();
     // 未配置用户优先读三步卡；详细变量说明留给可重复打开的完整帮助，避免首屏重复堆字。
     if (showQuickStart) usageGuide.style.display = "none";
 
@@ -1518,11 +1582,14 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
         oneClickBtn.disabled = true;
         oneClickBtn.textContent = t("saving");
         try {
+            await encryptedListPromise;
             const nbRes = await ctx.library.listNotebooks();
             const defaultDocTitle = t("setupNewDocName") || "常用内容库";
             if (nbRes.ok && nbRes.data.length > 0) {
-                const hubNb = nbRes.data.find((nb) => isXiaoLvHubNotebook(nb.name));
-                const targetNb = hubNb ?? nbRes.data[0]!;
+                const safeNotebooks = nbRes.data.filter((nb) => !encryptedNotebooks.some((enc) => enc.id === nb.id));
+                const hubNb = safeNotebooks.find((nb) => isXiaoLvHubNotebook(nb.name));
+                const targetNb = hubNb ?? safeNotebooks[0];
+                if (!targetNb) throw new Error(t("encryptedNotebookOneClickBlocked"));
                 const docRes = await ctx.library.createLibraryDoc(targetNb.id, defaultDocTitle, {
                     seedInitialDoc: true,
                     ...(hubNb ? {rootPath: "/07-小驴常用"} : {}),
@@ -1664,7 +1731,10 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
         if (!keyword) return;
         pickerList.setAttribute("aria-busy", "true");
         showDocPickerMessage(t("loading"));
-        void ctx.library.searchDocs(keyword).then((result) => {
+        void (async () => {
+            await encryptedListPromise;
+            return ctx.library.searchDocs(keyword);
+        })().then((result) => {
             if (seq !== pickerSeq) return;
             pickerList.removeAttribute("aria-busy");
             if (!result.ok || result.data.length === 0) {
@@ -1676,21 +1746,31 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
             }
             pickerList.textContent = "";
             for (const hit of result.data.slice(0, 8)) {
+                // 加密本内的文档配置期不可选（读/搜索不受影响）。
+                const blockedReason = encryptedDocPickReason(hit.box, encryptedNotebooks, t);
                 const item = document.createElement("button");
                 item.type = "button";
                 item.className = "xlc-doclist-item";
                 item.dataset.xlcControl = "setup.doc.result";
                 item.setAttribute("role", "option");
-                const isPicked = hit.id === currentDocId;
+                item.setAttribute("aria-disabled", blockedReason ? "true" : "false");
+                const isPicked = hit.id === currentDocId && !blockedReason;
                 item.setAttribute("aria-selected", isPicked ? "true" : "false");
-                item.setAttribute("aria-label", hit.hPath || hit.name || hit.id);
-                item.textContent = hit.hPath || hit.name || hit.id;
+                item.setAttribute("aria-label", (hit.hPath || hit.name || hit.id) + (blockedReason ? ` · ${blockedReason}` : ""));
+                item.textContent = (hit.hPath || hit.name || hit.id) + (blockedReason ? ` · ${blockedReason}` : "");
+                if (blockedReason) {
+                    item.classList.add("xlc-doclist-item--disabled");
+                    item.disabled = true;
+                    item.title = blockedReason;
+                    pickerList.appendChild(item);
+                    continue;
+                }
                 if (isPicked) {
-                    pickedDoc = {id: hit.id, hPath: hit.hPath};
+                    pickedDoc = {id: hit.id, hPath: hit.hPath, box: hit.box};
                     item.classList.add("xlc-doclist-item--on");
                 }
                 item.addEventListener("click", () => {
-                    pickedDoc = {id: hit.id, hPath: hit.hPath};
+                    pickedDoc = {id: hit.id, hPath: hit.hPath, box: hit.box};
                     pickerList.querySelectorAll(".xlc-doclist-item").forEach((el) => {
                         el.classList.remove("xlc-doclist-item--on");
                         el.setAttribute("aria-selected", "false");
@@ -1756,7 +1836,10 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
         nbStatus.textContent = t("setupNotebookLoading");
         retryNotebooksBtn.style.display = "none";
         retryNotebookAction = () => { void loadNotebooks(true); };
-        void ctx.library.listNotebooks().then((result) => {
+        void (async () => {
+            await encryptedListPromise;
+            return ctx.library.listNotebooks();
+        })().then((result) => {
             nbSelect.textContent = "";
             if (!result.ok) {
                 return;
@@ -1770,10 +1853,15 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
             choose.textContent = t("setupChooseNotebook");
             choose.disabled = true;
             nbSelect.appendChild(choose);
-            for (const nb of result.data) {
+            const options = decorateNotebookOptions(result.data, encryptedNotebooks, t);
+            for (const nb of options) {
                 const opt = document.createElement("option");
                 opt.value = nb.id;
-                opt.textContent = nb.name;
+                opt.textContent = nb.label;
+                // 加密本配置期不可选（3.9）：标灰 + 原因，避免「配置成功却永远存不进去」。
+                opt.disabled = nb.disabled;
+                opt.dataset.xlcEncrypted = nb.encrypted ? "1" : "0";
+                if (nb.disabled) opt.title = nb.reason;
                 nbSelect.appendChild(opt);
             }
             nbSelect.value = nbSelect.dataset.currentNotebook && result.data.some((nb) => nb.id === nbSelect.dataset.currentNotebook)
@@ -1809,6 +1897,13 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
             retryNotebooksBtn.style.display = "none";
             return;
         }
+        const selectableCount = Array.from(nbSelect.options).filter((opt) => !opt.disabled && opt.value).length;
+        if (selectableCount === 0) {
+            // 3.9 全是加密本：明确告诉用户为什么选不了（而不是留一个空下拉）。
+            nbStatus.textContent = t("setupNotebookAllEncrypted");
+            retryNotebooksBtn.style.display = "none";
+            return;
+        }
         if (modeSelect.value !== "notebook" || !selectedId) {
             nbStatus.textContent = t("setupNotebookReady");
             retryNotebooksBtn.style.display = "none";
@@ -1841,6 +1936,13 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
     };
     async function verifyNotebookHasDocs(notebookId: string): Promise<boolean> {
         if (notebookDocsChecking || !notebookId) return false;
+        // 加密本配置期直接拒绝（二次兜底：下拉已标灰，防止脚本/键盘绕过）。
+        const encrypted = encryptedNotebooks.find((nb) => nb.id === notebookId);
+        if (encrypted) {
+            notebookDocsState = "error";
+            ctx.notify("error", t("encryptedNotebookConfigBlocked", encrypted.name));
+            return false;
+        }
         notebookDocsChecking = true;
         checkedNotebookId = notebookId;
         notebookDocsState = "unchecked";
@@ -2259,6 +2361,12 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
             ctx.notify("error", t("pickDocFirst"));
             return;
         }
+        // 二次兜底：文档归属加密本时不允许保存配置（下拉已标灰，防键盘/脚本绕过）。
+        const pickedBlockedReason = encryptedDocPickReason(pickedDoc.box, encryptedNotebooks, t);
+        if (pickedBlockedReason) {
+            ctx.notify("error", t("encryptedNotebookConfigBlocked", pickedBlockedReason));
+            return;
+        }
         ctx.applyConfig({
             configVersion: CONFIG_VERSION,
             mode,
@@ -2364,6 +2472,21 @@ function buildAiSection(ctx: SettingsUiContext, root: HTMLElement): void {
     const siyuanAiLabel = resolveCommonAiDestination().label;
     aiLabel.textContent = `${t("aiSection")}（${siyuanAiLabel}）`;
     aiSec.appendChild(aiLabel);
+    // AI 通道徽标（只读）：如实显示当前实际链路，不发请求、不显示 Key。
+    const channelBadge = describeCommonAiChannelBadge();
+    const badgeRow = document.createElement("div");
+    badgeRow.className = "xlc-setting-row xlc-ai-channel-row";
+    badgeRow.dataset.xlcControl = "settings.ai.channel";
+    const badge = document.createElement("span");
+    badge.className = "xlc-badge xlc-badge--ai";
+    badge.dataset.xlcChannel = channelBadge.key;
+    badge.textContent = channelBadge.label;
+    badge.title = channelBadge.detail;
+    const badgeDetail = document.createElement("span");
+    badgeDetail.className = "xlc-form-hint";
+    badgeDetail.textContent = channelBadge.detail;
+    badgeRow.append(badge, badgeDetail);
+    aiSec.appendChild(badgeRow);
     const aiRow = (key: "enabled" | "shareContent", text: string, sub: string): HTMLInputElement => {
         const row = buildSwitchRow(text, sub, ctx.state.ai[key], (value) => {
             ctx.state.ai[key] = value;

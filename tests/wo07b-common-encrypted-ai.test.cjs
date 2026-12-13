@@ -256,7 +256,10 @@ test("WO07B-ENC-10: 常用资产专属文档创建前先过加密本准入", asy
     };
     const service = new backup.DataBackupService({library, kernelClient: kernel, config: null});
     const result = await service.createStarterPackDedicatedDoc({name: "测试包", category: "通用", itemCount: 0, markdown: ""});
-    assert.deepEqual(result, {ok: false, count: 0});
+    // OPT-08：失败原因必须透传（此前统一吞成 {ok:false,count:0}，用户只能看到「请稍后重试」）
+    assert.equal(result.ok, false);
+    assert.equal(result.count, 0);
+    assert.match(result.message ?? "", /加密本不可写入/);
     assert.equal(endpoints(kernel).includes("createDocWithMd"), false, "加密本不得创建常用资产文档");
 });
 

@@ -7,7 +7,11 @@ import {SettingsUiContext} from "../ui/settings-dialog";
 import {LIMITS, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
 import {formatAiError} from "./ai";
+import {getEncryptedNotebookGuard} from "./encrypted-notebook";
+import {isEncryptedNotebook, type NotebookAccessLike} from "../libs/lv-encrypted-notebook";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
+
+const ASSET_FETCH_TIMEOUT_MS = 15_000;
 
 function shortTitle(title: string): string {
     return title.length > 48 ? `${title.slice(0, 48)}…` : title;
@@ -45,6 +49,7 @@ export class SettingsHelper {
             registry: this.plugin.registry,
             notify: this.plugin.notify,
             applyConfig: (config: any) => this.applyConfig(config),
+            listEncryptedNotebooks: () => this.listEncryptedNotebooks(),
             persistSoon: () => this.plugin.persistSoon(),
             exportBundle: () => this.plugin.exportBundle(),
             importBundleText: (text: string, policy: any) => this.plugin.importBundleText(text, policy),
@@ -101,12 +106,74 @@ export class SettingsHelper {
         const rel = assetPath.startsWith("assets/") ? assetPath.slice("assets/".length) : "";
         const safe = !!rel && !assetPath.includes("..") && !assetPath.includes("\\") && rel.split("/").every((part) => part.length > 0);
         if (!safe) return null;
+        // 内核假死时不能让导出/捕获流程无限等待：15s 后主动放弃（返回 null 由调用方降级）。
+        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
+        const timer = controller ? setTimeout(() => controller.abort(), ASSET_FETCH_TIMEOUT_MS) : null;
         try {
-            const res = await fetch(`/api/file/getFile?path=${encodeURIComponent(assetPath)}`);
+            const res = await fetch(`/api/file/getFile?path=${encodeURIComponent(assetPath)}`, controller ? {signal: controller.signal} : undefined);
             if (!res.ok) return null;
             return new Uint8Array(await res.arrayBuffer());
         } catch {
             return null;
+        } finally {
+            if (timer !== null) clearTimeout(timer);
+        }
+    }
+
+    /** 3.9 加密本只读清单：配置期把加密本标灰并给出原因；3.8/取不到清单一律空数组（fail-open）。 */
+    async listEncryptedNotebooks(): Promise<Array<{id: string; name: string}>> {
+        const kernel = this.plugin.kernelClient;
+        if (!kernel) return [];
+        try {
+            const data = await kernel.request<{notebooks?: unknown} | Array<Record<string, unknown>>>("lsNotebooks", {});
+            const rows: Array<Record<string, unknown>> = Array.isArray(data)
+                ? data
+                : Array.isArray((data as {notebooks?: unknown} | null)?.notebooks)
+                    ? ((data as {notebooks: Array<Record<string, unknown>>}).notebooks)
+                    : [];
+            return rows
+                .filter((raw) => typeof raw?.id === "string" && String(raw.id).trim().length > 0)
+                .map((raw) => ({
+                    id: String(raw.id).trim(),
+                    name: typeof raw.name === "string" ? raw.name : String(raw.id),
+                    encrypted: raw.encrypted === true,
+                    unlocked: raw.unlocked === true,
+                    state: typeof raw.state === "string" ? raw.state : undefined,
+                } satisfies NotebookAccessLike))
+                .filter((nb) => isEncryptedNotebook(nb))
+                .map((nb) => ({id: nb.id, name: nb.name}));
+        } catch {
+            return [];
+        }
+    }
+
+    /**
+     * 配置期加密本提示：配置落点落在加密本时给出可读原因（不改写、不回滚用户配置）。
+     * 真正的「不可选」在选库/选文档 UI 层完成；这里兜住历史配置与右键「设为此库」等旁路。
+     */
+    async warnIfConfigEncrypted(config: LibraryConfig): Promise<boolean> {
+        const targets = config.mode === "notebook" ? config.notebookIds : config.containerDocIds;
+        if (!targets || targets.length === 0) return false;
+        const t = this.plugin.i18nFn();
+        const encrypted = await this.listEncryptedNotebooks();
+        if (encrypted.length > 0) {
+            const names = new Map(encrypted.map((nb) => [nb.id, nb.name]));
+            const hit = config.mode === "notebook" ? targets.find((id) => names.has(id)) : undefined;
+            if (hit) {
+                this.plugin.notify("error", t("encryptedNotebookConfigBlocked", names.get(hit) || hit));
+                return true;
+            }
+        }
+        if (config.mode === "notebook") return false;
+        // 文档模式：文档 → 祖先进而归属加密本；用块归属判定，避免只看 notebook id。
+        try {
+            const guard = getEncryptedNotebookGuard(this.plugin.kernelClient);
+            const result = await guard.gate.checkBlocks(targets);
+            if (result.ok) return false;
+            this.plugin.notify("error", t("encryptedNotebookConfigBlocked", result.names[0] || result.notebookIDs[0] || ""));
+            return true;
+        } catch {
+            return false;
         }
     }
 
@@ -122,6 +189,8 @@ export class SettingsHelper {
                 ? this.plugin.i18nFn()("reindexTruncated", String(LIMITS.maxItems))
                 : this.plugin.i18nFn()("reindexDone", String(idx.entries.length)));
         }).catch((err: any) => this.plugin.notify("error", this.plugin.i18nFn()("kernelError", toErrorMessage(err))));
+        // 落盘后仍提示加密本（历史配置 / 右键旁路）：用户第一次写入前就知道原因。
+        void this.warnIfConfigEncrypted(config).catch(() => undefined);
     }
 
     async openEditDialog(item: CommonItem): Promise<void> {

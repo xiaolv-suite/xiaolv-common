@@ -36,7 +36,8 @@ test("UI/UX Pro Max · 备选文档清单 listbox 角色、option 语义与垂�
     // 3. 单项 option 角色与 aria-selected 状态
     assert.match(settingsTs, /item\.setAttribute\("role",\s*"option"\);/);
     assert.match(settingsTs, /item\.setAttribute\("aria-selected",\s*isPicked \? "true" : "false"\);/);
-    assert.match(settingsTs, /item\.setAttribute\("aria-label",\s*hit\.hPath \|\| hit\.name \|\| hit\.id\);/);
+    // OPT-08：加密本文档也要给出可读原因，aria-label 在路径后追加原因（普通本文档行为不变）
+    assert.match(settingsTs, /item\.setAttribute\("aria-label",\s*\(hit\.hPath \|\| hit\.name \|\| hit\.id\)/);
 });
 
 test("UI/UX Pro Max · 新建库文档表单与两步向导操作按钮可访问属性与键盘快捷提交", () => {

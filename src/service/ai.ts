@@ -141,6 +141,43 @@ export function describeCommonAiRoute(): string {
         : "shared-key-only: 未检测到小驴 AI 路由，仅走共享 Key 网关（user_custom）；需要共享 Key，不调用思源内置 AI";
 }
 
+export interface CommonAiChannelBadge {
+    key: "siyuan-only" | "shared-router" | "shared-key";
+    /** 徽标主文案（中文，设置页直接显示）。 */
+    label: string;
+    /** 首跳与出机口径（只读推导，不发任何请求）。 */
+    detail: string;
+}
+
+/**
+ * 设置页 AI 通道徽标：只读推导当前路由形态，不发请求、不读 Key 明文。
+ * 三种形态与真实出网口一致：仅思源本体 AI / 生态共享路由 / 仅共享 Key。
+ */
+export function describeCommonAiChannelBadge(): CommonAiChannelBadge {
+    const siyuanOnly = getLvEcosystemToggles().aiSiyuanOnly === true;
+    const router = getSharedAiRouterBridge();
+    const dest = resolveCommonAiDestination(siyuanOnly ? "siyuan" : "auto");
+    if (siyuanOnly) {
+        return {
+            key: "siyuan-only",
+            label: "仅思源本体 AI",
+            detail: `不回退外部通道 · ${dest.label}`,
+        };
+    }
+    if (router) {
+        return {
+            key: "shared-router",
+            label: "生态共享路由",
+            detail: `首跳思源内置 AI → 共享 Key / 本地 Ollama · ${dest.label}`,
+        };
+    }
+    return {
+        key: "shared-key",
+        label: "仅共享 Key",
+        detail: `不调用思源内置 AI；单装首次请求自动尝试挂载路由 · ${dest.label}`,
+    };
+}
+
 /** 是否已有可用的自配/共享 Key 配置（只读判断，不发请求） */
 function hasUserCustomConfig(): boolean {
     const cfg = lvAi.getConfig();
@@ -223,6 +260,25 @@ function mapSharedRouterFailure(error: unknown): AiUnavailableError {
     return new AiUnavailableError("transport");
 }
 
+/** 补全默认超时：路由/网关挂死时不再让等待卡片无限转圈（调用方自带 signal 时以调用方为准）。 */
+export const AI_REQUEST_TIMEOUT_MS = 60_000;
+
+interface AiCompletionDeadline {
+    signal: AbortSignal;
+    expired: () => boolean;
+    clear: () => void;
+}
+
+function createAiCompletionDeadline(ms: number = AI_REQUEST_TIMEOUT_MS): AiCompletionDeadline {
+    const controller = new AbortController();
+    const timer = setTimeout(() => controller.abort(), ms);
+    return {
+        signal: controller.signal,
+        expired: () => controller.signal.aborted,
+        clear: () => clearTimeout(timer),
+    };
+}
+
 /**
  * 统一补全入口（唯一出网口）：
  * 1) 共享路由 chat（思源内置 AI → 自配 Key → 本地 Ollama，aiSiyuanOnly 由路由自身硬限制）；
@@ -231,6 +287,21 @@ function mapSharedRouterFailure(error: unknown): AiUnavailableError {
  */
 export async function requestCommonAiCompletion(req: CommonAiChatRequest): Promise<string> {
     if (req.signal?.aborted) throw new AiUnavailableError("cancelled");
+    const deadline = req.signal ? null : createAiCompletionDeadline();
+    try {
+        return await requestCommonAiCompletionWithDeadline(deadline ? {...req, signal: deadline.signal} : req);
+    } catch (err) {
+        // 内部超时只表现为 abort：对外必须报 timeout，不能伪装成用户取消。
+        if (deadline?.expired() && err instanceof AiUnavailableError && err.reason === "cancelled") {
+            throw new AiUnavailableError("timeout");
+        }
+        throw err;
+    } finally {
+        deadline?.clear();
+    }
+}
+
+async function requestCommonAiCompletionWithDeadline(req: CommonAiChatRequest): Promise<string> {
     const router = await ensureCommonSharedAiRouter();
     const siyuanOnly = getLvEcosystemToggles().aiSiyuanOnly === true;
     let routerFailure: unknown = null;
@@ -487,7 +558,7 @@ export class AiAssistant {
      * 可用性预检：未启用 → disabled；思源内置模型 / 共享 Key / 本地 Ollama 都不可用 → not-configured。
      * 只做轻量探测（listModels + Ollama 端口），绝不为了预检发付费补全请求。
      */
-    async preflight(): Promise<{ok: true} | {ok: false; reason: "disabled" | "not-configured" | "transport"}> {
+    async preflight(resolveRouter: () => Promise<SharedAiRouterLike | null> = ensureCommonSharedAiRouter): Promise<{ok: true} | {ok: false; reason: "disabled" | "not-configured" | "transport"}> {
         if (!this.settings.enabled) return {ok: false, reason: "disabled"};
         const siyuanReady = await (async () => {
             try {
@@ -500,7 +571,16 @@ export class AiAssistant {
         if (siyuanReady) return {ok: true};
         if (getLvEcosystemToggles().aiSiyuanOnly === true) return {ok: false, reason: "not-configured"};
         if (hasUserCustomConfig()) return {ok: true};
-        const router = getSharedAiRouterBridge();
+        // preflight 是「能不能用」的唯一预检入口：单装宿主里路由还没挂载时，
+        // 必须与真实补全一样先懒挂载 lv-ai-router，否则本地 Ollama 永远探测不到（假红）。
+        let router = getSharedAiRouterBridge();
+        if (!router) {
+            try {
+                router = await resolveRouter();
+            } catch {
+                router = null;
+            }
+        }
         if (router?.probeTier3) {
             try {
                 const probe = await router.probeTier3();

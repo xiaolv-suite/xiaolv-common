@@ -162,7 +162,7 @@ test("DockView Phase 2: Category tree folding, advanced drag-and-drop modifiers,
             summary: "纳税人识别号: 911101...",
             itemType: "text",
             category: "商务合作",
-            targetBlockId: "20260101000000-block1",
+            targetBlockId: "20260101000000-block1x",
         },
         {
             id: "item-2",
@@ -234,18 +234,18 @@ test("DockView Phase 2: Category tree folding, advanced drag-and-drop modifiers,
 
         // 3.1 普通拖拽 -> 完整正文（不允许回退到 summary）
         let mockTransfer = { data: {}, setData(k, v) { this.data[k] = v; } };
-        firstRow.dispatchEvent({ type: "dragstart", dataTransfer: mockTransfer, altKey: false, shiftKey: false });
+        firstRow.dispatchEvent({ type: "dragstart", dataTransfer: mockTransfer, altKey: false, shiftKey: false, preventDefault() {} });
         assert.equal(mockTransfer.data["text/plain"], "预览正文");
 
         // 3.2 Alt 键拖拽 -> 思源块引用语法
         mockTransfer = { data: {}, setData(k, v) { this.data[k] = v; } };
-        firstRow.dispatchEvent({ type: "dragstart", dataTransfer: mockTransfer, altKey: true, shiftKey: false });
-        assert.ok(mockTransfer.data["text/plain"].startsWith("((20260101000000-block1"));
+        firstRow.dispatchEvent({ type: "dragstart", dataTransfer: mockTransfer, altKey: true, shiftKey: false, preventDefault() {} });
+        assert.ok(mockTransfer.data["text/plain"].startsWith("((20260101000000-block1x"));
 
         // 3.3 Shift 键拖拽 -> 思源嵌入块语法
         mockTransfer = { data: {}, setData(k, v) { this.data[k] = v; } };
-        firstRow.dispatchEvent({ type: "dragstart", dataTransfer: mockTransfer, altKey: false, shiftKey: true });
-        assert.ok(mockTransfer.data["text/plain"].startsWith("{{select * from blocks where id='20260101000000-block1'"));
+        firstRow.dispatchEvent({ type: "dragstart", dataTransfer: mockTransfer, altKey: false, shiftKey: true, preventDefault() {} });
+        assert.ok(mockTransfer.data["text/plain"].startsWith("{{select * from blocks where id='20260101000000-block1x'"));
 
         // 4. 验证右键上下文菜单
         let menuPrevented = false;

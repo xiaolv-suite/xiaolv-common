@@ -10,7 +10,7 @@
  */
 
 import {SearchEntry, SearchQuery, findExactAliasMatch, findExactShortcodeMatch} from "../model/search";
-import {InsertMode} from "../model/actions";
+import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
 import {formatKernelErrorForUser} from "../model/errors";
 import {lvNotify, lvSurfaceStack} from "../libs/lv-notice-kit";
 // DL2 阶段0：生态外观偏好自举（导入即写 data-lv-* 全局属性并订阅偏好广播）
@@ -29,6 +29,47 @@ function escapeDockHtml(raw: string): string {
         .replace(/>/g, "&gt;")
         .replace(/"/g, "&quot;")
         .replace(/'/g, "&#39;");
+}
+
+export interface DockDragPayload {
+    /** 写入 dataTransfer 的 Markdown；空串表示放弃本次拖拽。 */
+    markdown: string;
+    /** 用户可见回执（块引用/嵌入）。 */
+    notice: string;
+    kind: "ref" | "embed" | "body" | "none";
+}
+
+/**
+ * Dock 拖拽载荷（纯函数，便于单测）：
+ * - Alt → 块引用 `((id 'anchor'))`，锚文本统一走 buildBlockRef 的单引号/反斜杠转义；
+ * - Shift → 同步嵌入块 `{{select * from blocks where id='...'}}`；
+ * - 普通 → 完整正文（由调用方回填 cached body，取不到时拒绝拖拽）。
+ * 块 ID 非法时 buildBlockRef/buildEmbedBlock 抛错，这里统一降级为放弃拖拽而不是写出坏语法。
+ */
+export function buildDockDragPayload(
+    entry: {title?: string; targetBlockId?: string; sourceBlockId?: string; blockId?: string; id?: string},
+    modifiers: {altKey?: boolean; shiftKey?: boolean},
+    cachedBody?: string,
+): DockDragPayload {
+    const targetId = entry.targetBlockId || entry.sourceBlockId || entry.blockId || entry.id || "";
+    if (modifiers.altKey) {
+        if (!targetId) return {markdown: "", notice: "", kind: "none"};
+        try {
+            return {markdown: buildBlockRef(targetId, entry.title || "引用"), notice: "已拖出块引用链接", kind: "ref"};
+        } catch {
+            return {markdown: "", notice: "该条目没有可引用的思源块", kind: "none"};
+        }
+    }
+    if (modifiers.shiftKey) {
+        if (!targetId) return {markdown: "", notice: "", kind: "none"};
+        try {
+            return {markdown: buildEmbedBlock(targetId), notice: "已拖出同步嵌入块", kind: "embed"};
+        } catch {
+            return {markdown: "", notice: "该条目没有可嵌入的思源块", kind: "none"};
+        }
+    }
+    if (!cachedBody) return {markdown: "", notice: "完整正文加载中，请稍后再拖拽", kind: "none"};
+    return {markdown: cachedBody, notice: "", kind: "body"};
 }
 
 export interface DockViewDeps {
@@ -646,30 +687,16 @@ export class DockView {
         // 用它回退会把截断/失真的内容静默写进正文。取不到完整正文时宁可阻止本次拖拽并提示。
         row.draggable = true;
         row.addEventListener("dragstart", (e) => {
-            const targetId = entry.targetBlockId || entry.sourceBlockId || entry.blockId || entry.id;
-            let dragPayload = "";
-            if (e.altKey && targetId) {
-                dragPayload = `((${targetId} '${entry.title || "引用"}'))`;
-                this.deps.notify?.("info", "已拖出块引用链接");
-            } else if (e.shiftKey && targetId) {
-                dragPayload = `{{select * from blocks where id='${targetId}'}}`;
-                this.deps.notify?.("info", "已拖出同步嵌入块");
-            } else {
-                const cached = this.fullBodyCache.get(entry.id);
-                if (!cached) {
-                    e.preventDefault();
-                    prefetchFullBody();
-                    this.deps.notify?.("info", "完整正文加载中，请稍后再拖拽");
-                    return;
-                }
-                dragPayload = cached;
-            }
-            if (!dragPayload) {
+            const payload = buildDockDragPayload(entry, {altKey: e.altKey, shiftKey: e.shiftKey}, this.fullBodyCache.get(entry.id));
+            if (!payload.markdown) {
                 e.preventDefault();
+                if (payload.kind === "none" && !this.fullBodyCache.has(entry.id)) prefetchFullBody();
+                if (payload.notice) this.deps.notify?.("info", payload.notice);
                 return;
             }
-            e.dataTransfer?.setData("text/plain", dragPayload);
-            e.dataTransfer?.setData("text/siyuan", dragPayload);
+            if (payload.notice) this.deps.notify?.("info", payload.notice);
+            e.dataTransfer?.setData("text/plain", payload.markdown);
+            e.dataTransfer?.setData("text/siyuan", payload.markdown);
         });
 
         // 右键上下文菜单 (F3)

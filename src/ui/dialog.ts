@@ -17,6 +17,7 @@ import {formatKernelErrorForUser, toErrorMessage} from "../model/errors";
 import {SearchEntry, SearchQuery, splitSearchTokens, findExactAliasMatch, findExactShortcodeMatch, parseSearchPrefix, extractHighlightKeywords} from "../model/search";
 import {BatchTagCategoryPatch, BatchOperationReceipt} from "../model/batch-ops";
 import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
+import {formatLocalDate} from "../model/date-utils";
 import {resolveCommonAiDestination, TransformKind} from "../service/ai";
 import {ProviderRow} from "../model/provider-section";
 import {AskField, askFieldTag, hasCursorToken, listAskFields, listSnippetRefs, expandAsks, applyAskDefaults, LiteralVault, stripCursorToken, stripAllVariables, hasDynamicMacros, expandMacroPreview} from "../model/variables";
@@ -218,9 +219,9 @@ export interface DialogDeps {
     /** 重置单条条目使用频次（ADR 0045 / T-0072） */
     resetItemUsage?: (itemId: string) => boolean;
     /** 一键极速灌入开箱即用行业套件（CAND-034 / TODO-FEAT-029） */
-    importStarterPackDirect?: (markdown: string) => Promise<{ok: boolean; count: number}>;
+    importStarterPackDirect?: (markdown: string) => Promise<{ok: boolean; count: number; message?: string}>;
     /** 在思源笔记本创建开箱套件专属文档并纳管（CAND-040 / TODO-FEAT-035） */
-    createStarterPackDedicatedDoc?: (pack: StarterPackMeta) => Promise<{ok: boolean; count: number; docId?: string; hPath?: string}>;
+    createStarterPackDedicatedDoc?: (pack: StarterPackMeta) => Promise<{ok: boolean; count: number; docId?: string; hPath?: string; message?: string}>;
     /** 手动新建条目（移动端「＋ 新建」入口） */
     newItem: (titleCandidate?: string) => void;
     /** 从文本快速创建草稿（拖拽放置 / 面板非输入区快捷粘贴，ADR 0034 / T-0061） */
@@ -428,7 +429,8 @@ export class CommonSearchDialog {
 
     constructor(private readonly deps: DialogDeps) {
         if (deps.density) this.density = deps.density;
-        if (deps.miniMode !== undefined) this.miniMode = deps.miniMode;
+        // 移动端护栏：历史偏好/全局快捷可能把 miniMode 带进手机端，迷你单列在移动端是坏形态。
+        if (deps.miniMode !== undefined) this.miniMode = deps.miniMode && !deps.isMobile();
         if (deps.miniPosition) this.miniPosition = deps.miniPosition;
         if (deps.miniCollapsed !== undefined) this.miniCollapsed = deps.miniCollapsed;
         if (deps.clipPanelCollapsed !== undefined) this.clipPanelCollapsed = deps.clipPanelCollapsed;
@@ -4348,7 +4350,8 @@ export class CommonSearchDialog {
                         memoBtn.textContent = "…";
                         const content = entry.summary || entry.title || "";
                         const cleanTitle = content.replace(/\s+/g, " ").slice(0, 50).trim();
-                        const todayStr = new Date().toISOString().slice(0, 10);
+                        // 本地日期（0–8 点北京凌晨不能再落成昨天）：统一走 formatLocalDate。
+                        const todayStr = formatLocalDate();
                         const ok = await callBridge<any, boolean>(
                             "home",
                             "addMemo",
@@ -4706,12 +4709,12 @@ export class CommonSearchDialog {
                                 } else {
                                     installBtn.disabled = false;
                                     installBtn.textContent = `＋ 装入 (${pack.itemCount}项)`;
-                                    this.deps.notify?.("error", "装入失败，请稍后重试");
+                                    this.deps.notify?.("error", `装入失败：${res.message || "请稍后重试"}`);
                                 }
-                            } catch {
+                            } catch (err) {
                                 installBtn.disabled = false;
                                 installBtn.textContent = `＋ 装入 (${pack.itemCount}项)`;
-                                this.deps.notify?.("error", "装入失败，请稍后重试");
+                                this.deps.notify?.("error", `装入失败：${err instanceof Error ? err.message : "请稍后重试"}`);
                             }
                         });
 
@@ -4926,11 +4929,12 @@ export class CommonSearchDialog {
                         } else {
                             installBtn.disabled = false;
                             installBtn.textContent = "🚀 一键装入到我的常用库";
-                            this.deps.notify?.("error", "装入失败，请稍后重试");
+                            this.deps.notify?.("error", `装入失败：${res.message || "请稍后重试"}`);
                         }
-                    } catch {
+                    } catch (err) {
                         installBtn.disabled = false;
                         installBtn.textContent = "🚀 一键装入到我的常用库";
+                        this.deps.notify?.("error", `装入失败：${err instanceof Error ? err.message : "请稍后重试"}`);
                     }
                 }
             });
@@ -9829,6 +9833,11 @@ export class CommonSearchDialog {
     }
 
     public toggleMiniMode(): boolean {
+        // 移动端护栏：迷你单列只对桌面生效，手机端点了也不进入（避免窄屏二次压缩）。
+        if (this.deps.isMobile()) {
+            this.deps.notify?.("info", "移动端使用全屏单列，无需迷你模式");
+            return this.miniMode;
+        }
         this.miniMode = !this.miniMode;
         this.applyMiniMode();
         this.deps.onMiniModeChange?.(this.miniMode);

@@ -84,7 +84,9 @@ export function setupPluginCommands(plugin: XiaolvCommonPluginContext): void {
     });
     plugin.addCommand({
         langKey: "captureBlock",
-        hotkey: "⌥⇧B",
+        // 避开 ⌥⇧B（思源生态里被第三方插件占用为「复制文档为标准 Markdown」，真机会劫持）。
+        // 改用 ⌥⇧S（Save）：思源原生快捷键表与 8 仓现有默认键均无冲突。
+        hotkey: "⌥⇧S",
         callback: () => void plugin.captureCoordinator.captureCurrentBlock(),
     });
     plugin.addCommand({

@@ -20,9 +20,9 @@ import {parseMarkdownPack} from "../service/import-markdown";
 export interface StarterPacksHubDeps {
     t: (key: string, ...args: string[]) => string;
     notify?: (type: "info" | "error", message: string) => void;
-    importStarterPackDirect: (markdown: string) => Promise<{ok: boolean; count: number}>;
+    importStarterPackDirect: (markdown: string) => Promise<{ok: boolean; count: number; message?: string}>;
     /** 在思源笔记本创建专属结构化文档并纳管（CAND-040 / TODO-FEAT-035） */
-    createStarterPackDedicatedDoc?: (pack: StarterPackMeta) => Promise<{ok: boolean; count: number; docId?: string; hPath?: string}>;
+    createStarterPackDedicatedDoc?: (pack: StarterPackMeta) => Promise<{ok: boolean; count: number; docId?: string; hPath?: string; message?: string}>;
     onImportSuccess?: () => void;
 }
 
@@ -239,12 +239,12 @@ export function openStarterPacksHubDialog(deps: StarterPacksHubDeps): Dialog {
                 } else {
                     installBtn.disabled = false;
                     installBtn.textContent = `＋ 一键启用 (${pack.itemCount}项)`;
-                    deps.notify?.("error", "装入失败，请稍后重试");
+                    deps.notify?.("error", `装入失败：${res.message || "请稍后重试"}`);
                 }
-            } catch {
+            } catch (err) {
                 installBtn.disabled = false;
                 installBtn.textContent = `＋ 一键启用 (${pack.itemCount}项)`;
-                deps.notify?.("error", "装入失败，请稍后重试");
+                deps.notify?.("error", `装入失败：${err instanceof Error ? err.message : "请稍后重试"}`);
             }
         });
 
@@ -267,12 +267,12 @@ export function openStarterPacksHubDialog(deps: StarterPacksHubDeps): Dialog {
                     } else {
                         createDocBtn.disabled = false;
                         createDocBtn.textContent = "📁 新建专属文档";
-                        deps.notify?.("error", "文档创建失败，请检查笔记本状态");
+                        deps.notify?.("error", `文档创建失败：${res.message || "请检查笔记本状态"}`);
                     }
-                } catch {
+                } catch (err) {
                     createDocBtn.disabled = false;
                     createDocBtn.textContent = "📁 新建专属文档";
-                    deps.notify?.("error", "文档创建失败，请检查笔记本状态");
+                    deps.notify?.("error", `文档创建失败：${err instanceof Error ? err.message : "请检查笔记本状态"}`);
                 }
             });
             cardActs.append(previewBtn, installBtn, createDocBtn);

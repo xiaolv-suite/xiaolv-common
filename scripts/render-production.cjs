@@ -384,11 +384,18 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
             const btn = document.querySelector("[data-xlc-control='settings.health.run']");
             return !!btn && (document.body.textContent || "").includes("条目健康体检中心");
         })(),
+        // OPT-08：AI 通道徽标（只读三态）必须存在且有可见文案
+        aiChannelBadge: (() => {
+            const row = document.querySelector("[data-xlc-control='settings.ai.channel']");
+            const badge = row?.querySelector(".xlc-badge--ai");
+            return !!badge && (badge.textContent ?? "").length > 0
+                && /shared-router|shared-key|siyuan-only/.test(badge.dataset.xlcChannel ?? "");
+        })(),
     }));
     if (Object.values(settingsAssertions).some((v) => !v)) {
         throw new Error("settings smoke failed: " + JSON.stringify(settingsAssertions));
     }
-    console.log("  smoke ✓ settings: 13 assertions");
+    console.log("  smoke ✓ settings: 14 assertions");
     await page.screenshot({path: path.join(OUT, "production-settings-light.png")});
 
     // ── R432 UI 缺陷回归门禁（R431 五项修复的离线视觉断言，防止同类回归） ──

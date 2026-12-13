@@ -16,6 +16,8 @@ export interface SettingsUiContext {
     registry: ProviderRegistry;
     notify(kind: "info" | "error", message: string): void;
     applyConfig(config: LibraryConfig): void;
+    /** 3.9 加密本只读清单（配置期禁用加密本；3.8/取不到时返回空数组）。 */
+    listEncryptedNotebooks?(): Promise<Array<{id: string; name: string}>>;
     persistSoon(): void;
     exportBundle(): Promise<string>;
     importBundleText(text: string, policy: ConflictPolicy): Promise<ImportReceipt>;

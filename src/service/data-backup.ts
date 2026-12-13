@@ -7,7 +7,7 @@ import {EXPORT_SCHEMA_VERSION, PROTOCOL_NAME, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
 import {pushDiagError} from "../libs/lv-notice-kit";
 import {resolveTargetHPath} from "./commands";
-import {assertNotebookWritable} from "./encrypted-notebook";
+import {assertNotebookWritable, getEncryptedNotebookGuard} from "./encrypted-notebook";
 import type {StarterPackMeta} from "./prompt-pack";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
@@ -50,40 +50,57 @@ export class DataBackupService {
         return importMarkdownBundle(library, items, policy);
     }
 
-    async importStarterPackDirect(markdown: string): Promise<{ok: boolean; count: number}> {
+    async importStarterPackDirect(markdown: string): Promise<{ok: boolean; count: number; message?: string}> {
         const library = this.plugin.library;
-        if (!library) return {ok: false, count: 0};
+        if (!library) return {ok: false, count: 0, message: "library unavailable"};
         try {
             const {parseMarkdownPack} = await import(/* webpackChunkName: "import-markdown" */ "./import-markdown");
             const parsed = parseMarkdownPack(markdown);
-            if (parsed.items.length === 0) return {ok: false, count: 0};
+            if (parsed.items.length === 0) return {ok: false, count: 0, message: "empty pack"};
             const receipt = await this.importMarkdownItems(parsed.items, "skip");
             if (receipt.created > 0 || receipt.skipped > 0 || receipt.failed === 0) {
                 await library.ensureIndex(0);
                 this.plugin.notifyExternalDataChange();
                 return {ok: true, count: receipt.created || receipt.total};
             }
-            return {ok: false, count: 0};
-        } catch {
-            return {ok: false, count: 0};
+            return {ok: false, count: 0, message: `import failed: ${receipt.failed}/${receipt.total}`};
+        } catch (err) {
+            // 透传真实原因（加密本拒绝 / 解析失败 / 内核错误），不再统一吞成「稍后重试」。
+            pushDiagError({source: "xiaolv-common.data-backup", message: `模板包装入失败：${toErrorMessage(err)}`});
+            return {ok: false, count: 0, message: toErrorMessage(err)};
         }
     }
 
-    async createStarterPackDedicatedDoc(pack: StarterPackMeta): Promise<{ok: boolean; count: number; docId?: string; hPath?: string}> {
+    async createStarterPackDedicatedDoc(pack: StarterPackMeta): Promise<{ok: boolean; count: number; docId?: string; hPath?: string; message?: string}> {
         const library = this.plugin.library;
         const kernelClient = this.plugin.kernelClient;
-        if (!library || !kernelClient) return {ok: false, count: 0};
+        if (!library || !kernelClient) return {ok: false, count: 0, message: "library unavailable"};
         try {
             const nbReceipt = await library.listNotebooks();
             if (!nbReceipt.ok || nbReceipt.data.length === 0) {
-                return {ok: false, count: 0};
+                return {ok: false, count: 0, message: "no notebook"};
             }
-            const hubNb = nbReceipt.data.find((n: any) => /^(🐴\s*)?小驴(生态|空间|笔记本)/.test(n.name || ""));
+            // 配置期加密本准入：目标笔记本在写入前就排掉，避免用户看到「文档创建失败，请检查笔记本状态」。
+            let writable = nbReceipt.data;
+            try {
+                const guard = getEncryptedNotebookGuard(kernelClient);
+                const check = await guard.gate.checkNotebooks(nbReceipt.data.map((n) => n.id));
+                if (!check.ok) {
+                    const blocked = new Set(check.notebookIDs);
+                    writable = nbReceipt.data.filter((n) => !blocked.has(n.id));
+                }
+            } catch {
+                // 取不到清单/归属时维持 fail-open（与写入 gate 一致）。
+            }
+            if (writable.length === 0) {
+                return {ok: false, count: 0, message: `${nbReceipt.data[0]?.name ?? ""}：加密本不可写入`};
+            }
+            const hubNb = writable.find((n: any) => /^(🐴\s*)?小驴(生态|空间|笔记本)/.test(n.name || ""));
             const cfg = this.plugin.config;
             const configuredNbId = cfg?.mode === "notebook" ? cfg.notebookIds?.[0] : undefined;
-            const validConfiguredNb = configuredNbId && nbReceipt.data.some((n: any) => n.id === configuredNbId) ? configuredNbId : undefined;
-            const targetNotebookId = validConfiguredNb || hubNb?.id || nbReceipt.data[0]!.id;
-            const targetNbMeta = nbReceipt.data.find((n: any) => n.id === targetNotebookId);
+            const validConfiguredNb = configuredNbId && writable.some((n: any) => n.id === configuredNbId) ? configuredNbId : undefined;
+            const targetNotebookId = validConfiguredNb || hubNb?.id || writable[0]!.id;
+            const targetNbMeta = writable.find((n: any) => n.id === targetNotebookId);
             const isHubNb = Boolean(targetNbMeta && /^(🐴\s*)?小驴(生态|空间|笔记本)/.test(targetNbMeta.name || ""));
             const docTitle = `常用资产 · ${pack.name}`;
             const targetHPath = resolveTargetHPath(docTitle, isHubNb);
@@ -100,10 +117,11 @@ export class DataBackupService {
                 this.plugin.notifyExternalDataChange();
                 return {ok: true, count: pack.itemCount, docId: res, hPath: targetHPath};
             }
-            return {ok: false, count: 0};
+            return {ok: false, count: 0, message: "createDocWithMd returned empty"};
         } catch (err) {
+            // 透传真实原因（加密本拒绝含库名 / 内核权限 / 路径冲突），让 UI 能给出可行动提示。
             pushDiagError({source: "xiaolv-common.data-backup", message: toErrorMessage(err)});
-            return {ok: false, count: 0};
+            return {ok: false, count: 0, message: toErrorMessage(err)};
         }
     }
 

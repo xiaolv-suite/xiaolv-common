@@ -24,6 +24,7 @@
     "check:viewport": "node scripts/check-viewport-actions.cjs",
     "check:changelog": "node scripts/check-changelog.cjs",
     "check:package": "node scripts/check-package.cjs",
+    "check:budget": "node scripts/check-budget.cjs",
     "it:kernel": "node scripts/integration-kernel.cjs",
     "test:scale": "node scripts/scale-test.cjs --n 500",
     "benchmark": "node scripts/benchmark-resource-performance.cjs",

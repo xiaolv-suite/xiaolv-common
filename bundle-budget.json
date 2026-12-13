@@ -1,0 +1,18 @@
+{
+  "schemaVersion": 1,
+  "ratchetPercent": 2,
+  "files": {
+    "dist/index.js": {
+      "baselineBytes": 666841,
+      "hardBytes": 700000
+    },
+    "dist/index.css": {
+      "baselineBytes": 524770,
+      "hardBytes": 545000
+    },
+    "package.zip": {
+      "baselineBytes": 1465179,
+      "hardBytes": 1560000
+    }
+  }
+}
