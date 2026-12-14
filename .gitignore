@@ -6,6 +6,7 @@ dist-backup*/
 tests/.build/
 *.log
 .DS_Store
+.artifacts/
 
 .mimosa/
 prep-r*.tmp

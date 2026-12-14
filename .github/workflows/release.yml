@@ -14,6 +14,9 @@ jobs:
     steps:
       - name: Checkout code
         uses: actions/checkout@v4
+        with:
+          # GH2：标签↔提交核对需要完整 tag 引用，浅克隆拿不到注解标签。
+          fetch-depth: 0
 
       - name: Install pnpm
         uses: pnpm/action-setup@v4
@@ -42,6 +45,10 @@ jobs:
       - name: Package SHA-256 sidecar
         run: sha256sum package.zip > package.zip.sha256
 
+      # GH2：构建完成后立即落构建记录（tag + commit + dist 全量哈希 + zip 中央目录）。
+      - name: Record release provenance (tag/commit/artifact hashes)
+        run: node scripts/release-provenance.mjs record --tag "${GITHUB_REF_NAME}" --commit "${GITHUB_SHA}"
+
       - name: Quality Gates
         run: |
           pnpm run check
@@ -56,6 +63,10 @@ jobs:
         id: notes
         run: node scripts/extract-release-notes.cjs "${GITHUB_REF_NAME#v}"
 
+      # GH2：发布前显式比对标签↔清单↔提交↔构建记录↔package.zip SHA-256，任一不符即停。
+      - name: Verify release provenance (tag/version/commit/package SHA-256)
+        run: node scripts/release-provenance.mjs verify --tag "${GITHUB_REF_NAME}" --commit "${GITHUB_SHA}"
+
       - name: Create GitHub Release
         uses: softprops/action-gh-release@v2
         with:
@@ -65,6 +76,7 @@ jobs:
           files: |
             package.zip
             package.zip.sha256
+            .artifacts/release-provenance.json
           draft: false
           prerelease: false
         env:

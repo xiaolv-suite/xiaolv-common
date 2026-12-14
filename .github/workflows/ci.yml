@@ -24,6 +24,9 @@ jobs:
       - name: 安装依赖
         run: pnpm install --ignore-scripts
 
+      - name: Release provenance verifier self-test
+        run: node scripts/release-provenance.mjs selftest
+
       - name: 安装 Chromium（UI 冒烟用）
         run: pnpm exec playwright install --with-deps chromium
 
@@ -48,6 +51,12 @@ jobs:
 
       - name: 发布包结构检查
         run: pnpm run check:package
+
+      # GH2 dry run：用本次 CI 真实构建产物跑一遍 record + verify（分支无 tag，只核对提交/记录/包哈希/分包）。
+      - name: Release provenance record + verify (workflow dry run)
+        run: |
+          node scripts/release-provenance.mjs record --commit "${GITHUB_SHA}"
+          node scripts/release-provenance.mjs verify --commit "${GITHUB_SHA}"
 
       - name: UI 生产渲染冒烟
         run: pnpm run test:ui
