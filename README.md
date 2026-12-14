@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.17** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.18** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,11 +26,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.17 · 生态稳定版：EN-wire、配置期加密守卫与 i18n 兼容）
+## 🚀 本次更新要点（v2026.12.18 · 稳定版修复：草稿与回执保护、最近搜索和 3.8 兼容提示）
+
+> 承接 `v2026.12.17`。本版不新增功能：交付 CY1 草稿冻结/锁定、CY2 回执恢复与 form lock、CY3 最近搜索历史可见可清/IME/手机同链路/光标归位，补 GH6 3.8 `degraded38` 提示并同步共享 lv-kit；LP5（罗盘）按 ruling 记为 blocked，不在本版。
+
+- **草稿保护（CY1）**：提交时快照完整表单，查重/保存/确认期间锁定可编辑字段；双击只保存 A，后续修改 B 留作可恢复草稿；关闭窗口仍保留未确认草稿与写入键；失败/取消解锁，正文变更轮换幂等键。
+- **回执恢复（CY2）**：追加超时先保留 `append-unconfirmed` 现场，重试按子快照与正文匹配定位已写块并补齐属性，不重复追加；属性失败只回滚本次确认创建的块并回报块 ID；表单锁与焦点保护避免误操作。
+- **最近搜索与插入（CY3）**：清理空查询/敏感词并在重开时清洗；最近搜索历史条恢复可见，可复用、单删与清空并持久化；IME `compositionend` 后不误触 Enter；手机「插入选中」与桌面 Enter 同链路，无目标降级复制；插入后光标归位不跳回文首。
+- **3.8 兼容提示（GH6）**：3.8 宿主库状态下方复用共享 `degraded38` 分支提示「加密本写入拦截/只读判断不可用」，3.9 不显示、行为不变。
+- **共享底座与体积**：同步 lv-kit 2026-12-14（含 `./lv-safe-mode` 测试 stub 与 LP3 修复）；桌面浮窗模板移入既有 `search-dialog` 懒分包，主包 raw 低于棘轮 680,178 B；GH2 发布产物溯源与 GH5 字体一致性检查接入门禁。
+- **验证**：`check` / `test` / `build` / `check:budget` / `check:changelog` / `check:package` / `check:errors` / `scan` / `test:ui` 全绿。
+
+### v2026.12.17 生态稳定版（EN-wire、配置期加密守卫与 i18n 兼容）
 
 > 8 仓统一稳定版，功能冻结：补齐 EN-wire（EN-01/03/04），完成配置期加密本守卫、移动交互精修与 i18n 兼容；`index.js` 距棘轮仅余 7,183 B，本版不夹带其它业务代码。
-
-### 2026.12.17 本版要点
 
 - **EN-wire 生态接线（EN-01/03/04）**：注册 `common.library` 只读体检项（库落点与目标数，纯计数、`safeForExport:true`，不含标题与正文）；全量备份恢复回调套 `withPreMigrationSnapshot`，快照失败即 fail-closed 不写；选库「不可选」判定改由共享 `annotateNotebookOptions` 单点给出（加密/已解锁/state 四态），本仓只保留 i18n 文案。
 - **加密本与配置期守卫（OPT-08）**：配置期选库下拉标灰并给中文原因、文档命中不可选、一键建库跳过加密本、历史配置只读提示与 `applyConfig` 兜底；AI 预检先懒挂载 `lv-ai-router` 再探测本机 Ollama，并补 60s 默认超时。

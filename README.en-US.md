@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.17** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.18** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,18 +23,27 @@
 
 ---
 
-## 🚀 What's New in v2026.12.17 (Ecosystem Stable: EN-wire, Config-Time Encrypted Guard & i18n Compatibility)
+## 🚀 What's New in v2026.12.18 (Draft & Receipt Protection, Recent Search and 3.8 Compatibility Notice)
 
-> The unified 8-plugin stable release with a feature freeze: EN-wire (EN-01/03/04), a config-time encrypted-notebook guard, mobile interaction polish and i18n compatibility. `index.js` has only 7,183 B of ratchet headroom, so this release carries no other business-code changes.
+> Follows `v2026.12.17`. No new features: CY1 draft freeze/lock, CY2 receipt recovery and form lock, CY3 recent search history visibility/clearing, IME handling, the same insert path on mobile and caret restoration, the GH6 3.8 `degraded38` notice and the shared lv-kit sync. LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
 
-### v2026.12.17 Highlights
+- **Draft protection (CY1)**: snapshots the whole form on submit and locks editable fields during duplicate check/save/confirm; a double submit saves only A while later edits B stay as a recoverable draft; closing keeps an unconfirmed draft and its write key; failure/cancel unlocks and a changed body rotates the idempotency key.
+- **Receipt recovery (CY2)**: an append timeout keeps the `append-unconfirmed` state; retry locates the written block via the pre-append snapshot and exact body match and completes attributes without appending twice; attribute failure rolls back only blocks confirmed created by this attempt and reports their IDs; form lock and focus guards prevent stray edits.
+- **Recent search & insert (CY3)**: empty/secret queries are not stored and are sanitized on reload; the recent-search history bar is visible again with reuse, single delete and clear-all persisted; the Enter after IME `compositionend` is swallowed; mobile "Insert selection" shares the desktop Enter insert path and falls back to copy when no target exists; after insert the caret no longer jumps to the start.
+- **3.8 compatibility notice (GH6)**: on 3.8 the library status reuses the shared `degraded38` branch to show "encrypted-notebook write blocked / read-only check unavailable"; 3.9 stays unchanged.
+- **Shared base & size**: syncs lv-kit 2026-12-14 (including the `./lv-safe-mode` test stub and LP3 fixes); the desktop floating-window template moves into the existing `search-dialog` lazy chunk while main raw stays under the 680,178 B ratchet; GH2 release provenance and GH5 font parity join the gates.
+- **Checks**: `check` / `test` / `build` / `check:budget` / `check:changelog` / `check:package` / `check:errors` / `scan` / `test:ui` are green.
+
+### v2026.12.17 Ecosystem Stable (EN-wire, Config-Time Encrypted Guard & i18n Compatibility)
+
+> The unified 8-plugin stable release with a feature freeze: EN-wire (EN-01/03/04), a config-time encrypted-notebook guard, mobile interaction polish and i18n compatibility. `index.js` had only 7,183 B of ratchet headroom, so that release carried no other business-code changes.
 
 - **EN-wire (EN-01/03/04)**: registers the read-only `common.library` health check (library landing spot and target counts; pure counts with `safeForExport:true`, no titles or bodies); the full-backup restore callback takes a `withPreMigrationSnapshot` first and fails closed when the snapshot fails; the notebook "not selectable" decision now comes from the shared `annotateNotebookOptions` (encrypted / unlocked / state), leaving only i18n copy here.
 - **Encrypted notebooks and config-time guard (OPT-08)**: during configuration, encrypted notebooks are greyed out with a Chinese reason, matching documents are not selectable, one-click library creation skips encrypted notebooks, and historical configs show a read-only hint with an `applyConfig` fallback; AI preflight lazy-mounts `lv-ai-router` before probing local Ollama and gains a 60s default timeout.
 - **Interaction and budget (OPT-08)**: Dock drag Alt/Shift and insert semantics share `buildBlockRef`/`buildEmbedBlock`; memo dates use the local date (no more wrong day between 00:00 and 08:00); `⌥⇧B` moves to `⌥⇧S` to avoid a collision; five numeric anonymous chunks get names, and `bundle-budget.json` + `check:budget` (hard/baseline+2% ratchet, zero numeric chunks, complete publish.resources) join the gates.
 - **Mobile interaction polish (OPT-11a)**: 15 `vh` values gain a `dvh` fallback (4 style files, desktop unchanged); 390-wide primary touch targets reach 44×44 under narrow-screen/coarse-pointer media queries.
-- **i18n compatibility (OPT-11b)**: `dist/i18n/` emits `zh-CN/zh_CN` and `en/en_US` (byte-identical aliases), `plugin.json` gains `zh_CN`/`en_US`/`en` keys, and the `package.zip` baseline moves to 1,526,929 B (aliases ship in the archive; hard limit stays 1,560,000).
-- **Size and gates**: `index.js` is 672,995 B against a 680,178 ratchet (7,183 B headroom, the tightest in the ecosystem); `index.css` is 51,767 B; `pnpm test` 1766/1766 and `check` / `build` / `check:budget` / `check:package` / `scan` / `check:errors` / `test:ui` all pass.
+- **i18n compatibility (OPT-11b)**: `dist/i18n/` emits `zh-CN/zh_CN` and `en/en_US` (byte-identical aliases), `plugin.json` gains `zh_CN`/`en_US`/`en` keys, and the `package.zip` baseline moved to 1,526,929 B (aliases ship in the archive; hard limit stays 1,560,000).
+- **Size and gates**: `index.js` was 672,995 B against a 680,178 ratchet; `index.css` 51,767 B; `pnpm test` 1766/1766 and `check` / `build` / `check:budget` / `check:package` / `scan` / `check:errors` / `test:ui` all passed.
 
 ### v2026.12.14 Release Content
 

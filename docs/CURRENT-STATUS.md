@@ -1,10 +1,8 @@
 # 当前开发状态（唯一短摘要）
 
-更新2026-11-22；版本0.10.89；基线`ec82426`；待统一提交范围R438~R440/T-0855~0858：迷你悬浮状态内容呈现与交互全景重构（消除根节点38px高度坍塌与嵌套84px padding、上下双行流与首行标题全宽零遮挡、BoundingBox零相交碰撞断言、触屏Coarse Pointer免hover且靶点≥38/44px、场景胶囊mask-image右边缘平滑渐隐与Tab平滑横滑、最新剪贴板首卡、单列1-9与气泡预览、Paste Tray、折叠跑马灯、解除数字键冲突与键盘动作断言）。已完成全量1395单测与Playwright实机双色/320/380/touch走查，受控热加载部署至`D:\SIYUAN`。未提交/推送/发布，不推断集市或远程已更新。
+更新2026-12-15；源码版本v2026.12.18（准备发版，`package.json`/`plugin.json`/`src/constants.ts` `PLUGIN_VERSION` 一致）；本版承接 2026.12.17，交付 CY1 草稿保护、CY2 回执恢复、CY3 最近搜索与插入光标、GH6 3.8 `degraded38` 提示、共享 lv-kit 同步与桌面浮窗懒分包瘦身；LP5（罗盘）按 ruling 记为 blocked，不在本版。发布/集市状态以 GitHub Release 为准，本分支尚未 tag/Release。
 
-- 已实现：真实块捕获→检索/组织→变量→复制/插入→来源维护，包含发现/导入/多段结构/协议服务、迷你悬浮浮条全景交互。
-- 本地证据：1396项单测全绿（含触屏契约与负向验证）；Playwright真实事件驱动产出`verify-mini-float-light.png`、`verify-mini-float-dark.png`、`verify-mini-float-320px.png`、`verify-mini-float-touch.png`等7组走查截图；彻底清除残留悬浮气泡，触屏模式popoverCount===0；按钮本体实打实达到44×44px（高度44px，宽度44~60px），且外扩热区坐标tap（top-1px）精准命中；active/hover/focus三态BoundingBox相交判定`isColliding: false`；触屏真实tap事件流（5次touchstart/touchend）与四主要动作全部闭环；320px极限视口`noDialogOverflow`与`noListOverflow`双绿；受控热加载部署至`D:\SIYUAN\data\plugins\xiaolv-common`，17个文件哈希100%匹配。
-- 待验：真实AI、Android软键盘/返回/位图剪贴板、宿主全局快捷键、双设备同步。B-005隔离事故边界仍有效，不能从浏览器fixture解除。
-- 原BLOCKERS的B-006多段结构已解除，与后来复用编号的GitHub账号限制不是一件事。账号当前状态未联网复证；发布与集市授权独立。
-
-R439/R440为本轮账本，R438为上一轮结果。ROADMAP旧状态/功能池与BLOCKERS历史记录保留，不当作当前实现状态。
+- 当前入口：快编草稿与回执保护、最近搜索历史/插入链路、库与词库资产工作台、3.8/3.9 加密本准入提示；完整变更见 `CHANGELOG.md` 顶部 `[2026.12.18]`。
+- 本地验证口径：`pnpm check`、`pnpm test`、`pnpm build`、`check:budget`（主包 raw 棘轮 680,178 B）、`check:package`、`check:changelog`、`check:errors`、`scan` 与 `test:ui` 结果以发版 PR/CI 记录为准；本地单测不等同于真实宿主/真机完整验收。
+- 待验边界：真实 AI、Android 软键盘/返回/位图剪贴板、宿主全局快捷键、双设备同步仍按既有清单验证；B-005 隔离事故边界仍有效，不能从浏览器 fixture 解除。
+- 历史：旧版 0.10.89 / R438–R440 状态与本轮无关；ROADMAP 旧状态/功能池与 BLOCKERS 历史记录保留，不当作当前实现状态。
