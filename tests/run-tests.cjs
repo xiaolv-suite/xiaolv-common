@@ -3,6 +3,7 @@
 const path = require("node:path");
 const fs = require("node:fs");
 const {spawnSync} = require("node:child_process");
+const {pathToFileURL} = require("node:url");
 const esbuild = require("esbuild");
 
 const root = path.resolve(__dirname, "..");
@@ -32,5 +33,5 @@ if (testFiles.length === 0) {
     console.error("No test files found.");
     process.exit(1);
 }
-const result = spawnSync(process.execPath, ["--test", ...testFiles], {stdio: "inherit"});
+const result = spawnSync(process.execPath, ["--import", pathToFileURL(path.join(__dirname, "ts-extensionless-resolve.mjs")).href, "--test", ...testFiles], {stdio: "inherit"});
 process.exit(result.status ?? 1);

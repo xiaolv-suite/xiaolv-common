@@ -2,6 +2,10 @@
 // 思源最小化后依然稳浮于微信/QQ/浏览器等外部应用之上，点选即写入系统剪贴板并提示粘贴；
 // 非 Electron 环境（Web/移动端）平滑降级，零报错且不留下孤儿进程。
 
+import {closeAllDesktopFloatWindows, desktopFloatState} from "./desktop-float-registry";
+
+export {closeAllDesktopFloatWindows};
+
 export interface FloatEntryItem {
     id: string;
     title: string;
@@ -35,10 +39,6 @@ export interface DesktopFloatHandle {
     close: () => void;
     isOpen: () => boolean;
 }
-
-const activeFloatWindows = new Set<any>();
-let currentHandle: DesktopFloatHandle | null = null;
-let currentWin: any = null;
 
 export function resolveElectronRemote(): {BrowserWindow?: any; clipboard?: {writeText: (t: string) => void; write?: (data: {text?: string; html?: string}) => void}} | null {
     try {
@@ -77,21 +77,6 @@ export function resolveElectronRemote(): {BrowserWindow?: any; clipboard?: {writ
 
 export function isElectronFloatAvailable(): boolean {
     return Boolean(resolveElectronRemote()?.BrowserWindow);
-}
-
-export function closeAllDesktopFloatWindows(): void {
-    currentHandle = null;
-    currentWin = null;
-    for (const win of Array.from(activeFloatWindows)) {
-        activeFloatWindows.delete(win);
-        try {
-            if (typeof win?.isDestroyed === "function" && win.isDestroyed()) continue;
-            if (typeof win?.close === "function") win.close();
-            else if (typeof win?.destroy === "function") win.destroy();
-        } catch {
-            // ignore
-        }
-    }
 }
 
 function escapeJsonForScript(data: unknown): string {
@@ -615,15 +600,15 @@ export function openDesktopFloatWindow(options: DesktopFloatOptions): DesktopFlo
     const remote = resolveElectronRemote();
     if (!remote?.BrowserWindow) return null;
 
-    if (currentWin && currentHandle && currentHandle.isOpen()) {
-        currentHandle.update({
+    if (desktopFloatState.win && desktopFloatState.handle && desktopFloatState.handle.isOpen()) {
+        desktopFloatState.handle.update({
             entries: options.entries,
             clips: options.clips,
             categories: options.categories,
             isDark: options.isDark,
         });
-        currentHandle.focus();
-        return currentHandle;
+        desktopFloatState.handle.focus();
+        return desktopFloatState.handle;
     }
 
     const BrowserWindow = remote.BrowserWindow;
@@ -646,8 +631,8 @@ export function openDesktopFloatWindow(options: DesktopFloatOptions): DesktopFlo
             contextIsolation: true,
         },
     });
-    activeFloatWindows.add(win);
-    currentWin = win;
+    desktopFloatState.windows.add(win);
+    desktopFloatState.win = win;
 
     try {
         win.setAlwaysOnTop?.(true, "floating");
@@ -718,10 +703,10 @@ export function openDesktopFloatWindow(options: DesktopFloatOptions): DesktopFlo
     });
 
     win.on?.("closed", () => {
-        activeFloatWindows.delete(win);
-        if (currentWin === win) {
-            currentWin = null;
-            currentHandle = null;
+        desktopFloatState.windows.delete(win);
+        if (desktopFloatState.win === win) {
+            desktopFloatState.win = null;
+            desktopFloatState.handle = null;
         }
         options.onClosed?.();
     });
@@ -764,6 +749,6 @@ export function openDesktopFloatWindow(options: DesktopFloatOptions): DesktopFlo
             }
         },
     };
-    currentHandle = handle;
+    desktopFloatState.handle = handle;
     return handle;
 }

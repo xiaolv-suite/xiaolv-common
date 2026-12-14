@@ -21,7 +21,7 @@ import {DockAndSlashService} from "./service/dock-and-slash"; import {createCapt
 import {setupScrimDismiss} from "./service/scrim-dismiss"; import {IdleWarmupManager} from "./service/idle-warmup";
 import {InlineShortcodeExpander} from "./service/inline-expansion";
 import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode} from "./model/actions"; import type {XiaolvCommonPluginContext} from "./service/plugin-context";
-import {closeAllDesktopFloatWindows} from "./ui/desktop-float-window";
+import {closeAllDesktopFloatWindows} from "./ui/desktop-float-registry";
 import {ICONS} from "./ui/icons";
 import {clearCommonBridgeCallerProof, initCommonBridgeCallerProof} from "./service/bridge-caller-proof";
 
