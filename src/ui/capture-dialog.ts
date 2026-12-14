@@ -45,6 +45,7 @@ export function openCaptureFormDialog(
     let typeSelectRef: HTMLSelectElement | null = null;
     let formWriteKey = newWriteKey("form");
     let pendingWriteKey: string | null = null;
+    let pendingWriteSnapshot: {content: string; type: ItemType} | null = null;
     let tidySeq = 0;
     let draftSeq = 0;
     let tidyAbort: AbortController | null = null;
@@ -92,7 +93,7 @@ export function openCaptureFormDialog(
                     shortcode: shortcodeElRef?.value,
                     tags: tagsElRef?.value,
                     category: categoryElRef?.value,
-                    type: typeSelectRef?.value as ItemType,
+                    type: (typeSelectRef?.value || "text") as ItemType,
                     ...(pendingWriteKey ? {writeKey: pendingWriteKey} : {}),
                 });
                 return true;
@@ -574,7 +575,6 @@ export function openCaptureFormDialog(
             resumeBtn.setAttribute("aria-label", "恢复上次未保存的内容草稿");
         }
         resumeBtn.addEventListener("click", () => {
-            if (draft.writeKey) formWriteKey = draft.writeKey;
             if (contentElRef) {
                 contentElRef.value = draft.content;
                 contentElRef.dispatchEvent(new Event("input", {bubbles: true}));
@@ -589,6 +589,13 @@ export function openCaptureFormDialog(
             if (draft.type && typeSelectRef) {
                 typeSelectRef.value = draft.type;
                 syncTypeUi();
+            }
+            if (draft.writeKey) {
+                formWriteKey = draft.writeKey;
+                pendingWriteSnapshot = {
+                    content: draft.content,
+                    type: (draft.type || typeSelectRef?.value || "text") as ItemType,
+                };
             }
             setSessionDraft(null);
             draftBanner.remove();
@@ -607,6 +614,8 @@ export function openCaptureFormDialog(
         discardBtn.addEventListener("click", () => {
             setSessionDraft(null);
             formWriteKey = newWriteKey("form");
+            pendingWriteKey = null;
+            pendingWriteSnapshot = null;
             draftBanner.remove();
         });
         btnWrap.appendChild(discardBtn);
@@ -1061,7 +1070,7 @@ export function openCaptureFormDialog(
                     shortcode: shortcodeElRef?.value,
                     tags: tagsElRef?.value,
                     category: categoryElRef?.value,
-                    type: typeSelectRef?.value as ItemType,
+                    type: (typeSelectRef?.value || "text") as ItemType,
                     ...(pendingWriteKey ? {writeKey: pendingWriteKey} : {}),
                 });
                 deps.notify("info", "已自动暂存未保存草稿，下次新建可一键恢复");
@@ -1075,7 +1084,8 @@ export function openCaptureFormDialog(
     const setFormLocked = (locked: boolean): void => {
         for (const el of lockableFields) {
             if (locked) {
-                fieldLockState.set(el, el.disabled);
+                // 幂等：二次加锁（查重 → 保存）不得覆盖第一次记录的原 disabled 状态。
+                if (!fieldLockState.has(el)) fieldLockState.set(el, el.disabled);
                 el.disabled = true;
             } else if (fieldLockState.has(el)) {
                 el.disabled = Boolean(fieldLockState.get(el));
@@ -1090,7 +1100,7 @@ export function openCaptureFormDialog(
         shortcode: (shortcodeEl as HTMLInputElement).value,
         tags: (tagsEl as HTMLInputElement).value,
         category: (categoryEl as HTMLInputElement).value,
-        type: typeSelect.value as ItemType,
+        type: (typeSelect.value || "text") as ItemType,
     });
     type CapturedFormState = ReturnType<typeof readFormState>;
     const sameFormState = (a: CapturedFormState, b: CapturedFormState): boolean =>
@@ -1137,6 +1147,13 @@ export function openCaptureFormDialog(
             flagContentError(message);
             deps.notify("error", message);
             return;
+        }
+        // 上一次未确认写入的内容已被改过：旧键继续用只会撞库端 conflict，
+        // 提交前轮换新键；内容未变则保留旧键，重试仍先回查已写块。
+        if (pendingWriteSnapshot && (formState.content !== pendingWriteSnapshot.content || formState.type !== pendingWriteSnapshot.type)) {
+            formWriteKey = newWriteKey("form");
+            pendingWriteKey = null;
+            pendingWriteSnapshot = null;
         }
         saving = true;
         pendingWriteKey = formWriteKey;
@@ -1195,6 +1212,7 @@ export function openCaptureFormDialog(
                 saving = false;
                 if (result.ok) {
                     pendingWriteKey = null;
+                    pendingWriteSnapshot = null;
                     if (!closed) {
                         const live = readFormState();
                         if (!sameFormState(live, formState) && live.content.trim()) {
@@ -1219,21 +1237,36 @@ export function openCaptureFormDialog(
                         savedSuccessfully = true;
                     }
                 } else {
-                    setFormLocked(false);
-                    saveBtn.disabled = false;
-                    saveBtn.textContent = t("save");
-                    cancelBtn.disabled = false;
-                    if (result.recovery) {
-                        // 写入结果待确认：立即留存当前内容和幂等键，重开恢复后再试会先回查。
-                        setSessionDraft({...readFormState(), writeKey: formWriteKey});
-                    } else {
-                        pendingWriteKey = null;
+                    if (!closed) {
+                        setFormLocked(false);
+                        saveBtn.disabled = false;
+                        saveBtn.textContent = t("save");
+                        cancelBtn.disabled = false;
+                        if (result.recovery) {
+                            const live = readFormState();
+                            if (live.content !== formState.content || live.type !== formState.type) {
+                                // 提交后又被改成 B：A 的未确认键不能安到 B 上，也不覆盖 B 草稿。
+                                formWriteKey = newWriteKey("form");
+                                pendingWriteKey = null;
+                                pendingWriteSnapshot = null;
+                                setSessionDraft({...live});
+                            } else {
+                                pendingWriteKey = formWriteKey;
+                                pendingWriteSnapshot = {content: formState.content, type: formState.type};
+                                setSessionDraft({...live, writeKey: formWriteKey});
+                            }
+                        } else {
+                            pendingWriteKey = null;
+                            pendingWriteSnapshot = null;
+                        }
                     }
                     deps.notify("error", result.message);
                 }
             }).catch((err: unknown) => {
                 saving = false;
                 if (closed) return;
+                pendingWriteKey = formWriteKey;
+                pendingWriteSnapshot = {content: formState.content, type: formState.type};
                 setFormLocked(false);
                 saveBtn.disabled = false;
                 saveBtn.textContent = t("save");
@@ -1259,7 +1292,6 @@ export function openCaptureFormDialog(
                 onCancel: () => {
                     if (closed) return;
                     saving = false;
-                    pendingWriteKey = null;
                     setFormLocked(false);
                     saveBtn.disabled = false;
                     saveBtn.textContent = t("save");
@@ -1269,7 +1301,6 @@ export function openCaptureFormDialog(
         }).catch((err: unknown) => {
             if (closed) return;
             saving = false;
-            pendingWriteKey = null;
             setFormLocked(false);
             saveBtn.disabled = false;
             saveBtn.textContent = t("save");

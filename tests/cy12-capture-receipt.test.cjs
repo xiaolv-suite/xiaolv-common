@@ -132,12 +132,15 @@ test("CY1 负向：写入未确认时保留草稿并给出不同提示，不静�
     assert.equal(ui.saved.length, 1);
     assert.equal(ui.dlg.destroyed, false, "未确认时不得关闭表单");
     assert.equal(ui.save.disabled, false, "失败后必须允许用户核对/重试");
+    assert.equal(ui.content.disabled, false, "失败后正文必须解锁，不能砖化");
+    assert.equal(ui.title.disabled, false, "失败后标题必须解锁，不能砖化");
     assert.equal(ui.mods.captureDraft.getSessionDraft()?.content, "未确认正文", "未确认前立即保留草稿");
     assert.match(ui.notified.at(-1)?.message || "", /not confirmed/i);
     const unresolvedKey = ui.mods.captureDraft.getSessionDraft()?.writeKey;
     assert.equal(unresolvedKey, ui.keys[0], "草稿必须携带本次幂等键，重开再试先回查");
     ui.dlg.destroy();
     assert.equal(ui.mods.captureDraft.getSessionDraft()?.content, "未确认正文", "关窗后重开仍有草稿");
+    assert.equal(ui.mods.captureDraft.getSessionDraft()?.writeKey, unresolvedKey, "关窗后草稿仍带未确认键");
 
     // 重开 → 恢复草稿 → 再试：沿用同一幂等键，避免把已写块再追加一份。
     ui.mods.captureDialog.openCaptureFormDialog({formOpen: false, currentDialog: null}, ui.deps, "", "text", null);
@@ -149,6 +152,59 @@ test("CY1 负向：写入未确认时保留草稿并给出不同提示，不静�
     await new Promise((r) => setTimeout(r, 20));
     assert.equal(ui.keys.length, 2);
     assert.equal(ui.keys[1], unresolvedKey, "恢复草稿后的重试必须复用未确认写入的幂等键");
+});
+
+test("CY1 负向：未确认后同窗改正文会轮换幂等键，避免永久 conflict", async (t) => {
+    const ui = openForm(t, {
+        createItem: async () => ({
+            ok: false,
+            message: "append result was not confirmed; retry first re-checks these blocks",
+            recovery: "append-unconfirmed",
+        }),
+    });
+    ui.title.value = "A 标题";
+    ui.content.value = "A 正文";
+    ui.save.click();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(ui.keys.length, 1);
+
+    ui.content.value = "B 正文";
+    ui.title.value = "B 标题";
+    ui.save.click();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(ui.keys.length, 2);
+    assert.notEqual(ui.keys[1], ui.keys[0], "改正文后再保存必须轮换新键，不能拿旧键撞 conflict");
+    assert.equal(ui.mods.captureDraft.getSessionDraft()?.content, "B 正文");
+    assert.equal(ui.mods.captureDraft.getSessionDraft()?.writeKey, ui.keys[1], "B 的草稿携带新键");
+
+    // 内容不变再次重试：保留新键，交由库端回查，不继续轮换。
+    ui.save.click();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(ui.keys.length, 3);
+    assert.equal(ui.keys[2], ui.keys[1], "同一份 B 重试必须复用新键");
+});
+
+test("CY1 负向：请求返回前已关窗时，失败分支不得覆盖关窗草稿", async (t) => {
+    let resolveCreate;
+    const gate = new Promise((resolve) => { resolveCreate = resolve; });
+    const ui = openForm(t, {
+        createItem: async () => gate,
+    });
+    ui.title.value = "A 标题";
+    ui.content.value = "A 正文";
+    ui.save.click();
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(ui.saved.length, 1, "请求已发出");
+    ui.dlg.destroy();
+    assert.equal(ui.mods.captureDraft.getSessionDraft()?.content, "A 正文", "关窗时先保留 A");
+    ui.content.value = "B 正文";
+    resolveCreate({
+        ok: false,
+        message: "append result was not confirmed",
+        recovery: "append-unconfirmed",
+    });
+    await new Promise((r) => setTimeout(r, 20));
+    assert.equal(ui.mods.captureDraft.getSessionDraft()?.content, "A 正文", "已关窗的失败回执不得覆盖关窗草稿");
 });
 
 function makeKernel(options = {}) {
