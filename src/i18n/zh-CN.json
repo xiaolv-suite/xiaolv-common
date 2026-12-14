@@ -275,6 +275,7 @@
   "savedViewsDeleteConfirm": "删除视图「%s」？只会删除快捷配置，不会删除源块或已有引用。",
   "savedViewsScope": "范围：%s",
   "libraryNone": "未配置",
+  "degraded38Notice": "思源 3.8 不提供加密本状态，加密本写入拦截与只读判断均不可用；建议升级到 3.9 或更新版本。",
   "reindexBtn": "重建索引",
   "totalItems": "库内条目：%s 条",
   "resultCount": "%s 条结果",

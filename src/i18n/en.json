@@ -275,6 +275,7 @@
   "savedViewsDeleteConfirm": "Delete view \"%s\"? This removes only the shortcut; source blocks and existing references stay intact.",
   "savedViewsScope": "Scope: %s",
   "libraryNone": "Not configured",
+  "degraded38Notice": "SiYuan 3.8 does not report encrypted-notebook state: encrypted-write guards and read-only checks are unavailable. Upgrade to 3.9 or newer.",
   "reindexBtn": "Rebuild index",
   "totalItems": "Items in library: %s",
   "resultCount": "%s results",

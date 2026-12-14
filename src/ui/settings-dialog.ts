@@ -11,6 +11,7 @@ import {parseMarkdownPack} from "../service/import-markdown";
 import type {LibraryService} from "../service/library";
 // EN-wire（EN-04）：加密本「不可选」的判定统一走共享 annotateNotebookOptions，本仓只保留文案。
 import {annotateNotebookOptions} from "../libs/lv-encrypted-notebook";
+import {kernel38WriteBanner} from "../service/encrypted-notebook";
 import {CommonItem, newLogicalId} from "../model/item";
 import {writeRichClipboard} from "../model/clipboard";
 import {formatKernelErrorForUser, toErrorMessage} from "../model/errors";
@@ -401,6 +402,16 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     libBtnWrap.appendChild(changeBtn);
     libRow.appendChild(libBtnWrap);
     libSec.appendChild(libRow);
+    // GH6：3.8 宿主不返回加密本字段，写入守卫按普通本放行；在库状态下方如实提示能力受限。
+    const degraded38Banner = kernel38WriteBanner({action: t("librarySection")}, t("degraded38Notice"));
+    if (degraded38Banner.show) {
+        const degraded38Hint = document.createElement("div");
+        degraded38Hint.className = "xlc-form-hint";
+        degraded38Hint.dataset.xlcDegraded38 = "1";
+        degraded38Hint.setAttribute("role", "status");
+        degraded38Hint.textContent = degraded38Banner.text;
+        libSec.appendChild(degraded38Hint);
+    }
     const pickerHost = document.createElement("div");
     pickerHost.style.display = "none";
     changeBtn.addEventListener("click", () => {
