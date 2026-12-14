@@ -7,6 +7,7 @@ on:
   push:
     branches: [main]
   pull_request:
+  workflow_dispatch:
 
 jobs:
   gates:
@@ -29,6 +30,13 @@ jobs:
 
       - name: 安装 Chromium（UI 冒烟用）
         run: pnpm exec playwright install --with-deps chromium
+
+      # GH5：与发版任务安装同一套 CJK 字体，并记录实际命中与 390×844 截图。
+      - name: 安装 Noto CJK 字体（GH5 字体一致性）
+        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
+
+      - name: 记录中文字体命中与截图（GH5）
+        run: node scripts/gh5-font-evidence.cjs
 
       - name: 源码异常处理门禁
         run: pnpm run check:errors
@@ -60,3 +68,11 @@ jobs:
 
       - name: UI 生产渲染冒烟
         run: pnpm run test:ui
+
+      - name: 上传中文字体命中证据（GH5）
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: gh5-font-evidence
+          path: ${{ runner.temp }}/gh5-font-evidence
+          retention-days: 7

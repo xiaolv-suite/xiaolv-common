@@ -36,6 +36,8 @@ ${item(1)}${item(2)}${item(3)}
 test("常用首启在 390×844 使用第一批手机尺度", {timeout: 60_000}, async (t) => {
     const chrome = systemChrome();
     if (!chrome) {
+        // 本机开发允许跳过；CI/发版环境必须真实跑，禁止用跳过掩盖字体或浏览器缺口。
+        if (process.env.CI) assert.fail("CI 环境缺少系统 Chrome，无法执行 390 首启尺度用例");
         t.skip("本机未安装系统 Chrome，跳过 390 首启尺度回归");
         return;
     }
@@ -63,6 +65,19 @@ test("常用首启在 390×844 使用第一批手机尺度", {timeout: 60_000}, 
                 horizontalOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth,
             };
         });
+        // GH5：先记录真实命中的中文字体，再核对 56/38。缺字体时让断言明确报字体缺口，
+        // 而不是只留下一个难以定位的高度差；56px 断言强度保持不变。
+        const cdp = await context.newCDPSession(page);
+        await cdp.send("DOM.enable");
+        await cdp.send("CSS.enable");
+        const {root} = await cdp.send("DOM.getDocument");
+        const {nodeId} = await cdp.send("DOM.querySelector", {nodeId: root.nodeId, selector: ".xlc-setup-quickstart-item-desc"});
+        const {fonts: platformFonts} = await cdp.send("CSS.getPlatformFontsForNode", {nodeId});
+        t.diagnostic(`GH5 中文字体命中: ${JSON.stringify(platformFonts)}; 快捷行高度: ${JSON.stringify(metrics.items)}`);
+        assert.ok(
+            platformFonts.some((font) => font.glyphCount > 0 && /(Noto (Sans|Serif) (CJK|SC|TC|JP|KR)|Source Han|WenQuanYi|YaHei|PingFang|SimSun|SimHei|Heiti|Droid Sans Fallback|Hiragino Sans GB)/i.test(font.familyName)),
+            `首启尺度用例缺少真实中文字体命中：${JSON.stringify(platformFonts)}`,
+        );
         assert.deepEqual(metrics.items, [56, 56, 56], "首启快捷行应为 56px");
         assert.equal(metrics.title, "17px", "首启标题应为 17px");
         assert.equal(metrics.row, 44, "新建库表单行应为 44px（输入与创建同排）");
