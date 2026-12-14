@@ -1816,8 +1816,17 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
     if (Object.values(mobileAssertions).some((v) => !v)) {
         throw new Error("mobile smoke failed: " + JSON.stringify(mobileAssertions));
     }
+    // 行内复制动作在“有插入目标”的移动端仍然保留；用键盘/程序选中行，点击行内「复制」。
     const actionsBeforeMobileSelection = await page.evaluate(() => (window.__xlcActions ?? []).length);
-    await page.locator(".xlc-dialog--mobile .xlc-row[data-xlc-index='1']").click();
+    await page.evaluate(() => {
+        document.querySelectorAll(".xlc-row--active").forEach((r) => {
+            r.classList.remove("xlc-row--active");
+            r.removeAttribute("aria-current");
+        });
+        const row = document.querySelector(".xlc-row[data-xlc-index='1']");
+        row?.classList.add("xlc-row--active");
+        row?.setAttribute("aria-current", "true");
+    });
     const mobileSelectionOnly = await page.evaluate((before) => {
         const row = document.querySelector(".xlc-row[data-xlc-index='1']");
         const button = document.querySelector("[data-xlc-control='preview.mobile-primary']");
@@ -1826,10 +1835,10 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
             && !button?.disabled
             && (window.__xlcActions ?? []).length === before;
     }, actionsBeforeMobileSelection);
-    if (!mobileSelectionOnly) throw new Error("mobile row tap should select an item without running the primary action");
+    if (!mobileSelectionOnly) throw new Error("mobile selected row should expose enabled primary and row actions without running them");
     // 手机端石墨清雾布局：选中行后在行内提供插入/复制/更多，页脚主按钮让位隐藏。
     await page.evaluate(() => { delete (window).__xlcCopied; });
-    await page.locator(".xlc-dialog--mobile .xlc-row--active [data-xlc-control='item.copy-common']").click();
+    await page.locator(".xlc-dialog--mobile .xlc-row[data-xlc-index='1'] [data-xlc-control='item.copy-common']").click();
     await page.waitForFunction(() => Boolean((window).__xlcCopied), null, {timeout: 3000});
     const mobileCopied = await page.evaluate(() => {
         const copied = (window).__xlcCopied ?? "";
@@ -1860,6 +1869,30 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         && !action.title?.includes("当前光标")), "mobile row copy action must promise copy consistently with its execution capability");
     await page.screenshot({path: path.join(OUT, "production-mobile-light.png")});
 
+    // CY3 验收：手机点选结果 = 与桌面键盘 Enter 同一条插入，而不是只选中或复制。
+    await page.evaluate(() => {
+        const stage = document.getElementById("stage");
+        stage.className = "b3-scope light";
+        document.querySelectorAll(".b3-dialog").forEach((el) => el.remove());
+        stage.innerHTML = "";
+        window.XlcHarness.openDialog({mobile: true, missing: false});
+        const root = document.querySelector(".b3-dialog");
+        if (root) stage.appendChild(root);
+        const container = document.querySelector(".b3-dialog__container");
+        if (container) container.style.height = "82vh";
+    });
+    await page.waitForTimeout(300);
+    const actionsBeforeMobileTapInsert = await page.evaluate(() => (window.__xlcActions ?? []).length);
+    await page.locator(".xlc-dialog--mobile .xlc-row[data-xlc-index='1']").click();
+    const mobileTapInsert = await page.evaluate((before) => {
+        const actions = (window.__xlcActions ?? []).slice(before);
+        return {actions, dialogOpen: Boolean(document.querySelector(".xlc-dialog--mobile"))};
+    }, actionsBeforeMobileTapInsert);
+    if (!(mobileTapInsert.actions.length === 1 && mobileTapInsert.actions[0]?.mode === "insert")) {
+        throw new Error("mobile row tap must run the same insert action as desktop Enter: " + JSON.stringify(mobileTapInsert));
+    }
+    console.log("  smoke ✓ mobile tap insert: same action as desktop Enter");
+
     await page.evaluate(() => {
         const stage = document.getElementById("stage");
         stage.className = "b3-scope light";
@@ -1872,30 +1905,22 @@ fs.writeFileSync(path.join(OUT, "harness.html"), html);
         if (container) container.style.height = "82vh";
     });
     await page.waitForTimeout(300);
-    // R432 契约对齐（R430 决策）：移动端即使带插入目标也一律诚实降级为复制——
-    // 标签为「复制」+ 降级提示「已复制，去目标应用粘贴」，点击复制选中条目
     const mobileTargetAction = await page.evaluate(() => {
         const button = document.querySelector("[data-xlc-control='preview.mobile-primary']");
         const label = button?.textContent ?? "";
         return !!button && (label.includes("复制") || label.includes("插入选中"));
     });
     if (!mobileTargetAction) throw new Error("mobile targeted surface lost its primary action mapping");
+    const docActionsBeforeTap = await page.evaluate(() => (window.__xlcDocActions ?? []).length);
     await page.locator(".xlc-dialog--mobile .xlc-row[data-xlc-index='0']").click();
-    await page.evaluate(() => { delete (window).__xlcCopied; });
-    await page.locator(".xlc-dialog--mobile .xlc-row--active [data-xlc-control='item.copy-common']").click();
-    await page.waitForFunction(() => Boolean((window).__xlcCopied), null, {timeout: 3000});
-    const targetCopied = await page.evaluate(() => {
-        const copied = (window).__xlcCopied ?? "";
-        const row = document.querySelector(".xlc-row--active");
-        const summary = row?.querySelector(".xlc-row-summary")?.textContent ?? "";
-        const activeTitle = row?.querySelector(".xlc-row-titletext")?.textContent ?? "";
-        const matchesPreview = (activeTitle.includes("SQL") && copied.includes("SELECT * FROM articles"))
-            || (summary.length === 0 || summary.includes(copied.slice(0, 10)));
-        return {copied: copied.slice(0, 30), matchesSelection: copied.length > 0 && matchesPreview};
-    });
-    if (!targetCopied.matchesSelection) {
-        throw new Error("mobile targeted surface did not copy the selected item: " + JSON.stringify(targetCopied));
+    const targetedTapInsert = await page.evaluate((before) => {
+        const actions = (window.__xlcDocActions ?? []).slice(before);
+        return {actions, dialogOpen: Boolean(document.querySelector(".xlc-dialog--mobile"))};
+    }, docActionsBeforeTap);
+    if (!(targetedTapInsert.actions.length === 1 && targetedTapInsert.actions[0]?.docId === "20240101120001-hijklmn")) {
+        throw new Error("mobile targeted row tap must insert into the same target doc: " + JSON.stringify(targetedTapInsert));
     }
+    console.log("  smoke ✓ mobile targeted tap insert: same target doc");
     await page.setViewportSize({width: 1280, height: 720});
     // 按需发现：扫描状态、候选预览、筛选和收录按钮禁用语义
     await page.evaluate(() => {

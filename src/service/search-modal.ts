@@ -1024,7 +1024,7 @@ export function openSearchModal(
                         const targetDocId = snapshot?.docId || "";
                         let ok = false;
                         let targetUnavailable = !snapshot || !plugin.host.canInsertAtTarget(snapshot);
-                        if (!targetUnavailable && snapshot && !plugin.host.isMobile()) {
+                        if (!targetUnavailable && snapshot) {
                             ok = await withDocLock(targetDocId, async () => {
                                 if (!plugin.host.canInsertAtTarget(snapshot)) {
                                     targetUnavailable = true;

@@ -1398,7 +1398,7 @@ export class CommonSearchDialog {
         searchBlock.appendChild(searchHint);
 
         const historyBar = document.createElement("div");
-        historyBar.className = "xlc-search-history-bar";
+        historyBar.className = "xlc-search-history-bar lv-cy3-history";
         historyBar.addEventListener("keydown", (e) => {
             if (e.isComposing || e.keyCode === 229) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -1470,6 +1470,7 @@ export class CommonSearchDialog {
             }
             const history = (this.deps.getRecentQueries?.() ?? []).slice(0, 5);
             if (history.length === 0) {
+                historyBar.replaceChildren();
                 historyBar.style.display = "none";
                 return;
             }
@@ -1999,14 +2000,21 @@ export class CommonSearchDialog {
                 this.activeIndex = index;
                 this.activeProvider = -1;
                 this.paintActive();
-                // 规范 5: 手机核心场景点击即复制 + 轻触感 haptic(12) + inline 打勾，坚决不弹窗
                 lvLaunchpad.haptic(12);
-                void this.quickCopyEntry(entry).then((ok) => {
-                    if (ok) {
-                        lvNotify.inline(row, "已复制");
-                        this.trackCopyCombo(entry);
-                    }
-                });
+                const copyOnly = this.mobilePrimaryIsCopy()
+                    || (!this.insertTarget && !(this.deps.hasInsertTarget?.() ?? this.deps.hasActiveEditor?.() ?? true));
+                if (copyOnly) {
+                    // 无可用编辑器插入目标时才降级为手机快捷复制，并给出 inline 已复制反馈。
+                    void this.quickCopyEntry(entry).then((ok) => {
+                        if (ok) {
+                            lvNotify.inline(row, "已复制");
+                            this.trackCopyCombo(entry);
+                        }
+                    });
+                } else {
+                    // 验收：手机点选结果与桌面键盘 Enter 走同一条插入链路，插入同一条目。
+                    void this.runPrimary(entry);
+                }
                 return;
             }
             void this.runPrimary(entry);

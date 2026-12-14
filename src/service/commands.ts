@@ -152,6 +152,33 @@ function asElement(node: Node | null | undefined): Element | null {
     return (node as Node).parentElement ?? null;
 }
 
+export interface InsertedCaretPosition {
+    container: Node;
+    offset: number;
+}
+
+/**
+ * 思源 3.9 的 insertContent 在文本节点间插入内容后，可能把选区折叠到一个 0 长度占位文本节点
+ * （DOM 上 anchorText=""、anchorOffset=0，验收无法确认光标落在插入内容之后）。
+ * 将这种占位光标归一到前一个非空文本节点末尾（或后一个文本节点开头）。
+ */
+export function resolveInsertedCaretPosition(node: Node | null | undefined, offset: number): InsertedCaretPosition | null {
+    if (!node || node.nodeType !== 3) return null;
+    const text = node as Text;
+    if ((text.nodeValue ?? "").length > 0 || offset !== 0) return null;
+    let prev: Node | null = text.previousSibling;
+    while (prev && prev.nodeType === 3 && (prev.nodeValue ?? "").length === 0) prev = prev.previousSibling;
+    if (prev && prev.nodeType === 3) {
+        return {container: prev, offset: (prev.nodeValue ?? "").length};
+    }
+    let next: Node | null = text.nextSibling;
+    while (next && next.nodeType === 3 && (next.nodeValue ?? "").length === 0) next = next.nextSibling;
+    if (next && next.nodeType === 3) {
+        return {container: next, offset: 0};
+    }
+    return null;
+}
+
 export class HostBridge implements IHostBridge {
     private lastActiveEditor: Protyle | null = null;
     private lastSelectionRange: Range | null = null;
@@ -699,16 +726,73 @@ export class HostBridge implements IHostBridge {
                 }
             }
 
-            if (inserted && typeof cursorOffset === "number" && cursorOffset >= 0) {
-                this.positionCursorAtOffset(editor, cursorOffset);
-            }
             if (inserted) {
+                this.restoreCaretAfterInsert(editor, typeof cursorOffset === "number" && cursorOffset >= 0 ? cursorOffset : null);
                 this.recordSelectionFromDOM();
             }
 
             return inserted;
         } catch {
             return false;
+        }
+    }
+
+    /** 插入后把焦点与选区还给编辑器：有 {{cursor}} 时投送到偏移；否则把占位空文本节点归一到真实文本位置。 */
+    private restoreCaretAfterInsert(editor: Protyle, cursorOffset: number | null): void {
+        if (typeof document === "undefined" || typeof window === "undefined") return;
+        try {
+            const protyle = editor?.protyle as unknown as {
+                element?: HTMLElement;
+                wysiwyg?: {element?: HTMLElement};
+                toolbar?: {range?: Range};
+            } | undefined;
+            const protyleEl = protyle?.element ?? null;
+            const wysiwygEl = protyle?.wysiwyg?.element ?? null;
+            const isEditable = (el: HTMLElement | null): el is HTMLElement => Boolean(
+                el && (el.isContentEditable || el.getAttribute?.("contenteditable") === "true"),
+            );
+            const editableRoot = isEditable(wysiwygEl)
+                ? wysiwygEl
+                : (protyleEl?.querySelector?.('[contenteditable="true"]') as HTMLElement | null) ?? null;
+            const active = (document.activeElement as HTMLElement | null) ?? null;
+            const activeInside = Boolean(active && (
+                active === editableRoot
+                || (editableRoot?.contains?.(active) ?? false)
+                || (protyleEl?.contains?.(active) ?? false)
+            ));
+            if (!activeInside && editableRoot && typeof editableRoot.focus === "function") {
+                try {
+                    editableRoot.focus({preventScroll: true});
+                } catch {
+                    editableRoot.focus();
+                }
+            }
+            if (cursorOffset !== null) {
+                this.positionCursorAtOffset(editor, cursorOffset);
+                return;
+            }
+            const selection = window.getSelection?.();
+            if (!selection || selection.rangeCount === 0) return;
+            const range = selection.getRangeAt(0);
+            if (!range || !range.collapsed) return;
+            if (protyleEl && !protyleEl.contains(range.startContainer)) return;
+            const fixed = resolveInsertedCaretPosition(range.startContainer, range.startOffset);
+            if (!fixed) {
+                if (protyle?.toolbar && typeof range.cloneRange === "function") {
+                    protyle.toolbar.range = range.cloneRange();
+                }
+                return;
+            }
+            const next = document.createRange();
+            next.setStart(fixed.container, fixed.offset);
+            next.collapse(true);
+            selection.removeAllRanges();
+            selection.addRange(next);
+            if (protyle?.toolbar) {
+                protyle.toolbar.range = next.cloneRange();
+            }
+        } catch {
+            // 保守兜底：选区归一失败时保留宿主插入后的原始选区
         }
     }
 

@@ -264,8 +264,7 @@
     .xlc-kbdrow,
     .xlc-target-banner,
     .xlc-search-hint,
-    .xlc-quick-filter-pills,
-    .xlc-search-history-bar {
+    .xlc-quick-filter-pills {
       display: none !important;
     }
 
@@ -6577,8 +6576,7 @@
   .xlc-row-action-tray,
   .xlc-search-hint,
   .xlc-target-banner,
-  .xlc-fab-new,
-  .xlc-search-block:not(:focus-within) .xlc-search-history-bar {
+  .xlc-fab-new {
     display: none !important;
   }
 
@@ -7186,7 +7184,6 @@
     .xlc-footer,
     .xlc-mobile-foot,
     .xlc-top-chips-row,
-    .xlc-search-history-bar,
     .xlc-mobile-breadcrumbs,
     .xlc-quick-filter-pills,
     .xlc-gm-phone-bottom-nav {

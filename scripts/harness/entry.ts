@@ -354,7 +354,8 @@ function makeDeps(overrides: {aiEnabled?: boolean; missing?: boolean; mobile?: b
         runAction: async (itemId: string, mode: string) => {
             if (realExecutor) return runRealAction(itemId, mode);
             const w = window as unknown as {__xlcActions?: Array<{id: string; mode: string}>};
-            const observedMode = overrides.mobile && !overrides.insertTarget ? "copy" : mode;
+            const hasInsertTarget = overrides.insertTargetAvailable ?? overrides.activeEditor !== false;
+            const observedMode = overrides.mobile && !overrides.insertTarget && !hasInsertTarget ? "copy" : mode;
             (w.__xlcActions ??= []).push({id: itemId, mode: observedMode});
             if (overrides.actionDelayMs) await new Promise((resolve) => setTimeout(resolve, overrides.actionDelayMs));
             return {ok: true, message: "inserted"};

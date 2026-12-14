@@ -645,6 +645,250 @@ test("CY3-R8: 390×844 软键盘弹起时同步视口高度并收起挤占列表
 
     const scss = fs.readFileSync(path.join(ROOT, "src/styles/index.scss"), "utf8");
     assert.match(scss, /\.b3-dialog__container\.xlc-sheet[\s\S]{0,400}height:\s*var\(--xlc-vv-h,\s*100dvh\)\s*!important/);
-    assert.match(scss, /\[data-keyboard-open="true"\][\s\S]{0,500}\.xlc-search-history-bar[\s\S]{0,200}display:\s*none\s*!important/);
     assert.match(scss, /\.xlc-list\s*\{[^}]*overflow-y:\s*auto\s*!important/);
+    // 软键盘弹起仍可看到/点击历史条与清空；只收起页脚等非核心辅助条
+    const kbBlock = extractScssBlock(scss, "&[data-keyboard-open=\"true\"]");
+    assert.ok(kbBlock, "必须存在 data-keyboard-open 规则块");
+    assert.ok(kbBlock.includes(".xlc-footer") && kbBlock.includes(".xlc-mobile-foot"), "软键盘弹起必须继续隐藏底栏");
+    assert.ok(!kbBlock.includes(".xlc-search-history-bar"), "软键盘弹起不得隐藏最近搜索历史条");
+});
+
+function extractScssBlock(scss, marker) {
+    const start = scss.indexOf(marker);
+    if (start < 0) return "";
+    const open = scss.indexOf("{", start);
+    if (open < 0) return "";
+    let depth = 0;
+    for (let i = open; i < scss.length; i++) {
+        if (scss[i] === "{") depth++;
+        else if (scss[i] === "}") {
+            depth--;
+            if (depth === 0) return scss.slice(open, i + 1);
+        }
+    }
+    return "";
+}
+
+test("CY3-R9: 历史条在桌面/手机默认表面不被 display:none !important 隐藏，且清空可重开不复现", async (t) => {
+    const {doc} = installDom(t);
+    const {exports: {CommonSearchDialog}} = loadTsModule("src/ui/dialog.ts", doc);
+    let history = ["发票", "问候", "周会"];
+    const dlg = new CommonSearchDialog(makeBaseDialogDeps({
+        getRecentQueries: () => history.slice(),
+        clearRecentQueries: () => { history = []; },
+        search: async () => ({entries: [ENTRY], truncated: false, total: 1}),
+    }));
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 30));
+    const bar = dlg.dialog.element.querySelector(".xlc-search-history-bar");
+    assert.ok(bar.classList.contains("lv-cy3-history"), "历史条必须带稳定的 lv-cy3-history 标记类");
+    assert.equal(bar.style.display, "flex", "空输入有历史时历史条必须显示");
+    const clearBtn = bar.querySelector(".xlc-history-clear");
+    assert.ok(clearBtn, "历史条必须渲染可点击的清空按钮");
+    assert.equal(clearBtn.textContent, "清空");
+    clearBtn.click();
+    assert.match(bar.style.display, /none/, "清空后历史条立即收起");
+    assert.deepEqual(history, []);
+    dlg.destroy();
+
+    const scss = fs.readFileSync(path.join(ROOT, "src/styles/index.scss"), "utf8");
+    const desktopBlock = extractScssBlock(scss, "&:not(.xlc-dialog--mobile):not(.xlc-dialog--mini)");
+    assert.ok(desktopBlock.length > 0, "必须存在桌面大工作台规则块");
+    assert.ok(!/\.xlc-search-history-bar\s*\{[^}]*display:\s*none\s*!important/.test(desktopBlock), "桌面大工作台不得隐藏历史条");
+    assert.ok(!scss.includes(".xlc-search-block:not(:focus-within) .xlc-search-history-bar"), "手机未聚焦输入框时不得隐藏历史条");
+    assert.match(scss, /@media \(max-width: 620px\)[\s\S]{0,600}\.xlc-search-history-bar\s*\{[\s\S]{0,160}flex-wrap:\s*nowrap\s*!important/, "窄屏必须保留历史条单行横滑样式");
+    // 迷你模式保持精简设计，仍隐藏历史条
+    const miniBlock = extractScssBlock(scss, ".xlc-dialog.xlc-dialog--mini");
+    assert.ok(miniBlock.length > 0 && miniBlock.includes(".xlc-search-history-bar") && /display:\s*none\s*!important/.test(miniBlock), "迷你模式保持隐藏历史条的精简设计");
+});
+
+test("CY3-R10: 手机点选结果与桌面键盘 Enter 走同一条插入链路", async (t) => {
+    const {doc} = installDom(t);
+    const {exports: {CommonSearchDialog}} = loadTsModule("src/ui/dialog.ts", doc);
+    const desktopActions = [];
+    const mobileActions = [];
+    let mobileCopies = 0;
+    const desktopDlg = new CommonSearchDialog(makeBaseDialogDeps({
+        getSort: () => "title",
+        search: async () => ({entries: [ENTRY], truncated: false, total: 1}),
+        runAction: async (id, mode) => { desktopActions.push({id, mode}); return {ok: true, message: "ok"}; },
+    }));
+    desktopDlg.open();
+    await new Promise((r) => setTimeout(r, 30));
+    const desktopInput = desktopDlg.dialog.element.querySelector(".xlc-search-input");
+    await desktopDlg.onKeydown(keyEvent({target: desktopInput}));
+    await new Promise((r) => setTimeout(r, 30));
+    desktopDlg.destroy();
+
+    const mobileDlg = new CommonSearchDialog(makeBaseDialogDeps({
+        isMobile: () => true,
+        hasActiveEditor: () => true,
+        hasInsertTarget: () => true,
+        getSort: () => "title",
+        search: async () => ({entries: [ENTRY], truncated: false, total: 1}),
+        runAction: async (id, mode) => { mobileActions.push({id, mode}); return {ok: true, message: "ok"}; },
+        copyText: async () => { mobileCopies++; return true; },
+    }));
+    mobileDlg.open();
+    await new Promise((r) => setTimeout(r, 30));
+    const row = mobileDlg.listEl.querySelector(".xlc-row");
+    assert.ok(row, "手机结果列表必须渲染可点选行");
+    row.click();
+    await new Promise((r) => setTimeout(r, 30));
+
+    assert.deepEqual(mobileActions, [{id: ENTRY.id, mode: "insert"}], "手机点选必须调用 runAction(insert)");
+    assert.deepEqual(mobileActions, desktopActions, "手机点选插入的条目/动作必须与桌面 Enter 完全相同");
+    assert.equal(mobileCopies, 0, "有插入目标时手机点选不得退化为 quickCopy");
+    mobileDlg.destroy();
+});
+
+test("CY3-R10b: 手机无插入目标时点选结果仍安全降级为复制", async (t) => {
+    const {doc} = installDom(t);
+    const {exports: {CommonSearchDialog}} = loadTsModule("src/ui/dialog.ts", doc);
+    const actions = [];
+    let copies = 0;
+    const dlg = new CommonSearchDialog(makeBaseDialogDeps({
+        isMobile: () => true,
+        hasActiveEditor: () => false,
+        hasInsertTarget: () => false,
+        search: async () => ({entries: [ENTRY], truncated: false, total: 1}),
+        runAction: async (id, mode) => { actions.push({id, mode}); return {ok: true, message: "ok"}; },
+        copyText: async () => { copies++; return true; },
+    }));
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 30));
+    const row = dlg.listEl.querySelector(".xlc-row");
+    assert.ok(row);
+    row.click();
+    await new Promise((r) => setTimeout(r, 40));
+    assert.equal(copies, 1, "无插入目标时手机点选应复制");
+    assert.equal(actions.length, 0, "无插入目标时不得调用插入");
+    dlg.destroy();
+});
+
+test("CY3-R11: 插入后空占位文本节点归一到插入内容末尾，焦点留在可编辑根", async () => {
+    const {commands} = require("./.build/entry.cjs");
+    const inserted = {nodeType: 3, nodeValue: "浙江省杭州市西湖区文三路 100 号", previousSibling: null, nextSibling: null};
+    const placeholder = {nodeType: 3, nodeValue: "", previousSibling: inserted, nextSibling: null};
+    const tail = {nodeType: 3, nodeValue: "结尾", previousSibling: placeholder, nextSibling: null};
+    placeholder.nextSibling = tail;
+    inserted.nextSibling = placeholder;
+
+    assert.deepEqual(commands.resolveInsertedCaretPosition(placeholder, 0), {container: inserted, offset: 18}, "空占位节点必须归一到前一个非空文本节点末尾");
+    assert.equal(commands.resolveInsertedCaretPosition(inserted, 0), null, "非空文本节点保持用户原位置不动");
+    assert.equal(commands.resolveInsertedCaretPosition(tail, 1), null, "正常文本偏移不误改");
+    assert.equal(commands.resolveInsertedCaretPosition({nodeType: 1}, 0), null, "元素节点不误改");
+    const onlyNext = {nodeType: 3, nodeValue: "后文", previousSibling: null, nextSibling: null};
+    const leadingEmpty = {nodeType: 3, nodeValue: "", previousSibling: null, nextSibling: onlyNext};
+    onlyNext.previousSibling = leadingEmpty;
+    assert.deepEqual(commands.resolveInsertedCaretPosition(leadingEmpty, 0), {container: onlyNext, offset: 0}, "前面无非空文本时落到后一文本节点开头");
+
+    // 负向/集成：HostBridge.insertMarkdown 不得把选区留在空占位节点
+    const {HostBridge} = commands;
+    const bridge = new HostBridge({});
+    let currentRange = null;
+    let activeElement = null;
+    const focusCalls = [];
+    const root = {
+        nodeType: 1,
+        isContentEditable: true,
+        isConnected: true,
+        closest: () => null,
+        getAttribute: (k) => (k === "contenteditable" ? "true" : null),
+        contains: () => true,
+        focus: (opts) => { focusCalls.push(opts); activeElement = root; },
+    };
+    const protyleEl = {nodeType: 1, isConnected: true, contains: () => true, querySelector: () => root};
+    const rangeToRestore = {
+        commonAncestorContainer: inserted,
+        startContainer: inserted,
+        startOffset: 0,
+        collapsed: true,
+        cloneRange() { return {...this}; },
+    };
+    const win = {
+        getSelection: () => ({
+            get rangeCount() { return currentRange ? 1 : 0; },
+            getRangeAt: () => currentRange,
+            removeAllRanges: () => { currentRange = null; },
+            addRange: (r) => { currentRange = r; },
+        }),
+    };
+    const doc = {
+        activeElement: null,
+        createRange: () => ({
+            startContainer: null,
+            startOffset: 0,
+            collapsed: false,
+            setStart(n, o) { this.startContainer = n; this.startOffset = o; },
+            collapse() { this.collapsed = true; },
+            cloneRange() { return {...this}; },
+        }),
+    };
+    const prevWin = global.window;
+    const prevDoc = global.document;
+    global.window = win;
+    global.document = doc;
+    try {
+        const editor = {
+            protyle: {
+                block: {rootID: "doc-1"},
+                element: protyleEl,
+                wysiwyg: {element: root},
+                toolbar: {},
+                resolveTrackedRange: () => ({status: "resolved", range: rangeToRestore}),
+            },
+            focus: () => { activeElement = root; doc.activeElement = root; },
+            insert: () => {
+                // 模拟思源 3.9：插入后把选区折叠到文本间 0 长度占位文本节点
+                currentRange = {startContainer: placeholder, startOffset: 0, collapsed: true, commonAncestorContainer: placeholder};
+            },
+        };
+        doc.activeElement = root;
+        const ok = bridge.insertMarkdown("测试", {editor, handle: {}, docId: "doc-1"});
+        assert.equal(ok, true);
+        assert.ok(currentRange, "插入后必须恢复选区");
+        assert.equal(currentRange.startContainer, inserted, "选区必须归一落到插入的真实文本节点");
+        assert.equal(currentRange.startOffset, 18, "光标必须位于插入内容末尾");
+        assert.equal(doc.activeElement, root, "焦点必须留在可编辑编辑器根节点");
+    } finally {
+        global.window = prevWin;
+        global.document = prevDoc;
+    }
+});
+
+test("CY3-R12: 普通 Esc 关闭（未插入）仍按原逻辑归还焦点；非模态编辑器不被旧节点抢回", async (t) => {
+    const {doc} = installDom(t);
+    const {exports: {CommonSearchDialog}} = loadTsModule("src/ui/dialog.ts", doc);
+    // 1) 原触发元素（非编辑器）在普通关闭时必须重新获得焦点
+    const trigger = doc.createElement("button");
+    trigger.className = "trigger-btn";
+    let focused = 0;
+    trigger.focus = () => { focused++; doc.activeElement = trigger; };
+    doc.activeElement = trigger;
+    const dlg = new CommonSearchDialog(makeBaseDialogDeps({
+        search: async () => ({entries: [ENTRY], truncated: false, total: 1}),
+    }));
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 30));
+    assert.notEqual(doc.activeElement, trigger, "弹窗打开后焦点在弹窗内");
+    dlg.destroy();
+    assert.equal(focused, 1, "普通关闭必须调用原焦点 focus 一次");
+    assert.equal(doc.activeElement, trigger, "普通 Esc 关闭后焦点必须回到原触发元素");
+
+    // 2) 非模态桌面从编辑器打开：普通关闭不重新 focus 旧节点（既有光标保护语义不变）
+    const editor = doc.createElement("div");
+    editor.className = "protyle-wysiwyg";
+    editor.caret = "kept";
+    let editorFocusCalls = 0;
+    editor.focus = () => { editorFocusCalls++; editor.caret = "reset"; doc.activeElement = editor; };
+    doc.activeElement = editor;
+    const dlg2 = new CommonSearchDialog(makeBaseDialogDeps({
+        search: async () => ({entries: [ENTRY], truncated: false, total: 1}),
+    }));
+    dlg2.open();
+    await new Promise((r) => setTimeout(r, 30));
+    dlg2.destroy();
+    assert.equal(editorFocusCalls, 0, "非模态编辑器原节点不得在普通关闭时被重新 focus 重置光标");
+    assert.equal(editor.caret, "kept");
 });
