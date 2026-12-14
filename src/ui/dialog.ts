@@ -326,6 +326,10 @@ export class CommonSearchDialog {
     private longPressCancel: (() => void) | null = null;
     /** IME 组合输入中（中文输入法组词期间跳过刷新，compositionend 后统一刷新） */
     private isComposing = false;
+    /** compositionend 时刻：部分手机输入法先结束组合再发 Enter，需短窗吞掉该次提交。 */
+    private compositionEndedAt = 0;
+    /** 本窗口已派发插入/复制动作：动作自行落焦点，关闭时不再抢回旧焦点。 */
+    private actionDispatched = false;
     private filterOptionsSeq = 0;
     private primaryBusy = false;
     private varFormOpen = false;
@@ -1186,6 +1190,7 @@ export class CommonSearchDialog {
         });
         input.addEventListener("compositionend", () => {
             this.isComposing = false;
+            this.compositionEndedAt = Date.now();
             syncQMark();
             this.syncScopeChips();
             if (this.inputDebounce) clearTimeout(this.inputDebounce);
@@ -2292,14 +2297,18 @@ export class CommonSearchDialog {
             }
             insertBtn.addEventListener("click", () => {
                 const entry = this.results[this.activeIndex];
-                if (entry) {
-                    lvLaunchpad.haptic(12);
+                if (!entry) return;
+                lvLaunchpad.haptic(12);
+                if (this.mobilePrimaryIsCopy()) {
                     void this.quickCopyEntry(entry).then((ok) => {
                         if (ok) {
                             lvNotify.inline(insertBtn, "已复制");
                             this.trackCopyCombo(entry);
                         }
                     });
+                } else {
+                    // 有可插入目标时按钮文案是「插入选中」，必须和桌面 Enter 走同一条插入链路。
+                    void this.runPrimary(entry);
                 }
             });
             footBtns.appendChild(insertBtn);
@@ -6380,6 +6389,7 @@ export class CommonSearchDialog {
 
     private async runProviderInsert(row: ProviderRow): Promise<boolean> {
         if (this.primaryBusy || this.varFormOpen) return false;
+        this.actionDispatched = true;
         this.primaryBusy = true;
         this.syncPaneActions();
         try {
@@ -6399,6 +6409,7 @@ export class CommonSearchDialog {
         const cleanQuery = this.lastQueryText.replace(/^\?+/, "").trim();
         if (cleanQuery) this.deps.addRecentQuery?.(cleanQuery);
         if (this.primaryBusy || this.varFormOpen) return;
+        this.actionDispatched = true;
         if ((entry as any)?.isSample) {
             this.primaryBusy = true;
             this.syncPaneActions();
@@ -6477,6 +6488,7 @@ export class CommonSearchDialog {
             this.deps.notify?.("error", kind === "embed" ? "无法嵌入：未关联有效块 ID" : "无法引用：未关联有效块 ID");
             return;
         }
+        this.actionDispatched = true;
         await this.runActionFor(entry, undefined, kind === "embed" ? "insert-embed" : "insert-ref");
         if (!this.pinWindow) this.destroy();
     }
@@ -6519,6 +6531,7 @@ export class CommonSearchDialog {
      *  perform 收到 fills（undefined=未触发询问，走原路径）。 */
     private async insertEntryWithVars(entry: SearchEntry, perform: (fills?: Record<string, string>) => Promise<unknown>, options?: {beforePerform?: () => void}): Promise<void> {
         if (this.varFormOpen || this.primaryBusy) return;
+        this.actionDispatched = true;
         this.primaryBusy = true;
         this.syncPaneActions();
         const releaseBusy = (): void => {
@@ -6870,6 +6883,7 @@ export class CommonSearchDialog {
             const addAction = (icon: string, label: string, run: () => Promise<unknown>, cls = "xlc-menu-item", destroyBeforeRun = true): void => {
                 let btn: HTMLElement;
                 btn = this.menuButton(icon, label, cls, async () => {
+                    this.actionDispatched = true;
                     const isCopyAction = icon === "⧉" || label.includes("复制") || label.includes("Copy");
                     if (isCopyAction) {
                         try {
@@ -9031,6 +9045,12 @@ export class CommonSearchDialog {
     private async onKeydown(e: KeyboardEvent): Promise<void> {
         // IME 组合态（中文组词）：Enter/Esc/方向键属选词与候选导航，不得触发插入、关闭或移动选中（R138）
         if (e.isComposing || e.keyCode === 229) {
+            e.stopPropagation();
+            return;
+        }
+        // 部分手机输入法先发 compositionend 再发 Enter（isComposing 已为 false）：短窗内不把选词当插入。
+        if (e.key === "Enter" && Date.now() - this.compositionEndedAt < 60) {
+            e.preventDefault();
             e.stopPropagation();
             return;
         }
@@ -11430,7 +11450,8 @@ export class CommonSearchDialog {
             this.deps.onReturnToBackground?.();
         }
         try {
-            if (!(wasNonModal && this.prevActiveElement?.closest?.(".protyle-wysiwyg"))) {
+            // 插入/复制动作已把焦点与光标交给编辑器；此时再 focus 旧节点会把光标拉回文首/末尾。
+            if (!this.actionDispatched && !(wasNonModal && this.prevActiveElement?.closest?.(".protyle-wysiwyg"))) {
                 this.prevActiveElement?.focus();
             }
         } catch {}

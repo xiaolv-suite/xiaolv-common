@@ -3,6 +3,7 @@
 import {LIMITS, STATE_SCHEMA_VERSION} from "../constants";
 import {isBlockId, isItemType, ItemType} from "./item";
 import {normalizeVariableMemory, VariableMemory} from "./variable-memory";
+import {detectSensitiveClipboardContent} from "./clipboard-privacy";
 
 // ---- 库配置 ----
 
@@ -210,9 +211,15 @@ export function normalizeSavedDiscoveryViews(raw: unknown): SavedDiscoveryView[]
     return result;
 }
 
+/** 清洗查询词：去首尾空白、限长，空查询与明文密钥/证件/验证码一律不落历史（ADR 0166）。 */
+export function sanitizeQueryText(raw: string): string {
+    const text = (raw ?? "").trim().slice(0, LIMITS.queryChars);
+    return text && !detectSensitiveClipboardContent(text).sensitive ? text : "";
+}
+
 /** 追加并更新最近搜索历史队列（LRU 去重保序，上限 10 条） */
 export function pushRecentQuery(history: readonly string[], newQuery: string, limit = 10): string[] {
-    const trimmed = (newQuery ?? "").trim().slice(0, LIMITS.queryChars);
+    const trimmed = sanitizeQueryText(newQuery);
     if (!trimmed) return [...history];
     return [trimmed, ...history.filter((q) => q !== trimmed)].slice(0, limit);
 }
@@ -414,13 +421,14 @@ export function normalizeState(raw: unknown): PluginState {
             pinyin: !(obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).pinyin === false),
             placeholders: !(obj.search !== null && typeof obj.search === "object" && (obj.search as SearchPrefs).placeholders === false),
             lastQuery: obj.search !== null && typeof obj.search === "object" && typeof (obj.search as SearchPrefs).lastQuery === "string"
-                ? ((obj.search as SearchPrefs).lastQuery as string).slice(0, LIMITS.queryChars)
+                ? sanitizeQueryText((obj.search as SearchPrefs).lastQuery as string)
                 : "",
             recentQueries: obj.search !== null && typeof obj.search === "object" && Array.isArray((obj.search as SearchPrefs).recentQueries)
                 ? Array.from(new Set(
                     ((obj.search as SearchPrefs).recentQueries as unknown[])
-                        .filter((q): q is string => typeof q === "string" && q.trim().length > 0)
-                        .map((q) => q.trim().slice(0, LIMITS.queryChars))
+                        .filter((q): q is string => typeof q === "string")
+                        .map((q) => sanitizeQueryText(q))
+                        .filter((q) => q.length > 0)
                 )).slice(0, 10)
                 : [],
             savedDiscoveryViews: obj.search !== null && typeof obj.search === "object"

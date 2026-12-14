@@ -16,7 +16,7 @@ import {confirmDelete} from "../ui/dialog-dom";
 import {buildProviderRows} from "../model/provider-section";
 import {queryEcosystemItems} from "./ecosystem";
 import {createLexiconAiService} from "./lexicon-bridge";
-import {pushRecentQuery, removeRecentQuery} from "../model/storage";
+import {pushRecentQuery, removeRecentQuery, sanitizeQueryText} from "../model/storage";
 import {loadLocalUiLayoutPrefs, saveLocalUiLayoutPrefs} from "../model/local-ui-prefs";
 import {SearchMetaEntry, TransformKind} from "./ai";
 import {applyPlaceholders} from "../model/placeholders";
@@ -914,7 +914,7 @@ export function openSearchModal(
             },
             getLastQuery: () => plugin.state.search.lastQuery,
             setLastQuery: (q: string) => {
-                plugin.state.search.lastQuery = q.slice(0, 200);
+                plugin.state.search.lastQuery = sanitizeQueryText(q);
                 plugin.persistSoon();
             },
             getRecentQueries: () => plugin.state.search.recentQueries ?? [],
