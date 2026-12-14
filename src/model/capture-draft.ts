@@ -10,6 +10,8 @@ export interface CaptureDraft {
     shortcode?: string;
     tags?: string;
     category?: string;
+    /** 未确认写入的幂等键：恢复草稿再试时沿用，先回查已写块，避免重复创建。 */
+    writeKey?: string;
 }
 
 let sessionDraftInstance: CaptureDraft | null = null;

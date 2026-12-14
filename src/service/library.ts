@@ -98,6 +98,8 @@ export interface IndependentLibraryOptions extends WriteOptions {
 
 export type ReceiptReason = "kernel-error" | "timeout" | "invalid-input" | "not-found" | "conflict";
 
+export type ReceiptRecovery = "append-unconfirmed" | "attrs-rollback-failed";
+
 export type Receipt<T = undefined> =
     | {ok: true; data: T}
     | {
@@ -107,6 +109,10 @@ export type Receipt<T = undefined> =
         /** 失败发生在独立笔记本已创建之后时保留该 ID，供 UI/人工恢复。 */
         notebookId?: string;
         compensation?: "succeeded" | "failed";
+        /** 本次尝试可定位、但尚未完成属性写入的块；仅用于核对，不自动删。 */
+        createdBlockIds?: string[];
+        /** 失败后的恢复路径：重试会先核验而不是直接追加。 */
+        recovery?: ReceiptRecovery;
     };
 
 export interface ConditionalDeleteInput {
@@ -119,8 +125,12 @@ export type ConditionalDeleteOutcome =
     | {status: "skipped"; itemId: string; blockId: string; reason: "not-found" | "identity-changed" | "edited" | "library-unverified"}
     | {status: "failed"; itemId: string; blockId: string; message: string};
 
-function fail<T>(reason: ReceiptReason, message: string): Receipt<T> {
-    return {ok: false, reason, message};
+function fail<T>(
+    reason: ReceiptReason,
+    message: string,
+    extra?: {notebookId?: string; compensation?: "succeeded" | "failed"; createdBlockIds?: string[]; recovery?: ReceiptRecovery},
+): Receipt<T> {
+    return {ok: false, reason, message, ...extra};
 }
 
 function ok<T>(data: T): Receipt<T> {
@@ -198,10 +208,21 @@ function sameCustomAttrs(actual: Record<string, string>, expected: Record<string
         && actualKeys.every((key, index) => key === expectedKeys[index] && actual[key] === expected[key]);
 }
 
-function toFailureReceipt(err: unknown): Receipt<never> {
+function toFailureReceipt(err: unknown, messagePrefix = ""): Receipt<never> {
     const name = getErrorProperty(err, "name");
-    if (name === "KernelTimeoutError") return fail("timeout", toErrorMessage(err));
-    return fail("kernel-error", toErrorMessage(err));
+    const message = toErrorMessage(err);
+    const described = messagePrefix ? `${messagePrefix}: ${message}` : message;
+    if (name === "KernelTimeoutError") return fail("timeout", described);
+    return fail("kernel-error", described);
+}
+
+/** 追加超时回查：内核可能补 IAL/重排行尾空白，只比较可确认的正文骨架。 */
+function comparableWrittenBody(kramdown: string): string {
+    return storedKramdownToBody(kramdown)
+        .split("\n")
+        .map((line) => line.replace(/[ \t]+$/, ""))
+        .join("\n")
+        .trim();
 }
 
 function toSearchEntry(item: CommonItem): SearchEntry {
@@ -328,6 +349,14 @@ export class LibraryService {
     private readonly createdLogicalIds = new Set<string>();
     /** 已完成的幂等写回执；短期保留可防止网络重试/双击在锁释放后再次落块。 */
     private readonly idempotencyReceipts = new Map<string, Receipt<{item: CommonItem}>>();
+    /** 追加结果待确认 / 属性回滚失败的幂等键 → 可核验的本次写入现场。重试先据此收敛，不重复追加。 */
+    private readonly pendingCreates = new Map<string, {
+        targetDoc: string;
+        baseline: Set<string>;
+        expected: string;
+        blockIds: string[];
+        stage: "append" | "attrs";
+    }>();
     private readonly updateReceipts = new Map<string, Receipt<{item: CommonItem}>>();
     private readonly removeReceipts = new Map<string, Receipt<{blockId: string}>>();
     /** 成功的文档追加回执；仅调用方提供幂等键时启用。 */
@@ -367,6 +396,22 @@ export class LibraryService {
         }
     }
 
+    /** 待确认写入现场同样有界；淘汰旧现场只影响超时恢复窗口，不触碰数据。 */
+    private rememberPending(key: string, entry: {
+        targetDoc: string;
+        baseline: Set<string>;
+        expected: string;
+        blockIds: string[];
+        stage: "append" | "attrs";
+    }): void {
+        this.pendingCreates.set(key, entry);
+        while (this.pendingCreates.size > 64) {
+            const oldest = this.pendingCreates.keys().next().value as string | undefined;
+            if (!oldest) break;
+            this.pendingCreates.delete(oldest);
+        }
+    }
+
     private withWriteLock<T>(key: string, action: () => Promise<T>): Promise<T> {
         const previous = this.writeLocks.get(key) ?? Promise.resolve();
         const current = previous.then(action);
@@ -395,6 +440,7 @@ export class LibraryService {
         this.config = {...config};
         this.createdLogicalIds.clear();
         this.idempotencyReceipts.clear();
+        this.pendingCreates.clear();
         this.updateReceipts.clear();
         this.removeReceipts.clear();
         this.appendReceipts.clear();
@@ -1467,49 +1513,120 @@ export class LibraryService {
         const varCount = input.itemType === "code" ? 0 : countAskFields(input.markdown);
         if (varCount > 0) attrs[ATTR.vars] = String(Math.min(varCount, LIMITS.maxAskFields));
 
-        let insertResp;
-        try {
-            insertResp = await this.kernel.request<Array<unknown> | null>("appendBlock", {
-                // 多段正文装进一个超级块（ADR 0165），内核只回一个顶层插入 ID。
-                data: toItemStorageMarkdown(input.markdown),
-                dataType: "markdown",
-                parentID: targetDoc,
-            }, {idempotencyKey: options.idempotencyKey, maxRetries: 0});
-        } catch (err) {
-            return toFailureReceipt(err);
+        const pendingKey = typeof options.idempotencyKey === "string" && options.idempotencyKey.length >= 8
+            && options.idempotencyKey.length <= 128 ? options.idempotencyKey : "";
+        const expectedBody = comparableWrittenBody(toItemStorageMarkdown(input.markdown));
+        let baseline: Set<string> | null = null;
+        let newBlockId: string | undefined;
+        let createdBlockIds: string[] = [];
+        const pending = pendingKey ? this.pendingCreates.get(pendingKey) : undefined;
+        if (pending) {
+            if (pending.targetDoc !== targetDoc || pending.expected !== expectedBody) {
+                return fail("conflict", `pending write for this key has different content; inspect library document ${targetDoc} before retrying; nothing was written`);
+            }
+            baseline = pending.baseline;
+            if (pending.stage === "attrs") {
+                newBlockId = pending.blockIds[0];
+                createdBlockIds = [...pending.blockIds];
+            } else {
+                const located = await this.locateCreatedBlock(pending.targetDoc, pending.baseline, pending.expected);
+                if (!located.verified) {
+                    return fail("timeout", `append result is still unverified; check library document ${targetDoc} and retry; nothing was appended`, {
+                        recovery: "append-unconfirmed",
+                    });
+                }
+                if (located.matches.length === 1) {
+                    newBlockId = located.matches[0];
+                } else if (located.fresh.length > 0) {
+                    return fail("conflict", `append result is unconfirmed; candidate blocks ${located.fresh.join(",")} in ${pending.targetDoc} need review; nothing was appended, written or deleted`, {
+                        recovery: "append-unconfirmed",
+                        createdBlockIds: located.fresh,
+                    });
+                } else {
+                    // 上次 append 未落库：可以安全地只追加这一次，沿用同一凭证。
+                    this.pendingCreates.delete(pendingKey);
+                }
+            }
         }
-        const ops = Array.isArray(insertResp) ? insertResp as Array<{doOperations?: Array<{id?: unknown; action?: unknown; parentID?: unknown}>}> : [];
-        const rawOperations = ops.flatMap((group) => Array.isArray(group?.doOperations) ? group.doOperations : []);
-        // setAttrs and other transaction operations are not created blocks. The container write
-        // must yield exactly one top-level block; anything else is reported, never auto-deleted.
-        const inserts = rawOperations.filter((operation) => operation?.action === "insert");
-        if (!inserts.length || inserts.some((operation) => !isBlockId(operation.id) || operation.parentID !== targetDoc)
-            || rawOperations.some((operation) => operation?.action !== "insert" && operation?.action !== "setAttrs")) {
-            return fail("conflict", `appendBlock outcome is unverified; inspect library document ${targetDoc} before retrying; no automatic deletion was attempted`);
-        }
-        const createdBlockIds = Array.from(new Set(inserts
-            .map((operation) => operation?.id)
-            .filter((id): id is string => typeof id === "string" && isBlockId(id))));
-        const newBlockId = createdBlockIds[0];
         if (!newBlockId) {
-            return fail("kernel-error", "appendBlock returned no block id");
+            if (pendingKey) {
+                try {
+                    baseline = await this.listTopLevelChildIds(targetDoc);
+                } catch (err) {
+                    return toFailureReceipt(err);
+                }
+            }
+            let insertResp;
+            try {
+                insertResp = await this.kernel.request<Array<unknown> | null>("appendBlock", {
+                    // 多段正文装进一个超级块（ADR 0165），内核只回一个顶层插入 ID。
+                    data: toItemStorageMarkdown(input.markdown),
+                    dataType: "markdown",
+                    parentID: targetDoc,
+                }, {idempotencyKey: options.idempotencyKey, maxRetries: 0});
+            } catch (err) {
+                if (!pendingKey || !baseline) return toFailureReceipt(err);
+                const located = await this.locateCreatedBlock(targetDoc, baseline, expectedBody);
+                if (located.verified && located.matches.length === 1) {
+                    newBlockId = located.matches[0];
+                } else {
+                    // 超时无法证明“没写进去”：保留现场，让重试先回查，绝不立刻再追加。
+                    this.rememberPending(pendingKey, {
+                        targetDoc, baseline, expected: expectedBody, blockIds: located.fresh, stage: "append",
+                    });
+                    const candidates = located.fresh.length > 0 ? `candidate blocks ${located.fresh.join(",")} in ${targetDoc}` : `no new block could be confirmed in ${targetDoc}`;
+                    return fail("timeout", `append result was not confirmed; ${candidates}; nothing was appended, written or deleted; retry first re-checks these blocks`, {
+                        recovery: "append-unconfirmed",
+                        ...(located.fresh.length > 0 ? {createdBlockIds: located.fresh} : {}),
+                    });
+                }
+            }
+            if (!newBlockId) {
+                const ops = Array.isArray(insertResp) ? insertResp as Array<{doOperations?: Array<{id?: unknown; action?: unknown; parentID?: unknown}>}> : [];
+                const rawOperations = ops.flatMap((group) => Array.isArray(group?.doOperations) ? group.doOperations : []);
+                // setAttrs and other transaction operations are not created blocks. The container write
+                // must yield exactly one top-level block; anything else is reported, never auto-deleted.
+                const inserts = rawOperations.filter((operation) => operation?.action === "insert");
+                if (!inserts.length || inserts.some((operation) => !isBlockId(operation.id) || operation.parentID !== targetDoc)
+                    || rawOperations.some((operation) => operation?.action !== "insert" && operation?.action !== "setAttrs")) {
+                    return fail("conflict", `appendBlock outcome is unverified; inspect library document ${targetDoc} before retrying; no automatic deletion was attempted`);
+                }
+                createdBlockIds = Array.from(new Set(inserts
+                    .map((operation) => operation?.id)
+                    .filter((id): id is string => typeof id === "string" && isBlockId(id))));
+                newBlockId = createdBlockIds[0];
+                if (!newBlockId) {
+                    return fail("kernel-error", "appendBlock returned no block id");
+                }
+                if (createdBlockIds.length !== 1) {
+                    return fail("conflict", `appendBlock returned multiple insert operations for one item container; inspect library document ${targetDoc} before retrying; no automatic deletion was attempted`);
+                }
+                if (baseline && createdBlockIds.some((id) => baseline!.has(id))) {
+                    return fail("conflict", `appendBlock returned a pre-existing block id ${createdBlockIds.join(",")}; no automatic deletion was attempted`);
+                }
+            }
         }
-        if (createdBlockIds.length !== 1) {
-            return fail("conflict", `appendBlock returned multiple insert operations for one item container; inspect library document ${targetDoc} before retrying; no automatic deletion was attempted`);
-        }
+        if (!createdBlockIds.length && newBlockId) createdBlockIds = [newBlockId];
         try {
             await this.kernel.request("setBlockAttrs", {id: newBlockId, attrs});
         } catch (err) {
-            // 属性写入失败：回滚块删除，保证"失败不落半条数据"
-            let rollbackFailed = false;
-            for (const id of [...createdBlockIds].reverse()) {
-                try { await this.kernel.request("deleteBlock", {id}, {maxRetries: 0}); } catch { rollbackFailed = true; }
-            }
+            // 属性写入失败：只撤销能确认由本次创建、且正文未被改动的块。
+            const rollbackFailed = await this.rollbackCreatedBlocks(createdBlockIds, baseline);
             if (rollbackFailed) {
-                return fail("kernel-error", `attrs write failed AND rollback failed; orphan blocks ${createdBlockIds.join(",")}`);
+                if (pendingKey) {
+                    this.rememberPending(pendingKey, {
+                        targetDoc, baseline: baseline ?? new Set(), expected: expectedBody, blockIds: createdBlockIds, stage: "attrs",
+                    });
+                }
+                return fail("kernel-error", `attrs write failed AND rollback failed; block(s) ${createdBlockIds.join(",")} were created by this attempt; retry re-checks these blocks instead of appending`, {
+                    recovery: "attrs-rollback-failed",
+                    createdBlockIds: [...createdBlockIds],
+                });
             }
-            return toFailureReceipt(err);
+            if (pendingKey) this.pendingCreates.delete(pendingKey);
+            return toFailureReceipt(err, "attrs write failed after the item body was written; this attempt was rolled back, retry is safe");
         }
+        if (pendingKey) this.pendingCreates.delete(pendingKey);
         const item = normalizeCommonItem({
             blockId: newBlockId,
             libraryDocId: targetDoc,
@@ -1529,6 +1646,53 @@ export class LibraryService {
         this.invalidateIndex();
         this.notifyItemsChanged([item.id]);
         return ok({item});
+    }
+
+    /** 追加前快照：只用于超时后识别本次新增的顶层块。 */
+    private async listTopLevelChildIds(docId: string): Promise<Set<string>> {
+        const children = parseChildBlocks(await this.kernel.request("getChildBlocks", {id: docId}));
+        return new Set(children.map((child) => child.id));
+    }
+
+    /** 超时后只认“快照之后新增 + 正文完全一致”的块；多候选/读失败一律保留现场。 */
+    private async locateCreatedBlock(targetDoc: string, baseline: Set<string>, expected: string): Promise<{
+        verified: boolean;
+        matches: string[];
+        fresh: string[];
+    }> {
+        try {
+            const current = await this.listTopLevelChildIds(targetDoc);
+            const fresh = [...current].filter((id) => !baseline.has(id));
+            const matches: string[] = [];
+            for (const id of fresh) {
+                try {
+                    const data = parseKramdown(await this.kernel.request("getBlockKramdown", {id}));
+                    if (data && comparableWrittenBody(data.kramdown) === expected) matches.push(id);
+                } catch {
+                    // 候选读不回来时保留在 fresh 里，交给人工/下次重试核对。
+                }
+            }
+            return {verified: true, matches, fresh};
+        } catch {
+            return {verified: false, matches: [], fresh: []};
+        }
+    }
+
+    /** 只撤销能确认由本次创建（不在追加前快照里）的块；任何不确定都保留原块。 */
+    private async rollbackCreatedBlocks(ids: string[], baseline: Set<string> | null): Promise<boolean> {
+        let failed = false;
+        for (const id of [...ids].reverse()) {
+            if (baseline?.has(id)) {
+                failed = true;
+                continue;
+            }
+            try {
+                await this.kernel.request("deleteBlock", {id}, {maxRetries: 0});
+            } catch {
+                failed = true;
+            }
+        }
+        return failed;
     }
 
     /** doc/tree 直接使用容器根；notebook 模式选择笔记本根下第一个文档作为写入父块。 */

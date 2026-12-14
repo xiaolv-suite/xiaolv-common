@@ -43,7 +43,8 @@ export function openCaptureFormDialog(
     let tagsElRef: HTMLInputElement | null = null;
     let categoryElRef: HTMLInputElement | null = null;
     let typeSelectRef: HTMLSelectElement | null = null;
-    const formWriteKey = newWriteKey("form");
+    let formWriteKey = newWriteKey("form");
+    let pendingWriteKey: string | null = null;
     let tidySeq = 0;
     let draftSeq = 0;
     let tidyAbort: AbortController | null = null;
@@ -92,6 +93,7 @@ export function openCaptureFormDialog(
                     tags: tagsElRef?.value,
                     category: categoryElRef?.value,
                     type: typeSelectRef?.value as ItemType,
+                    ...(pendingWriteKey ? {writeKey: pendingWriteKey} : {}),
                 });
                 return true;
             }
@@ -572,6 +574,7 @@ export function openCaptureFormDialog(
             resumeBtn.setAttribute("aria-label", "恢复上次未保存的内容草稿");
         }
         resumeBtn.addEventListener("click", () => {
+            if (draft.writeKey) formWriteKey = draft.writeKey;
             if (contentElRef) {
                 contentElRef.value = draft.content;
                 contentElRef.dispatchEvent(new Event("input", {bubbles: true}));
@@ -603,6 +606,7 @@ export function openCaptureFormDialog(
         }
         discardBtn.addEventListener("click", () => {
             setSessionDraft(null);
+            formWriteKey = newWriteKey("form");
             draftBanner.remove();
         });
         btnWrap.appendChild(discardBtn);
@@ -1058,20 +1062,59 @@ export function openCaptureFormDialog(
                     tags: tagsElRef?.value,
                     category: categoryElRef?.value,
                     type: typeSelectRef?.value as ItemType,
+                    ...(pendingWriteKey ? {writeKey: pendingWriteKey} : {}),
                 });
                 deps.notify("info", "已自动暂存未保存草稿，下次新建可一键恢复");
             }
         }
     });
+    const lockableFields = [contentEl, titleEl, aliasEl, shortcodeEl, tagsEl, categoryEl, typeSelect] as Array<
+        HTMLInputElement | HTMLTextAreaElement | HTMLSelectElement
+    >;
+    const fieldLockState = new Map<HTMLElement, boolean>();
+    const setFormLocked = (locked: boolean): void => {
+        for (const el of lockableFields) {
+            if (locked) {
+                fieldLockState.set(el, el.disabled);
+                el.disabled = true;
+            } else if (fieldLockState.has(el)) {
+                el.disabled = Boolean(fieldLockState.get(el));
+                fieldLockState.delete(el);
+            }
+        }
+    };
+    const readFormState = () => ({
+        content: (contentEl as HTMLTextAreaElement).value,
+        title: (titleEl as HTMLInputElement).value,
+        alias: (aliasEl as HTMLInputElement).value,
+        shortcode: (shortcodeEl as HTMLInputElement).value,
+        tags: (tagsEl as HTMLInputElement).value,
+        category: (categoryEl as HTMLInputElement).value,
+        type: typeSelect.value as ItemType,
+    });
+    type CapturedFormState = ReturnType<typeof readFormState>;
+    const sameFormState = (a: CapturedFormState, b: CapturedFormState): boolean =>
+        a.content === b.content && a.title === b.title && a.alias === b.alias && a.shortcode === b.shortcode
+        && a.tags === b.tags && a.category === b.category && a.type === b.type;
+    // 提交/查重/确认期间，表单内所有按钮（类型芯片、AI、恢复草稿）一律让路。
+    form.addEventListener("click", (ev) => {
+        if (!saving) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+    }, true);
+
     saveBtn.addEventListener("click", () => {
         if (closed || saving) return;
-        const contentValue = (contentEl as HTMLTextAreaElement).value;
-        if (!contentValue.trim() && !(typeSelect.value === "blockref" && overrides?.targetBlockId)) {
+        // 提交前冻结一份完整表单：查重、确认弹窗和重试都只保存这份 A，
+        // 期间用户改成 B 时 B 会作为新草稿保留，绝不混用两次编辑。
+        const formState = readFormState();
+        const contentValue = formState.content;
+        if (!contentValue.trim() && !(formState.type === "blockref" && overrides?.targetBlockId)) {
             flagContentError(t("captureContentRequired"));
             deps.notify("error", t("captureContentRequired"));
             return;
         }
-        const type = typeSelect.value as ItemType;
+        const type = formState.type;
         if (type === "blockref" && !overrides?.targetBlockId) {
             deps.notify("error", t("blockrefNeedsTarget"));
             return;
@@ -1096,26 +1139,29 @@ export function openCaptureFormDialog(
             return;
         }
         saving = true;
+        pendingWriteKey = formWriteKey;
         saveBtn.disabled = true;
         saveBtn.textContent = t("checkingDuplicate");
         cancelBtn.disabled = true;
+        setFormLocked(true);
+        const docId = overrides && "docId" in overrides
+            ? overrides.docId
+            : overrides?.sourceType === "clipboard" ? undefined : (deps.currentDocId ? deps.currentDocId() : undefined);
         const doSave = (): void => {
             if (closed) return;
             saving = true;
             saveBtn.disabled = true;
             saveBtn.textContent = t("saving");
             cancelBtn.disabled = true;
-            const docId = overrides && "docId" in overrides
-                ? overrides.docId
-                : overrides?.sourceType === "clipboard" ? undefined : (deps.currentDocId ? deps.currentDocId() : undefined);
-            const rawShortcode = (shortcodeEl as HTMLInputElement).value.trim();
-            const rawAlias = (aliasEl as HTMLInputElement).value.trim();
+            setFormLocked(true);
+            const rawShortcode = formState.shortcode.trim();
+            const rawAlias = formState.alias.trim();
             const resolvedShortcode = rawShortcode
                 ? cleanShortcode(rawShortcode)
                 : (rawAlias.startsWith(":") ? cleanShortcode(rawAlias) : "");
             const parsedAnnotation = parseSnippetAnnotations(markdown);
-            let finalTitle = (titleEl as HTMLInputElement).value.trim();
-            let finalTags = (tagsEl as HTMLInputElement).value ? (tagsEl as HTMLInputElement).value.split(/[,，、;；\s]+/).map((s) => s.trim()).filter(Boolean) : [];
+            let finalTitle = formState.title.trim();
+            let finalTags = formState.tags ? formState.tags.split(/[,，、;；\s]+/).map((s) => s.trim()).filter(Boolean) : [];
             let finalMarkdown = markdown;
             if (parsedAnnotation.tags.length > 0 || parsedAnnotation.title) {
                 if (!finalTitle && parsedAnnotation.title) {
@@ -1132,10 +1178,10 @@ export function openCaptureFormDialog(
                 itemType: type,
                 markdown: finalMarkdown,
                 title: finalTitle || undefined,
-                alias: (aliasEl as HTMLInputElement).value || undefined,
+                alias: formState.alias || undefined,
                 ...(resolvedShortcode ? {shortcode: resolvedShortcode} : {}),
                 tags: finalTags.length > 0 ? finalTags : undefined,
-                category: (categoryEl as HTMLInputElement).value || undefined,
+                category: formState.category || undefined,
                 url: type === "url" ? markdown : undefined,
                 targetBlockId: overrides?.targetBlockId,
                 source: (docId || sourceBlockId || overrides?.sourceType)
@@ -1148,20 +1194,47 @@ export function openCaptureFormDialog(
             }, {idempotencyKey: formWriteKey}).then((result) => {
                 saving = false;
                 if (result.ok) {
-                    savedSuccessfully = true;
-                    setSessionDraft(null);
-                    closed = true;
-                    dialog.destroy();
+                    pendingWriteKey = null;
+                    if (!closed) {
+                        const live = readFormState();
+                        if (!sameFormState(live, formState) && live.content.trim()) {
+                            // 保存期间用户又编辑成 B：A 已落库，B 必须留下，不能清草稿关窗。
+                            setSessionDraft({
+                                content: live.content,
+                                title: live.title,
+                                alias: live.alias,
+                                shortcode: live.shortcode,
+                                tags: live.tags,
+                                category: live.category,
+                                type: live.type,
+                            });
+                            deps.notify("info", `已保存「${finalTitle || finalMarkdown.slice(0, 20)}」；当前修改已保留为新草稿`);
+                        } else {
+                            setSessionDraft(null);
+                        }
+                        savedSuccessfully = true;
+                        closed = true;
+                        dialog.destroy();
+                    } else {
+                        savedSuccessfully = true;
+                    }
                 } else {
-                    saving = false;
+                    setFormLocked(false);
                     saveBtn.disabled = false;
                     saveBtn.textContent = t("save");
                     cancelBtn.disabled = false;
+                    if (result.recovery) {
+                        // 写入结果待确认：立即留存当前内容和幂等键，重开恢复后再试会先回查。
+                        setSessionDraft({...readFormState(), writeKey: formWriteKey});
+                    } else {
+                        pendingWriteKey = null;
+                    }
                     deps.notify("error", result.message);
                 }
             }).catch((err: unknown) => {
                 saving = false;
                 if (closed) return;
+                setFormLocked(false);
                 saveBtn.disabled = false;
                 saveBtn.textContent = t("save");
                 cancelBtn.disabled = false;
@@ -1171,14 +1244,10 @@ export function openCaptureFormDialog(
         void deps.findDuplicate(contentValue).then((dup) => {
             if (closed) return;
             if (!dup) {
-                saving = false;
                 doSave();
                 return;
             }
-            saving = false;
-            saveBtn.disabled = false;
             saveBtn.textContent = t("save");
-            cancelBtn.disabled = false;
             openConfirmDialog({
                 title: "⚠️ " + t("duplicateTitle"),
                 message: t("duplicateConfirm", dup.title),
@@ -1187,10 +1256,21 @@ export function openCaptureFormDialog(
                 onConfirm: () => {
                     if (!closed) doSave();
                 },
+                onCancel: () => {
+                    if (closed) return;
+                    saving = false;
+                    pendingWriteKey = null;
+                    setFormLocked(false);
+                    saveBtn.disabled = false;
+                    saveBtn.textContent = t("save");
+                    cancelBtn.disabled = false;
+                },
             });
         }).catch((err: unknown) => {
             if (closed) return;
             saving = false;
+            pendingWriteKey = null;
+            setFormLocked(false);
             saveBtn.disabled = false;
             saveBtn.textContent = t("save");
             cancelBtn.disabled = false;

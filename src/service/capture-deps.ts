@@ -18,7 +18,14 @@ export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDep
         },
         createItem: async (input: NewItemInput, options?: WriteOptions) => {
             const result = await plugin.captureCoordinator.saveItem(input, undefined, options);
-            if (!result.ok) return {ok: false, message: result.message};
+            if (!result.ok) {
+                return {
+                    ok: false,
+                    message: result.message,
+                    ...(result.recovery ? {recovery: result.recovery} : {}),
+                    ...(result.createdBlockIds?.length ? {createdBlockIds: [...result.createdBlockIds]} : {}),
+                };
+            }
             plugin.notify("info", plugin.i18nFn()("saved", result.data.item.title));
             plugin.notifyExternalDataChange();
             return {ok: true, message: result.data.item.title, itemId: result.data.item.id};

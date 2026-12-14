@@ -1,12 +1,23 @@
 // 捕获系统共享类型与协议定义（解耦循环依赖）
 import type {Dialog} from "siyuan";
 
+export type CaptureWriteRecovery = "append-unconfirmed" | "attrs-rollback-failed";
+
+export interface CaptureWriteResult {
+    ok: boolean;
+    message: string;
+    itemId?: string;
+    /** 失败写入的可恢复状态：append 未确认 / 属性失败且回滚失败。 */
+    recovery?: CaptureWriteRecovery;
+    createdBlockIds?: string[];
+}
+
 export interface CaptureDeps {
     t: (key: string, ...args: string[]) => string;
     getSelectionText(): {text: string; blockId: string | null};
     currentDocId(): string | null;
     readClipboardText(): Promise<string>;
-    createItem(input: any, options?: {idempotencyKey?: string}): Promise<{ok: boolean; message: string; itemId?: string}>;
+    createItem(input: any, options?: {idempotencyKey?: string}): Promise<CaptureWriteResult>;
     notify(kind: "info" | "error", message: string): void;
     getBlockKramdown(blockId: string): Promise<string | null>;
     exportDocContent(docId: string): Promise<{hPath: string; content: string} | null>;
