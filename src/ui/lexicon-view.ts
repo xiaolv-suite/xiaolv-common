@@ -19,6 +19,8 @@ import {formatLexiconDocPath} from "../model/lexicon-path";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 const UNCATEGORIZED_LABEL = "未分类";
+/** 词库可能上千条：每次只渲染一页，滚动到底或点击「加载更多」继续追加，并在顶部显示真实总数。 */
+const PAGE_SIZE = 50;
 
 export interface LexiconMetaFormValues {
     shortcode: string;
@@ -118,6 +120,9 @@ export class LexiconView {
     private diffToken = "";
     private diffRows: ReadonlyArray<LexiconMetaDiffRow> = [];
     private toastTimer: number | null = null;
+    private loading = false;
+    private loadError = "";
+    private visibleLimit = PAGE_SIZE;
     private readonly root: HTMLElement;
     private readonly actions: HTMLElement;
     private readonly location: HTMLElement;
@@ -156,6 +161,7 @@ export class LexiconView {
         input.setAttribute("aria-label", input.placeholder);
         input.addEventListener("input", () => {
             this.state = {...this.state, query: input.value};
+            this.resetPaging();
             this.emitFilter();
             this.renderList();
             this.renderDetail();
@@ -172,6 +178,7 @@ export class LexiconView {
         this.listHost = el(this.doc, "div", "xlc-lexicon-list");
         this.listHost.setAttribute("role", "listbox");
         this.listHost.setAttribute("aria-label", this.tr("lexiconListAria", "词库条目"));
+        this.listHost.addEventListener("scroll", () => this.maybeLoadMoreOnScroll(), {passive: true});
         this.detailHost = el(this.doc, "aside", "xlc-lexicon-detail");
         body.append(this.listHost, this.detailHost);
         this.root.appendChild(body);
@@ -185,6 +192,15 @@ export class LexiconView {
         this.refresh();
     }
 
+    /** 宿主在异步读取词库前后调用：先渲染加载态/失败态，避免词库页长时间空白。 */
+    setLoading(loading: boolean, error = ""): void {
+        this.loading = loading;
+        this.loadError = loading ? "" : String(error ?? "").trim();
+        this.renderChips();
+        this.renderList();
+        this.renderDetail();
+    }
+
     /** 外部数据变化后调用；保留当前筛选、搜索与选中项（若仍存在）。 */
     refresh(): void {
         if (this.selectedId && !this.filtered().some((e) => e.id === this.selectedId)) {
@@ -195,6 +211,11 @@ export class LexiconView {
         this.renderChips();
         this.renderList();
         this.renderDetail();
+    }
+
+    private resetPaging(): void {
+        this.visibleLimit = PAGE_SIZE;
+        if (this.listHost) this.listHost.scrollTop = 0;
     }
 
     private renderLocation(): void {
@@ -293,7 +314,9 @@ export class LexiconView {
         }
         if (this.deps.onRefresh) {
             const refreshBtn = button(this.doc, "xlc-lexicon-icon-btn", this.tr("lexiconRefresh", "刷新"), "refresh");
-            refreshBtn.addEventListener("click", () => this.deps.onRefresh?.());
+            refreshBtn.addEventListener("click", () => {
+                void this.runRefresh();
+            });
             this.actions.appendChild(refreshBtn);
         }
         if (this.deps.onOpenDoc) {
@@ -351,6 +374,7 @@ export class LexiconView {
             chip.appendChild(el(this.doc, "span", "xlc-lexicon-chip-count", String(def.count)));
             chip.addEventListener("click", () => {
                 this.state = {...this.state, scope: def.scope};
+                this.resetPaging();
                 this.renderChips();
                 this.emitFilter();
                 this.renderList();
@@ -364,9 +388,24 @@ export class LexiconView {
         this.deps.onFilterChange?.({...this.state});
     }
 
+    private format(template: string, values: Record<string, string | number>): string {
+        return template.replace(/\{(\w+)\}/g, (match, key: string) => (key in values ? String(values[key]) : match));
+    }
+
     private renderList(): void {
+        const all = this.deps.getEntries();
         const entries = this.filtered();
+        const prevScroll = this.listHost.scrollTop;
         this.listHost.replaceChildren();
+        this.listHost.setAttribute("aria-busy", this.loading ? "true" : "false");
+        if (this.loading) {
+            this.renderLoadingState();
+            return;
+        }
+        if (this.loadError) {
+            this.renderErrorState();
+            return;
+        }
         if (entries.length === 0) {
             const empty = el(this.doc, "div", "xlc-lexicon-empty");
             empty.appendChild(el(this.doc, "b", "", this.tr("lexiconEmptyTitle", "没有匹配的词库条目")));
@@ -404,20 +443,134 @@ export class LexiconView {
             this.selectedId = entries[0]?.id ?? "";
         }
 
+        // 顶部可见计数：始终显示真实总数与当前已渲染条数，避免大量词条被静默截断。
+        const shownCount = Math.min(entries.length, Math.max(PAGE_SIZE, this.visibleLimit));
+        const filterActive = this.state.scope !== "all" || Boolean(normalize(this.state.query));
+        const countBar = el(this.doc, "div", "xlc-lexicon-count-bar");
+        countBar.setAttribute("role", "status");
+        countBar.setAttribute("aria-live", "polite");
+        countBar.dataset.shown = String(shownCount);
+        countBar.dataset.total = String(entries.length);
+        countBar.textContent = filterActive
+            ? this.format(this.tr("lexiconCountMatched", "已显示 {shown} / 匹配 {matched} 条（词库共 {all} 条）"), {
+                shown: shownCount,
+                matched: entries.length,
+                all: all.length,
+            })
+            : this.format(this.tr("lexiconCountShown", "已显示 {shown} / 共 {total} 条"), {
+                shown: shownCount,
+                total: entries.length,
+            });
+        this.listHost.appendChild(countBar);
+
         const groups: Array<{kind: LexiconAssetKind; entries: LexiconEntry[]}> = [
             {kind: "term", entries: entries.filter((e) => e.kind === "term")},
             {kind: "phrase", entries: entries.filter((e) => e.kind === "phrase")},
         ];
+        let remaining = shownCount;
         for (const group of groups) {
-            if (group.entries.length === 0) continue;
+            if (group.entries.length === 0 || remaining <= 0) continue;
             const head = el(this.doc, "div", "xlc-lexicon-group");
             head.appendChild(el(this.doc, "span", "", kindLabel(group.kind)));
             head.appendChild(el(this.doc, "span", "xlc-lexicon-group-count", String(group.entries.length)));
             this.listHost.appendChild(head);
-            for (const entry of group.entries) {
+            const pageEntries = group.entries.slice(0, remaining);
+            for (const entry of pageEntries) {
                 this.listHost.appendChild(this.renderRow(entry));
             }
+            remaining -= pageEntries.length;
         }
+        if (shownCount < entries.length) {
+            const more = el(this.doc, "div", "xlc-lexicon-more");
+            more.appendChild(el(this.doc, "span", "xlc-lexicon-more-hint", this.format(
+                this.tr("lexiconMoreHint", "还有 {remaining} 条未显示，可继续滚动或点击加载更多。"),
+                {remaining: entries.length - shownCount},
+            )));
+            const moreBtn = el(this.doc, "button", "xlc-lexicon-btn xlc-lexicon-more-btn", this.format(
+                this.tr("lexiconLoadMore", "加载更多（再显示 {step} 条）"),
+                {step: Math.min(PAGE_SIZE, entries.length - shownCount)},
+            ));
+            moreBtn.type = "button";
+            moreBtn.addEventListener("click", () => {
+                this.visibleLimit = shownCount + PAGE_SIZE;
+                this.renderList();
+            });
+            more.appendChild(moreBtn);
+            this.listHost.appendChild(more);
+        }
+        this.listHost.scrollTop = prevScroll;
+    }
+
+    private renderLoadingState(): void {
+        const box = el(this.doc, "div", "xlc-lexicon-loading");
+        box.setAttribute("role", "status");
+        box.setAttribute("aria-live", "polite");
+        const spinner = el(this.doc, "span", "xlc-lexicon-spinner");
+        spinner.setAttribute("aria-hidden", "true");
+        box.appendChild(spinner);
+        const copy = el(this.doc, "div", "xlc-lexicon-loading-copy");
+        copy.appendChild(el(this.doc, "b", "", this.tr("lexiconLoading", "正在读取词库…")));
+        copy.appendChild(el(this.doc, "span", "", this.tr("lexiconLoadingHint", "正在建立词条索引，词库内容较多时请稍候。")));
+        box.appendChild(copy);
+        this.listHost.appendChild(box);
+        for (let index = 0; index < 4; index += 1) {
+            this.listHost.appendChild(el(this.doc, "div", "xlc-lexicon-skeleton"));
+        }
+    }
+
+    private renderErrorState(): void {
+        const box = el(this.doc, "div", "xlc-lexicon-empty xlc-lexicon-load-error");
+        box.setAttribute("role", "alert");
+        box.appendChild(el(this.doc, "b", "", this.tr("lexiconLoadFailed", "词库读取失败")));
+        box.appendChild(el(this.doc, "span", "", this.tr("lexiconLoadFailedHint", "请检查绑定的《个人词库》文档是否可读，然后重试。")));
+        const actions = el(this.doc, "div", "xlc-lexicon-empty-actions");
+        const retry = el(this.doc, "button", "xlc-lexicon-btn xlc-lexicon-btn--primary", this.tr("lexiconRetry", "重试"));
+        retry.type = "button";
+        retry.addEventListener("click", () => {
+            void this.runRefresh();
+        });
+        actions.appendChild(retry);
+        box.appendChild(actions);
+        this.listHost.appendChild(box);
+    }
+
+    private async runRefresh(): Promise<void> {
+        if (this.loading) return;
+        this.loading = true;
+        this.loadError = "";
+        this.renderList();
+        this.renderDetail();
+        try {
+            await this.deps.onRefresh?.();
+            this.loading = false;
+            this.loadError = String(this.deps.getLoadError?.() ?? "").trim();
+            this.refresh();
+        } catch (err) {
+            this.loading = false;
+            this.loadError = toErrorMessage(err);
+            this.renderList();
+            this.renderDetail();
+        }
+    }
+
+    private maybeLoadMoreOnScroll(): void {
+        if (this.loading || this.loadError) return;
+        const entries = this.filtered();
+        const shown = Math.min(entries.length, Math.max(PAGE_SIZE, this.visibleLimit));
+        if (shown >= entries.length) return;
+        if (this.listHost.clientHeight <= 0) return;
+        if (this.listHost.scrollHeight - this.listHost.scrollTop - this.listHost.clientHeight <= 160) {
+            this.visibleLimit = shown + PAGE_SIZE;
+            this.renderList();
+        }
+    }
+
+    private updateSelection(): void {
+        this.listHost.querySelectorAll<HTMLElement>(".xlc-lexicon-row").forEach((row) => {
+            const selected = row.dataset.id === this.selectedId;
+            row.classList.toggle("is-selected", selected);
+            row.setAttribute("aria-selected", String(selected));
+        });
     }
 
     private renderRow(entry: LexiconEntry): HTMLElement {
@@ -468,7 +621,8 @@ export class LexiconView {
             this.pendingPatch = null;
             this.diffToken = "";
             this.diffRows = [];
-            this.renderList();
+            // 只切换选中态，不重绘整张列表：上千条词条下点击/键盘选择保持即时。
+            this.updateSelection();
             this.renderDetail();
             this.detailHost.scrollTop = 0;
         };
@@ -499,6 +653,10 @@ export class LexiconView {
 
     private renderDetail(): void {
         this.detailHost.replaceChildren();
+        if (this.loading) {
+            this.detailHost.appendChild(el(this.doc, "div", "xlc-lexicon-detail-empty", this.tr("lexiconSelectLoading", "正在读取词条…")));
+            return;
+        }
         const entry = this.currentEntry();
         if (!entry) {
             const empty = el(this.doc, "div", "xlc-lexicon-detail-empty");

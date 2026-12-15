@@ -14,7 +14,6 @@ import {assertBlockWritable} from "../service/encrypted-notebook";
 import {
     DocSectionInputBlock,
     DocSectionSnippet,
-    getHeadingLevel,
     groupDocumentSections,
     parseBlockUpdatedAt,
     parseDocSectionHeading,
@@ -56,6 +55,17 @@ export interface LexiconDocSnapshot {
     fingerprint: string;
     updatedByBlockId: Record<string, string>;
 }
+
+/** 只读展示快照：省去逐块 kramdown 转换，仅用于 UI 投影（写入仍必须走 readSnapshot）。 */
+export interface LexiconDisplaySnapshot {
+    docId: string;
+    sections: DocSectionSnippet[];
+}
+
+/** 大文档逐块 kramdown 转换很慢：分批并发取回，避免整批请求触发 8s 超时与重试雪崩。 */
+const KRAMDOWN_CHUNK_SIZE = 100;
+const KRAMDOWN_CONCURRENCY = 8;
+const KRAMDOWN_BATCH_TIMEOUT_MS = 30_000;
 
 export interface LexiconWriteIssue {
     title: string;
@@ -243,35 +253,7 @@ export class LexiconWriter {
                 throw new Error(`lexicon snapshot incomplete: missing attrs for ${missingAttrs.slice(0, 5).join(", ")}`);
             }
         }
-        let kramdownByBlock: Record<string, string> = {};
-        if (ids.length) {
-            const missing = new Set<string>(ids);
-            try {
-                const batch = parseBatchKramdowns(await this.kernel.request("getBlockKramdowns", {ids, mode: "md"}));
-                for (const id of ids) {
-                    if (typeof batch[id] === "string") {
-                        kramdownByBlock[id] = batch[id];
-                        missing.delete(id);
-                    }
-                }
-            } catch {
-                // 批量失败时逐块重试；任何块仍未取得内容都会在下面 fail-closed。
-            }
-            for (const id of Array.from(missing)) {
-                try {
-                    const single = parseKramdown(await this.kernel.request("getBlockKramdown", {id}));
-                    if (single && typeof single.kramdown === "string") {
-                        kramdownByBlock[id] = single.kramdown;
-                        missing.delete(id);
-                    }
-                } catch {
-                    // 不填充空串；由 missing 集合统一让快照失败。
-                }
-            }
-            if (missing.size > 0) {
-                throw new Error(`lexicon snapshot incomplete: ${Array.from(missing).slice(0, 5).join(", ")}`);
-            }
-        }
+        const kramdownByBlock = ids.length ? await this.fetchKramdowns(ids) : {};
         const blocks: DocSectionInputBlock[] = children.map((child) => ({
             id: child.id,
             type: child.type,
@@ -290,6 +272,117 @@ export class LexiconWriter {
             if (typeof updated === "string" && updated) updatedByBlockId[block.id] = updated;
         }
         return {docId, blocks, sections, fingerprint, updatedByBlockId};
+    }
+
+    /**
+     * 只读展示快照：优先使用 getChildBlocks 自带的 markdown 字段（一次请求即返回，大文档约百毫秒），
+     * 避免对上千块逐块转换 kramdown 的十几秒等待；旧内核缺 markdown 字段时回退完整 readSnapshot。
+     */
+    public async readDisplaySnapshot(): Promise<LexiconDisplaySnapshot> {
+        const docId = this.boundDocId;
+        const rawChildren = await this.kernel.request("getChildBlocks", {id: docId});
+        if (!Array.isArray(rawChildren)) {
+            throw new Error("lexicon snapshot incomplete: getChildBlocks response is not an array");
+        }
+        const children = parseChildBlocks(rawChildren);
+        const invalidChild = children.some((child) => !/^\d{14}-[0-9a-z]{7}$/.test(child.id) || !String(child.type || "").trim());
+        if (children.length !== rawChildren.length || invalidChild) {
+            throw new Error("lexicon snapshot incomplete: getChildBlocks returned invalid child blocks");
+        }
+        if (rawChildren.length === 0) return {docId, sections: []};
+        const marks: Array<string | null> = rawChildren.map((raw) => {
+            const markdown = raw && typeof raw === "object" ? (raw as {markdown?: unknown}).markdown : undefined;
+            return typeof markdown === "string" ? markdown : null;
+        });
+        const presentCount = marks.reduce((count, mark) => count + (mark === null ? 0 : 1), 0);
+        if (presentCount === 0) {
+            // 旧内核/桩完全不带 markdown 字段时才回退完整 kramdown 快照。
+            return {docId, sections: (await this.readSnapshot()).sections};
+        }
+        const missingIndexes: number[] = [];
+        marks.forEach((mark, index) => {
+            if (mark === null) missingIndexes.push(index);
+        });
+        if (missingIndexes.length > 0) {
+            // 思源对空块（如空段落）会省略 markdown/content 字段：只逐块补取少量缺失块，
+            // 不能因为 1 个空块把整篇 2000 块文档打回十几秒的 getBlockKramdowns 慢路径。
+            if (missingIndexes.length > 32) {
+                return {docId, sections: (await this.readSnapshot()).sections};
+            }
+            await Promise.all(missingIndexes.map(async (index) => {
+                try {
+                    const single = parseKramdown(await this.kernel.request("getBlockKramdown", {id: children[index]!.id}));
+                    marks[index] = single ? single.kramdown : "";
+                } catch {
+                    marks[index] = "";
+                }
+            }));
+        }
+        let attrsByBlock: Record<string, Record<string, string>> = {};
+        try {
+            const rawAttrs = await this.kernel.request("batchGetBlockAttrs", {ids: children.map((child) => child.id)});
+            if (rawAttrs && typeof rawAttrs === "object" && !Array.isArray(rawAttrs)) {
+                attrsByBlock = parseBatchAttrs(rawAttrs);
+            }
+        } catch {
+            // 展示快照只缺 updated 标签，不影响条目投影；写入路径仍会严格校验 attrs。
+            attrsByBlock = {};
+        }
+        const blocks: DocSectionInputBlock[] = children.map((child, index) => {
+            const raw = rawChildren[index] as {subType?: string; subtype?: string};
+            return {
+                id: child.id,
+                type: child.type,
+                subtype: raw.subType ?? raw.subtype ?? child.subtype,
+                kramdown: marks[index] ?? "",
+                attrs: attrsByBlock[child.id] ?? {},
+            };
+        });
+        return {docId, sections: groupDocumentSections(blocks, {docId, headingLevel: this.headingLevel})};
+    }
+
+    /** 分批并发读取 kramdown；任何块缺失都会 fail-closed 抛错（供写路径使用）。 */
+    private async fetchKramdowns(ids: readonly string[]): Promise<Record<string, string>> {
+        const kramdownByBlock: Record<string, string> = {};
+        const missing = new Set<string>(ids);
+        const chunks: string[][] = [];
+        for (let index = 0; index < ids.length; index += KRAMDOWN_CHUNK_SIZE) {
+            chunks.push(ids.slice(index, index + KRAMDOWN_CHUNK_SIZE));
+        }
+        let cursor = 0;
+        const worker = async (): Promise<void> => {
+            while (cursor < chunks.length) {
+                const chunk = chunks[cursor]!;
+                cursor += 1;
+                try {
+                    const batch = parseBatchKramdowns(await this.kernel.request("getBlockKramdowns", {ids: chunk, mode: "md"}, {timeoutMs: KRAMDOWN_BATCH_TIMEOUT_MS}));
+                    for (const id of chunk) {
+                        if (typeof batch[id] === "string") {
+                            kramdownByBlock[id] = batch[id];
+                            missing.delete(id);
+                        }
+                    }
+                } catch {
+                    // 该批失败时留待逐块重试；任何块仍未取得内容都会在下面 fail-closed。
+                }
+            }
+        };
+        await Promise.all(Array.from({length: Math.min(KRAMDOWN_CONCURRENCY, chunks.length)}, () => worker()));
+        for (const id of Array.from(missing)) {
+            try {
+                const single = parseKramdown(await this.kernel.request("getBlockKramdown", {id}));
+                if (single && typeof single.kramdown === "string") {
+                    kramdownByBlock[id] = single.kramdown;
+                    missing.delete(id);
+                }
+            } catch {
+                // 不填充空串；由 missing 集合统一让快照失败。
+            }
+        }
+        if (missing.size > 0) {
+            throw new Error(`lexicon snapshot incomplete: ${Array.from(missing).slice(0, 5).join(", ")}`);
+        }
+        return kramdownByBlock;
     }
 
     /** 生成新增预览；additions 即用户确认后交给 append 的条目。 */
@@ -601,16 +694,13 @@ export class LexiconWriter {
 
     private findMetaBlock(blocks: readonly DocSectionInputBlock[], headingBlockId: string): DocSectionInputBlock | null {
         const index = blocks.findIndex((block) => block.id === headingBlockId);
-        if (index < 0 || index + 2 >= blocks.length) return null;
+        if (index < 0 || index + 1 >= blocks.length) return null;
         const candidate = blocks[index + 1];
         if (!candidate || candidate.type !== "p") return null;
         const parsed = parseDocSectionMetaBlock(candidate.kramdown, candidate.type);
         if (!parsed.isMetaOnly) return null;
-        const next = blocks[index + 2];
-        if (!next) return null;
-        if (next.type === "tb") return null;
-        const level = getHeadingLevel(next);
-        if (level > 0 && level <= this.headingLevel) return null;
+        // 标题+元信息行本身就结束小节（下一条可能是下一标题/分隔线/文档结尾）也是合法元信息块：
+        // topic#116 只有标题+元信息、没有正文的词条必须同样可编辑元信息。
         return candidate;
     }
 }

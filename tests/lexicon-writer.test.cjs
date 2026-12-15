@@ -63,8 +63,10 @@ function createKernel() {
     const children = [];
     const kramdown = {};
     const attrs = {};
-    const calls = {append: 0, update: 0, appendPayloads: [], updatePayloads: []};
+    const calls = {append: 0, update: 0, appendPayloads: [], updatePayloads: [], childBlocks: 0, kramdownBatches: 0, kramdownSingle: 0};
     let tick = 120000;
+    let exposeMarkdown = false;
+    const omittedMarkdownIds = new Set();
 
     function touch(id) {
         tick += 1;
@@ -96,19 +98,33 @@ function createKernel() {
         calls,
         add,
         touch,
+        get exposeMarkdown() { return exposeMarkdown; },
+        set exposeMarkdown(value) { exposeMarkdown = Boolean(value); },
+        omitMarkdown(id) { omittedMarkdownIds.add(id); },
         async request(endpoint, payload = {}) {
-            if (endpoint === "getChildBlocks") return children.map((child) => ({...child}));
+            if (endpoint === "getChildBlocks") {
+                calls.childBlocks += 1;
+                return children.map((child) => (
+                    exposeMarkdown && !omittedMarkdownIds.has(child.id) && typeof kramdown[child.id] === "string"
+                        ? {...child, markdown: kramdown[child.id]}
+                        : {...child}
+                ));
+            }
             if (endpoint === "batchGetBlockAttrs") {
                 const out = {};
                 for (const id of payload.ids || []) out[id] = {...(attrs[id] || {})};
                 return out;
             }
             if (endpoint === "getBlockKramdowns") {
+                calls.kramdownBatches += 1;
                 const out = {};
                 for (const id of payload.ids || []) if (typeof kramdown[id] === "string") out[id] = kramdown[id];
                 return out;
             }
-            if (endpoint === "getBlockKramdown") return {id: payload.id, kramdown: kramdown[payload.id] || ""};
+            if (endpoint === "getBlockKramdown") {
+                calls.kramdownSingle += 1;
+                return {id: payload.id, kramdown: kramdown[payload.id] || ""};
+            }
             if (endpoint === "appendBlock") {
                 calls.append += 1;
                 calls.appendPayloads.push({...payload});
@@ -178,7 +194,7 @@ test("readSnapshot：kramdown 读取不完整时 fail-closed，preview/append �
     assert.equal(k.calls.append, 0);
 });
 
-test("readSnapshot：词库条目过滤、空壳不索引、updated 可读", async () => {
+test("readSnapshot：词库条目过滤、无正文元信息条目仍入库、updated 可读", async () => {
     const k = buildKernel();
     const w = makeWriter(k);
     const snapshot = await w.readSnapshot();
@@ -189,9 +205,63 @@ test("readSnapshot：词库条目过滤、空壳不索引、updated 可读", asy
     assert.ok(shell);
     assert.equal(shell.metaOnly, true);
     const items = snapshot.sections.map(contract.buildLexiconItem).filter(Boolean);
-    assert.equal(items.length, 4);
-    assert.deepEqual(items.map((item) => item.title).sort(), ["会议纪要开头", "待定术语", "没有元信息行的条目", "工作复盘"].sort());
+    assert.equal(items.length, 5);
+    assert.deepEqual(items.map((item) => item.title).sort(), ["会议纪要开头", "待定术语", "没有元信息行的条目", "只有元信息的空壳", "工作复盘"].sort());
+    const shellItem = items.find((item) => item.title === "只有元信息的空壳");
+    assert.equal(shellItem.bodyMarkdown, "");
+    assert.equal(shellItem.category, "词库/词条");
+    assert.deepEqual(shellItem.aliases, ["空壳"]);
     assert.equal(snapshot.updatedByBlockId[H1], "20261206120000");
+});
+
+test("readDisplaySnapshot：优先使用 getChildBlocks.markdown，不逐块取 kramdown；缺字段回退完整快照", async () => {
+    const k = buildKernel();
+    k.exposeMarkdown = true;
+    const w = makeWriter(k);
+    const display = await w.readDisplaySnapshot();
+    assert.equal(k.calls.kramdownBatches, 0, "展示快照不得整批/分批转换 kramdown");
+    assert.equal(k.calls.kramdownSingle, 0, "展示快照不得逐块兜底 kramdown");
+    const items = display.sections.map(contract.buildLexiconItem).filter(Boolean);
+    assert.equal(items.length, 5);
+    assert.ok(items.some((item) => item.title === "只有元信息的空壳" && item.bodyMarkdown === ""));
+
+    const k2 = buildKernel();
+    const w2 = makeWriter(k2);
+    const fallback = await w2.readDisplaySnapshot();
+    assert.ok(k2.calls.kramdownBatches > 0, "旧内核缺 markdown 字段时必须回退完整 kramdown 快照");
+    assert.equal(fallback.sections.length, 6);
+});
+
+test("readDisplaySnapshot：个别空块缺 markdown（真机空段落）只逐块补取，不回退整篇 kramdown 慢路径", async () => {
+    const k = buildKernel();
+    k.exposeMarkdown = true;
+    const EMPTY = "20261206130000-emptyp1";
+    k.add(EMPTY, "p", undefined, "");
+    k.omitMarkdown(EMPTY);
+    const w = makeWriter(k);
+    const display = await w.readDisplaySnapshot();
+    assert.equal(k.calls.kramdownBatches, 0, "不得因单个空块回退整批 kramdown");
+    assert.equal(k.calls.kramdownSingle, 1, "只对缺 markdown 的空块逐块补取");
+    const items = display.sections.map(contract.buildLexiconItem).filter(Boolean);
+    assert.equal(items.length, 5);
+    assert.ok(items.some((item) => item.title === "只有元信息的空壳" && item.bodyMarkdown === ""));
+});
+
+test("readSnapshot：超过 100 块时分批读取 kramdown，仍保持顺序与 fail-closed", async () => {
+    const k = createKernel();
+    for (let index = 1; index <= 205; index += 1) {
+        const suffix = `c${String(index).padStart(4, "0")}00`;
+        k.add(`20261206130000-${suffix}`, "h", "h2", `## 大词库词条 ${index}`);
+        k.add(`20261206130001-${suffix}`, "p", undefined, `分类: 词库/词条/批量 · 别名: 别名${index}`);
+    }
+    const w = makeWriter(k);
+    const snapshot = await w.readSnapshot();
+    assert.equal(snapshot.sections.length, 205);
+    assert.equal(snapshot.sections.filter((section) => section.metaOnly).length, 205);
+    const items = snapshot.sections.map(contract.buildLexiconItem).filter(Boolean);
+    assert.equal(items.length, 205);
+    assert.equal(k.calls.kramdownBatches, 5, "410 块应按 100 块一批拆成 5 批");
+    assert.equal(k.calls.kramdownSingle, 0);
 });
 
 test("previewAdd：标题重复、别名重复、批次内重复与非法分类", async () => {
@@ -354,6 +424,33 @@ test("previewMeta：无元信息行跳过、分类与类型不符拒绝、update
 
     const stale = await w.previewMeta([{headingBlockId: H1, expectedUpdated: "20200101000000", aliases: ["x"]}]);
     assert.equal(stale.conflicts[0].reason, "stale");
+});
+
+test("previewMeta/updateMeta：只有标题+元信息、没有正文的词条也能预览并只改写元信息行（topic#116）", async () => {
+    const k = createKernel();
+    const HM = "20261206130000-meta001";
+    const MM = "20261206130001-meta002";
+    k.add(HM, "h", "h2", "## 只有元信息词条");
+    k.add(MM, "p", undefined, "分类: 词库/词条/工作方法 · 别名: 甲, 乙");
+    const w = makeWriter(k);
+    const snapshot = await w.readSnapshot();
+    const item = contract.buildLexiconItem(snapshot.sections[0]);
+    assert.ok(item);
+    assert.equal(item.bodyMarkdown, "");
+    const preview = await w.previewMeta([{
+        headingBlockId: HM,
+        expectedUpdated: snapshot.updatedByBlockId[HM],
+        aliases: ["甲", "乙改"],
+    }]);
+    assert.equal(preview.ok, true);
+    assert.equal(preview.changes.length, 1);
+    assert.equal(preview.changes[0].metaBlockId, MM);
+    assert.match(preview.changes[0].after, /别名: 甲, 乙改/);
+    const result = await w.updateMeta(preview.plan);
+    assert.equal(result.status, "updated");
+    assert.equal(result.updated[0], MM);
+    assert.equal(k.kramdown[HM], "## 只有元信息词条");
+    assert.match(k.kramdown[MM], /别名: 甲, 乙改/);
 });
 
 test("updateMeta：预览后文档变化则 stale，不写入", async () => {

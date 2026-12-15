@@ -154,13 +154,16 @@ export function lexiconDedupeKeys(item: Pick<LexiconItem, "title" | "aliases">):
     return keys;
 }
 
-/** 从 doc-section 小节生成词库资产；非 `词库/` 前缀或没有正文时返回 null。 */
+/**
+ * 从 doc-section 小节生成词库资产；非 `词库/` 前缀或没有正文时返回 null。
+ * 「标题 + 元信息行」而没有正文的小节也是合法词条（词条正文可为空；短语正文为空时由界面/导出回退标题），
+ * 但 metaOnly 仍只接纳显式 `词库/...` 分类，普通片段不受影响。
+ */
 export function buildLexiconItem(section: DocSectionSnippet): LexiconItem | null {
-    if (section.metaOnly) return null;
     const category = parseLexiconCategory(section.category);
     if (!category) return null;
-    const body = String(section.bodyMarkdown ?? "").trim();
-    if (!body) return null;
+    const body = section.metaOnly ? "" : String(section.bodyMarkdown ?? "").trim();
+    if (!section.metaOnly && !body) return null;
     const title = section.title.trim();
     if (!title) return null;
     return {
@@ -177,7 +180,7 @@ export function buildLexiconItem(section: DocSectionSnippet): LexiconItem | null
         status: deriveLexiconStatus(section.tags),
         itemType: section.itemType,
         bodyMarkdown: body,
-        summary: section.summary,
+        summary: section.metaOnly ? "" : section.summary,
         updatedAt: section.updatedAt,
         sectionBlockIds: [...section.sectionBlockIds],
     };

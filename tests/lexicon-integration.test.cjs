@@ -59,8 +59,9 @@ function createKernel() {
     const children = [];
     const kramdown = {};
     const attrs = {};
-    const calls = {append: 0, update: 0};
+    const calls = {append: 0, update: 0, childBlocks: 0, kramdownBatches: 0, kramdownSingle: 0};
     let tick = 120000;
+    let exposeMarkdown = false;
 
     function touch(id) {
         tick += 1;
@@ -89,19 +90,32 @@ function createKernel() {
         attrs,
         calls,
         add,
+        get exposeMarkdown() { return exposeMarkdown; },
+        set exposeMarkdown(value) { exposeMarkdown = Boolean(value); },
         async request(endpoint, payload = {}) {
-            if (endpoint === "getChildBlocks") return children.map((child) => ({...child}));
+            if (endpoint === "getChildBlocks") {
+                calls.childBlocks += 1;
+                return children.map((child) => (
+                    exposeMarkdown && typeof kramdown[child.id] === "string"
+                        ? {...child, markdown: kramdown[child.id]}
+                        : {...child}
+                ));
+            }
             if (endpoint === "batchGetBlockAttrs") {
                 const out = {};
                 for (const id of payload.ids || []) out[id] = {...(attrs[id] || {})};
                 return out;
             }
             if (endpoint === "getBlockKramdowns") {
+                calls.kramdownBatches += 1;
                 const out = {};
                 for (const id of payload.ids || []) if (typeof kramdown[id] === "string") out[id] = kramdown[id];
                 return out;
             }
-            if (endpoint === "getBlockKramdown") return {id: payload.id, kramdown: kramdown[payload.id] || ""};
+            if (endpoint === "getBlockKramdown") {
+                calls.kramdownSingle += 1;
+                return {id: payload.id, kramdown: kramdown[payload.id] || ""};
+            }
             if (endpoint === "appendBlock") {
                 calls.append += 1;
                 return appendMarkdown(payload.data);
@@ -171,6 +185,26 @@ test("未绑定/越界：只允许绑定有效且存在的文档", async () => {
     const bad = await bridge.bindDoc(OTHER);
     assert.equal(bad.ok, false);
     assert.equal(bridge.isBound(), false);
+});
+
+test("词库大文档：refresh 走 getChildBlocks.markdown 快路径，并接纳只有标题+元信息的词条（topic#116）", async () => {
+    const kernel = setup();
+    kernel.exposeMarkdown = true;
+    kernel.add("20261206120030-hd00004", "h", "h2", "## 只有元信息词条 :zwxx");
+    kernel.add("20261206120031-blk0004", "p", undefined, "分类: 词库/词条/工作方法 · 别名: 无正文别名");
+    const {bridge} = setupBridge(kernel);
+    const bound = await bridge.bindDoc(DOC);
+    assert.equal(bound.ok, true);
+    assert.equal(kernel.calls.kramdownBatches, 0, "展示刷新不应整批/分批读取 kramdown");
+    assert.equal(kernel.calls.kramdownSingle, 0, "展示刷新不应逐块读取 kramdown");
+    const entries = bridge.getEntries();
+    assert.equal(entries.length, 3);
+    const shell = entries.find((entry) => entry.title === "只有元信息词条");
+    assert.ok(shell, "标题+元信息的词库条目应出现在词库列表中");
+    assert.equal(shell.shortcode, "zwxx");
+    assert.equal(shell.alias, "无正文别名");
+    assert.equal(shell.bodyPreview, "");
+    assert.equal(shell.category, "工作方法");
 });
 
 test("新建标准文档：创建/写模板/绑定一次完成", async () => {
@@ -319,6 +353,41 @@ test("元信息改写：预览 token → 确认写回；只动元信息块，正
     assert.equal(kernel.kramdown[M1], beforeBody);
     const refreshed = bridge.getEntries().find((entry) => entry.title === "工作复盘");
     assert.equal(refreshed.alias, "复盘, GZFP, JY");
+});
+
+test("元信息改写：只有标题+元信息、没有正文的词条预览并真正写回（topic#116）", async () => {
+    const kernel = setup();
+    kernel.exposeMarkdown = true;
+    kernel.add("20261206120030-hd00004", "h", "h2", "## 只有元信息词条");
+    kernel.add("20261206120031-blk0004", "p", undefined, "分类: 词库/词条/工作方法 · 别名: 甲, 乙");
+    const {bridge} = setupBridge(kernel);
+    await bridge.bindDoc(DOC);
+    const entry = bridge.getEntries().find((item) => item.title === "只有元信息词条");
+    assert.ok(entry);
+    assert.equal(entry.bodyPreview, "");
+    const diff = await bridge.previewMetaEdit(entry, {alias: "甲, 乙改"});
+    assert.equal(diff.rows.length, 1);
+    assert.equal(diff.rows[0].field, "别名");
+    const applied = await bridge.applyMetaEdit(entry, {alias: "甲, 乙改"}, diff.token);
+    assert.equal(applied.ok, true);
+    assert.equal(kernel.calls.update, 1);
+    assert.match(kernel.kramdown["20261206120031-blk0004"], /别名: 甲, 乙改/);
+    const refreshed = bridge.getEntries().find((item) => item.title === "只有元信息词条");
+    assert.equal(refreshed.alias, "甲, 乙改");
+});
+
+test("元信息改写：写入器跳过（无元信息行）时 previewMetaEdit 必须报错，不生成假差异", async () => {
+    const kernel = setup();
+    kernel.exposeMarkdown = true;
+    kernel.add("20261206120035-hd00006", "h", "h1", "# 词库/词条/工作方法");
+    kernel.add("20261206120040-hd00005", "h", "h2", "## 没有元信息行的词条");
+    kernel.add("20261206120041-blk0005", "p", undefined, "只有正文，没有元信息行。");
+    const {bridge} = setupBridge(kernel);
+    await bridge.bindDoc(DOC);
+    const entry = bridge.getEntries().find((item) => item.title === "没有元信息行的词条");
+    assert.ok(entry);
+    await assert.rejects(() => bridge.previewMetaEdit(entry, {alias: "改不了"}), /元信息行/);
+    assert.equal(kernel.calls.update, 0);
 });
 
 test("AI 候选：查重后只追加新词，重复候选跳过；取消/未确认不写", async () => {

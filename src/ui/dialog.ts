@@ -13309,16 +13309,20 @@ export class CommonSearchDialog {
         this.lexiconActive = true;
         this.quickSearchActive = false;
         this.lexiconHost.parentElement?.classList.add("xlc-gm-lexicon-active");
+        // 先挂载视图并显示加载态，再异步读取词库：大词库读取期间不再出现整页空白。
+        if (!this.lexiconView) this.createLexiconView();
         this.syncGmChrome();
+        this.lexiconView?.setLoading(true);
         try {
             await integration.bridge.refresh();
-            if (!this.lexiconView) this.createLexiconView();
-            this.lexiconView?.refresh();
-            this.syncGmChrome();
             const error = integration.bridge.getLastError();
+            this.lexiconView?.setLoading(false, error);
+            this.syncGmChrome();
             if (error) this.deps.notify?.("error", "词库读取失败，请检查绑定的《个人词库》文档是否可读。");
         } catch (err) {
-            this.deps.notify?.("error", toErrorMessage(err));
+            const message = toErrorMessage(err);
+            this.lexiconView?.setLoading(false, message);
+            this.deps.notify?.("error", message);
         }
     }
 
@@ -13377,8 +13381,8 @@ export class CommonSearchDialog {
             onClose: () => { this.dialog?.destroy(); },
             onRefresh: async () => {
                 await bridge.refresh();
-                this.lexiconView?.refresh();
             },
+            getLoadError: () => integration.bridge.getLastError(),
             onBindDoc: async () => {
                 const result = await bridge.bindCurrentDoc();
                 if (!result.ok) throw new Error(result.message || "绑定失败");

@@ -286,7 +286,7 @@ export function groupDocumentSections(
 
         // 若标题后紧跟一行纯元信息块，提取元信息后剥离该元信息行。
         // 向后兼容：只有「标题 + 元信息」的普通小节继续把元信息段作为正文；
-        // 词库空壳由 metaOnly 标记交给 lexicon-contract 过滤，不改变普通片段索引。
+        // metaOnly 标记保留给普通片段索引与词库投影区分；词库投影是否接纳由 lexicon-contract 按分类判断。
         if (contentBlocks.length >= 2 && contentBlocks[0]!.type === "p") {
             const meta = parseDocSectionMetaBlock(contentBlocks[0]!.kramdown, contentBlocks[0]!.type);
             if (meta.isMetaOnly) {
@@ -301,6 +301,15 @@ export function groupDocumentSections(
         } else if (contentBlocks.length === 1 && contentBlocks[0]!.type === "p") {
             const meta = parseDocSectionMetaBlock(contentBlocks[0]!.kramdown, contentBlocks[0]!.type);
             metaOnly = meta.isMetaOnly;
+            if (meta.isMetaOnly) {
+                // 词条/短语条目允许只写「标题 + 元信息行」而不写正文：单段元信息同样承载分类、简码、别名与标签。
+                if (!shortcode && meta.shortcode) shortcode = meta.shortcode;
+                if (meta.alias) alias = meta.alias;
+                if (meta.category) category = meta.category;
+                for (const t of meta.tags) {
+                    if (!mergedTags.includes(t)) mergedTags.push(t);
+                }
+            }
         }
 
         const nonEmptyBodies: string[] = [];

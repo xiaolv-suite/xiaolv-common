@@ -247,7 +247,7 @@ export class LexiconBridge {
         }
         try {
             const writer = this.ensureWriter(docId);
-            const snapshot = await writer.readSnapshot();
+            const snapshot = await writer.readDisplaySnapshot();
             this.items = buildLexiconItems(snapshot.sections);
             this.entries = this.items.map((item) => toUiEntry(item, this.deps.getUsage?.(item.logicalId) ?? 0));
             this.bound = true;
@@ -437,6 +437,11 @@ export class LexiconBridge {
         if (!preview.ok || !preview.plan) {
             const issue = preview.conflicts[0] || preview.skipped[0];
             throw new Error(reasonText(issue?.reason));
+        }
+        const skipped = preview.skipped[0];
+        if (skipped && preview.changes.length === 0 && skipped.reason !== "unchanged") {
+            // 不能在写入器已跳过时只凭本地字段拼出“确认改动”假差异（否则确认后会静默不写入）。
+            throw new Error(reasonText(skipped.reason));
         }
         const token = preview.plan.batchId;
         this.metaPlans.set(token, {plan: preview.plan, entryId: entry.id});

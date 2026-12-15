@@ -238,7 +238,7 @@ test("normalizeLexiconDraft 清洗标题、正文、简码与别名", () => {
     assert.deepEqual(draft.tags, ["待审核"]);
 });
 
-test("doc-sections：标题+元信息无正文保留普通片段，但词库投影标记 metaOnly", () => {
+test("doc-sections：标题+元信息无正文保留普通片段，词库分类条目按无正文词条投影（topic#116）", () => {
     const blocks = [
         {id: H1, type: "h", subtype: "h2", kramdown: "## 只有元信息", attrs: {}},
         {id: B1, type: "p", kramdown: "分类: 词库/词条 · 别名: 空壳", attrs: {}},
@@ -247,7 +247,42 @@ test("doc-sections：标题+元信息无正文保留普通片段，但词库投�
     assert.equal(sections.length, 1, "普通解析不得丢弃标题+元信息小节");
     assert.equal(sections[0].metaOnly, true);
     assert.equal(sections[0].bodyMarkdown, "分类: 词库/词条 · 别名: 空壳");
-    assert.equal(contract.buildLexiconItem(sections[0]), null, "词库投影必须过滤空壳");
+    const item = contract.buildLexiconItem(sections[0]);
+    assert.ok(item, "只写标题+元信息行的词库分类条目不得被当成空壳静默丢弃");
+    assert.equal(item.kind, "term");
+    assert.equal(item.category, "词库/词条");
+    assert.deepEqual(item.aliases, ["空壳"]);
+    assert.equal(item.bodyMarkdown, "");
+    assert.equal(item.summary, "");
+});
+
+test("doc-sections：标题+单段元信息（无正文）同样提取分类/简码/别名/标签并投影词条与短语", () => {
+    const blocks = [
+        {id: H1, type: "h", subtype: "h2", kramdown: "## 无正文词条", attrs: {updated: "20261210165758"}},
+        {id: B1, type: "p", kramdown: "简码: :wzw · 分类: 词库/词条/工作方法 · 别名: 别名A, 别名B · 标签: #术语# #待审核#", attrs: {}},
+        {id: "20261206120030-hd00003", type: "h", subtype: "h2", kramdown: "## 无正文短语", attrs: {}},
+        {id: "20261206120031-blk0003", type: "p", kramdown: "分类: 词库/短语/会议 · 别名: 短语别名", attrs: {}},
+    ];
+    const sections = docSections.groupDocumentSections(blocks, {docId: DOC});
+    assert.equal(sections.length, 2);
+    assert.equal(sections[0].metaOnly, true);
+    assert.equal(sections[0].category, "词库/词条/工作方法");
+    assert.equal(sections[0].shortcode, ":wzw");
+    assert.deepEqual(sections[0].tags, ["术语", "待审核"]);
+    assert.ok(sections[0].updatedAt > 0);
+    const term = contract.buildLexiconItem(sections[0]);
+    assert.ok(term);
+    assert.equal(term.kind, "term");
+    assert.equal(term.subcategory, "工作方法");
+    assert.deepEqual(term.aliases, ["别名A", "别名B"]);
+    assert.equal(term.status, "pending");
+    assert.equal(term.bodyMarkdown, "");
+    const phrase = contract.buildLexiconItem(sections[1]);
+    assert.ok(phrase);
+    assert.equal(phrase.kind, "phrase");
+    assert.equal(phrase.subcategory, "会议");
+    assert.deepEqual(phrase.aliases, ["短语别名"]);
+    assert.equal(phrase.bodyMarkdown, "");
 });
 
 test("doc-sections：普通非词库小节只有标题+元信息样文本时仍完整入索引", () => {

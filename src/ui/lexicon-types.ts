@@ -89,7 +89,9 @@ export interface LexiconViewDeps {
     onImportEntries?: () => void;
     onRequestExport?: () => void;
     onOpenDoc?: () => void;
-    onRefresh?: () => void;
+    onRefresh?: () => void | Promise<void>;
+    /** 读取失败时由宿主返回最后错误（用于加载失败态与重试）。 */
+    getLoadError?: () => string;
     /** 关闭整个个人词库主弹窗（桌面右上角 ✕）。 */
     onClose?: () => void;
     /** 空态：绑定当前文档 / 新建标准文档；由宿主负责真正创建/绑定。 */

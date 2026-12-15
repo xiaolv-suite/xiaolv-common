@@ -322,6 +322,10 @@ export interface IChildBlock {
     id: string;
     type: string;
     subtype?: string;
+    /** 思源 getChildBlocks 实际返回的可选展示字段（旧版本/桩可能不带）。 */
+    subType?: string;
+    markdown?: string;
+    content?: string;
     children?: IChildBlock[];
 }
 
