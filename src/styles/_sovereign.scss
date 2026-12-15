@@ -27,7 +27,8 @@
     > .resize__lt { left: 0 !important; top: 0 !important; }
   }
 
-  .b3-dialog__container:is(.xlc-dialog--fullscreen, .xlc-sheet, .xlc-mobile-modal) > [class^="resize__"] {
+  // 只隐藏尺寸手柄；b3-dialog__header 自身带 resize__move（可拖动头），不能一并隐藏。
+  .b3-dialog__container:is(.xlc-dialog--fullscreen, .xlc-sheet, .xlc-mobile-modal) > [class^="resize__"]:not(.b3-dialog__header) {
     display: none !important;
   }
 

@@ -286,6 +286,7 @@ export class CommonSearchDialog {
     private quickLookReturnFocus: HTMLElement | null = null;
     private currentScope: SearchScope = "all";
     private lexiconActive = false;
+    private quickSearchActive = false;
     private lexiconHost: HTMLElement | null = null;
     private lexiconView: LexiconView | null = null;
     private lexiconAiDialog: LexiconAiDialog | null = null;
@@ -1436,7 +1437,7 @@ export class CommonSearchDialog {
                 historyBar.appendChild(lbl);
 
                 const tip = document.createElement("span");
-                tip.style.cssText = "font-size:11px; opacity:0.8; margin-right:8px;";
+                tip.style.cssText = "font-size:12px; opacity:0.8; margin-right:8px;";
                 tip.textContent = this.dualT("clipboardShieldHint", "已启用高敏隐私盾（不入库/不传云）");
                 historyBar.appendChild(tip);
 
@@ -2456,6 +2457,7 @@ export class CommonSearchDialog {
                 {
                     key: "all", icon: "all", label: "全部常用",
                     onClick: () => {
+                        this.quickSearchActive = false;
                         this.hideLexiconView();
                         this.featuredViewActive = false;
                         this.activeCategoryPath = "";
@@ -2468,6 +2470,7 @@ export class CommonSearchDialog {
                 {
                     key: "favorites", icon: "star", label: "置顶",
                     onClick: () => {
+                        this.quickSearchActive = false;
                         this.hideLexiconView();
                         this.featuredViewActive = false;
                         this.activeCategoryPath = "";
@@ -2479,6 +2482,7 @@ export class CommonSearchDialog {
                 {
                     key: "clipboard", icon: "clipboard", label: "剪贴板",
                     onClick: () => {
+                        this.quickSearchActive = false;
                         this.hideLexiconView();
                         this.featuredViewActive = false;
                         this.activeCategoryPath = "";
@@ -2492,6 +2496,14 @@ export class CommonSearchDialog {
                     key: "search", icon: "search", label: "极速搜",
                     onClick: () => {
                         this.hideLexiconView();
+                        this.featuredViewActive = false;
+                        this.activeCategoryPath = "";
+                        this.currentScope = "all";
+                        this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+                        this.syncScopeChips();
+                        this.quickSearchActive = true;
+                        this.syncGmChrome();
+                        void this.refresh();
                         this.focusInput();
                     },
                 },
@@ -2506,6 +2518,8 @@ export class CommonSearchDialog {
                 const btn = document.createElement("button");
                 btn.type = "button";
                 btn.className = "xlc-gm-phone-nav-item" + (nd.key === "all" ? " is-active" : "");
+                btn.setAttribute("role", "tab");
+                btn.setAttribute("aria-selected", nd.key === "all" ? "true" : "false");
                 btn.dataset.gmPhoneNav = nd.key;
                 btn.appendChild(createGmSvg(nd.icon, "xlc-gm-svg xlc-gm-svg--sm"));
                 const lbl = document.createElement("span");
@@ -8975,9 +8989,17 @@ export class CommonSearchDialog {
         };
 
         rebuild(buildDefault);
-        // 菜单挂在 .xlc-dialog 内（样式作用域 + 相对弹窗定位）
-        const host = (this.dialog?.element.querySelector(".xlc-dialog")) ?? this.dialog?.element ?? document.body;
+        // 桌面沿用弹窗内相对定位；手机端挂到 body 顶层，避免被宿主通知卡（z=1200）压住头部。
+        const mobilePortal = this.deps.isMobile();
+        const host = mobilePortal
+            ? document.body
+            : ((this.dialog?.element.querySelector(".xlc-dialog")) ?? this.dialog?.element ?? document.body);
+        if (mobilePortal) menu.classList.add("xlc-menu--mobile-portal");
         host.appendChild(menu);
+        if (mobilePortal) {
+            const hostZ = Number((window as any).siyuan?.zIndex) || 0;
+            menu.style.zIndex = String(Math.max(1300, hostZ + 120));
+        }
         // Esc 关闭动作菜单（键盘可达性）；stopPropagation 隔离宿主 Dialog 的全局 Esc，
         // 防止「只想关菜单」时整个弹窗被连带关闭（R112）
         const escHandler = (e: KeyboardEvent) => {
@@ -11444,6 +11466,7 @@ export class CommonSearchDialog {
         this.lexiconView = null;
         this.lexiconHost = null;
         this.lexiconActive = false;
+        this.quickSearchActive = false;
         this.lexiconTrapDetached = false;
         this.gmTypeSelectEl = null;
         this.gmSortSelectEl = null;
@@ -13284,6 +13307,7 @@ export class CommonSearchDialog {
             return;
         }
         this.lexiconActive = true;
+        this.quickSearchActive = false;
         this.lexiconHost.parentElement?.classList.add("xlc-gm-lexicon-active");
         this.syncGmChrome();
         try {
@@ -13548,11 +13572,15 @@ export class CommonSearchDialog {
         if (this.gmPhoneNavEl) {
             const key = this.lexiconActive
                 ? "lexicon"
-                : this.currentScope === "favorites"
-                    ? "favorites"
-                    : (this.currentScope === "clipboard" ? "clipboard" : "all");
+                : this.quickSearchActive
+                    ? "search"
+                    : this.currentScope === "favorites"
+                        ? "favorites"
+                        : (this.currentScope === "clipboard" ? "clipboard" : "all");
             this.gmPhoneNavEl.querySelectorAll<HTMLButtonElement>(".xlc-gm-phone-nav-item").forEach((b) => {
-                b.classList.toggle("is-active", b.dataset.gmPhoneNav === key);
+                const active = b.dataset.gmPhoneNav === key;
+                b.classList.toggle("is-active", active);
+                b.setAttribute("aria-selected", active ? "true" : "false");
             });
         }
 

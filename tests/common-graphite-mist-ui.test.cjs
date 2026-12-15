@@ -840,6 +840,21 @@ test("GM-05: 方案 1 首页「最近剪贴板」3 条展示 / 插入 / 复制 /
     await new Promise((r) => setTimeout(r, 25));
     assert.equal(dlgMob.currentScope, "clipboard");
     assert.ok(rm.querySelector('[data-gm-phone-nav="clipboard"]').classList.contains("is-active"));
+    // Topic#116 CM-5: 极速搜 tab 必须切换视图并进入选中态，而不是只聚焦搜索框。
+    const searchNav = rm.querySelector('[data-gm-phone-nav="search"]');
+    const clipNav = rm.querySelector('[data-gm-phone-nav="clipboard"]');
+    searchNav.click();
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(dlgMob.currentScope, "all", "极速搜 tab 应切回「全部常用」搜索视图");
+    assert.ok(searchNav.classList.contains("is-active"), "极速搜 tab 点击后必须选中");
+    assert.equal(searchNav.getAttribute("aria-selected"), "true");
+    assert.equal(clipNav.classList.contains("is-active"), false, "旧 tab 必须取消选中");
+    assert.equal(clipNav.getAttribute("aria-selected"), "false");
+    clipNav.click();
+    await new Promise((r) => setTimeout(r, 25));
+    assert.equal(dlgMob.currentScope, "clipboard");
+    assert.equal(clipNav.getAttribute("aria-selected"), "true");
+    assert.equal(searchNav.classList.contains("is-active"), false, "切回剪贴板后极速搜应取消选中");
     dlgMob.destroy();
 });
 
@@ -1147,6 +1162,11 @@ test("GM-09: 石墨清雾家族像素对齐、移动端全宽 Sheet 零灰边/�
     // 1. P0 移动端 Sheet 不受 calc(100vw - 20px) 限制，且 resize 手柄不产生 4px 横向溢出
     assert.match(sovereignScss, /\.b3-dialog__container:not\(\.xlc-dialog--fullscreen\):not\(\.xlc-sheet\):not\(\.xlc-mobile-modal\)/);
     assert.match(sovereignScss, />\s*\.resize__r\s*\{\s*right:\s*0\s*!important;\s*\}/);
+    // Topic#116 CM-1: 隐藏 resize 手柄时不得连 .b3-dialog__header（带 resize__move）一起隐藏。
+    assert.match(sovereignScss, />\s*\[class\^="resize__"\]:not\(\.b3-dialog__header\)/);
+    assert.match(indexScss, /\.b3-dialog__container\.xlc-settings-root-host\.xlc-mobile-modal\s*\{[\s\S]*?>\s*\.b3-dialog__header\s*\{[\s\S]*?display:\s*flex\s*!important/);
+    assert.match(indexScss, /\.b3-dialog__container\.xlc-mobile-modal\s*\{[\s\S]*?position:\s*fixed\s*!important/);
+    assert.match(indexScss, /\.xlc-menu\.xlc-menu--mobile-portal\s*\{[\s\S]*?position:\s*fixed\s*!important/);
 
     // 2. P1 桌面搜索弹窗隐藏外层 .b3-dialog__header，保留单枚关闭按钮，h3 为 20px / 650，主按钮 36px / 8px，tabular-nums
     assert.match(indexScss, /\.b3-dialog__container\.xlc-dialog-host\.xlc-gm-surface:not\(\.xlc-dialog--mini\):not\(\.xlc-sheet\)\s*\{[\s\S]*?>\s*\.b3-dialog__header/);

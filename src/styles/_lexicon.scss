@@ -1826,3 +1826,46 @@
 .xlc-lexicon-modal-foot {
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
+
+/* Mobile-A (topic#116)：手机端词库正文 ≥12px（徽章 11px）、芯片/搜索 44px */
+@media (max-width: 760px), (pointer: coarse) {
+  .xlc-lexicon {
+    .xlc-lexicon-sub,
+    .xlc-lexicon-location,
+    .xlc-lexicon-group,
+    .xlc-lexicon-row-meta,
+    .xlc-lexicon-detail-sub,
+    .xlc-lexicon-kv,
+    .xlc-lexicon-detail-body,
+    .xlc-lexicon-source,
+    .xlc-lexicon-edit-hint,
+    .xlc-lexicon-empty,
+    .xlc-lexicon-detail-empty,
+    .xlc-lexicon-inline-toast,
+    .xlc-lexicon-btn,
+    .xlc-lexicon-chip,
+    .xlc-lexicon-diff-title,
+    .xlc-lexicon-diff-row,
+    .xlc-lexicon-field { font-size: 12px; }
+
+    .xlc-lexicon-kind,
+    .xlc-lexicon-code,
+    .xlc-lexicon-tag,
+    .xlc-lexicon-chip-count,
+    .xlc-lexicon-group-count { font-size: 11px; }
+
+    .xlc-lexicon-search { height: 46px; }
+    .xlc-lexicon-search-input { height: 44px; font-size: 16px; }
+    .xlc-lexicon-chip { height: 44px; padding: 0 12px; gap: 6px; }
+    .xlc-lexicon-chips { gap: 6px; }
+    .xlc-lexicon-input,
+    .xlc-lexicon-select,
+    .xlc-lexicon-textarea { font-size: 16px; min-height: 44px; }
+  }
+
+  .xlc-lexicon-detail-actions .xlc-lexicon-btn,
+  .xlc-lexicon-edit-actions .xlc-lexicon-btn {
+    height: 44px;
+    font-size: 12px;
+  }
+}
