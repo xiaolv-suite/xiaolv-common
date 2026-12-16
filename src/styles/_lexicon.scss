@@ -1939,7 +1939,7 @@
   padding-bottom: calc(10px + env(safe-area-inset-bottom, 0px));
 }
 
-/* Mobile-A (topic#116)：手机端词库正文 ≥12px（徽章 11px）、芯片/搜索 44px */
+/* Mobile-A (topic#116)：手机端词库全部文字（含徽章/计数）≥12px、芯片/搜索 44px */
 @media (max-width: 760px), (pointer: coarse) {
   .xlc-lexicon {
     .xlc-lexicon-sub,
@@ -1970,7 +1970,7 @@
     .xlc-lexicon-code,
     .xlc-lexicon-tag,
     .xlc-lexicon-chip-count,
-    .xlc-lexicon-group-count { font-size: 11px; }
+    .xlc-lexicon-group-count { font-size: 12px; }
 
     .xlc-lexicon-search { height: 46px; }
     .xlc-lexicon-search-input { height: 44px; font-size: 16px; }
