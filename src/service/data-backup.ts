@@ -187,6 +187,7 @@ export class DataBackupService {
             const prevConfig = this.plugin.config ? {...this.plugin.config} : (this.plugin.config ?? null);
             const prevStateRaw = this.plugin.state ? JSON.parse(JSON.stringify(this.plugin.state)) : normalizeState(null);
             const prevState = normalizeState(prevStateRaw);
+            const configWasWritable = storageManager?.isConfigWritable?.() ?? true;
             let restoreFailed = false;
             let configApplied = false;
             let stateApplied = false;
@@ -200,6 +201,8 @@ export class DataBackupService {
                     library?.setConfig(normalizedConfig);
                     configApplied = true;
                     configRestored = true;
+                    // 当前 config 可能处于未来版本/损坏只读保护；有效备份恢复属于用户显式恢复动作，先解锁再写盘。
+                    storageManager?.resetConfigProtection?.();
                     const cfgSaved = storageManager
                         ? await storageManager.saveConfig(normalizedConfig, true)
                         : await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.config, normalizedConfig));
@@ -267,13 +270,21 @@ export class DataBackupService {
                 if (configApplied) {
                     this.plugin.config = prevConfig;
                     library?.setConfig(prevConfig as any);
+                    let rollbackSaved = false;
                     if (prevConfig) {
                         try {
                             if (storageManager) {
                                 storageManager.resetConfigProtection?.();
-                                await storageManager.saveConfig(prevConfig, false);
-                            } else await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.config, prevConfig, false));
+                                rollbackSaved = await storageManager.saveConfig(prevConfig, false);
+                            } else {
+                                await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.config, prevConfig, false));
+                                rollbackSaved = true;
+                            }
                         } catch {}
+                    }
+                    // 此前处于只读保护且没有可回写的旧配置（或旧配置回写失败）时，恢复保护状态，避免失败后意外解锁。
+                    if (storageManager && !configWasWritable && !rollbackSaved) {
+                        storageManager.setConfigWritable?.(false);
                     }
                 }
                 if (stateApplied) {

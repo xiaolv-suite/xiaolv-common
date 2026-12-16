@@ -83,6 +83,10 @@ export class StorageManager {
         return this.configWritable;
     }
 
+    public setConfigWritable(writable: boolean): void {
+        this.configWritable = writable;
+    }
+
     /** 仅由用户显式“重新配置/恢复”动作调用，解除未来版本/损坏配置的只读保护。 */
     public resetConfigProtection(): void {
         this.configWritable = true;

@@ -5,7 +5,7 @@
 ## [Unreleased] — 2026-12-16
 
 ### wave2 审计修复：灾备恢复/导出完整性、词库缓存、搜索截断与剪贴板隐私
-- **灾备恢复与状态一致（M-05）**：`restoreData` 改为原地替换 `plugin.state`（保留 service/registry 持有的对象引用），删除远端已删可选键；拒绝未来版本 state/config，写盘或条目导入部分失败时回滚内存并尽力补写原值。`onDataChanged` 先 `flush()` 本地防抖修改再整体替换状态；vault 幂等合并同口径。
+- **灾备恢复与状态一致（M-05）**：`restoreData` 改为原地替换 `plugin.state`（保留 service/registry 持有的对象引用），删除远端已删可选键；拒绝未来版本 state/config，写盘或条目导入部分失败时回滚内存并尽力补写原值；当前 config 处于未来版本/损坏只读保护时，有效备份恢复会先显式解锁再写盘（保存失败且无旧配置则恢复只读保护）。`onDataChanged` 先 `flush()` 本地防抖修改再整体替换状态；vault 幂等合并同口径。
 - **联合灾备完整性/隐私（M-06/M-18）**：`dumpData` 在索引截断、扫描错误或条目正文读取失败时 fail-closed 抛 `ExportIntegrityError`；默认剔除 `clipboardHistory`/`profilePresets`/`variableMemory`/`variablePresets` 并携带 `privacy.omittedSensitiveBuckets`，恢复时保留本机这些敏感桶现值。
 - **个人词库稳定性（M-20）**：`LexiconBridge.refresh()` 瞬时失败保留同一文档的 last-good 条目/绑定状态，只记录 `lastError` 供重试提示；`readSnapshot` 的 `batchGetBlockAttrs` 与 kramdown 同按 100 块分片。
 - **配置保护/搜索截断/索引上限（M-32）**：`loadConfig` 区分缺省/未来版本/损坏并进入只读保护，显式重新配置才解锁覆盖；搜索命中超过 100 条置 `truncated=true` 并新增 `totalMatches`；`#常用语` 标签投影分页（每页 60，对齐解析上限）并分片读取 kramdown；notebook 模式文档数受 `maxDocs=200` 限制并标记截断。

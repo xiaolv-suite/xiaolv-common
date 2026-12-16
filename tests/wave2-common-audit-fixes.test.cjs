@@ -109,6 +109,56 @@ test("M-05: restoreData 落盘失败时回滚内存 config/state 并补写回原
     assert.ok(plugin._calls.saveConfig.some((cfg) => cfg && cfg.containerDocIds?.[0] === "20240101120001-olddoc1"), "config 磁盘必须尽力补写原值");
 });
 
+test("M-05 复核修复：当前 config 为 corrupt/futureVersion 只读保护时，有效备份可恢复并解锁；保存失败且无旧配置时保持保护", async () => {
+    const {StorageManager} = bundle.storageManager;
+    const {DataBackupService} = bundle.dataBackup;
+    const validConfig = {
+        configVersion: 1, mode: "doc", notebookIds: [], containerDocIds: ["20240101120001-hijklmn"], createdDocIds: [], configuredAt: 1,
+    };
+    for (const protectedRaw of [
+        {configVersion: 1, mode: "doc", containerDocIds: []}, // corrupt
+        {configVersion: bundle.storage.CONFIG_VERSION + 5, mode: "doc", containerDocIds: ["20240101120001-hijklmn"]}, // futureVersion
+    ]) {
+        const saved = [];
+        const mgr = new StorageManager({
+            writable: true,
+            backend: {
+                loadData: async (key) => key.includes("config") ? protectedRaw : null,
+                saveData: async (key, data) => { saved.push({key, data}); return {code: 0}; },
+            },
+        });
+        const loaded = await mgr.loadConfig();
+        assert.equal(mgr.isConfigWritable(), false, "前置：当前 config 必须处于只读保护");
+        assert.equal(loaded.futureVersion === true || loaded.corrupt === true, true);
+        const plugin = makeBackupPlugin({state: bundle.storage.normalizeState(null)});
+        plugin.config = null;
+        plugin.storageManager = mgr;
+        const ok = await new DataBackupService(plugin).restoreData({config: validConfig});
+        assert.equal(ok, true, "有效备份 config 必须能覆盖未来/损坏保护并成功恢复");
+        assert.equal(mgr.isConfigWritable(), true, "恢复成功后配置解锁可写");
+        assert.equal(plugin.config.containerDocIds[0], "20240101120001-hijklmn");
+        assert.ok(saved.some((s) => s.key.includes("config") && s.data.containerDocIds?.[0] === "20240101120001-hijklmn"), "有效备份 config 必须落盘");
+    }
+
+    // 保存失败且恢复前没有旧配置（受保护状态为空）：失败后必须恢复只读保护，不能意外解锁
+    const failMgr = new StorageManager({
+        writable: true,
+        backend: {
+            loadData: async (key) => key.includes("config") ? {configVersion: 1, mode: "doc", containerDocIds: []} : null,
+            saveData: async () => ({code: -1, msg: "write failed"}),
+        },
+    });
+    await failMgr.loadConfig();
+    assert.equal(failMgr.isConfigWritable(), false);
+    const failPlugin = makeBackupPlugin({state: bundle.storage.normalizeState(null)});
+    failPlugin.config = null;
+    failPlugin.storageManager = failMgr;
+    const failed = await new DataBackupService(failPlugin).restoreData({config: validConfig});
+    assert.equal(failed, false);
+    assert.equal(failMgr.isConfigWritable(), false, "恢复失败且无旧配置时必须保持只读保护");
+    assert.equal(failPlugin.config, null, "失败后内存 config 回到空值");
+});
+
 test("M-06: dumpData 在索引截断/条目不可读时 fail-closed，不静默缺条", async () => {
     const {DataBackupService} = bundle.dataBackup;
     const truncatedPlugin = makeBackupPlugin({
