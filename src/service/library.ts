@@ -771,12 +771,13 @@ export class LibraryService {
 
     // ---- 索引构建 ----
 
-    private async resolveDocIds(options: IndexBuildOptions = {}): Promise<{docIds: string[]; errors: string[]; stopped: boolean}> {
+    private async resolveDocIds(options: IndexBuildOptions = {}): Promise<{docIds: string[]; errors: string[]; stopped: boolean; truncated?: boolean}> {
         const config = this.config;
         if (!config) return {docIds: [], errors: ["no-library"], stopped: false};
         if (config.mode === "notebook") {
             const docIds: string[] = [];
             const errors: string[] = [];
+            let truncated = false;
             for (const notebookId of config.notebookIds.slice(0, 16)) {
                 if (options.shouldStop?.()) return {docIds, errors, stopped: true};
                 try {
@@ -815,7 +816,12 @@ export class LibraryService {
                     errors.push(`notebook ${notebookId}: ${toErrorMessage(err)}`);
                 }
             }
-            return {docIds, errors, stopped: options.shouldStop?.() === true};
+            const uniqueDocIds = Array.from(new Set(docIds));
+            if (uniqueDocIds.length > LIMITS.maxDocs) {
+                truncated = true;
+                errors.push("notebook truncated: document count reached cap");
+            }
+            return {docIds: uniqueDocIds.slice(0, LIMITS.maxDocs), errors, stopped: options.shouldStop?.() === true, truncated};
         }
         if (config.mode === "doc") {
             // 去重与 tree 模式口径一致：重复文档 ID 会产生重复条目与双份搜索结果（R139）
@@ -883,7 +889,7 @@ export class LibraryService {
             tagProjectionEnabled: true,
         };
         let stopped = resolved.stopped;
-        let truncated = stopped;
+        let truncated = stopped || resolved.truncated === true;
         let docsScanned = 0;
 
         // 有界并发扫文档（并发 4，缩短大库索引耗时）；结果按原 doc 顺序落位，保证索引顺序确定
@@ -1118,14 +1124,6 @@ export class LibraryService {
         // 补充新范式：全库 #常用语# / #常用语/分类# 标签只读投影（零 SQL，绝不改写原笔记）
         if (docSectionOpts.tagProjectionEnabled && !stopped && items.size < maxItems) {
             try {
-                const rawFts = await this.kernel.request("fullTextSearchBlock", {
-                    query: "#常用语",
-                    method: 0,
-                    orderBy: 7,
-                    page: 1,
-                    pageSize: 100,
-                });
-                const ftsHits = parseFullTextSearch(rawFts);
                 const libDocSet = new Set(docIds);
                 const existingRefTargets = new Set(
                     Array.from(items.values())
@@ -1133,19 +1131,45 @@ export class LibraryService {
                         .map((it) => resolveBlockRefTarget(it))
                         .filter(Boolean),
                 );
-                const candidates = ftsHits.filter((h) => {
-                    if (libDocSet.has(h.rootId)) return false;
-                    if (h.type === "c") return false;
-                    if (existingRefTargets.has(h.id)) return false;
-                    return true;
-                });
+                const candidates: ReturnType<typeof parseFullTextSearch> = [];
+                const seenHitIds = new Set<string>();
+                // parseFullTextSearch 单次最多解析 60 块；页大小与之对齐，分页拉取避免 61+ 条静默缺失。
+                const TAG_PAGE_SIZE = 60;
+                const MAX_TAG_PAGES = 50;
+                for (let page = 1; page <= MAX_TAG_PAGES && items.size + candidates.length < maxItems; page++) {
+                    const rawFts = await this.kernel.request("fullTextSearchBlock", {
+                        query: "#常用语",
+                        method: 0,
+                        orderBy: 7,
+                        page,
+                        pageSize: TAG_PAGE_SIZE,
+                    });
+                    const ftsHits = parseFullTextSearch(rawFts);
+                    if (ftsHits.length === 0) break;
+                    let freshOnPage = 0;
+                    for (const h of ftsHits) {
+                        if (seenHitIds.has(h.id)) continue;
+                        seenHitIds.add(h.id);
+                        freshOnPage++;
+                        if (libDocSet.has(h.rootId)) continue;
+                        if (h.type === "c") continue;
+                        if (existingRefTargets.has(h.id)) continue;
+                        candidates.push(h);
+                    }
+                    if (ftsHits.length < TAG_PAGE_SIZE || freshOnPage === 0) break;
+                    if (page === MAX_TAG_PAGES) truncated = true;
+                }
                 if (candidates.length > 0) {
                     let kdMap: Record<string, string> = {};
                     try {
-                        kdMap = parseBatchKramdowns(await this.kernel.request("getBlockKramdowns", {
-                            ids: candidates.map((c) => c.id),
-                            mode: "md",
-                        }));
+                        for (let offset = 0; offset < candidates.length; offset += 100) {
+                            const chunk = candidates.slice(offset, offset + 100);
+                            const got = parseBatchKramdowns(await this.kernel.request("getBlockKramdowns", {
+                                ids: chunk.map((c) => c.id),
+                                mode: "md",
+                            }));
+                            Object.assign(kdMap, got);
+                        }
                     } catch {}
                     for (const hit of candidates) {
                         if (items.size >= maxItems) { truncated = true; break; }

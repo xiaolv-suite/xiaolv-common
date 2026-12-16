@@ -32,6 +32,7 @@ import * as library from "../src/service/library";
 import * as commands from "../src/service/commands";
 import * as providers from "../src/service/providers";
 import * as service from "../src/service/service";
+import * as dataBackup from "../src/service/data-backup";
 import * as storageManager from "../src/service/storage-manager";
 import * as clipboardMonitor from "../src/service/clipboard-monitor";
 import * as ai from "../src/service/ai";
@@ -130,6 +131,7 @@ export {
     commands,
     providers,
     service,
+    dataBackup,
     storageManager,
     clipboardMonitor,
     ai,

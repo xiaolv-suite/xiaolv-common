@@ -147,10 +147,46 @@ export function levenshteinDistance(a: string, b: string): number {
     return prev[lb]!;
 }
 
+/** 带早停与最大距离上限的 Levenshtein：超过 maxDistance 立即返回 maxDistance+1。 */
+function levenshteinWithin(a: string, b: string, maxDistance: number): number {
+    if (a === b) return 0;
+    const la = a.length;
+    const lb = b.length;
+    if (Math.abs(la - lb) > maxDistance) return maxDistance + 1;
+    if (la === 0) return lb;
+    if (lb === 0) return la;
+    const limit = maxDistance + 1;
+    let prev = new Array<number>(lb + 1);
+    let curr = new Array<number>(lb + 1);
+    for (let j = 0; j <= lb; j++) prev[j] = j;
+    for (let i = 1; i <= la; i++) {
+        curr[0] = i;
+        let rowMin = curr[0]!;
+        const ca = a.charCodeAt(i - 1);
+        for (let j = 1; j <= lb; j++) {
+            const cost = ca === b.charCodeAt(j - 1) ? 0 : 1;
+            const v = Math.min(
+                Math.min(prev[j]! + 1, curr[j - 1]! + 1),
+                prev[j - 1]! + cost,
+            );
+            curr[j] = v < limit ? v : limit;
+            if (curr[j]! < rowMin) rowMin = curr[j]!;
+        }
+        if (rowMin >= limit) return limit;
+        const temp = prev;
+        prev = curr;
+        curr = temp;
+    }
+    return prev[lb]! > maxDistance ? maxDistance + 1 : prev[lb]!;
+}
+
 export interface FuzzyMatchResult {
     matched: boolean;
     distance: number;
 }
+
+const FUZZY_MAX_NEEDLE_LENGTH = 24;
+const FUZZY_MAX_HAYSTACK_LENGTH = 64;
 
 /**
  * 在目标字符串中模糊滑动匹配关键词（允许最大编辑距离 maxDistance，默认 1）
@@ -158,6 +194,10 @@ export interface FuzzyMatchResult {
  */
 export function fuzzyMatchHaystack(haystack: string, needle: string, maxDistance = 1): FuzzyMatchResult {
     if (!needle || !haystack || needle.length < 2) {
+        return {matched: false, distance: Infinity};
+    }
+    // 长查询/长标题不做 O(n²) 滑动窗口，避免 2000 条全模糊回退造成主线程长任务
+    if (needle.length > FUZZY_MAX_NEEDLE_LENGTH || haystack.length > FUZZY_MAX_HAYSTACK_LENGTH) {
         return {matched: false, distance: Infinity};
     }
     if (haystack.includes(needle)) {
@@ -173,13 +213,13 @@ export function fuzzyMatchHaystack(haystack: string, needle: string, maxDistance
 
     // 1. 全串比对（当长度接近时）
     if (Math.abs(hLen - nLen) <= maxDistance) {
-        const d = levenshteinDistance(haystack, needle);
+        const d = levenshteinWithin(haystack, needle, maxDistance);
         if (d <= maxDistance) {
             return {matched: true, distance: d};
         }
     }
 
-    // 2. 滑动窗口比对（针对 haystack 比 needle 长的场景）
+    // 2. 滑动窗口比对（针对 haystack 比 needle 长的场景；带早停，超距即剪枝）
     let bestDist = Infinity;
     const minW = Math.max(1, nLen - maxDistance);
     const maxW = Math.min(hLen, nLen + maxDistance);
@@ -187,7 +227,7 @@ export function fuzzyMatchHaystack(haystack: string, needle: string, maxDistance
     for (let w = minW; w <= maxW; w++) {
         for (let i = 0; i <= hLen - w; i++) {
             const sub = haystack.slice(i, i + w);
-            const d = levenshteinDistance(sub, needle);
+            const d = levenshteinWithin(sub, needle, maxDistance);
             if (d < bestDist) {
                 bestDist = d;
                 if (bestDist <= maxDistance) {
@@ -350,19 +390,24 @@ function matchSingleToken(entry: SearchEntry, token: string): {score: number; ma
     // 仅在 token 长度 >= 2 且未发生任何精确/拼音命中时触发，避免单字符误命中
     if (token.length >= 2) {
         const normToken = normalizeText(token);
-        if (normToken.length >= 2) {
-            // 1. 尝试标题模糊匹配 (基础分 3)
-            const titleFuzzy = fuzzyMatchHaystack(title, normToken, 1);
-            if (titleFuzzy.matched) {
-                return {score: 3, matchedBy: "fuzzy-title"};
+        if (normToken.length >= 2 && normToken.length <= FUZZY_MAX_NEEDLE_LENGTH) {
+            // 1. 尝试标题模糊匹配 (基础分 3；超长标题跳过)
+            if (title.length <= FUZZY_MAX_HAYSTACK_LENGTH) {
+                const titleFuzzy = fuzzyMatchHaystack(title, normToken, 1);
+                if (titleFuzzy.matched) {
+                    return {score: 3, matchedBy: "fuzzy-title"};
+                }
             }
             // 2. 尝试别名模糊匹配 (基础分 2)
-            const aliasFuzzy = fuzzyMatchHaystack(alias, normToken, 1);
-            if (aliasFuzzy.matched) {
-                return {score: 2, matchedBy: "fuzzy-alias"};
+            if (alias.length <= FUZZY_MAX_HAYSTACK_LENGTH) {
+                const aliasFuzzy = fuzzyMatchHaystack(alias, normToken, 1);
+                if (aliasFuzzy.matched) {
+                    return {score: 2, matchedBy: "fuzzy-alias"};
+                }
             }
             // 3. 尝试标签模糊匹配 (基础分 1.5)
             for (const tag of tags) {
+                if (tag.length > FUZZY_MAX_HAYSTACK_LENGTH) continue;
                 const tagFuzzy = fuzzyMatchHaystack(tag, normToken, 1);
                 if (tagFuzzy.matched) {
                     return {score: 1.5, matchedBy: "fuzzy-tags"};
@@ -774,7 +819,13 @@ function compareResults(a: ScoredResult, b: ScoredResult, ctx: SearchContext): n
     return a.order - b.order;
 }
 
-export function searchEntries(entries: readonly SearchEntry[], query: SearchQuery, ctx: SearchContext, cap = 100): ScoredResult[] {
+export interface SearchEntriesDetailedResult {
+    results: ScoredResult[];
+    totalMatches: number;
+    capped: boolean;
+}
+
+export function searchEntriesDetailed(entries: readonly SearchEntry[], query: SearchQuery, ctx: SearchContext, cap = 100): SearchEntriesDetailedResult {
     const parsedGrammar = parseSearchGrammar(query.text);
     const effectiveQuery: SearchQuery = {
         ...query,
@@ -814,7 +865,15 @@ export function searchEntries(entries: readonly SearchEntry[], query: SearchQuer
         results.push(itemResult);
     }
     results.sort((a, b) => compareResults(a, b, ctx));
-    return results.slice(0, cap);
+    return {
+        results: results.slice(0, cap),
+        totalMatches: results.length,
+        capped: results.length > cap,
+    };
+}
+
+export function searchEntries(entries: readonly SearchEntry[], query: SearchQuery, ctx: SearchContext, cap = 100): ScoredResult[] {
+    return searchEntriesDetailed(entries, query, ctx, cap).results;
 }
 
 /** 收藏/最近入口列表（scope 无查询词时使用，同样尊重置顶） */

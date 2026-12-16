@@ -1,7 +1,8 @@
 // 剪贴板高敏内容识别过滤盾（零副作用纯函数，绝不让高敏凭证落盘）
-// 覆盖：API Key / Token (sk- / ghp_ / Bearer / AIza / AKIA)、私钥块、银行卡号（Luhn 校验）、18 位身份证号、6 位短信验证码。
+// 覆盖：API Key / Token (sk- / ghp_ / Bearer / AIza / AKIA)、私钥块、银行卡号（Luhn 校验）、18 位身份证号、
+// 手机号、邮箱、口令文本、4~8 位（含中文）验证码。
 
-export type SensitiveClipboardReason = "api-key" | "private-key" | "bank-card" | "id-card" | "otp";
+export type SensitiveClipboardReason = "api-key" | "private-key" | "bank-card" | "id-card" | "otp" | "phone" | "email" | "password";
 
 export interface SensitiveClipboardDetection {
     sensitive: boolean;
@@ -29,7 +30,10 @@ const BANK_CARD_CANDIDATE_RE = /(?<!\d)([3-6](?:[ -]?\d){15,18})(?!\d)/g;
 
 const PURE_OTP_RE = /^\d{6}$/;
 const OTP_CONTEXT_RE = /(?:验证码|动态码|校验码|登录码|安全码|短信码|确认码|verification\s*code|security\s*code|one[- ]time\s*(?:password|code)|2fa\s*code|\bOTP\b)/i;
-const OTP_CODE_RE = /(?<!\d)\d{6}(?!\d)/;
+const OTP_CODE_RE = /(?<!\d)\d{4,8}(?!\d)/;
+const CN_PHONE_RE = /(?<!\d)1[3-9]\d{9}(?!\d)/;
+const EMAIL_RE = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
+const PASSWORD_ASSIGN_RE = /(?:密码|口令|password|passwd|pwd|passcode)\s*(?:[:：=]|是)\s*\S+/i;
 
 function passesLuhn(digits: string): boolean {
     if (!/^\d{16,19}$/.test(digits)) return false;
@@ -64,7 +68,12 @@ export function detectSensitiveClipboardContent(text: string): SensitiveClipboar
         }
     }
 
-    // 3. 6 位短信验证码（纯 6 位数字或含验证码上下文短文本）
+    // 3. 口令文本（密码/口令字段赋值）
+    if (PASSWORD_ASSIGN_RE.test(trimmed)) {
+        return {sensitive: true, reason: "password", label: "口令 / 密码文本"};
+    }
+
+    // 4. 短信/邮箱验证码（纯 6 位数字，或含验证码上下文的 4~8 位数字短文本）
     if (PURE_OTP_RE.test(trimmed)) {
         return {sensitive: true, reason: "otp", label: "6 位验证码"};
     }
@@ -72,12 +81,20 @@ export function detectSensitiveClipboardContent(text: string): SensitiveClipboar
         return {sensitive: true, reason: "otp", label: "短信验证码"};
     }
 
-    // 4. 身份证号（18 位大陆居民身份证）
+    // 5. 手机号与邮箱
+    if (CN_PHONE_RE.test(trimmed)) {
+        return {sensitive: true, reason: "phone", label: "手机号"};
+    }
+    if (EMAIL_RE.test(trimmed)) {
+        return {sensitive: true, reason: "email", label: "邮箱地址"};
+    }
+
+    // 6. 身份证号（18 位大陆居民身份证）
     if (ID_CARD_RE.test(trimmed)) {
         return {sensitive: true, reason: "id-card", label: "身份证号"};
     }
 
-    // 5. 银行卡号（16~19 位且通过 Luhn 校验）
+    // 7. 银行卡号（16~19 位且通过 Luhn 校验）
     BANK_CARD_CANDIDATE_RE.lastIndex = 0;
     let m: RegExpExecArray | null;
     while ((m = BANK_CARD_CANDIDATE_RE.exec(trimmed)) !== null) {

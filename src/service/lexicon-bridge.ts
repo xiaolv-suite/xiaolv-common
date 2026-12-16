@@ -177,6 +177,7 @@ export class LexiconBridge {
     private entries: LexiconEntry[] = [];
     private lastError = "";
     private bound = false;
+    private loadedDocId = "";
     private docPath = "";
     private docPathDocId = "";
     private readonly metaPlans = new Map<string, {plan: LexiconMetaPlan; entryId: string}>();
@@ -239,6 +240,7 @@ export class LexiconBridge {
             this.items = [];
             this.entries = [];
             this.bound = false;
+            this.loadedDocId = "";
             return;
         }
         if (this.docPathDocId !== docId) {
@@ -251,11 +253,16 @@ export class LexiconBridge {
             this.items = buildLexiconItems(snapshot.sections);
             this.entries = this.items.map((item) => toUiEntry(item, this.deps.getUsage?.(item.logicalId) ?? 0));
             this.bound = true;
+            this.loadedDocId = docId;
         } catch (err) {
+            // 同一文档的瞬时失败保留 last-good 投影与绑定状态，只在 lastError 报告以便 UI 提供重试；
+            // 从未成功读取或切换了文档时才保持空白，避免把旧文档数据错当新文档。
             this.lastError = toErrorMessage(err);
-            this.bound = false;
-            this.items = [];
-            this.entries = [];
+            if (this.loadedDocId !== docId) {
+                this.bound = false;
+                this.items = [];
+                this.entries = [];
+            }
         }
     }
 
@@ -297,6 +304,7 @@ export class LexiconBridge {
         this.items = [];
         this.entries = [];
         this.bound = false;
+        this.loadedDocId = "";
         this.lastError = "";
     }
 

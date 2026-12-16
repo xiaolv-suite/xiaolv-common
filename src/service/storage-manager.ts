@@ -1,6 +1,7 @@
 // 侧车统一存储调度与版本自愈管理器
 // 封装 loadData/saveData 节流防抖、锁竞争重试与未来版本不可逆防护。
 import {
+    CONFIG_VERSION,
     LibraryConfig,
     normalizeLibraryConfig,
     PluginState,
@@ -39,6 +40,9 @@ export interface StateLoadResult {
 export interface ConfigLoadResult {
     ok: boolean;
     config: LibraryConfig | null;
+    futureVersion?: boolean;
+    observedVersion?: number;
+    corrupt?: boolean;
 }
 
 export class StorageManager {
@@ -50,6 +54,7 @@ export class StorageManager {
     private readonly retryDelayMs: number;
 
     private stateWritable: boolean;
+    private configWritable = true;
     private persistStateTimer: ReturnType<typeof setTimeout> | null = null;
     private pendingState: unknown = null;
     private readonly inFlightSaves = new Set<Promise<boolean>>();
@@ -72,6 +77,15 @@ export class StorageManager {
 
     public setStateWritable(writable: boolean): void {
         this.stateWritable = writable;
+    }
+
+    public isConfigWritable(): boolean {
+        return this.configWritable;
+    }
+
+    /** 仅由用户显式“重新配置/恢复”动作调用，解除未来版本/损坏配置的只读保护。 */
+    public resetConfigProtection(): void {
+        this.configWritable = true;
     }
 
     /**
@@ -106,9 +120,27 @@ export class StorageManager {
             this.loadTimeoutMs
         );
         if (!res.ok) {
-            return {ok: false, config: null};
+            this.configWritable = false;
+            return {ok: false, config: null, corrupt: true};
         }
-        const config = normalizeLibraryConfig(res.value);
+        const raw = res.value;
+        if (raw === null || raw === undefined) {
+            this.configWritable = true;
+            return {ok: true, config: null};
+        }
+        if (typeof raw === "object" && !Array.isArray(raw)) {
+            const version = (raw as Record<string, unknown>).configVersion;
+            if (typeof version === "number" && Math.floor(version) > CONFIG_VERSION) {
+                this.configWritable = false;
+                return {ok: true, config: null, futureVersion: true, observedVersion: Math.floor(version)};
+            }
+        }
+        const config = normalizeLibraryConfig(raw);
+        if (!config) {
+            this.configWritable = false;
+            return {ok: true, config: null, corrupt: true};
+        }
+        this.configWritable = true;
         return {ok: true, config};
     }
 
@@ -199,6 +231,10 @@ export class StorageManager {
      * 保存库配置：立即写入并验证结果。
      */
     public async saveConfig(config: unknown, notifyFailure = true): Promise<boolean> {
+        if (!this.configWritable) {
+            if (notifyFailure) this.onNotify?.("error", "库配置处于未来版本或损坏只读保护状态，请显式重新配置后再保存");
+            return false;
+        }
         return this.saveWithRetry(STORAGE_KEYS.config, config, notifyFailure);
     }
 
@@ -301,6 +337,22 @@ export class StorageManager {
         }
         while (this.inFlightSaves.size > 0) {
             await Promise.allSettled(Array.from(this.inFlightSaves));
+        }
+    }
+
+    /** 卸载/禁用时的有界 flush：超出预算返回 false，不阻塞宿主卸载。 */
+    public async flushWithBudget(timeoutMs = 1500): Promise<boolean> {
+        let timer: ReturnType<typeof setTimeout> | null = null;
+        try {
+            const result = await Promise.race([
+                this.flush().then(() => true as const),
+                new Promise<false>((resolve) => { timer = setTimeout(() => resolve(false), Math.max(50, timeoutMs)); }),
+            ]);
+            return result;
+        } catch {
+            return false;
+        } finally {
+            if (timer) clearTimeout(timer);
         }
     }
 

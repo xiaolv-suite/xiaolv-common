@@ -4,7 +4,7 @@ import "@/styles/index.scss";
 import {PLUGIN_VERSION, STORAGE_KEYS} from "./constants";
 import {createKernelClient, type IKernelClient, type SyncPost} from "./kernel/client";
 import {CommonItem, isBlockId} from "./model/item"; import {toErrorMessage} from "./model/errors";
-import {ConflictPolicy, ExportedItem, ImportReceipt} from "./model/transfer"; import {LibraryConfig, normalizeState, PluginState, type SavedDiscoveryView} from "./model/storage"; import {migrateLegacyLocalUiLayoutPrefs} from "./model/local-ui-prefs";
+import {ConflictPolicy, ExportedItem, ImportReceipt} from "./model/transfer"; import {LibraryConfig, normalizeState, PluginState, replacePluginStateInPlace, type SavedDiscoveryView} from "./model/storage"; import {migrateLegacyLocalUiLayoutPrefs} from "./model/local-ui-prefs";
 import {SearchContext} from "./model/search"; import {formatLocalDate} from "./model/date-utils";
 import {getPinyinAdapter, setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library"; import {ActionExecutor, HostBridge, getSelectionText, parseDocPath} from "./service/commands";
@@ -150,11 +150,12 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
 
         const [configRes, stateRes] = await Promise.all([this.storageManager.loadConfig(), this.storageManager.loadState()]);
         if (!configRes.ok || !stateRes.ok) this.notify("error", this.i18nFn()("sidecarLoadFailed"));
+        if (configRes.futureVersion || configRes.corrupt) this.notify("error", this.i18nFn()("sidecarReadOnly"));
         this.config = configRes.config;
         if (stateRes.futureVersion) {
-            this.notify("error", this.i18nFn()("libInvalid")); Object.assign(this.state, normalizeState(null));
+            this.notify("error", this.i18nFn()("libInvalid")); replacePluginStateInPlace(this.state, normalizeState(null));
         } else {
-            Object.assign(this.state, stateRes.state);
+            replacePluginStateInPlace(this.state, stateRes.state);
             migrateLegacyLocalUiLayoutPrefs(this.state.search);
             if (!this.unloading && stateRes.writable) this.storageManager.setStateWritable(true);
         }
@@ -254,9 +255,15 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         return new (await import(/* webpackChunkName: "data-backup" */ "./service/data-backup")).DataBackupService(this);
     }
 
+    private searchModalOpening = false;
     public openSearch(insertTarget?: {docId: string; hPath: string}, initialQuery?: string, surroundText?: string, defaultAction?: "insert" | "copy" | "openSource", initialScope?: SearchScope, options?: any): void {
+        if (this.searchModalOpening) return;
         if (isNonWebpackNode) { try { const mod = nodeRequire("./service/search-modal"); if (mod?.openSearchModal) return mod.openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); } catch {} }
-        void import(/* webpackChunkName: "search-modal" */ "./service/search-modal").then(({openSearchModal}) => { if (!this.unloading) openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); }).catch((e) => this.notify("error", toErrorMessage(e)));
+        this.searchModalOpening = true;
+        void import(/* webpackChunkName: "search-modal" */ "./service/search-modal").then(({openSearchModal}) => {
+            this.searchModalOpening = false;
+            if (!this.unloading) openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options);
+        }).catch((e) => { this.searchModalOpening = false; this.notify("error", toErrorMessage(e)); });
     }
     public async openQuickAccessPopover(e?: MouseEvent): Promise<void> {
         if (isNonWebpackNode) { try { const mod = nodeRequire("./service/search-modal"); if (mod?.openQuickAccessPopover) return mod.openQuickAccessPopover(this, e); } catch {} }
@@ -347,6 +354,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     }
 
     public persistSoon(): void {
+        if (!this.storageManager || !this.sidecarReady) return;
         this.storageManager.persistStateSoon(this.state);
         this.scheduleVaultBackup();
     }
@@ -464,21 +472,30 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         try {
             do {
                 this.dataChangeQueued = false;
+                // 先把本地防抖窗口内尚未落盘的修改刷到磁盘，再重载远端快照：
+                // 避免 400ms 窗口内的收藏/最近/剪贴板/设置被远端旧快照覆盖（丢更新）。
+                try { await this.storageManager.flush(); } catch {}
+                if (this.unloading) return;
                 const [configRes, stateRes] = await Promise.all([
                     this.storageManager.loadConfig(),
                     this.storageManager.loadState(),
                 ]);
                 if (this.unloading) return;
                 if (configRes.ok) {
-                    const prevCfg = JSON.stringify(this.config);
-                    const nextCfg = JSON.stringify(configRes.config);
-                    if (prevCfg !== nextCfg) {
-                        this.config = configRes.config;
-                        if (this.config) this.library.setConfig(this.config);
+                    if (configRes.futureVersion || configRes.corrupt) {
+                        this.notify("error", this.i18nFn()("sidecarReadOnly"));
+                    } else {
+                        const prevCfg = JSON.stringify(this.config);
+                        const nextCfg = JSON.stringify(configRes.config);
+                        if (prevCfg !== nextCfg) {
+                            this.config = configRes.config;
+                            if (this.config) this.library.setConfig(this.config);
+                        }
                     }
                 }
                 if (stateRes.ok && !stateRes.futureVersion) {
-                    Object.assign(this.state, stateRes.state);
+                    // 整体替换并删除远端已删可选键，保留 this.state 对象引用供 service/registry 持有
+                    replacePluginStateInPlace(this.state, stateRes.state);
                     this.storageManager.setStateWritable(stateRes.writable);
                     this.registry?.restore(this.state.providers);
                     this.ai?.updateSettings(this.state.ai);
@@ -539,7 +556,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.dockView?.destroy(); this.dockView = null;
         this.capture?.destroy();
         this.capture = null;
-        if (this.storageManager) { await this.storageManager.flush(); this.storageManager.dispose(); }
+        if (this.storageManager) { await this.storageManager.flushWithBudget(1500); this.storageManager.dispose(); }
         if (this.discoveryCoordinator) await this.discoveryCoordinator.shutdownWithCompensation(discoveryWaitBudgetMs);
     }
 

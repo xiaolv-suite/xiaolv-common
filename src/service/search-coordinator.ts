@@ -1,6 +1,6 @@
 // 搜索协调器服务（SearchCoordinator）
 // 统筹 SWR 索引加载调度、全生态/当前文档多源检索、来源健康度探测与预览 LRU 缓存交互。
-import {SearchQuery, SearchEntry, SearchContext, searchEntries} from "../model/search";
+import {SearchQuery, SearchEntry, SearchContext, searchEntriesDetailed} from "../model/search";
 import {LibraryService} from "./library";
 import {OmniSearchService} from "./omni-search";
 import {PreviewCacheService} from "./preview-cache";
@@ -18,6 +18,7 @@ export interface SearchExecutionResult {
     entries: SearchEntry[];
     truncated: boolean;
     total: number;
+    totalMatches?: number;
     loading: boolean;
     error?: string;
 }
@@ -34,8 +35,8 @@ export class SearchCoordinator {
 
         // SWR：索引超过 5 分钟透明后台重建
         const idx = await this.deps.library.ensureIndex(5 * 60_000);
-        const results = searchEntries(idx.entries, query, this.deps.getSearchContext());
-        const entries = results.map((r) => r.entry);
+        const detailed = searchEntriesDetailed(idx.entries, query, this.deps.getSearchContext());
+        const entries = detailed.results.map((r) => r.entry);
 
         if (this.deps.prefetchSourceHealth) {
             void this.deps.prefetchSourceHealth(entries);
@@ -49,8 +50,9 @@ export class SearchCoordinator {
 
         return {
             entries,
-            truncated: idx.truncated,
+            truncated: idx.truncated || detailed.capped,
             total: idx.entries.length,
+            totalMatches: detailed.totalMatches,
             loading,
             error,
         };

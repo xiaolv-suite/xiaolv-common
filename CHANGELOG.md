@@ -2,6 +2,15 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [Unreleased] — 2026-12-16
+
+### wave2 审计修复：灾备恢复/导出完整性、词库缓存、搜索截断与剪贴板隐私
+- **灾备恢复与状态一致（M-05）**：`restoreData` 改为原地替换 `plugin.state`（保留 service/registry 持有的对象引用），删除远端已删可选键；拒绝未来版本 state/config，写盘或条目导入部分失败时回滚内存并尽力补写原值。`onDataChanged` 先 `flush()` 本地防抖修改再整体替换状态；vault 幂等合并同口径。
+- **联合灾备完整性/隐私（M-06/M-18）**：`dumpData` 在索引截断、扫描错误或条目正文读取失败时 fail-closed 抛 `ExportIntegrityError`；默认剔除 `clipboardHistory`/`profilePresets`/`variableMemory`/`variablePresets` 并携带 `privacy.omittedSensitiveBuckets`，恢复时保留本机这些敏感桶现值。
+- **个人词库稳定性（M-20）**：`LexiconBridge.refresh()` 瞬时失败保留同一文档的 last-good 条目/绑定状态，只记录 `lastError` 供重试提示；`readSnapshot` 的 `batchGetBlockAttrs` 与 kramdown 同按 100 块分片。
+- **配置保护/搜索截断/索引上限（M-32）**：`loadConfig` 区分缺省/未来版本/损坏并进入只读保护，显式重新配置才解锁覆盖；搜索命中超过 100 条置 `truncated=true` 并新增 `totalMatches`；`#常用语` 标签投影分页（每页 60，对齐解析上限）并分片读取 kramdown；notebook 模式文档数受 `maxDocs=200` 限制并标记截断。
+- **剪贴板隐私与生命周期（M-18/M-34）**：脱敏盾补齐手机号、邮箱、口令文本与 4~8 位中文验证码，并在 8000 字截断前全文检测；模糊搜索限长 24/64 且带早停，避免长查询卡顿；昨日分组按本地日历构造；`persistSoon` 增加 sidecar 就绪守卫；`onunload` 使用 1.5s 有界 flush；极速搜打开加 in-flight 去重。
+
 ## [2026.12.18] — 2026-12-15
 
 ### 2026.12.18 · 稳定版修复：草稿与回执保护、最近搜索历史和 3.8 兼容提示

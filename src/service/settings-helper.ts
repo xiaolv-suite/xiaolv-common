@@ -181,6 +181,8 @@ export class SettingsHelper {
         this.plugin.config = config;
         this.plugin.library.setConfig(config);
         this.plugin.invalidatePreviewCache();
+        // 显式配置/重新配置属于用户主动覆盖动作，解除未来版本/损坏配置的只读保护
+        this.plugin.storageManager?.resetConfigProtection?.();
         this.plugin.persistSidecar(STORAGE_KEYS.config, config);
         this.plugin.notifyExternalDataChange();
         void this.plugin.library.reindex().then((idx: any) => {

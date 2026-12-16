@@ -622,6 +622,19 @@ export function serializeState(state: PluginState): Record<string, unknown> {
     return stripLocalLayoutPrefsFromState(normalizeState(state)) as unknown as Record<string, unknown>;
 }
 
+/**
+ * 原子式就地替换侧车状态：保留 plugin.state/service 持有的对象引用，
+ * 同时删除远端快照中已不存在的可选键（lexiconDocId/variablePresets 等），防止删除后“复活”。
+ */
+export function replacePluginStateInPlace(target: PluginState, next: PluginState): PluginState {
+    const targetRec = target as unknown as Record<string, unknown>;
+    const nextRec = next as unknown as Record<string, unknown>;
+    for (const key of Object.keys(targetRec)) {
+        if (!Object.prototype.hasOwnProperty.call(nextRec, key)) delete targetRec[key];
+    }
+    return Object.assign(target, next);
+}
+
 export function serializeLibraryConfig(config: LibraryConfig): Record<string, unknown> {
     const normalized = normalizeLibraryConfig(config);
     if (!normalized) throw new Error("invalid library config");
@@ -700,7 +713,8 @@ export function getClipboardTimeGroup(
     if (timestamp >= todayStart) {
         return "today";
     }
-    const yesterdayStart = todayStart - 24 * 60 * 60 * 1000;
+    // 本地日历构造昨日零点，避免夏令时切换日按固定 24h 相减产生 1 小时边界偏差。
+    const yesterdayStart = new Date(nowDate.getFullYear(), nowDate.getMonth(), nowDate.getDate() - 1).getTime();
     if (timestamp >= yesterdayStart) {
         return "yesterday";
     }

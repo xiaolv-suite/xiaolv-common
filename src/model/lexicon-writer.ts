@@ -231,23 +231,29 @@ export class LexiconWriter {
         const ids = children.map((child) => child.id);
         let attrsByBlock: Record<string, Record<string, string>> = {};
         if (ids.length) {
-            const rawAttrs = await this.kernel.request("batchGetBlockAttrs", {ids});
-            if (!rawAttrs || typeof rawAttrs !== "object" || Array.isArray(rawAttrs)) {
-                throw new Error("lexicon snapshot incomplete: batchGetBlockAttrs response is invalid");
-            }
-            const rawAttrRecord = rawAttrs as Record<string, unknown>;
-            for (const id of ids) {
-                const entry = rawAttrRecord[id];
-                if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
-                    throw new Error(`lexicon snapshot incomplete: invalid attrs for ${id}`);
+            // 与 kramdown 读取同口径按 100 块分片，避免上千块文档单次 batchGetBlockAttrs 触发超时/失败。
+            const rawAttrRecord: Record<string, unknown> = {};
+            for (let offset = 0; offset < ids.length; offset += KRAMDOWN_CHUNK_SIZE) {
+                const chunkIds = ids.slice(offset, offset + KRAMDOWN_CHUNK_SIZE);
+                const rawAttrs = await this.kernel.request("batchGetBlockAttrs", {ids: chunkIds});
+                if (!rawAttrs || typeof rawAttrs !== "object" || Array.isArray(rawAttrs)) {
+                    throw new Error("lexicon snapshot incomplete: batchGetBlockAttrs response is invalid");
                 }
-                const proto = Object.getPrototypeOf(entry);
-                if ((proto !== Object.prototype && proto !== null)
-                    || Object.values(entry as Record<string, unknown>).some((value) => typeof value !== "string")) {
-                    throw new Error(`lexicon snapshot incomplete: invalid attrs for ${id}`);
+                const chunkRecord = rawAttrs as Record<string, unknown>;
+                for (const id of chunkIds) {
+                    const entry = chunkRecord[id];
+                    if (!entry || typeof entry !== "object" || Array.isArray(entry)) {
+                        throw new Error(`lexicon snapshot incomplete: invalid attrs for ${id}`);
+                    }
+                    const proto = Object.getPrototypeOf(entry);
+                    if ((proto !== Object.prototype && proto !== null)
+                        || Object.values(entry as Record<string, unknown>).some((value) => typeof value !== "string")) {
+                        throw new Error(`lexicon snapshot incomplete: invalid attrs for ${id}`);
+                    }
+                    rawAttrRecord[id] = entry;
                 }
             }
-            attrsByBlock = parseBatchAttrs(rawAttrs);
+            attrsByBlock = parseBatchAttrs(rawAttrRecord);
             const missingAttrs = ids.filter((id) => !(id in attrsByBlock));
             if (missingAttrs.length > 0) {
                 throw new Error(`lexicon snapshot incomplete: missing attrs for ${missingAttrs.slice(0, 5).join(", ")}`);

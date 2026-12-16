@@ -13,6 +13,7 @@ import {
     UsageEntry,
     normalizeLibraryConfig,
     normalizeState,
+    replacePluginStateInPlace,
     stripLocalLayoutPrefsFromState,
 } from "../model/storage";
 import {ExportBundle, ExportedItem, buildBundle, validateImport} from "../model/transfer";
@@ -499,7 +500,7 @@ export function createXiaolvCommonVaultAdapter(plugin: XiaolvCommonPluginContext
                 // 2. 侧车状态幂等安全合并（保留本机剪贴板历史与明文隔离）
                 if (incoming.state && typeof incoming.state === "object") {
                     const mergedState = mergeVaultPluginState(plugin.state, incoming.state);
-                    Object.assign(plugin.state, mergedState);
+                    replacePluginStateInPlace(plugin.state, mergedState);
                     const stateSaved = storageManager
                         ? await storageManager.saveStateNow(plugin.state, true)
                         : await Promise.resolve(plugin.persistSidecar(STORAGE_KEYS.state, plugin.state));

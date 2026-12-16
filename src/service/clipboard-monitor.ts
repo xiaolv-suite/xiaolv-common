@@ -85,14 +85,15 @@ export class ClipboardMonitor implements IDisposable {
         }
         const clean = text.trim();
         if (clean.length < 2) return false;
-        const bounded = clean.length > 8000 ? clean.slice(0, 8000) : clean;
-        const sensitiveCheck = detectSensitiveClipboardContent(bounded);
+        // 先对全文做敏感检测，再做 8000 字展示截断：防止跨界/截断后的密钥、手机号漏检落盘。
+        const sensitiveCheck = detectSensitiveClipboardContent(clean);
         if (sensitiveCheck.sensitive) {
             try {
                 this.onSensitiveBlocked?.(sensitiveCheck.reason ?? "api-key", sensitiveCheck.label ?? "高敏内容");
             } catch {}
             return false;
         }
+        const bounded = clean.length > 8000 ? clean.slice(0, 8000) : clean;
         const limit = this.getLimit() || 30;
         const current = this.getHistory();
         const updated = pushClipboardHistory(current, bounded, limit);

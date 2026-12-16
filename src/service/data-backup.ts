@@ -2,14 +2,15 @@
 import {ConflictPolicy, ExportBundle, ExportedItem, ImportReceipt, buildBundle, validateImport} from "../model/transfer";
 import {CommonItem} from "../model/item";
 import {ExportIntegrityError} from "./export-markdown";
-import {normalizeLibraryConfig, normalizeState, stripLocalLayoutPrefsFromState} from "../model/storage";
-import {EXPORT_SCHEMA_VERSION, PROTOCOL_NAME, STORAGE_KEYS} from "../constants";
+import {CONFIG_VERSION, normalizeLibraryConfig, normalizeState, replacePluginStateInPlace, stripLocalLayoutPrefsFromState} from "../model/storage";
+import {EXPORT_SCHEMA_VERSION, PROTOCOL_NAME, STATE_SCHEMA_VERSION, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
 import {pushDiagError} from "../libs/lv-notice-kit";
 import {resolveTargetHPath} from "./commands";
 import {assertNotebookWritable, getEncryptedNotebookGuard} from "./encrypted-notebook";
 import type {StarterPackMeta} from "./prompt-pack";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
+import {sanitizeStateForVault} from "./vault-adapter";
 
 export class DataBackupService {
     constructor(private readonly plugin: XiaolvCommonPluginContext) {}
@@ -128,26 +129,35 @@ export class DataBackupService {
     async dumpData(): Promise<Record<string, unknown>> {
         let itemsBundle: ExportBundle | null = null;
         const library = this.plugin.library;
-        try {
-            if (library) {
-                const idx = await library.ensureIndex();
-                if (idx && idx.items) {
-                    const items: CommonItem[] = [];
-                    const kramdownById = new Map<string, string>();
-                    for (const item of idx.items.values()) {
-                        try {
-                            const kd = await library.getStoredItemKramdown(item);
-                            if (kd.ok && kd.data) {
-                                items.push(item);
-                                kramdownById.set(item.id, kd.data);
-                            }
-                        } catch {}
-                    }
-                    itemsBundle = buildBundle(items, kramdownById, Date.now());
-                }
+        if (library && this.plugin.config) {
+            let idx: Awaited<ReturnType<typeof library.ensureIndex>>;
+            try {
+                idx = await library.ensureIndex();
+            } catch (err) {
+                throw new ExportIntegrityError("index-incomplete", undefined, toErrorMessage(err));
             }
-        } catch (e) {
-            console.warn("[xiaolv-common] dumpData items error:", e);
+            if (!idx || !idx.items || idx.truncated || idx.stopped || (Array.isArray(idx.errors) && idx.errors.length > 0)) {
+                throw new ExportIntegrityError("index-incomplete");
+            }
+            const items: CommonItem[] = [];
+            const kramdownById = new Map<string, string>();
+            for (const item of idx.items.values()) {
+                const kd = await library.getStoredItemKramdown(item);
+                if (!kd.ok) throw new ExportIntegrityError("item-unreadable", item.title || item.id, kd.message);
+                items.push(item);
+                kramdownById.set(item.id, kd.data);
+            }
+            itemsBundle = buildBundle(items, kramdownById, Date.now());
+        }
+
+        // 联合灾备默认剔除本机敏感桶（剪贴板历史/画像/变量记忆/变量预设），其余字段脱敏；
+        // 被剔除的键不写入包内，恢复时保留本机现值，避免跨机同步或恢复把敏感数据带出入。
+        const omittedSensitiveBuckets = ["clipboardHistory", "profilePresets", "variableMemory", "variablePresets"];
+        let safeState: Record<string, unknown> | null = null;
+        if (this.plugin.state) {
+            const sanitized = sanitizeStateForVault(stripLocalLayoutPrefsFromState(this.plugin.state));
+            for (const key of omittedSensitiveBuckets) delete sanitized[key];
+            safeState = sanitized;
         }
 
         return {
@@ -155,8 +165,12 @@ export class DataBackupService {
             plugin: "xiaolv-common",
             exportedAt: new Date().toISOString(),
             config: this.plugin.config ?? null,
-            state: this.plugin.state ? stripLocalLayoutPrefsFromState(this.plugin.state) : null,
+            state: safeState,
             itemsBundle: itemsBundle ?? null,
+            privacy: {
+                omittedSensitiveBuckets,
+                policy: "clipboard-history-profile-variable-memory-excluded",
+            },
         };
     }
 
@@ -164,43 +178,65 @@ export class DataBackupService {
         if (!data || typeof data !== "object") return false;
         const library = this.plugin.library;
         const storageManager = this.plugin.storageManager;
+        // 版本守卫：未来版本 config/state 一律拒绝降级写回（零副作用）
+        const rawConfig = data.config && typeof data.config === "object" ? data.config as Record<string, unknown> : null;
+        const rawState = data.state && typeof data.state === "object" ? data.state as Record<string, unknown> : null;
+        if (rawConfig && typeof rawConfig.configVersion === "number" && Math.floor(rawConfig.configVersion) > CONFIG_VERSION) return false;
+        if (rawState && typeof rawState.schemaVersion === "number" && Math.floor(rawState.schemaVersion) > STATE_SCHEMA_VERSION) return false;
         try {
+            const prevConfig = this.plugin.config ? {...this.plugin.config} : (this.plugin.config ?? null);
+            const prevStateRaw = this.plugin.state ? JSON.parse(JSON.stringify(this.plugin.state)) : normalizeState(null);
+            const prevState = normalizeState(prevStateRaw);
             let restoreFailed = false;
+            let configApplied = false;
+            let stateApplied = false;
             let configRestored = false;
-            if (data.config && typeof data.config === "object") {
-                const normalizedConfig = normalizeLibraryConfig(data.config);
+            let itemsRestored = false;
+
+            if (rawConfig) {
+                const normalizedConfig = normalizeLibraryConfig(rawConfig);
                 if (normalizedConfig) {
                     this.plugin.config = normalizedConfig;
                     library?.setConfig(normalizedConfig);
+                    configApplied = true;
                     configRestored = true;
                     const cfgSaved = storageManager
                         ? await storageManager.saveConfig(normalizedConfig, true)
                         : await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.config, normalizedConfig));
-                    if (cfgSaved === false) {
-                        restoreFailed = true;
-                    }
+                    if (cfgSaved === false) restoreFailed = true;
+                } else {
+                    restoreFailed = true;
                 }
             }
-            if (data.state && typeof data.state === "object") {
-                const normalizedState = normalizeState(data.state);
-                if (normalizedState) {
-                    this.plugin.state = normalizedState;
-                    const stateSaved = storageManager
-                        ? await storageManager.saveStateNow(normalizedState, true)
-                        : await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.state, normalizedState));
-                    if (stateSaved === false) {
-                        restoreFailed = true;
-                    }
-                    try {
-                        this.plugin.ai?.updateSettings?.(normalizedState.ai);
-                        this.plugin.registry?.restore?.(normalizedState.providers);
-                        this.plugin.applyPinyinAdapter?.();
-                    } catch {
-                        // 侧栏/子系统同步失败不阻断数据落盘
+            if (rawState) {
+                const normalizedState = normalizeState(rawState);
+                // 新联合灾备默认不含敏感桶；未随包的键保留本机当前值，避免恢复把本机数据清空。
+                const preservedBuckets = ["clipboardHistory", "profilePresets", "variableMemory", "variablePresets"] as const;
+                for (const bucket of preservedBuckets) {
+                    if (!Object.prototype.hasOwnProperty.call(rawState, bucket)) {
+                        try {
+                            (normalizedState as unknown as Record<string, unknown>)[bucket] =
+                                JSON.parse(JSON.stringify((prevState as unknown as Record<string, unknown>)[bucket]));
+                        } catch {
+                            // 极端不可克隆值忽略，保持归一化默认值
+                        }
                     }
                 }
+                // 保留 service/registry 等持有的旧 state 对象引用（原地替换，不换对象）
+                replacePluginStateInPlace(this.plugin.state, normalizedState);
+                stateApplied = true;
+                const stateSaved = storageManager
+                    ? await storageManager.saveStateNow(this.plugin.state, true)
+                    : await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.state, this.plugin.state));
+                if (stateSaved === false) restoreFailed = true;
+                try {
+                    this.plugin.ai?.updateSettings?.(normalizedState.ai);
+                    this.plugin.registry?.restore?.(normalizedState.providers);
+                    this.plugin.applyPinyinAdapter?.();
+                } catch {
+                    // 侧栏/子系统同步失败不阻断数据落盘
+                }
             }
-            let itemsRestored = false;
             if (data.itemsBundle && typeof data.itemsBundle === "object") {
                 try {
                     await this.importBundleText(JSON.stringify(data.itemsBundle), "overwrite");
@@ -226,6 +262,36 @@ export class DataBackupService {
                     pushDiagError({ source: "小驴常用", message: `灾备恢复条目数组失败：${toErrorMessage(err)}` });
                 }
             }
+            if (restoreFailed) {
+                // 部分失败回滚：内存回到恢复前状态，并尽力把原值补写回磁盘
+                if (configApplied) {
+                    this.plugin.config = prevConfig;
+                    library?.setConfig(prevConfig as any);
+                    if (prevConfig) {
+                        try {
+                            if (storageManager) {
+                                storageManager.resetConfigProtection?.();
+                                await storageManager.saveConfig(prevConfig, false);
+                            } else await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.config, prevConfig, false));
+                        } catch {}
+                    }
+                }
+                if (stateApplied) {
+                    replacePluginStateInPlace(this.plugin.state, prevState);
+                    try {
+                        this.plugin.ai?.updateSettings?.(prevState.ai);
+                        this.plugin.registry?.restore?.(prevState.providers);
+                        this.plugin.applyPinyinAdapter?.();
+                    } catch {}
+                    try {
+                        if (storageManager) await storageManager.saveStateNow(this.plugin.state, false);
+                        else await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.state, this.plugin.state, false));
+                    } catch {}
+                }
+                if (storageManager && typeof storageManager.flush === "function") await storageManager.flush().catch(() => undefined);
+                this.plugin.notifyExternalDataChange?.();
+                return false;
+            }
             if (storageManager && typeof storageManager.flush === "function") {
                 await storageManager.flush();
             }
@@ -235,7 +301,7 @@ export class DataBackupService {
             }
             this.plugin.invalidatePreviewCache?.();
             this.plugin.notifyExternalDataChange?.();
-            return !restoreFailed;
+            return true;
         } catch (err) {
             console.error("[xiaolv-common] restoreData failed:", err);
             return false;
