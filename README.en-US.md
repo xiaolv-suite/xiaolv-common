@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.18** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.19** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,9 +23,22 @@
 
 ---
 
-## 🚀 What's New in v2026.12.18 (Draft & Receipt Protection, Recent Search and 3.8 Compatibility Notice)
+## 🚀 What's New in v2026.12.19 (Large Lexicon Projection/Paging, Backup Privacy & Clipboard Privacy)
 
-> Follows `v2026.12.17`. No new features: CY1 draft freeze/lock, CY2 receipt recovery and form lock, CY3 recent search history visibility/clearing, IME handling, the same insert path on mobile and caret restoration, the GH6 3.8 `degraded38` notice and the shared lv-kit sync. LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
+> Follows `v2026.12.18`. This release fixes blank/filtered entries in large personal lexicons (fast path, 987-entry projection, visible count and paging), delivers the wave2 audit fixes for backup restore/export integrity, lexicon caching, search truncation and clipboard privacy, and syncs the shared lv-kit Compass D4. LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
+
+- **Large lexicon projection**: a 1982-block document (including 986 meta-only entries with no body) used to take 12.1s and time out, leaving entries blank or filtered; the fast path now projects 987 entries and shows "Showing X of Y" with paged loading, consistent on desktop and mobile.
+- **Backup restore and state consistency (M-05)**: a valid backup restore replaces state in place, explicitly unlocks read-only config protection before saving, and rolls back with protection restored on partial failure; `onDataChanged` flushes local edits before merging so a stale remote snapshot no longer overwrites local changes or revives old keys.
+- **Joint backup integrity/privacy (M-06/M-18)**: export fails closed on index truncation, scan errors or body read failures; clipboard history, profile presets, variable memory and presets are excluded by default and the local values of those sensitive buckets are preserved on restore.
+- **Lexicon stability (M-20)**: a transient refresh failure keeps the last-good entries and binding for the same document and only records `lastError`; attribute and body reads are chunked by 100 blocks.
+- **Config protection, search truncation and index limits (M-32)**: future-version or corrupt config enters read-only protection and only explicit reconfiguration or a valid restore unlocks it; search over 100 hits marks truncation and reports total matches; `#常用语` projection is paged and read in 100-block chunks; notebook mode caps documents at 200 and marks truncation.
+- **Clipboard privacy and lifecycle (M-18/M-34)**: the privacy shield now covers phone numbers, emails, password text and Chinese verification codes, checking the full text before the 8000-character cut; fuzzy search is length-bounded with early exit; yesterday grouping follows the local calendar; persist gets a sidecar-ready guard, unload uses a bounded flush, and quick search dedupes in-flight opens.
+- **Shared base (Compass D4)**: syncs the Compass quick-bar rename and confirm, notification count and clear confirmation, and search-scope/truncation notes.
+- **Checks**: `check` / `test` / `build` / `check:budget` / `check:changelog` / `check:package` / `check:errors` / `scan` are green.
+
+### v2026.12.18 Draft & Receipt Protection, Recent Search and 3.8 Compatibility Notice
+
+> Follows `v2026.12.17`. CY1 draft freeze/lock, CY2 receipt recovery and form lock, CY3 recent search history visibility/clearing, IME handling, the same insert path on mobile and caret restoration, the GH6 3.8 `degraded38` notice and the shared lv-kit sync. LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
 
 - **Draft protection (CY1)**: snapshots the whole form on submit and locks editable fields during duplicate check/save/confirm; a double submit saves only A while later edits B stay as a recoverable draft; closing keeps an unconfirmed draft and its write key; failure/cancel unlocks and a changed body rotates the idempotency key.
 - **Receipt recovery (CY2)**: an append timeout keeps the `append-unconfirmed` state; retry locates the written block via the pre-append snapshot and exact body match and completes attributes without appending twice; attribute failure rolls back only blocks confirmed created by this attempt and reports their IDs; form lock and focus guards prevent stray edits.

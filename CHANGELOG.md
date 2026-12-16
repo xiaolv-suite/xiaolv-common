@@ -2,14 +2,19 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
-## [Unreleased] — 2026-12-16
+## [2026.12.19] — 2026-12-16
 
-### wave2 审计修复：灾备恢复/导出完整性、词库缓存、搜索截断与剪贴板隐私
-- **灾备恢复与状态一致（M-05）**：`restoreData` 改为原地替换 `plugin.state`（保留 service/registry 持有的对象引用），删除远端已删可选键；拒绝未来版本 state/config，写盘或条目导入部分失败时回滚内存并尽力补写原值；当前 config 处于未来版本/损坏只读保护时，有效备份恢复会先显式解锁再写盘（保存失败且无旧配置则恢复只读保护）。`onDataChanged` 先 `flush()` 本地防抖修改再整体替换状态；vault 幂等合并同口径。
+### 2026.12.19 · 稳定版修复：个人词库大库投影/分页、灾备隐私、剪贴板隐私与罗盘快捷栏同步
+> 承接 `2026.12.18`。本版修复个人词库大量词条空白/无正文词条被过滤（大文档快速路径、可见计数与分页），交付 wave2 灾备恢复/导出完整性、词库缓存、搜索截断与剪贴板隐私等审计修复，并同步共享 lv-kit 罗盘 D4（快捷栏确认与更名、通知条数/清空确认、搜索范围说明）；不改用户 Markdown，不新增必然的体积膨胀。LP5（罗盘）按 ruling 记为 blocked，不在本版。
+
+- **个人词库大库投影与分页**：修复 1982 块的大文档（含 986 条无正文 meta-only 词条）原先 12.1s 读取超时、导致大量词条空白/被过滤的问题；改为快速路径后正常投影 987 条，界面显示「已显示 X / 共 Y 条」并支持分页加载，桌面与移动端一致；空正文词条也进入投影。
+- **灾备恢复与状态一致（M-05，含复核修复）**：`restoreData` 改为原地替换 `plugin.state`（保留 service/registry 持有的对象引用），删除远端已删可选键；拒绝未来版本 state/config，写盘或条目导入部分失败时回滚内存并尽力补写原值；当前 config 处于未来版本/损坏只读保护时，有效备份恢复会先显式解锁再写盘（保存失败且无旧配置则恢复只读保护）。`onDataChanged` 先 `flush()` 本地防抖修改再整体替换状态；vault 幂等合并同口径。
 - **联合灾备完整性/隐私（M-06/M-18）**：`dumpData` 在索引截断、扫描错误或条目正文读取失败时 fail-closed 抛 `ExportIntegrityError`；默认剔除 `clipboardHistory`/`profilePresets`/`variableMemory`/`variablePresets` 并携带 `privacy.omittedSensitiveBuckets`，恢复时保留本机这些敏感桶现值。
 - **个人词库稳定性（M-20）**：`LexiconBridge.refresh()` 瞬时失败保留同一文档的 last-good 条目/绑定状态，只记录 `lastError` 供重试提示；`readSnapshot` 的 `batchGetBlockAttrs` 与 kramdown 同按 100 块分片。
 - **配置保护/搜索截断/索引上限（M-32）**：`loadConfig` 区分缺省/未来版本/损坏并进入只读保护，显式重新配置才解锁覆盖；搜索命中超过 100 条置 `truncated=true` 并新增 `totalMatches`；`#常用语` 标签投影分页（每页 60，对齐解析上限）并分片读取 kramdown；notebook 模式文档数受 `maxDocs=200` 限制并标记截断。
 - **剪贴板隐私与生命周期（M-18/M-34）**：脱敏盾补齐手机号、邮箱、口令文本与 4~8 位中文验证码，并在 8000 字截断前全文检测；模糊搜索限长 24/64 且带早停，避免长查询卡顿；昨日分组按本地日历构造；`persistSoon` 增加 sidecar 就绪守卫；`onunload` 使用 1.5s 有界 flush；极速搜打开加 in-flight 去重。
+- **共享底座（罗盘 D4）**：同步 lv-kit 罗盘快捷栏「快速打卡」更名「完成全部今日待办」并加二次确认（写明不提供批量撤销），「记人脉互动」走稳定 action `openQuickRecordDialog`，通知中心显示「最近 40 条 / 共 N 条」与清空确认，搜索范围/截断如实说明（思源文档与命令请用雷切）。
+- **验证**：`pnpm check`、`pnpm test`（全量）、`pnpm build`、`check:budget`、`check:changelog`、`check:package`、`check:errors`、`scan` 全过；主包 raw 669,250 B（+2,943 B，仍在棘轮 680,178 B 内），CSS 未增。
 
 ## [2026.12.18] — 2026-12-15
 
