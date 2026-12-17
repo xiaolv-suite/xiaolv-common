@@ -6,3 +6,8 @@
 - 本地验证口径：`pnpm check`、`pnpm build`（末尾 `scripts/repack-package.cjs` 对 package.zip 无损重压，preview/icon 逐像素无损优化）、`check:budget`（本轮本地构建：`dist/index.js` 670025 B gzip 205749 B ≤ 棘轮 680,178 B；`dist/index.css` 528075 B ≤ 棘轮 535,265 B；`package.zip` 1557278 B ≤ 棘轮 1,557,468 B / hard 1,560,000 B，SHA-256 `93de0a9a361de321087d54a6eb8acc78f74eec6cbe33562d631d05c6bd02d0cc`）、`check:package`、`check:changelog`、`check:errors`、`check:ui`、`check:viewport`、`scan` 与受影响测试结果以发版 PR/CI 记录为准；本地单测不等同于真实宿主/真机完整验收。
 - 待验边界：真实 AI、Android 软键盘/返回/位图剪贴板、宿主全局快捷键、双设备同步仍按既有清单验证；B-005 隔离事故边界仍有效，不能从浏览器 fixture 解除。
 - 历史：旧版 0.10.89 / R438–R440 状态与本轮无关；ROADMAP 旧状态/功能池与 BLOCKERS 历史记录保留，不当作当前实现状态。
+
+## 开放待办与历史归档（G0-3，2026-12-17）
+
+- 当前开放待办只在本文件维护；历史 TODO/ROADMAP/backlog 池已移至 [docs/archive/README.md](archive/README.md)，原路径（除特殊说明外）保留短指针。
+- 归档注记：已落地旧项「脱敏即复制」等已完成，不再重复排期；旧 ROADMAP 的 57 未勾项与 docs/todo-pool.md 历史报告仅作追溯；开放待办只在 docs/CURRENT-STATUS.md 维护。
