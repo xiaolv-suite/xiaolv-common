@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.19** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.21** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,9 +26,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.19 · 稳定版修复：个人词库大库投影/分页、灾备隐私与剪贴板隐私）
+## 🚀 本次更新要点（v2026.12.21 · 共享底座同步：确认框键盘安全、通知/搜索/设置/恢复/AI 诚实文案与块助手修复）
 
-> 承接 `v2026.12.18`。本版修复个人词库大量词条空白/无正文词条被过滤（大文档快速路径、987 条投影、可见计数与分页），交付 wave2 灾备恢复/导出完整性、词库缓存、搜索截断与剪贴板隐私等审计修复，并同步共享 lv-kit 罗盘 D4；LP5（罗盘）按 ruling 记为 blocked，不在本版。
+> 承接 `v2026.12.19`。本版以共享 lv-kit 底座同步为主，不新增常用业务功能，不改用户 Markdown；8 仓业务 UX 留下一版，LP5（罗盘）按 ruling 记为 blocked，不在本版。
+
+### 2026.12.21 本版要点
+
+- **确认框键盘安全（P0）**：危险确认初始焦点在取消，焦点在取消/关闭/弹窗外按 Enter 不确认，Esc 取消。
+- **「完成全部今日待办」诚实口径/回执**：不拿含补卡机会的徽标数冒充将完成数，0 待办不提供继续执行；成功带真实打开打卡入口，失败给错误回执，不承诺批量撤销。
+- **通知/搜索/速记/设置/恢复**：通知来源筛选与清空已读（保留未读）、动作按钮字号/触控达标；搜索接力可点并恢复查询词；速记入口改名分流保留旧别名；设置中心 9 分区与移动端去重；恢复校验 M-23 修复、导出失败清单入口与恢复结果面板。
+- **AI 与块助手**：AI 诚实说明 Key 存储/清除 Key、公开池掩码范围与自配通道脱敏边界；块助手联系人多候选/冲突状态分派、AI 伴读去拾遗与 Alt+B 改绑让位原生反链。
+- **治理门禁**：release-gate 真话修复、check-kit 真实 dist-chunk 冒烟、全产物基线与 artifact-meta 校验。
 
 - **个人词库大库投影**：1982 块文档（含 986 条无正文 meta-only 词条）原先 12.1s 读超时导致词条空白/被过滤，现走快速路径正常投影 987 条；新增「已显示 X / 共 Y 条」可见计数与分页加载，桌面与移动一致。
 - **灾备恢复与状态一致（M-05）**：有效备份恢复改为原地替换 state 并在只读保护下显式解锁后写盘，部分失败回滚并恢复保护；`onDataChanged` 先 flush 本地修改再合并，远端旧快照不再覆盖本地修改或复活旧键。

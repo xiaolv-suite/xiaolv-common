@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.19** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.21** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,9 +23,17 @@
 
 ---
 
-## 🚀 What's New in v2026.12.19 (Large Lexicon Projection/Paging, Backup Privacy & Clipboard Privacy)
+## 🚀 What's New in v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
 
-> Follows `v2026.12.18`. This release fixes blank/filtered entries in large personal lexicons (fast path, 987-entry projection, visible count and paging), delivers the wave2 audit fixes for backup restore/export integrity, lexicon caching, search truncation and clipboard privacy, and syncs the shared lv-kit Compass D4. LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
+> Follows `v2026.12.19`. Mainly a shared lv-kit base sync; no new Lv Common business features, and user Markdown is unchanged. Per-repo business UX fixes are deferred to the next release; LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
+
+### Highlights in v2026.12.21
+
+- **Safe confirm keyboard (P0)**: danger confirmations focus Cancel first; Enter on Cancel/Close/outside the dialog does not confirm and Esc cancels.
+- **Honest "complete all today's tasks" copy/receipt**: the badge count (which may include make-up chances) is no longer presented as the number to complete; zero pending skips the continue confirmation; success offers a real "open check-in" action, failures give an error receipt and no batch undo is promised.
+- **Notices/search/quick actions/settings/recovery**: dynamic notice source filters and clear-read (keeping unread), action button font/touch sizes; clickable search relay with query restore; renamed and routed quick actions keeping legacy aliases; 9 settings sections with deduped mobile entry; M-23 restore checksum fix, export failure list entry and restore result panel.
+- **AI & block assistant**: honest AI copy on key storage/clear-key, public-pool masking scope and custom-channel masking limits; contacts multi-candidate/conflict status dispatch, de-gleaned read-only AI companion and Alt+B rebind yielding to native backlinks.
+- **Governance gates**: release-gate truth fixes, real dist-chunk smoke in check-kit, down-only artifact baselines and artifact-meta version checks.
 
 - **Large lexicon projection**: a 1982-block document (including 986 meta-only entries with no body) used to take 12.1s and time out, leaving entries blank or filtered; the fast path now projects 987 entries and shows "Showing X of Y" with paged loading, consistent on desktop and mobile.
 - **Backup restore and state consistency (M-05)**: a valid backup restore replaces state in place, explicitly unlocks read-only config protection before saving, and rolls back with protection restored on partial failure; `onDataChanged` flushes local edits before merging so a stale remote snapshot no longer overwrites local changes or revives old keys.
