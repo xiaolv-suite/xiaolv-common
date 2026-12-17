@@ -121,6 +121,8 @@ test("A-CM-01 · 移动/粗指针发现页与采集表单 44px 目标、生态�
     assert.match(indexScss, /\.xlc-discovery-check\s*\{\s*display:\s*contents;\s*\}/);
     assert.match(indexScss, /@media \(max-width: 680px\), \(pointer: coarse\)\s*\{[\s\S]*?\.xlc-discovery \.b3-button,[\s\S]*?min-height:\s*44px !important;/);
     assert.match(indexScss, /\.xlc-capture\.xlc-gm-surface \.b3-text-field[\s\S]*?min-height:\s*44px !important;/);
+    assert.match(indexScss, /\.xlc-discovery-force\s*\{\s*min-height:\s*44px;\s*\}/);
+    assert.match(indexScss, /\.xlc-discovery input\[type="checkbox"\]\s*\{\s*appearance:\s*none;/);
     const discoveryTs = fs.readFileSync(path.join(root, "src", "ui", "discovery-dialog.ts"), "utf8");
     assert.match(discoveryTs, /checkHit\.className = "xlc-discovery-check";/);
     assert.match(discoveryTs, /target\.closest\("button, input, label"\)/);
