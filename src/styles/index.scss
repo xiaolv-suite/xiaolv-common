@@ -6552,7 +6552,7 @@
   touch-action: manipulation;
 
   .xlc-top {
-    padding-top: 4px;
+    padding-top: 0;
     gap: 4px;
     flex: 0 0 auto;
     min-width: 0;
@@ -11634,7 +11634,7 @@
   align-items: center;
   justify-content: space-between;
   gap: 8px;
-  padding: max(10px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 10px max(12px, env(safe-area-inset-left, 0px));
+  padding: max(6px, env(safe-area-inset-top, 0px)) max(12px, env(safe-area-inset-right, 0px)) 6px max(12px, env(safe-area-inset-left, 0px));
   width: 100%;
   min-width: 0;
   max-width: 100%;
@@ -11703,7 +11703,7 @@
   display: flex;
   border-top: 1px solid var(--xlc-line);
   background: var(--xlc-surface);
-  padding: 4px 6px calc(4px + env(safe-area-inset-bottom, 0px));
+  padding: 4px 6px max(16px, calc(4px + env(safe-area-inset-bottom, 0px)));
   justify-content: space-around;
   flex-shrink: 0;
 }
@@ -11737,14 +11737,14 @@
   overflow-x: hidden !important;
 
   .xlc-gm-workspace {
-    padding: 10px 12px 0;
-    gap: 8px;
+    padding: 6px 12px 0;
+    gap: 6px;
   }
 
   .xlc-top-main {
     display: flex;
     flex-direction: column;
-    gap: 8px;
+    gap: 6px;
   }
 
   .xlc-gm-filter-controls {
@@ -11811,6 +11811,7 @@
     min-height: 0;
     overflow-y: auto;
     -webkit-overflow-scrolling: touch;
+    padding: 2px 0 8px;
   }
 
   .xlc-list {
