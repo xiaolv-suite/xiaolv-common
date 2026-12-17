@@ -25,7 +25,7 @@
 
 ## 🚀 What's New in v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
 
-> Follows `v2026.12.19`. Mainly a shared lv-kit base sync; no new Lv Common business features, and user Markdown is unchanged. Per-repo business UX fixes are deferred to the next release; LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
+> Follows `v2026.12.19`. This release includes the shared lv-kit base sync; it also includes Lv Common mobile home UI fixes (tighter mobile top/bottom bars and list spacing, 16px bottom safe area, denser filter layout); user Markdown is unchanged. Other per-repo business UX refinements are deferred to the next release; LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
 
 ### Highlights in v2026.12.21
 
@@ -34,6 +34,11 @@
 - **Notices/search/quick actions/settings/recovery**: dynamic notice source filters and clear-read (keeping unread), action button font/touch sizes; clickable search relay with query restore; renamed and routed quick actions keeping legacy aliases; 9 settings sections with deduped mobile entry; M-23 restore checksum fix, export failure list entry and restore result panel.
 - **AI & block assistant**: honest AI copy on key storage/clear-key, public-pool masking scope and custom-channel masking limits; contacts multi-candidate/conflict status dispatch, de-gleaned read-only AI companion and Alt+B rebind yielding to native backlinks.
 - **Governance gates**: release-gate truth fixes, real dist-chunk smoke in check-kit, down-only artifact baselines and artifact-meta version checks.
+- **Lv Common mobile home UI fixes**: mobile top bar vertical padding 10→6 (keeps safe-area-inset-top), bottom bar `padding: 4px 6px max(16px, calc(4px + env(safe-area-inset-bottom, 0px)))`, workspace `padding: 6px 12px 0; gap: 6px`, top-main gap 6, `.xlc-top` mobile padding-top 0 and list-col `padding: 2px 0 8px`; in-memory source SCSS compile estimated +17 B, still within the ratchet (final `check:budget` verified after build).
+
+## 🚀 What's New in v2026.12.19 (Large Lexicon Projection/Paging, Backup Privacy & Clipboard Privacy)
+
+> Follows `v2026.12.18`. This release fixes blank/filtered entries in large personal lexicons (fast path, 987-entry projection, visible count and paging), delivers the wave2 audit fixes for backup restore/export integrity, lexicon caching, search truncation and clipboard privacy, and syncs the shared lv-kit Compass D4. LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
 
 - **Large lexicon projection**: a 1982-block document (including 986 meta-only entries with no body) used to take 12.1s and time out, leaving entries blank or filtered; the fast path now projects 987 entries and shows "Showing X of Y" with paged loading, consistent on desktop and mobile.
 - **Backup restore and state consistency (M-05)**: a valid backup restore replaces state in place, explicitly unlocks read-only config protection before saving, and rolls back with protection restored on partial failure; `onDataChanged` flushes local edits before merging so a stale remote snapshot no longer overwrites local changes or revives old keys.

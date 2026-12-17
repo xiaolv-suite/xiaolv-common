@@ -1,6 +1,6 @@
 # 当前开发状态（唯一短摘要）
 
-更新2026-12-17；源码版本v2026.12.21（准备发版，`package.json`/`plugin.json`/`src/constants.ts` `PLUGIN_VERSION` 一致）；本版承接 2026.12.19，以共享 lv-kit 底座同步为主（P0 确认框键盘安全与「完成全部今日待办」诚实口径/回执；通知/搜索/速记/设置 9 分区/恢复校验与结果面板/AI 诚实文案与清除 Key；块助手多候选与冲突处理/Alt+B 改绑；治理门禁与全产物基线），不新增常用业务功能，不改用户 Markdown；8 仓业务 UX 留下一版，LP5（罗盘）按 ruling 记为 blocked，不在本版。发布/集市状态以 GitHub Release 为准，本分支尚未 tag/Release。
+更新2026-12-17；源码版本v2026.12.21（准备发版，`package.json`/`plugin.json`/`src/constants.ts` `PLUGIN_VERSION` 一致）；本版承接 2026.12.19，以共享 lv-kit 底座同步为主（P0 确认框键盘安全与「完成全部今日待办」诚实口径/回执；通知/搜索/速记/设置 9 分区/恢复校验与结果面板/AI 诚实文案与清除 Key；块助手多候选与冲突处理/Alt+B 改绑；治理门禁与全产物基线），同时包含常用手机首页 UI 修复（移动顶/底栏与列表间距收紧、底栏 16px 安全区、筛选密度优化）；不改用户 Markdown。LP5（罗盘）按 ruling 记为 blocked，不在本版。发布/集市状态以 GitHub Release 为准，本分支尚未 tag/Release。
 
 - 当前入口：快编草稿与回执保护、个人词库大库投影与分页、库与词库资产工作台、灾备导出/恢复、3.8/3.9 加密本准入提示；完整变更见 `CHANGELOG.md` 顶部 `[2026.12.21]`。
 - 本地验证口径：`pnpm check`、`pnpm build`、`check:budget`（主包 raw 棘轮 680,178 B）、`check:package`、`check:changelog`、`check:errors`、`scan` 与受影响测试结果以发版 PR/CI 记录为准；本地单测不等同于真实宿主/真机完整验收。
