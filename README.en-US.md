@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.21** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.22** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,17 @@
 
 ---
 
-## 🚀 What's New in v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
+## 🚀 What's New in v2026.12.22 (UX/Budget Close-out, One-Step Capture Receipt & Markdown Pack Safety)
+
+> Follows `v2026.12.21`. This release removes dead CSS to recover bytes, makes mobile discovery/capture inputs 44px and settings notes 12px, unifies one-step capture naming with an 8-second view/undo receipt, and escapes Markdown pack comment boundaries with explicit overflow errors; user Markdown and budget configs stay unchanged. LP5 (Compass) stays blocked.
+
+### Highlights in v2026.12.22
+
+- **UX & CSS**: dead rules/duplicate declarations removed; discovery/capture inputs 44px and settings notes 12px; one-step capture uses `lvNotify.card` (8-second real view/undo).
+- **Markdown pack safety**: export escapes `<!-- xlc-item`/`xlc-pack` in code entries; import records `content-too-long` and skips oversized bodies instead of silent truncation.
+- **Verification**: `check`, `build`, `check:budget`, `check:package`, `check:changelog`, `scan` and full tests per release record.
+
+## 🚀 Previous Release · v2026.12.21 (Shared Base Sync: Safe Confirm Keyboard, Notice/Search/Settings/Recovery/AI Honest Copy & Block Assistant Fixes)
 
 > Follows `v2026.12.19`. This release includes the shared lv-kit base sync; it also includes Lv Common mobile home UI fixes (tighter mobile top/bottom bars and list spacing, 16px bottom safe area, denser filter layout); user Markdown is unchanged. Other per-repo business UX refinements are deferred to the next release; LP5 (Compass) is recorded as blocked by ruling and is not part of this release.
 

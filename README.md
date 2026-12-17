@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.21** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.22** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,7 +26,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.21 · 共享底座同步：确认框键盘安全、通知/搜索/设置/恢复/AI 诚实文案与块助手修复）
+## 🚀 本次更新要点（v2026.12.22 · 体验/预算收口、一步收藏回执与 Markdown 包安全）
+
+> 承接 `v2026.12.21`。本版清理死 CSS 回收字节，移动发现页/采集输入 44px、设置说明 12px，统一一步收藏命名并给 8 秒查看/撤销回执，Markdown 包 code 转义注释边界且超限显式报错；不改用户 Markdown 与预算配置。LP5（罗盘）blocked 不在本版。
+
+### 2026.12.22 本版要点
+
+- **体验与 CSS**：删除死规则/重复声明回收 CSS；发现页与采集输入 44px、生态说明 12px；一步收藏统一「一步收藏剪贴板（⌥⇧V）」并走 `lvNotify.card`（8 秒查看/撤销真实生效）。
+- **Markdown 包安全**：export code 条目转义 `<!-- xlc-item`/`xlc-pack`；import 超长记 `content-too-long` 跳过，不静默截断。
+- **验证**：`check`、`build`、`check:budget`、`check:package`、`check:changelog`、`scan` 与全量测试见发版记录。
+
+## 🚀 上一版要点（v2026.12.21 · 共享底座同步：确认框键盘安全、通知/搜索/设置/恢复/AI 诚实文案与块助手修复）
 
 > 承接 `v2026.12.19`。本版含共享 lv-kit 底座同步（P0 确认框键盘安全与「完成全部今日待办」诚实口径/回执；通知/搜索/速记/设置 9 分区/恢复校验与结果面板/AI 诚实文案与清除 Key；块助手多候选与冲突处理/Alt+B 改绑；治理门禁与全产物基线），同时包含常用手机首页 UI 修复（移动顶/底栏与列表间距收紧、底栏 16px 安全区、筛选密度优化）；不改用户 Markdown。LP5（罗盘）按 ruling 记为 blocked，不在本版。
 

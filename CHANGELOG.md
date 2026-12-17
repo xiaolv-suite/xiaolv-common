@@ -2,6 +2,18 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.22] — 2026-12-17
+
+### 2026.12.22 · CSS 清理与移动触控收口、一步收藏回执及 Markdown 包安全
+> 承接 `2026.12.21`。本版聚焦常用体验/预算收口与导入安全：先清理死规则/重复声明回收 CSS 字节；移动发现页筛选/勾选/加入库与采集输入框抬到 ≥44px、设置生态说明 11px→12px；统一「一步收藏剪贴板（⌥⇧V）」命名并给 8 秒查看/撤销回执；Markdown 包 code 条目转义注释边界且正文超限显式报错不静默截断；不改用户 Markdown，不改 bundle-budget.json。LP5（罗盘）按 ruling 记为 blocked，不在本版。
+
+- **CM-O6 CSS 清理**：删除 `xlc-row-ordinal` 旧块、`xlc-cat--*` 5 类、`xlc-tag-pill`、`xlc-mobile-new-btn`、`xlc-clip-item--active`、`xlc-macro-preview-box`/`preview-macro-dual`、`xlc-skeleton` 脉冲、`_sovereign` 死规则与重复 `--b3-border-color`；`dist/index.css` 较基线下降 6,228 B。
+- **A-CM-01 移动触控与字号**：发现页按钮/下拉/输入框/勾选 label 与采集表单输入 44px；设置 `.xlc-eco-desc` 11px→12px。
+- **A-CM-02 命名与回执**：i18n 统一「一步收藏剪贴板（⌥⇧V）」/「新建常用（从剪贴板预填）」；一步收藏成功走 `lvNotify.card`（8 秒，动作「查看」openSearch(undefined,title) 与「撤销」removeItem 真实删除并回执），避免重复「已保存」。
+- **A-CM-04 Markdown 包安全**：export code 条目同样转义 `<!-- xlc-item`/`xlc-pack`；import 超长正文记 issue `content-too-long` 并跳过，不再 `body.slice` 静默截断。
+- **测试**：新增 `tests/v2026-12-22-common.test.cjs`（6 条，已做负向验证）并更新相关回归。
+- **验证**：`pnpm run check`、`pnpm run build`、`pnpm run check:budget`、`check:package`、`check:changelog`、`check:ui`、`check:viewport`、`check:errors`、`scan` 与全量测试见发版记录。
+
 ## [2026.12.21] — 2026-12-17
 
 ### 2026.12.21 · 共享底座同步：确认框键盘安全、通知/搜索/设置/恢复/AI 诚实文案与块助手修复
