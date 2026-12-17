@@ -1205,12 +1205,6 @@
           margin-top: 0;
           font-size: 11px;
         }
-
-        .xlc-row-ordinal {
-          min-width: 16px;
-          height: 16px;
-          font-size: 10px;
-        }
       }
 
       &.xlc-list--virtual .xlc-row {
@@ -1363,29 +1357,6 @@
       cursor: help;
     }
 
-    .xlc-row-ordinal {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      width: 18px;
-      height: 18px;
-      border-radius: var(--xlc-radius-circle, 9999px);
-      font-size: var(--xlc-font-2xs);
-      font-weight: var(--xlc-weight-semibold);
-      color: var(--b3-theme-on-surface);
-      background-color: var(--b3-theme-surface);
-      border: 1px solid var(--b3-border-color);
-      flex-shrink: 0;
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
-    }
-
-    &--active .xlc-row-ordinal {
-      color: var(--b3-theme-on-primary);
-      border-color: var(--b3-theme-primary);
-      background-color: var(--b3-theme-primary);
-      box-shadow: 0 0 0 2px var(--xlc-lavender);
-    }
-
     .xlc-row-meta {
       display: flex;
       align-items: center;
@@ -1422,51 +1393,6 @@
         margin-right: 6px;
         font-weight: var(--xlc-weight-medium);
         vertical-align: middle;
-      }
-
-      .xlc-tag-pill {
-        display: inline-flex;
-        align-items: center;
-        border: 0;
-        background: var(--xlc-soft);
-        color: var(--xlc-muted);
-        font-size: var(--xlc-font-2xs);
-        padding: 3px 9px;
-        min-height: 28px;
-        border-radius: var(--xlc-radius-pill, 9999px);
-        line-height: var(--xlc-line-control);
-        font-family: inherit;
-        cursor: pointer;
-        max-width: 130px;
-        overflow: hidden;
-        text-overflow: ellipsis;
-        white-space: nowrap;
-        transition: background-color var(--xlc-dur-fast) var(--xlc-ease),
-                    color var(--xlc-dur-fast) var(--xlc-ease),
-                    transform var(--xlc-dur-fast) var(--xlc-ease);
-
-        @media (pointer: coarse), (max-width: 620px) {
-          min-height: 30px;
-          padding: 4px 10px;
-          font-size: var(--xlc-font-xs);
-        }
-
-        &:hover {
-          background: var(--xlc-lavender);
-          color: var(--xlc-accent-text);
-          transform: translateY(-0.5px);
-        }
-
-        &--on {
-          background: var(--b3-theme-primary);
-          color: var(--b3-theme-on-primary);
-          font-weight: var(--xlc-weight-semibold);
-        }
-
-        &--more {
-          cursor: default;
-          pointer-events: none;
-        }
       }
 
       .xlc-row-summary {
@@ -1961,8 +1887,7 @@
       flex-direction: column;
       gap: 4px;
 
-      &:hover,
-      &.xlc-clip-item--active {
+      &:hover {
         border-color: var(--b3-theme-primary);
         background-color: var(--b3-list-hover);
       }
@@ -3037,36 +2962,7 @@
     padding: 1px 8px;
     border-radius: var(--xlc-radius-pill, 9999px);
     letter-spacing: 0;
-
-    &.xlc-cat--business {
-      background: var(--xlc-lavender);
-      color: var(--xlc-accent-text);
-    }
-    &.xlc-cat--support {
-      background: var(--xlc-success-soft);
-      color: var(--xlc-success);
-    }
-    &.xlc-cat--dev {
-      background: var(--xlc-lilac-soft);
-      color: var(--xlc-lilac-ink);
-    }
-    &.xlc-cat--writing {
-      background: var(--xlc-warm);
-      color: var(--xlc-warm-ink);
-    }
-    &.xlc-cat--ai {
-      background: var(--xlc-lavender);
-      color: var(--xlc-accent-text);
-    }
   }
-}
-
-.b3-scope.dark {
-  .xlc-cat--business { background: var(--xlc-lavender); color: var(--xlc-accent-text); }
-  .xlc-cat--support { background: var(--xlc-success-soft); color: var(--xlc-success); }
-  .xlc-cat--dev { background: var(--xlc-lilac-soft); color: var(--xlc-lilac-ink); }
-  .xlc-cat--writing { background: var(--xlc-warm); color: var(--xlc-warm-ink); }
-  .xlc-cat--ai { background: var(--xlc-lavender); color: var(--xlc-accent-text); }
 }
 
 // 菜单弹层动效（只动 transform / opacity）
@@ -5115,16 +5011,6 @@
     height: auto !important;
     overflow: hidden !important;
 
-    .xlc-row-ordinal {
-      font-size: 10px !important;
-      min-width: 16px !important;
-      height: 16px !important;
-      padding: 0 3px !important;
-      display: inline-flex !important;
-      align-items: center !important;
-      justify-content: center !important;
-    }
-
     .xlc-row-main {
       flex: 1 1 140px !important;
       width: auto !important;
@@ -5625,11 +5511,6 @@
   }
 }
 
-.xlc-row-action-tray {
-  font-size: 11px;
-  line-height: 1;
-}
-
 .xlc-dialog--snapped {
   outline: 2px solid var(--b3-theme-primary) !important;
   outline-offset: -2px;
@@ -5975,20 +5856,6 @@
     &::-webkit-scrollbar-thumb {
       background: var(--b3-scroll-color);
       border-radius: 4px;
-    }
-
-    .xlc-preview-macro-dual {
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .xlc-macro-preview-box {
-      border: 1px solid var(--b3-border-color);
-      border-radius: 4px;
-      padding: 6px 8px;
-      background: var(--b3-theme-background);
-      font-size: 11px;
     }
   }
 
@@ -6663,7 +6530,6 @@
       text-overflow: ellipsis;
     }
 
-    .xlc-mobile-new-btn,
     .xlc-mobile-close-btn {
       width: 44px;
       height: 44px;
@@ -6690,12 +6556,6 @@
         outline: 2px solid var(--xlc-accent);
         outline-offset: 1px;
       }
-    }
-
-    .xlc-mobile-new-btn {
-      color: var(--b3-theme-primary);
-      font-size: var(--xlc-font-xl);
-      font-weight: var(--xlc-weight-semibold);
     }
   }
 
@@ -7017,10 +6877,6 @@
     &--active {
       border-color: var(--b3-theme-primary);
       box-shadow: none;
-    }
-
-    .xlc-row-ordinal {
-      display: none !important;
     }
 
     .xlc-row-meta {
@@ -8519,7 +8375,7 @@
 
   .xlc-eco-desc {
     opacity: 0.75;
-    font-size: 11px;
+    font-size: var(--xlc-font-xs);
     margin-left: 4px;
   }
 }
@@ -12165,5 +12021,76 @@
       padding: 0;
       float: none;
     }
+  }
+}
+
+/* ========================================================================= */
+/* v2026.12.22 A-CM-01: 移动/粗指针发现页与采集表单触控目标 44px 下限。         */
+/* ========================================================================= */
+.xlc-discovery-check { display: contents; }
+@media (max-width: 680px), (pointer: coarse) {
+  .xlc-discovery .b3-button,
+  .xlc-discovery .b3-select,
+  .xlc-discovery .b3-text-field,
+  .xlc-discovery .xlc-discovery-scope-select,
+  .xlc-capture.xlc-gm-surface .b3-text-field {
+    min-height: 44px !important;
+  }
+  .xlc-discovery .b3-select { height: 44px !important; }
+  .xlc-discovery-check {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 44px;
+    min-width: 44px;
+    height: 44px;
+    min-height: 44px;
+    flex-shrink: 0;
+    cursor: pointer;
+  }
+  .xlc-discovery-row input[type="checkbox"] {
+    appearance: none;
+    -webkit-appearance: none;
+    position: relative;
+    width: 44px !important;
+    min-width: 44px !important;
+    height: 44px !important;
+    min-height: 44px !important;
+    margin: 0;
+    border: 0;
+    background: transparent;
+    cursor: pointer;
+    flex-shrink: 0;
+  }
+  .xlc-discovery-row input[type="checkbox"]::before {
+    content: "";
+    position: absolute;
+    left: 13px;
+    top: 13px;
+    width: 18px;
+    height: 18px;
+    box-sizing: border-box;
+    border: 1px solid var(--xlc-line-strong);
+    border-radius: var(--xlc-radius-xs, 4px);
+    background: var(--xlc-surface);
+  }
+  .xlc-discovery-row input[type="checkbox"]:checked::before {
+    border-color: var(--xlc-accent);
+    background: var(--xlc-accent);
+  }
+  .xlc-discovery-row input[type="checkbox"]:checked::after {
+    content: "";
+    position: absolute;
+    left: 18px;
+    top: 16px;
+    width: 6px;
+    height: 10px;
+    border: solid var(--xlc-accent-contrast);
+    border-width: 0 2px 2px 0;
+    transform: rotate(45deg);
+  }
+  .xlc-discovery-row input[type="checkbox"]:disabled {
+    opacity: 0.5;
+    cursor: not-allowed;
   }
 }

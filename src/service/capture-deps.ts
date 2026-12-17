@@ -6,6 +6,7 @@ import type {CaptureDeps} from "../ui/capture-types";
 import type {NewItemInput, WriteOptions} from "./library";
 import {formatAiError} from "./ai";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
+import {lvNotify} from "../libs/lv-notice-kit";
 
 export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDeps {
     return {
@@ -16,7 +17,7 @@ export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDep
             if (!navigator.clipboard?.readText) throw new Error("clipboard unavailable");
             return navigator.clipboard.readText();
         },
-        createItem: async (input: NewItemInput, options?: WriteOptions) => {
+        createItem: async (input: NewItemInput, options?: WriteOptions & {notify?: boolean}) => {
             const result = await plugin.captureCoordinator.saveItem(input, undefined, options);
             if (!result.ok) {
                 return {
@@ -26,9 +27,39 @@ export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDep
                     ...(result.createdBlockIds?.length ? {createdBlockIds: [...result.createdBlockIds]} : {}),
                 };
             }
-            plugin.notify("info", plugin.i18nFn()("saved", result.data.item.title));
+            if (options?.notify !== false) plugin.notify("info", plugin.i18nFn()("saved", result.data.item.title));
             plugin.notifyExternalDataChange();
             return {ok: true, message: result.data.item.title, itemId: result.data.item.id};
+        },
+        onQuickCaptureSaved: (title, itemId) => {
+            const t = plugin.i18nFn();
+            if (!itemId) {
+                plugin.notify("info", t("saved", title));
+                return;
+            }
+            lvNotify.card({
+                source: "小驴常用",
+                title: t("quickCaptureSavedTitle"),
+                message: t("saved", title),
+                level: "success",
+                duration: 8000,
+                actions: [
+                    {label: t("quickCaptureView"), primary: true, onClick: () => { plugin.openSearch(undefined, title); }},
+                    {label: t("quickCaptureUndo"), onClick: async () => {
+                        try {
+                            const res = await plugin.library.removeItem(itemId);
+                            if (res.ok) {
+                                plugin.notifyExternalDataChange();
+                                plugin.notify("info", t("quickCaptureUndone", title));
+                            } else {
+                                plugin.notify("error", t("quickCaptureUndoFailed", res.message));
+                            }
+                        } catch (err) {
+                            plugin.notify("error", t("quickCaptureUndoFailed", String(err)));
+                        }
+                    }},
+                ],
+            });
         },
         notify: (k, m) => plugin.notify(k, m),
         getBlockKramdown: async (blockId: string) => {

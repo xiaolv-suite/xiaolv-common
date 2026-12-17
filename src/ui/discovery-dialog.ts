@@ -1488,7 +1488,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
             row.classList.toggle("xlc-discovery-row--disabled", !this.canAdd(candidate));
             row.addEventListener("click", (event) => {
                 const target = event.target as HTMLElement;
-                if (target.closest("button, input")) return;
+                if (target.closest("button, input, label")) return;
                 void this.selectCandidate(candidate.key);
             });
             row.addEventListener("keydown", (event) => {
@@ -1529,7 +1529,10 @@ export class DiscoveryDialog implements DiscoveryDialogController {
                 else this.selected.delete(candidate.key);
                 this.updateSelectionState();
             });
-            row.appendChild(checkbox);
+            const checkHit = document.createElement("label");
+            checkHit.className = "xlc-discovery-check";
+            checkHit.appendChild(checkbox);
+            row.appendChild(checkHit);
             const body = document.createElement("div");
             body.className = "xlc-discovery-row-body";
             const title = document.createElement("div");

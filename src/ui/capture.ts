@@ -188,13 +188,15 @@ export class CaptureDialog {
                 markdown: content,
                 title: firstLine.slice(0, 512),
                 source: {sourceType: "clipboard"},
-            }, {idempotencyKey: newWriteKey("clipboard")});
+            }, {idempotencyKey: newWriteKey("clipboard"), notify: false});
         } catch (err) {
             this.deps.notify("error", formatKernelErrorForUser(err, "保存失败，请稍后重试"));
             return;
         }
         if (created.ok) {
-            // 回执由 index.ts 的 createItem 包装统一给出，不再重复弹「已保存」（R138）
+            // 回执由 index.ts 的 createItem 包装统一给出，不再重复弹「已保存」（R138）；
+            // 一步收藏改走专用回执（查看 / 8 秒撤销），未注入时保持静默不重复提示。
+            await this.deps.onQuickCaptureSaved?.(created.message, created.itemId);
         } else {
             this.deps.notify("error", created.message);
         }

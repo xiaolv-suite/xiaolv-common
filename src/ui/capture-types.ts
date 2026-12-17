@@ -17,7 +17,9 @@ export interface CaptureDeps {
     getSelectionText(): {text: string; blockId: string | null};
     currentDocId(): string | null;
     readClipboardText(): Promise<string>;
-    createItem(input: any, options?: {idempotencyKey?: string}): Promise<CaptureWriteResult>;
+    createItem(input: any, options?: {idempotencyKey?: string; notify?: boolean}): Promise<CaptureWriteResult>;
+    /** 一步收藏成功后的专用回执（查看 / 撤销）；缺省时由包装层统一提示 */
+    onQuickCaptureSaved?(title: string, itemId?: string): void | Promise<void>;
     notify(kind: "info" | "error", message: string): void;
     getBlockKramdown(blockId: string): Promise<string | null>;
     exportDocContent(docId: string): Promise<{hPath: string; content: string} | null>;

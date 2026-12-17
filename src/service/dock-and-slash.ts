@@ -410,8 +410,8 @@ export class DockAndSlashService {
                 },
             },
             {
-                filter: ["快速保存剪贴板", "保存剪贴板", "ksbz", "jtb", "quick-clip"],
-                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("quickCapture") || "小驴常用：从剪贴板快速保存"}</span><span class=\"b3-list-item__meta\">⌥⇧V</span></div>`,
+                filter: ["一步收藏剪贴板", "快速保存剪贴板", "保存剪贴板", "ksbz", "jtb", "quick-clip"],
+                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("quickCapture") || "小驴常用：一步收藏剪贴板"}</span><span class=\"b3-list-item__meta\">⌥⇧V</span></div>`,
                 id: "xiaolv-common-slash-clip",
                 callback: (protyle: any) => {
                     this.plugin.host?.recordActiveEditor(protyle);

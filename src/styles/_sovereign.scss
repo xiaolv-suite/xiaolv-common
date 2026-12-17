@@ -28,7 +28,7 @@
   }
 
   // 只隐藏尺寸手柄；b3-dialog__header 自身带 resize__move（可拖动头），不能一并隐藏。
-  .b3-dialog__container:is(.xlc-dialog--fullscreen, .xlc-sheet, .xlc-mobile-modal) > [class^="resize__"]:not(.b3-dialog__header) {
+  .b3-dialog__container:is(.xlc-sheet, .xlc-mobile-modal) > [class^="resize__"]:not(.b3-dialog__header) {
     display: none !important;
   }
 
@@ -41,20 +41,6 @@
     box-shadow: 0 16px 48px -8px rgba(0, 0, 0, 0.22), 0 4px 16px -2px rgba(0, 0, 0, 0.08) !important;
     animation: xlc-dialog-pop 0.22s cubic-bezier(0.16, 1, 0.3, 1) forwards;
     will-change: transform, opacity;
-  }
-
-  .b3-dialog__container.xlc-dialog--fullscreen {
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 100dvh !important;
-    max-height: 100dvh !important;
-    border-radius: 0 !important;
-    margin: 0 !important;
-    padding-top: env(safe-area-inset-top, 0px) !important;
-    padding-bottom: env(safe-area-inset-bottom, 0px) !important;
-    padding-left: env(safe-area-inset-left, 0px) !important;
-    padding-right: env(safe-area-inset-right, 0px) !important;
-    box-sizing: border-box !important;
   }
 
   .b3-dialog__header {
@@ -149,23 +135,6 @@
     max-height: calc(100dvh - 84px) !important;
     overflow-y: auto !important;
   }
-
-  .xlc-varform-wrap {
-    grid-template-columns: 1fr !important;
-    gap: 12px !important;
-  }
-
-  .xlc-varform-preview-panel {
-    border-left: none !important;
-    border-top: 1px dashed var(--b3-border-color);
-    padding-left: 0 !important;
-    padding-top: 12px !important;
-  }
-
-  .xlc-varform-presets-row {
-    position: static !important;
-    margin-bottom: 8px;
-  }
 }
 
 // CY-R2-03: On mobile screens, enforce word-break: break-all and overflow-wrap
@@ -173,20 +142,9 @@
 @media (max-width: 600px) {
   .xlc-dialog,
   .xlc-form,
-  .xlc-varform,
-  .xlc-dock-view,
-  .xlc-panel {
+  .xlc-varform {
     word-break: break-all;
     overflow-wrap: anywhere;
-  }
-}
-
-// ══════════ 手机端专项：粘滞 hover 抑制（透明底页签，激活态保留） ══════════
-@media (hover: none) and (pointer: coarse) {
-  :is(.xlc-dialog, .xlc-form, .xlc-varform, .xlc-panel, .xlc-dock-view) {
-    :is(.xlc-tab, .xlc-tabbar__item):hover:not(.is-active):not(.on):not([aria-selected="true"]) {
-      background: transparent;
-    }
   }
 }
 

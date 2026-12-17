@@ -151,8 +151,12 @@ export function parseMarkdownPack(md: string): MarkdownPackParseResult {
             if (matched) title = matched.trim();
         }
         if (!title && fields.get("alias")) title = fields.get("alias") ?? "";
-        // 正文：注释结束后去掉紧跟的空行
+        // 正文：注释结束后去掉紧跟的空行；超长正文显式记为无效项，不静默截断
         const body = chunk.slice(endIdx + ITEM_COMMENT_END.length).replace(/^\s*\n/, "").replace(/\n\s*$/, "");
+        if (body.length > LIMITS.contentChars) {
+            issues.push({index, reason: "content-too-long"});
+            return;
+        }
         const shortcode = cleanShortcode(fields.get("shortcode") ?? "");
         seenIds.add(id);
         items.push({
@@ -163,7 +167,7 @@ export function parseMarkdownPack(md: string): MarkdownPackParseResult {
             ...(shortcode ? {shortcode} : {}),
             tags: (fields.get("tags") ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, LIMITS.tags),
             category: (fields.get("category") ?? "").slice(0, LIMITS.category),
-            kramdown: body.slice(0, LIMITS.contentChars),
+            kramdown: body,
             source: {
                 sourceDocId: fields.get("source-doc") ?? "",
                 sourceBlockId: fields.get("source-block") ?? "",

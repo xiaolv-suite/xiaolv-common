@@ -109,7 +109,7 @@ export async function buildMarkdownExport(
         if (sanitizer && item.itemType !== "code") {
             kramdown = sanitizeTextForExport(kramdown, sanitizer).text;
         }
-        const safeBody = item.itemType === "code" ? kramdown : escapeEmbeddedCommentMarkers(kramdown);
+        const safeBody = escapeEmbeddedCommentMarkers(kramdown);
         const meta = [
             `<!-- xlc-item`,
             `id: ${safeCommentField(item.id)}`,
