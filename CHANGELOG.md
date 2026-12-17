@@ -16,7 +16,8 @@
 - **块助手与治理**：联系人互动多候选/冲突状态分派与异常不回退菜单；AI 伴读去拾遗与只读文案；Alt+B 改绑让位原生反链；release-gate 真话修复、真实 dist-chunk 冒烟、全产物基线与 artifact-meta 校验。
 - **验证**：`pnpm check`、`pnpm test`、`pnpm build`、`check:budget`、`check:changelog`、`check:package`、`check:errors`、`scan` 结果见发版记录。
 
-- **常用手机首页 UI 修复**：移动顶栏上下 padding 10→6（保留 safe-area-inset-top）、底栏 `padding: 4px 6px max(16px, calc(4px + env(safe-area-inset-bottom, 0px)))`、workspace `padding: 6px 12px 0; gap: 6px` 及 top-main gap 6、`.xlc-top` 移动 padding-top 0、list-col `padding: 2px 0 8px`；源 SCSS 内存编译估算 +17 B，仍在棘轮内（集成 build 后以 `check:budget` 实测为准）。
+- **常用手机首页 UI 修复**：移动顶栏上下 padding 10→6（保留 safe-area-inset-top）、底栏 `padding: 4px 6px max(16px, calc(4px + env(safe-area-inset-bottom, 0px)))`、workspace `padding: 6px 12px 0; gap: 6px` 及 top-main gap 6、`.xlc-top` 移动 padding-top 0、list-col `padding: 2px 0 8px`。
+- **发布包无损压减**：`preview.png`（1600×900）与 `icon.png`（160×160）逐像素无损重压（像素校验一致、尺寸/格式不变）；新增 `scripts/repack-package.cjs` 在 webpack 后对 `package.zip` 各条目按最优 deflate 档无损重压（不增删条目、不改内容）。`package.zip` 1,562,538 B → **1,556,623 B**（≤ 棘轮 1,557,468 B，hard 1,560,000 B）；`dist/index.js` 669,293 B、`dist/index.css` 534,303 B，`check:budget` 通过。运行时行为零改动。
 
 ## [2026.12.19] — 2026-12-16
 
