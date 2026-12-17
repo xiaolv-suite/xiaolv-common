@@ -3,7 +3,7 @@
 更新2026-12-17；源码版本v2026.12.22（发布候选准备，`package.json`/`plugin.json`/`src/constants.ts` `PLUGIN_VERSION` 一致）；本版承接 2026.12.21，包含 CM-O6 CSS 死规则/重复回收、A-CM-01 移动发现页/采集 44px 与 12px 字号、A-CM-02 一步收藏命名与 8 秒查看/撤销回执、A-CM-04 Markdown 包 code 转义与超限显式 issue；不改用户 Markdown，不改 bundle-budget.json。LP5（罗盘）按 ruling 记为 blocked，不在本版。发布/集市状态以 GitHub Release 为准，本分支尚未 tag/Release。
 
 - 当前入口：快编草稿与回执保护、个人词库大库投影与分页、库与词库资产工作台、灾备导出/恢复、3.8/3.9 加密本准入提示；完整变更见 `CHANGELOG.md` 顶部 `[2026.12.22]`。
-- 本地验证口径：`pnpm check`、`pnpm build`（末尾 `scripts/repack-package.cjs` 对 package.zip 无损重压，preview/icon 逐像素无损优化）、`check:budget`（本轮本地构建：`dist/index.js` 670025 B gzip 205749 B ≤ 棘轮 680,178 B；`dist/index.css` 528075 B ≤ 棘轮 535,265 B；`package.zip` 1557278 B ≤ 棘轮 1,557,468 B / hard 1,560,000 B，SHA-256 `93de0a9a361de321087d54a6eb8acc78f74eec6cbe33562d631d05c6bd02d0cc`）、`check:package`、`check:changelog`、`check:errors`、`check:ui`、`check:viewport`、`scan` 与受影响测试结果以发版 PR/CI 记录为准；本地单测不等同于真实宿主/真机完整验收。
+- 本地验证口径：`pnpm check`、`pnpm build`（末尾 `scripts/repack-package.cjs` 对 package.zip 无损重压，preview/icon 逐像素无损优化）、`check:budget`（本轮本地构建：`dist/index.js` 670025 B gzip 205749 B ≤ 棘轮 680,178 B；`dist/index.css` 528092 B ≤ 棘轮 535,265 B；`package.zip` 1557284 B ≤ 棘轮 1,557,468 B / hard 1,560,000 B，SHA-256 `af9bd3ad8e6b12ff10112257eb05dfca104fb5033f76652bd92146bf48568ef3`）、`check:package`、`check:changelog`、`check:errors`、`check:ui`、`check:viewport`、`scan` 与受影响测试结果以发版 PR/CI 记录为准；本地单测不等同于真实宿主/真机完整验收。
 - 待验边界：真实 AI、Android 软键盘/返回/位图剪贴板、宿主全局快捷键、双设备同步仍按既有清单验证；B-005 隔离事故边界仍有效，不能从浏览器 fixture 解除。
 - 历史：旧版 0.10.89 / R438–R440 状态与本轮无关；ROADMAP 旧状态/功能池与 BLOCKERS 历史记录保留，不当作当前实现状态。
 
