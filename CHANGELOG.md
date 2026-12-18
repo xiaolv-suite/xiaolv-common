@@ -2,6 +2,15 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.28] — 2026-12-18
+
+### 2026.12.28 · 共享底座瘦身同步：NK 瘦身、罗盘 K-02 分包与 i18n 别名副本移除
+> 承接 `2026.12.22`。本版不新增功能：同步共享 lv-kit 本轮 K-01（通知套件零行为瘦身）与 K-02（罗盘拆出 `lv-kit-capture.js` 懒分包，备份/恢复归 `lv-kit-vault.js`）交付；移除打包时重复写入的 i18n 下划线别名副本（`zh_CN.json`/`en_US.json`），包体无损减小约 41.6 KB；`check:package` 同步收紧为只允许 `i18n/zh-CN.json` 与 `i18n/en.json`。不改用户 Markdown，不改预算/Baseline 上限，阶段 1 项按 cut line 顺延。
+
+- **共享底座同步（K-01/K-02）**：更新 `packages/lv-kit` 投影（`lv-notice-kit` 零行为瘦身，minified 184,122→178,050 B；罗盘拆出 `lv-kit-capture.js` 懒分包，备份/恢复族并入 `lv-kit-vault.js`；`plugin.json publish.resources` 同步登记 `lv-kit-capture.js`）。
+- **i18n 别名去重**：webpack 不再打包 `zh_CN.json`/`en_US.json` 副本（运行时 loader 优先读 `zh-CN.json`/`en.json`，行为不变），`package.zip` 减少约 41.6 KB；`scripts/check-package.cjs` 强制 i18n 仅允许这两份权威词典。
+- **验证**：`pnpm check`、`pnpm test`、`pnpm build`、`check:budget`、`check:package`、`check:changelog`、`check:ui`、`check:viewport`、`check:errors`、`scan` 见发版记录。
+
 ## [2026.12.22] — 2026-12-17
 
 ### 2026.12.22 · CSS 清理与移动触控收口、一步收藏回执及 Markdown 包安全

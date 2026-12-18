@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.22** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.28** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,17 @@
 
 ---
 
-## 🚀 What's New in v2026.12.22 (UX/Budget Close-out, One-Step Capture Receipt & Markdown Pack Safety)
+## 🚀 What's New in v2026.12.28 (Shared Base Slimming Sync & i18n Alias Dedupe)
+
+> Follows `v2026.12.22`. No new features: syncs the shared lv-kit K-01 notice-kit zero-behavior slimming and K-02 Compass `lv-kit-capture.js` lazy chunk (backup/restore moved into `lv-kit-vault.js`), and removes duplicate underscore i18n alias copies (`zh_CN`/`en_US`, about 41.6 KB saved). User Markdown and budget configs stay unchanged; Stage 1 items are deferred by the cut line.
+
+### Highlights in v2026.12.28
+
+- **Shared base (K-01/K-02)**: zero-behavior slimming of `lv-notice-kit`; Compass splits out the `lv-kit-capture.js` lazy chunk with backup/restore in `lv-kit-vault.js`; `publish.resources` updated.
+- **i18n alias dedupe**: only `i18n/zh-CN.json` and `i18n/en.json` are packaged; `check:package` rejects alias copies.
+- **Verification**: `check`, `test`, `build`, `check:budget`, `check:package`, `check:changelog`, `scan` per release record.
+
+## 🚀 Previous Release · v2026.12.22 (UX/Budget Close-out, One-Step Capture Receipt & Markdown Pack Safety)
 
 > Follows `v2026.12.21`. This release removes dead CSS to recover bytes, makes mobile discovery/capture inputs 44px and settings notes 12px, unifies one-step capture naming with an 8-second view/undo receipt, and escapes Markdown pack comment boundaries with explicit overflow errors; user Markdown and budget configs stay unchanged. LP5 (Compass) stays blocked.
 

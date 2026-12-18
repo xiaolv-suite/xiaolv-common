@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.22** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.28** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,7 +26,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.22 · 体验/预算收口、一步收藏回执与 Markdown 包安全）
+## 🚀 本次更新要点（v2026.12.28 · 共享底座瘦身同步与 i18n 别名副本去重）
+
+> 承接 `v2026.12.22`。本版不新增功能：同步共享 lv-kit 的 K-01 通知套件瘦身与 K-02 罗盘 `lv-kit-capture.js` 懒分包交付，移除打包时重复的 i18n 下划线别名副本（`zh_CN`/`en_US`，包体减小约 41.6 KB）；不改用户 Markdown 与预算配置，阶段 1 项按 cut line 顺延。
+
+### 2026.12.28 本版要点
+
+- **共享底座（K-01/K-02）**：`lv-notice-kit` 零行为瘦身；罗盘拆出 `lv-kit-capture.js` 懒分包，备份/恢复归 `lv-kit-vault.js`，`publish.resources` 同步登记。
+- **i18n 别名去重**：仅打包 `i18n/zh-CN.json` 与 `i18n/en.json`（loader 优先读取），`check:package` 禁止别名副本。
+- **验证**：`check`、`test`、`build`、`check:budget`、`check:package`、`check:changelog`、`scan` 见发版记录。
+
+## 🚀 上一版要点（v2026.12.22 · 体验/预算收口、一步收藏回执与 Markdown 包安全）
 
 > 承接 `v2026.12.21`。本版清理死 CSS 回收字节，移动发现页/采集输入 44px、设置说明 12px，统一一步收藏命名并给 8 秒查看/撤销回执，Markdown 包 code 转义注释边界且超限显式报错；不改用户 Markdown 与预算配置。LP5（罗盘）blocked 不在本版。
 
