@@ -46,7 +46,7 @@ import {renderWechatArticleHtml, writeRichClipboard, formatItemContent, ItemCopy
 import {applyPlaceholders, transformCase} from "../model/placeholders";
 import {evaluateMathExpression} from "../model/calculator";
 
-import {AdjacentBlocksContext} from "../service/omni-search";
+import {AdjacentBlocksContext, parseOmniQueryScope, buildOmniScopeNotice} from "../service/omni-search";
 import {openStepByStepGuideDialog} from "./guide-dialog";
 import {openShareCardDialog} from "./share-card";
 import {openPinboardDialog} from "./pinboard";
@@ -3320,6 +3320,7 @@ export class CommonSearchDialog {
         let loading = false;
         let loadError: string | undefined;
         let directError = "";
+        let scopeNotice = "";
         try {
             const text = query.text.trim();
             this.compactBundleCandidate = null;
@@ -3501,6 +3502,8 @@ export class CommonSearchDialog {
                 if (aiBanner) aiBanner.style.display = "none";
             } else if (query.scope === "all-notes" && this.deps.searchAllNotes) {
                 const cleanKeyword = query.text.replace(/^(@|\/|sy:)/, "").trim();
+                const parsedScope = parseOmniQueryScope(cleanKeyword);
+                scopeNotice = buildOmniScopeNotice(parsedScope, (key, ...args) => this.deps.t(key, ...args));
                 const entries = await this.deps.searchAllNotes(cleanKeyword);
                 if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
                 this.results = entries;
@@ -3629,6 +3632,9 @@ export class CommonSearchDialog {
             } else if (loadError) {
                 // 索引部分成功时也要说明结果可能不完整，不能用“有结果”掩盖失败。
                 status.textContent = this.deps.t("kernelError", loadError);
+            } else if (scopeNotice) {
+                // X-01：范围语法缺关键词/含未支持 token 时明确提示，不让限定词静默失效。
+                status.textContent = scopeNotice;
             } else if (this.results.length) {
                 status.textContent = "";
             } else if (loading) {

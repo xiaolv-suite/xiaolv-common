@@ -905,7 +905,7 @@
 .xlc-lexicon-modal {
   position: fixed;
   inset: 0;
-  z-index: 4000;
+  z-index: var(--lv-z-modal, 1300);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -918,7 +918,7 @@
 .xlc-lexicon-modal.xlc-dialog {
   position: fixed;
   inset: 0;
-  z-index: 4000;
+  z-index: var(--lv-z-modal, 1300);
   height: 100%;
   padding: 18px;
   gap: 0;

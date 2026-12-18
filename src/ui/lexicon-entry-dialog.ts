@@ -4,6 +4,7 @@
  */
 import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
 import {bindMobileKeyboardViewport} from "./mobile-viewport";
+import {applyLexiconModalLayer} from "./lexicon-modal-layer";
 import {buildLexiconCategory, parseLexiconCategory} from "../model/lexicon-contract";
 import type {LexiconDraft} from "../model/lexicon-contract";
 import {toErrorMessage} from "../model/errors";
@@ -42,7 +43,7 @@ export class LexiconEntryDialog {
     private dialog: HTMLElement | null = null;
     private trap: FocusTrapInstance | null = null;
     private keyboardCleanup: (() => void) | null = null;
-    private onKeydown: ((event: KeyboardEvent) => void) | null = null;
+    private surfaceUnregister: (() => void) | null = null;
     private kind: "term" | "phrase" = "term";
     private saving = false;
 
@@ -62,19 +63,13 @@ export class LexiconEntryDialog {
         overlay.appendChild(dialog);
         this.root = overlay;
         this.dialog = dialog;
+        this.surfaceUnregister = applyLexiconModalLayer(overlay, {idPrefix: "xlc-lexicon-entry", onDismiss: () => this.close()});
         doc.body.appendChild(overlay);
         this.keyboardCleanup = bindMobileKeyboardViewport(overlay, {container: dialog});
 
         overlay.addEventListener("mousedown", (event) => {
             if (event.target === overlay) this.close();
         });
-        this.onKeydown = (event) => {
-            if (event.key === "Escape") {
-                event.preventDefault();
-                this.close();
-            }
-        };
-        doc.addEventListener("keydown", this.onKeydown, true);
 
         this.render(initial);
         this.trap = createFocusTrap(dialog, {restoreFocus: true, fallbackToContainer: true});
@@ -85,10 +80,8 @@ export class LexiconEntryDialog {
         if (!this.root) return;
         try { this.trap?.release(); } catch { /* ignore */ }
         this.trap = null;
-        if (this.onKeydown) {
-            document.removeEventListener("keydown", this.onKeydown, true);
-            this.onKeydown = null;
-        }
+        this.surfaceUnregister?.();
+        this.surfaceUnregister = null;
         this.dialog = null;
         try { this.keyboardCleanup?.(); } catch { /* ignore */ }
         this.keyboardCleanup = null;

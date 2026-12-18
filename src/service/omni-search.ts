@@ -5,7 +5,7 @@
 // 检索结果无缝复用 SearchEntry 模型，支持就地语法高亮预览、快捷插入、复制及一键收录为常用语。
 
 import type {IKernelClient} from "../kernel/client";
-import {parseChildBlocks, parseBatchKramdowns, parseDocSearch, parseFullTextSearch, parseAttrs, IBlockSearchHit} from "../kernel/client";
+import {parseChildBlocks, parseBatchKramdowns, parseDocSearch, parseFullTextSearch, parseAttrs, IBlockSearchHit, IDocSearchHit} from "../kernel/client";
 import {SearchEntry, splitSearchTokens} from "../model/search";
 import {deriveTitle, deriveSummary, inferItemType, isBlockId, ItemType} from "../model/item";
 import {inferTypeFromText} from "../model/item";
@@ -29,10 +29,32 @@ export interface ParsedOmniQuery {
     tag?: string;
     category?: string;
     excludeTokens?: string[];
+    /** 被识别为范围语法但暂不支持/取值非法的原始 token（已从关键词剥离，UI 明确提示） */
+    unsupportedTokens?: string[];
+    /** 只有范围语法没有关键词：检索函数直接返回空，UI 提示补关键词 */
+    missingKeyword?: boolean;
+}
+
+const OMNI_TYPE_KEYS: Record<string, string> = {
+    code: "c", c: "c", "代码": "c",
+    heading: "h", h: "h", "标题": "h",
+    quote: "b", b: "b", "引述": "b", "引用": "b",
+    math: "m", m: "m", "公式": "m",
+    table: "t", t: "t", "表格": "t",
+    list: "l", l: "l", "列表": "l",
+    paragraph: "p", p: "p", text: "p", "段落": "p", "正文": "p",
+    doc: "d", d: "d", "文档": "d",
+};
+
+function stripOmniQuotes(value: string): string {
+    return value.trim().replace(/^['"]|['"]$/g, "");
 }
 
 /**
  * 纯函数：从搜索输入中解析范围限定语法（in:路径 / path:路径 / book:笔记本 / type:块类型 / tag:标签 / #标签 / cat:分类 / -排除词）
+ * - in:/path:、book:/box:、type:、-排除词 在全库块/文档检索中消费；
+ * - tag:/#标签、cat: 当前全库检索不支持，保留解析字段并记入 unsupportedTokens 供 UI 明确提示；
+ * - 非法/空值 token（如 type:image、in:）同样不进入关键词且记入 unsupportedTokens，不再静默失效。
  */
 export function parseOmniQueryScope(query: string): ParsedOmniQuery {
     const raw = query.trim();
@@ -45,64 +67,143 @@ export function parseOmniQueryScope(query: string): ParsedOmniQuery {
     let tag: string | undefined;
     let category: string | undefined;
     const excludeTokens: string[] = [];
+    const unsupportedTokens: string[] = [];
     const cleanTokens: string[] = [];
+    let sawScope = false;
 
     for (const token of tokens) {
-        if (/^(?:in|path):(.+)$/i.test(token)) {
-            const m = token.match(/^(?:in|path):(.+)$/i);
-            if (m && m[1]) {
-                const p = m[1].trim().replace(/^['"]|['"]$/g, "");
-                if (p) paths.push(p.startsWith("/") ? p : `/${p}`);
+        let m: RegExpMatchArray | null;
+        if ((m = token.match(/^(?:in|path):(.*)$/i))) {
+            sawScope = true;
+            const p = stripOmniQuotes(m[1] || "");
+            if (p) paths.push(p.startsWith("/") ? p : `/${p}`);
+            else unsupportedTokens.push(token);
+        } else if ((m = token.match(/^(?:book|box):(.*)$/i))) {
+            sawScope = true;
+            const b = stripOmniQuotes(m[1] || "");
+            if (b) notebook = b;
+            else unsupportedTokens.push(token);
+        } else if ((m = token.match(/^tag:(.*)$/i))) {
+            sawScope = true;
+            const value = stripOmniQuotes(m[1] || "");
+            if (value) {
+                tag = value;
+                unsupportedTokens.push(token);
+            } else {
+                unsupportedTokens.push(token);
             }
-        } else if (/^(?:book|box):(.+)$/i.test(token)) {
-            const m = token.match(/^(?:book|box):(.+)$/i);
-            if (m && m[1]) {
-                const b = m[1].trim().replace(/^['"]|['"]$/g, "");
-                if (b) notebook = b;
-            }
-        } else if (/^tag:(.+)$/i.test(token)) {
-            tag = token.slice(4).trim().replace(/^['"]|['"]$/g, "");
         } else if (/^#([^\s#]+)$/.test(token) && token.length > 1) {
+            sawScope = true;
             tag = token.slice(1).trim();
-        } else if (/^(?:cat|category):(.+)$/i.test(token)) {
-            const idx = token.indexOf(":");
-            category = token.slice(idx + 1).trim().replace(/^['"]|['"]$/g, "");
-        } else if (/^-(.+)$/.test(token) && token.length > 1) {
-            excludeTokens.push(token.slice(1).trim().toLowerCase());
-        } else if (/^type:(.+)$/i.test(token)) {
-            const m = token.match(/^type:(.+)$/i);
-            if (m && m[1]) {
-                const rawType = m[1].trim().toLowerCase().replace(/^['"]|['"]$/g, "");
-                if (rawType === "code" || rawType === "c" || rawType === "代码") {
-                    types["c"] = true;
-                } else if (rawType === "heading" || rawType === "h" || rawType === "标题") {
-                    types["h"] = true;
-                } else if (rawType === "quote" || rawType === "b" || rawType === "引述" || rawType === "引用") {
-                    types["b"] = true;
-                } else if (rawType === "math" || rawType === "m" || rawType === "公式") {
-                    types["m"] = true;
-                } else if (rawType === "table" || rawType === "t" || rawType === "表格") {
-                    types["t"] = true;
-                } else if (rawType === "list" || rawType === "l" || rawType === "列表") {
-                    types["l"] = true;
-                } else if (rawType === "doc" || rawType === "d" || rawType === "文档") {
-                    types["d"] = true;
-                }
+            unsupportedTokens.push(token);
+        } else if ((m = token.match(/^(?:cat|category):(.*)$/i))) {
+            sawScope = true;
+            const value = stripOmniQuotes(m[1] || "");
+            if (value) {
+                category = value;
+                unsupportedTokens.push(token);
+            } else {
+                unsupportedTokens.push(token);
             }
+        } else if (/^-(.+)$/.test(token) && token.length > 1) {
+            sawScope = true;
+            excludeTokens.push(token.slice(1).trim().toLowerCase());
+        } else if ((m = token.match(/^type:(.*)$/i))) {
+            sawScope = true;
+            const rawType = stripOmniQuotes(m[1] || "").toLowerCase();
+            const key = rawType ? OMNI_TYPE_KEYS[rawType] : undefined;
+            if (key) types[key] = true;
+            else unsupportedTokens.push(token);
         } else {
             cleanTokens.push(token);
         }
     }
 
+    const keyword = cleanTokens.join(" ").trim();
     return {
-        keyword: cleanTokens.join(" ").trim(),
+        keyword,
         paths,
         notebook,
         ...(Object.keys(types).length > 0 ? {types} : {}),
         tag,
         category,
         excludeTokens: excludeTokens.length > 0 ? excludeTokens : undefined,
+        ...(unsupportedTokens.length > 0 ? {unsupportedTokens} : {}),
+        ...(sawScope && !keyword ? {missingKeyword: true} : {}),
     };
+}
+
+/** 纯函数：范围语法提示文案（空值：无提示） */
+export function buildOmniScopeNotice(parsed: ParsedOmniQuery, t: (key: string, ...args: string[]) => string): string {
+    const parts: string[] = [];
+    if (parsed.missingKeyword) parts.push(t("omniScopeNeedKeyword"));
+    const unsupported = parsed.unsupportedTokens || [];
+    if (unsupported.length > 0) parts.push(t("omniScopeUnsupported", unsupported.join(" ")));
+    return parts.join(" ");
+}
+
+function normalizeScopePath(value: string): string {
+    let s = value.trim().toLowerCase();
+    if (!s.startsWith("/")) s = `/${s}`;
+    if (s.length > 1) s = s.replace(/\/+$/, "");
+    return s;
+}
+
+/** 纯函数：路径范围匹配（目录边界，避免 /工作 命中 /工作台） */
+export function matchesOmniPathScope(hPath: string, scopePath: string): boolean {
+    const sp = normalizeScopePath(scopePath);
+    if (sp === "/") return true;
+    const hp = normalizeScopePath(hPath);
+    return hp === sp || hp.startsWith(`${sp}/`);
+}
+
+/** 纯函数：文档检索结果按 in:/book:/type:/排除词 二次过滤（在内核返回后强制生效） */
+export function filterDocHitsByScope(hits: IDocSearchHit[], parsed: ParsedOmniQuery, resolvedNotebook?: string): IDocSearchHit[] {
+    const hasTypes = Boolean(parsed.types && Object.keys(parsed.types).length > 0);
+    if (hasTypes && !parsed.types?.d) return [];
+    const notebookNeedle = (resolvedNotebook || parsed.notebook || "").trim().toLowerCase();
+    const paths = parsed.paths || [];
+    const excludes = parsed.excludeTokens || [];
+    return hits.filter((hit) => {
+        if (paths.length > 0 && !paths.some((p) => matchesOmniPathScope(hit.hPath, p))) return false;
+        if (notebookNeedle && hit.box.trim().toLowerCase() !== notebookNeedle) return false;
+        if (excludes.length > 0) {
+            const hay = `${hit.hPath}\n${hit.name}`.toLowerCase();
+            if (excludes.some((token) => hay.includes(token))) return false;
+        }
+        return true;
+    });
+}
+
+/** 纯函数：块检索结果按 in:/type:/排除词 二次过滤（守卫端点忽略范围参数或返回越界命中） */
+export function filterBlockHitsByScope(hits: IBlockSearchHit[], parsed: ParsedOmniQuery): IBlockSearchHit[] {
+    const types = parsed.types && Object.keys(parsed.types).length > 0 ? parsed.types : null;
+    const paths = parsed.paths || [];
+    const excludes = parsed.excludeTokens || [];
+    return hits.filter((hit) => {
+        if (paths.length > 0 && !paths.some((p) => matchesOmniPathScope(hit.hPath, p))) return false;
+        if (types && !types[hit.type]) return false;
+        if (excludes.length > 0) {
+            const hay = cleanSearchHighlight(`${hit.content}\n${hit.hPath}`).toLowerCase();
+            if (excludes.some((token) => hay.includes(token))) return false;
+        }
+        return true;
+    });
+}
+
+async function resolveNotebookIdForScope(kernel: IKernelClient, notebook: string | undefined): Promise<string> {
+    const needle = (notebook || "").trim().toLowerCase();
+    if (!needle) return "";
+    try {
+        const raw: any = await kernel.request("lsNotebooks", {}, {latest: true, raceKey: "omni.allNotes.notebooks"});
+        const list: any[] = Array.isArray(raw?.notebooks) ? raw.notebooks : (Array.isArray(raw) ? raw : []);
+        for (const nb of list) {
+            const id = typeof nb?.id === "string" ? nb.id : "";
+            const name = typeof nb?.name === "string" ? nb.name : "";
+            if ((id && id.toLowerCase() === needle) || (name && name.toLowerCase() === needle)) return id || notebook || "";
+        }
+    } catch { /* 笔记本列表不可用时退回原始值匹配 */ }
+    return notebook || "";
 }
 
 /**
@@ -407,23 +508,22 @@ export async function searchCurrentDocumentBlocks(
     return scoreAndFilterBlocks(blockItems, k, docId, options.docPath || "当前文档");
 }
 
-/** 检索全库文档（走官方 searchDocs 端点） */
-export async function searchAllNotesDocuments(
+/** 文档检索核心：按 parsed 范围语法强制过滤（内核 searchDocs 不消费范围参数） */
+async function searchDocsByParsed(
     kernel: IKernelClient,
-    keyword: string,
-    options: OmniSearchOptions = {},
+    parsed: ParsedOmniQuery,
+    options: OmniSearchOptions,
+    resolvedNotebook = "",
 ): Promise<SearchEntry[]> {
-    const k = keyword.trim();
-    if (!k) return [];
-
-    const parsed = parseOmniQueryScope(k);
-    const actualQuery = parsed.keyword || k;
+    const actualQuery = parsed.keyword;
+    if (!actualQuery) return [];
+    if (parsed.types && Object.keys(parsed.types).length > 0 && !parsed.types.d) return [];
 
     const raw = await kernel.request("searchDocs", {k: actualQuery}, {
         latest: true,
         raceKey: "omni.allNotes.docs",
     });
-    const hits = parseDocSearch(raw);
+    const hits = filterDocHitsByScope(parseDocSearch(raw), parsed, resolvedNotebook);
     const limit = options.maxAllNotesDocs ?? 30;
 
     return hits.slice(0, limit).map((hit) => {
@@ -448,6 +548,20 @@ export async function searchAllNotesDocuments(
         };
         return entry;
     });
+}
+
+/** 检索全库文档（走官方 searchDocs 端点，并对 hPath / 笔记本 / type / 排除词 强制过滤） */
+export async function searchAllNotesDocuments(
+    kernel: IKernelClient,
+    keyword: string,
+    options: OmniSearchOptions = {},
+): Promise<SearchEntry[]> {
+    const k = keyword.trim();
+    if (!k) return [];
+
+    const parsed = parseOmniQueryScope(k);
+    const resolvedNotebook = parsed.notebook ? await resolveNotebookIdForScope(kernel, parsed.notebook) : "";
+    return searchDocsByParsed(kernel, parsed, options, resolvedNotebook);
 }
 
 /**
@@ -494,17 +608,15 @@ export function rerankBlockHits(hits: IBlockSearchHit[], query: string): IBlockS
     return scored.map((s) => s.hit);
 }
 
-/** 检索全库思源内容块（走官方 fullTextSearchBlock 端点，零 SQL） */
-export async function searchAllNotesBlocks(
+/** 块检索核心：按 parsed 范围语法构造内核参数并对返回命中做越界守卫过滤 */
+async function searchBlocksByParsed(
     kernel: IKernelClient,
-    keyword: string,
-    options: OmniSearchOptions = {},
+    parsed: ParsedOmniQuery,
+    options: OmniSearchOptions,
+    resolvedNotebook = "",
 ): Promise<SearchEntry[]> {
-    const k = keyword.trim();
-    if (!k) return [];
-
-    const parsed = parseOmniQueryScope(k);
-    const actualQuery = parsed.keyword || k;
+    const actualQuery = parsed.keyword;
+    if (!actualQuery) return [];
     const limit = options.maxAllNotesBlocks ?? 30;
 
     const payload: Record<string, unknown> = {
@@ -517,8 +629,9 @@ export async function searchAllNotesBlocks(
     if (parsed.paths.length > 0) {
         payload.paths = parsed.paths;
     }
-    if (parsed.notebook) {
-        payload.notebook = parsed.notebook;
+    const notebookFilter = resolvedNotebook || parsed.notebook;
+    if (notebookFilter) {
+        payload.notebook = notebookFilter;
     }
     if (parsed.types && Object.keys(parsed.types).length > 0) {
         payload.types = parsed.types;
@@ -529,9 +642,23 @@ export async function searchAllNotesBlocks(
         raceKey: "omni.allNotes.blocks",
     });
 
-    const hits = parseFullTextSearch(raw);
+    const hits = filterBlockHitsByScope(parseFullTextSearch(raw), parsed);
     const reranked = rerankBlockHits(hits, actualQuery);
     return reranked.map(blockHitToSearchEntry);
+}
+
+/** 检索全库思源内容块（走官方 fullTextSearchBlock 端点，零 SQL） */
+export async function searchAllNotesBlocks(
+    kernel: IKernelClient,
+    keyword: string,
+    options: OmniSearchOptions = {},
+): Promise<SearchEntry[]> {
+    const k = keyword.trim();
+    if (!k) return [];
+
+    const parsed = parseOmniQueryScope(k);
+    const resolvedNotebook = parsed.notebook ? await resolveNotebookIdForScope(kernel, parsed.notebook) : "";
+    return searchBlocksByParsed(kernel, parsed, options, resolvedNotebook);
 }
 
 /** 全库统一检索：块内容优先，文档为辅 */
@@ -543,10 +670,14 @@ export async function searchAllNotesUnified(
     const k = keyword.trim();
     if (!k) return [];
 
+    // 解析一次并共享笔记本解析，避免块/文档两条路径重复查询或越界
+    const parsed = parseOmniQueryScope(k);
+    const resolvedNotebook = parsed.notebook ? await resolveNotebookIdForScope(kernel, parsed.notebook) : "";
+
     // 并行请求块级检索与文档检索
     const [blockEntries, docEntries] = await Promise.all([
-        searchAllNotesBlocks(kernel, k, options).catch(() => []),
-        searchAllNotesDocuments(kernel, k, options).catch(() => []),
+        searchBlocksByParsed(kernel, parsed, options, resolvedNotebook).catch(() => []),
+        searchDocsByParsed(kernel, parsed, options, resolvedNotebook).catch(() => []),
     ]);
 
     // 块结果优先，若块结果不足或有匹配文档，将文档放在块之后（且去重已存在的根文档）

@@ -99,6 +99,7 @@ import * as dockAndSlash from "../src/service/dock-and-slash";
 import * as searchContext from "../src/service/search-context";
 import * as searchModal from "../src/service/search-modal";
 import * as localUiPrefs from "../src/model/local-ui-prefs";
+import * as lexiconModalLayer from "../src/ui/lexicon-modal-layer";
 
 export {
     item,
@@ -198,4 +199,5 @@ export {
     searchContext,
     searchModal,
     localUiPrefs,
+    lexiconModalLayer,
 };

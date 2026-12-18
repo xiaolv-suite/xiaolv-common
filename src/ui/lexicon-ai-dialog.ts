@@ -7,6 +7,7 @@
 
 import {createFocusTrap, type FocusTrapInstance} from "../libs/lv-focus-trap";
 import {bindMobileKeyboardViewport} from "./mobile-viewport";
+import {applyLexiconModalLayer} from "./lexicon-modal-layer";
 import {
     buildLexiconCandidateMarkdown,
     type LexiconAiCandidate,
@@ -105,7 +106,7 @@ export class LexiconAiDialog {
     private keyboardCleanup: (() => void) | null = null;
     private controller: AbortController | null = null;
     private loadSeq = 0;
-    private onDocumentKeydown: ((event: KeyboardEvent) => void) | null = null;
+    private surfaceUnregister: (() => void) | null = null;
     private state: AiDialogState = {
         step: 1,
         scope: "note",
@@ -135,19 +136,13 @@ export class LexiconAiDialog {
         overlay.appendChild(dialog);
         this.root = overlay;
         this.dialog = dialog;
+        this.surfaceUnregister = applyLexiconModalLayer(overlay, {idPrefix: "xlc-lexicon-ai", onDismiss: () => this.close()});
         doc.body.appendChild(overlay);
         this.keyboardCleanup = bindMobileKeyboardViewport(overlay, {container: dialog});
 
         overlay.addEventListener("mousedown", (event) => {
             if (event.target === overlay) this.close();
         });
-        this.onDocumentKeydown = (event) => {
-            if (event.key === "Escape") {
-                event.preventDefault();
-                this.close();
-            }
-        };
-        doc.addEventListener("keydown", this.onDocumentKeydown, true);
         this.trap = createFocusTrap(dialog, {restoreFocus: true, fallbackToContainer: true});
         this.trap.activate();
         this.deps.onOpen?.();
@@ -161,10 +156,8 @@ export class LexiconAiDialog {
         this.controller = null;
         try { this.trap?.release(); } catch { /* ignore */ }
         this.trap = null;
-        if (this.onDocumentKeydown) {
-            document.removeEventListener("keydown", this.onDocumentKeydown, true);
-            this.onDocumentKeydown = null;
-        }
+        this.surfaceUnregister?.();
+        this.surfaceUnregister = null;
         this.dialog = null;
         try { this.keyboardCleanup?.(); } catch { /* ignore */ }
         this.keyboardCleanup = null;

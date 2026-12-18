@@ -5,8 +5,51 @@ import {collectCategories, collectTags} from "../model/search";
 import type {CaptureDeps} from "../ui/capture-types";
 import type {NewItemInput, WriteOptions} from "./library";
 import {formatAiError} from "./ai";
-import type {XiaolvCommonPluginContext} from "./plugin-context";
+import type {PluginI18nFn, XiaolvCommonPluginContext} from "./plugin-context";
 import {lvNotify} from "../libs/lv-notice-kit";
+
+export interface QuickCaptureReceiptAction {
+    label: string;
+    primary?: boolean;
+    onClick: () => void | Promise<void>;
+}
+
+/** 一步收藏回执动作（查看 / 编辑 / 撤销）：独立可测，不改变既有回执与撤销语义。 */
+export function buildQuickCaptureReceiptActions(
+    plugin: Pick<XiaolvCommonPluginContext, "library" | "openSearch" | "openEditDialog" | "notify" | "notifyExternalDataChange">,
+    title: string,
+    itemId: string,
+    t: PluginI18nFn,
+): QuickCaptureReceiptAction[] {
+    return [
+        {label: t("quickCaptureView"), primary: true, onClick: () => { plugin.openSearch(undefined, title); }},
+        {label: t("quickCaptureEdit"), onClick: async () => {
+            try {
+                const got = await plugin.library.getItem(itemId);
+                if (!got.ok) {
+                    plugin.notify("error", t("quickCaptureEditFailed", got.message));
+                    return;
+                }
+                await plugin.openEditDialog(got.data);
+            } catch (err) {
+                plugin.notify("error", t("quickCaptureEditFailed", String(err)));
+            }
+        }},
+        {label: t("quickCaptureUndo"), onClick: async () => {
+            try {
+                const res = await plugin.library.removeItem(itemId);
+                if (res.ok) {
+                    plugin.notifyExternalDataChange();
+                    plugin.notify("info", t("quickCaptureUndone", title));
+                } else {
+                    plugin.notify("error", t("quickCaptureUndoFailed", res.message));
+                }
+            } catch (err) {
+                plugin.notify("error", t("quickCaptureUndoFailed", String(err)));
+            }
+        }},
+    ];
+}
 
 export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDeps {
     return {
@@ -43,22 +86,7 @@ export function createCaptureDeps(plugin: XiaolvCommonPluginContext): CaptureDep
                 message: t("saved", title),
                 level: "success",
                 duration: 8000,
-                actions: [
-                    {label: t("quickCaptureView"), primary: true, onClick: () => { plugin.openSearch(undefined, title); }},
-                    {label: t("quickCaptureUndo"), onClick: async () => {
-                        try {
-                            const res = await plugin.library.removeItem(itemId);
-                            if (res.ok) {
-                                plugin.notifyExternalDataChange();
-                                plugin.notify("info", t("quickCaptureUndone", title));
-                            } else {
-                                plugin.notify("error", t("quickCaptureUndoFailed", res.message));
-                            }
-                        } catch (err) {
-                            plugin.notify("error", t("quickCaptureUndoFailed", String(err)));
-                        }
-                    }},
-                ],
+                actions: buildQuickCaptureReceiptActions(plugin, title, itemId, t),
             });
         },
         notify: (k, m) => plugin.notify(k, m),
