@@ -72,6 +72,16 @@ test("package check rejects an archive missing root index.js", (t) => {
     assert.match(result.stderr, /缺少必需文件：index\.js/);
 });
 
+test("package check rejects i18n alias copies such as zh_CN.json / en_US.json", (t) => {
+    const tempZip = path.join(os.tmpdir(), `xlc-package-check-i18n-alias-${process.pid}.zip`);
+    t.after(() => fs.rmSync(tempZip, {force: true}));
+    fs.writeFileSync(tempZip, makeZip([...requiredEntries, "i18n/zh_CN.json", "i18n/en_US.json"]));
+
+    const result = spawnSync(process.execPath, [checker, tempZip], {encoding: "utf8"});
+    assert.equal(result.status, 1);
+    assert.match(result.stderr, /i18n 目录只允许 zh-CN\.json 与 en\.json/);
+});
+
 test("package check rejects an archive missing LICENSE", (t) => {
     const tempZip = path.join(os.tmpdir(), `xlc-package-check-license-${process.pid}.zip`);
     t.after(() => fs.rmSync(tempZip, {force: true}));

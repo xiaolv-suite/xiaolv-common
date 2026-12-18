@@ -54,6 +54,13 @@ const required = [
 for (const req of required) {
     if (!entries.includes(req)) failures.push(`缺少必需文件：${req}`);
 }
+
+// 2b) i18n 仅允许 loader 优先读取的权威词典，禁止 zh_CN.json / en_US.json 等别名副本
+const allowedI18n = new Set(["i18n/zh-CN.json", "i18n/en.json"]);
+const unexpectedI18n = entries.filter((name) => name.startsWith("i18n/") && !allowedI18n.has(name));
+if (unexpectedI18n.length > 0) {
+    failures.push(`i18n 目录只允许 zh-CN.json 与 en.json（禁止别名副本）：${unexpectedI18n.join(", ")}`);
+}
 if (!process.argv[2]) {
     for (const kitChunk of ["lv-kit-compass.js", "lv-kit-compass-dock.js", "lv-kit-compass-settings.js"]) {
         if (!entries.includes(kitChunk)) failures.push(`缺少必需分包：${kitChunk}`);
