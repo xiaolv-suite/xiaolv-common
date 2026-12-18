@@ -57,7 +57,7 @@ import {getCommonBridgeCallerProof} from "../service/bridge-caller-proof";
 import {getClipboardTimeGroup, MiniPosition, calculateMagneticSnap} from "../model/storage";
 import {STARTER_PACKS, StarterPackMeta, YIWAIWAI_DEFAULT_PRESET_PACK_MD, getDefaultPresetEntries} from "../service/prompt-pack";
 import {openPromoteClipDialog, PromoteClipPayload} from "./promote-clip";
-import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee, reserveMiniPreviewHostZIndex, resolveMiniPreviewZIndex} from "../model/mini-mode";
+import {formatMiniHeroSnippet, buildMiniCategoryChips, calculateMiniPopoverPosition, formatCollapsedPillMarquee, reserveMiniPreviewHostZIndex, resolveMiniPreviewZIndex, resolveMobilePortalMenuZIndex} from "../model/mini-mode";
 import {DesktopFloatHandle, isElectronFloatAvailable, openDesktopFloatWindow} from "./desktop-float-window";
 import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "./gm-icons";
 import {LexiconView} from "./lexicon-view";
@@ -9004,7 +9004,7 @@ export class CommonSearchDialog {
         host.appendChild(menu);
         if (mobilePortal) {
             const hostZ = Number((window as any).siyuan?.zIndex) || 0;
-            menu.style.zIndex = String(Math.max(1300, hostZ + 120));
+            menu.style.zIndex = String(resolveMobilePortalMenuZIndex(hostZ));
         }
         // Esc 关闭动作菜单（键盘可达性）；stopPropagation 隔离宿主 Dialog 的全局 Esc，
         // 防止「只想关菜单」时整个弹窗被连带关闭（R112）

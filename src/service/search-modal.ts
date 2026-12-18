@@ -106,11 +106,17 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     popover.style.position = "fixed";
     popover.style.left = `${posX}px`;
     popover.style.top = `${posY}px`;
+    // Q-01：DOM 速览气泡跟随宿主 zIndex，上限 1349 不压过确认框 1350。
+    const POPOVER_Z_BASE = 300;
+    const POPOVER_Z_MAX = 1349;
     try {
         const currentZ = (window as any).siyuan?.zIndex;
-        popover.style.zIndex = String(typeof currentZ === "number" ? Math.max(300, currentZ + 20) : 300);
+        const z = typeof currentZ === "number" && Number.isFinite(currentZ)
+            ? Math.max(POPOVER_Z_BASE, Math.floor(currentZ) + 20)
+            : POPOVER_Z_BASE;
+        popover.style.zIndex = String(Math.min(POPOVER_Z_MAX, z));
     } catch {
-        popover.style.zIndex = "300";
+        popover.style.zIndex = String(POPOVER_Z_BASE);
     }
 
     const head = document.createElement("div");

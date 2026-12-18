@@ -480,8 +480,8 @@ test("20261205-01 / P2 UI 层级: 迷你预览浮层跟随宿主 zIndex 栈，Es
     assert.equal(resolveMiniPreviewZIndex(-5), 1000);
     assert.equal(resolveMiniPreviewZIndex("1200"), 1000);
     assert.equal(resolveMiniPreviewZIndex(1200), 1210);
-    assert.equal(resolveMiniPreviewZIndex(5000), 5010);
-    assert.equal(resolveMiniPreviewZIndex(99999), 100009);
+    assert.equal(resolveMiniPreviewZIndex(5000), 1349, "Q-01：动态层级上限 1349 低于确认框 1350");
+    assert.equal(resolveMiniPreviewZIndex(99999), 1349);
 
     // 打开预览必须把预留层级写回宿主：下一个思源 Dialog 执行 ++zIndex 后必高于预览
     const host = { zIndex: 1200 };

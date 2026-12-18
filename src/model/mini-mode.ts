@@ -194,11 +194,28 @@ export function resolveMiniDigitShortcut(event: {
  * - 宿主打开新 Dialog 后 zIndex 增大，下一次预览自然排在其上；
  * - 预览为 hover 浮层，不压过用户后续主动打开的确认框。
  */
+const MINI_PREVIEW_Z_BASE = 1000;
+const MINI_PREVIEW_Z_MAX = 1349;
+const MOBILE_MENU_Z_BASE = 1300;
+const MOBILE_MENU_Z_MAX = 1349;
+
 export function resolveMiniPreviewZIndex(hostZIndex: unknown): number {
     const host = typeof hostZIndex === "number" && Number.isFinite(hostZIndex)
         ? Math.floor(hostZIndex)
         : 0;
-    return Math.max(1000, host > 0 ? host + 10 : 1000);
+    const next = Math.max(MINI_PREVIEW_Z_BASE, host > 0 ? host + 10 : MINI_PREVIEW_Z_BASE);
+    return Math.min(MINI_PREVIEW_Z_MAX, next);
+}
+
+/**
+ * Q-01：移动端动作菜单 portal 到 body 时的动态层级。
+ * 保留原 1300 起点（高于宿主通知卡/普通 chrome），上限 1349 低于确认框 1350。
+ */
+export function resolveMobilePortalMenuZIndex(hostZIndex: unknown): number {
+    const host = typeof hostZIndex === "number" && Number.isFinite(hostZIndex)
+        ? Math.floor(hostZIndex)
+        : 0;
+    return Math.min(MOBILE_MENU_Z_MAX, Math.max(MOBILE_MENU_Z_BASE, host + 120));
 }
 
 export interface MiniPreviewHostLike {
