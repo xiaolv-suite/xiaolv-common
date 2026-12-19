@@ -7097,6 +7097,17 @@
     width: 40px;
     height: 24px;
 
+    // 视觉开关尺寸不变，额外用透明伪元素把有效热区外扩到 44×44（门禁认可）；::after 仍是滑块。
+    &::before {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 50%;
+      width: 44px;
+      height: 44px;
+      transform: translate(-50%, -50%);
+    }
+
     &::after {
       width: 18px;
       height: 18px;

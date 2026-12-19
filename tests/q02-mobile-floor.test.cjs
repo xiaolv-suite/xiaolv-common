@@ -130,6 +130,40 @@ test("Q-02 静态：关键控件字号 12px / 热区 44px 契约", () => {
     assert.match(settingsSrc, /function buildSwitchRow[\s\S]*?const row = document\.createElement\("label"\);[\s\S]*?row\.className = "xlc-setting-row";[\s\S]*?box\.className = "xlc-switch";/);
 });
 
+test("Q-02 静态：粗指针下 .xlc-switch 用 44×44 伪元素扩展热区，桌面基础 34×20 不变", () => {
+    let coarseSwitch = null;
+    let coarseBefore = null;
+    let baseSwitch = null;
+    let baseBefore = false;
+    ast.walkRules((rule) => {
+        const ctx = contextOf(rule);
+        const selector = rule.selector.replace(/\s+/g, " ").trim();
+        const isCoarse = ctx.some((entry) => /^@media/.test(entry) && /pointer:\s*coarse/.test(entry));
+        const decls = {};
+        rule.walkDecls((decl) => { decls[decl.prop] = decl.value.trim(); });
+        if (isCoarse && selector === ".xlc-switch") coarseSwitch = decls;
+        if (isCoarse && selector === ".xlc-switch::before") coarseBefore = decls;
+        if (!isCoarse && ctx.length === 0 && selector === ".xlc-setting-row .xlc-switch") baseSwitch = decls;
+        if (!isCoarse && ctx.length === 0 && /\.xlc-switch::before$/.test(selector)) baseBefore = true;
+    });
+    assert.ok(baseSwitch, "基础层 .xlc-setting-row .xlc-switch 规则必须存在");
+    assert.equal(baseSwitch.width, "34px", "桌面基础开关宽度必须保持 34px");
+    assert.equal(baseSwitch.height, "20px", "桌面基础开关高度必须保持 20px");
+    assert.equal(baseSwitch["min-width"], undefined, "桌面不得用 min-width 撑大开关");
+    assert.equal(baseSwitch["min-height"], undefined, "桌面不得用 min-height 撑大开关");
+    assert.equal(baseBefore, false, "桌面基础层不得声明 ::before 热区扩展");
+    assert.ok(coarseSwitch, "粗指针 .xlc-switch 规则必须存在");
+    assert.equal(coarseSwitch.width, "40px", "粗指针块既有宽度声明保持 40px");
+    assert.equal(coarseSwitch.height, "24px", "粗指针块既有高度声明保持 24px");
+    assert.equal(coarseSwitch["min-width"], undefined, "开关视觉不使用 min-width 撑大");
+    assert.equal(coarseSwitch["min-height"], undefined, "开关视觉不使用 min-height 撑大");
+    assert.ok(coarseBefore, "粗指针下必须声明 .xlc-switch::before 热区扩展");
+    assert.match(coarseBefore.content ?? "", /^(""|'')$/, "::before 必须带空 content 才会生成热区");
+    assert.equal(coarseBefore.position, "absolute");
+    assert.equal(coarseBefore.width, "44px", "伪元素热区宽度必须为 44px");
+    assert.equal(coarseBefore.height, "44px", "伪元素热区高度必须为 44px");
+});
+
 function systemChrome() {
     return [
         process.env.CHROME_PATH,
@@ -195,11 +229,16 @@ test("390×844 真实 Chrome：设置导航胶囊/开关行/变量选项/删除�
                 const rect = el.getBoundingClientRect();
                 return {fs: parseFloat(cs.fontSize), w: Math.round(rect.width * 10) / 10, h: Math.round(rect.height * 10) / 10};
             });
+            const sw = document.querySelector(".xlc-switch");
+            const swRect = sw.getBoundingClientRect();
+            const swBefore = getComputedStyle(sw, "::before");
             return {
                 coarse: matchMedia("(pointer: coarse)").matches,
                 navPills: metrics(".xlc-settings-nav-bar .xlc-settings-nav-pill"),
                 settingRow: metrics(".xlc-setting-row"),
                 switchInput: metrics(".xlc-switch"),
+                switchVisual: {w: Math.round(swRect.width * 10) / 10, h: Math.round(swRect.height * 10) / 10},
+                switchBefore: {content: swBefore.content, w: parseFloat(swBefore.width), h: parseFloat(swBefore.height)},
                 ctDel: metrics(".xlc-ct-del"),
                 quickPills: metrics(".xlc-varform-quick-options .xlc-quick-option-pill"),
                 multiPills: metrics(".xlc-varform-multi-options .xlc-multi-option-pill"),
@@ -218,6 +257,10 @@ test("390×844 真实 Chrome：设置导航胶囊/开关行/变量选项/删除�
             assert.ok(item.fs >= 12, `设置导航胶囊字号应 ≥12px，实际 ${item.fs}px`);
         }
         assert.ok(phone.settingRow.length === 1 && phone.settingRow[0].h >= 44, `开关行 label 热区高度应 ≥44px，实际 ${JSON.stringify(phone.settingRow)}`);
+        assert.equal(phone.switchVisual.w, 34, `390 开关视觉宽度应保持基础 34px，实际 ${phone.switchVisual.w}px`);
+        assert.equal(phone.switchVisual.h, 20, `390 开关视觉高度应保持基础 20px，实际 ${phone.switchVisual.h}px`);
+        assert.ok(phone.switchBefore.content !== "none", "390 开关 ::before 热区伪元素必须生成");
+        assert.ok(phone.switchBefore.w >= 44 && phone.switchBefore.h >= 44, `390 开关伪元素热区应 ≥44×44，实际 ${JSON.stringify(phone.switchBefore)}`);
         for (const [label, items] of [["模板删除按钮", phone.ctDel], ["变量快速选项", phone.quickPills], ["变量多选选项", phone.multiPills], ["变量按钮", phone.varbtn]]) {
             assert.ok(items.length > 0, `夹具应包含${label}`);
             for (const item of items) assert.ok(item.h >= 44, `${label}高度应 ≥44px，实际 ${item.h}px`);
@@ -237,16 +280,22 @@ test("390×844 真实 Chrome：设置导航胶囊/开关行/变量选项/删除�
         const desk = await deskPage.evaluate(() => {
             const nav = document.querySelector(".xlc-settings-nav-pill");
             const chip = document.querySelector(".xlc-dock .xlc-dock-chip");
+            const sw = document.querySelector(".xlc-switch");
+            const swRect = sw.getBoundingClientRect();
             return {
                 coarse: matchMedia("(pointer: coarse)").matches,
                 navH: Math.round(nav.getBoundingClientRect().height * 10) / 10,
                 chipFs: parseFloat(getComputedStyle(chip).fontSize),
+                switchW: Math.round(swRect.width * 10) / 10,
+                switchH: Math.round(swRect.height * 10) / 10,
                 docOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
             };
         });
-        t.diagnostic(`1440 计算：coarse=${desk.coarse} navH=${desk.navH} chipFs=${desk.chipFs}`);
+        t.diagnostic(`1440 计算：coarse=${desk.coarse} navH=${desk.navH} chipFs=${desk.chipFs} switch=${desk.switchW}×${desk.switchH}`);
         assert.equal(desk.coarse, false, "桌面上下文不应命中 coarse");
         assert.ok(desk.navH < 44, `桌面设置导航胶囊不应被移动 44px 规则膨胀，实际 ${desk.navH}px`);
+        assert.equal(desk.switchW, 34, `桌面开关宽度应保持 34px，实际 ${desk.switchW}px`);
+        assert.equal(desk.switchH, 20, `桌面开关高度应保持 20px，实际 ${desk.switchH}px`);
         assert.equal(desk.docOverflow, false, "1440 页面不得横向溢出");
         await deskContext.close();
     } finally {
