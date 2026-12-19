@@ -137,13 +137,14 @@
   }
 }
 
-// CY-R2-03: On mobile screens, enforce word-break: break-all and overflow-wrap
-// anywhere so long strings without spaces don't overflow the viewport horizontally.
+// 常用-10（CY-R2-03 修订）：移动端只对超长无空格串兜底，不再用 word-break: break-all
+// 把英文单词拦腰折断（旧规则导致 docum/ent、Ski/pped、Pr/eview）；overflow-wrap: anywhere
+// 仅在单词无处可放时才断行，URL/连续串仍不会撑破横向视口。
 @media (max-width: 600px) {
   .xlc-dialog,
   .xlc-form,
   .xlc-varform {
-    word-break: break-all;
+    word-break: normal;
     overflow-wrap: anywhere;
   }
 }
