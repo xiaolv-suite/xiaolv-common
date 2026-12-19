@@ -62,7 +62,7 @@ async function readPlatformFonts(page, selector) {
     let browser;
     let launchedWith = "playwright-chromium";
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true});
+        browser = await chromium.launch({headless: true});
         launchedWith = "chrome";
     } catch (error) {
         console.warn(`系统 Chrome 不可用，改用 Playwright Chromium：${error && error.message}`);

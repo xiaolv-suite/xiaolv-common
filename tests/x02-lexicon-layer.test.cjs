@@ -53,7 +53,7 @@ test("X-02 浏览器行为：动态层级、Esc 仅关栈顶、关闭释放栈�
     }
     let browser = null;
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true});
+        browser = await chromium.launch({headless: true});
     } catch (error) {
         t.skip(`chrome unavailable: ${error.message}`);
         return;

@@ -80,7 +80,7 @@ const SURFACES = [
 ];
 
 (async () => {
-    const browser = await chromium.launch({channel: "chrome"});
+    const browser = await chromium.launch({headless: true});
     const page = await browser.newPage({viewport: {width: 1280, height: 900}, deviceScaleFactor: 2});
     await page.goto("file:///" + path.join(OUT, "surface-harness.html").replace(/\\/g, "/"));
     await page.waitForFunction(() => Boolean(window.XlcHarness));

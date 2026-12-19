@@ -47,7 +47,7 @@ test("Dialog.open：自动读取 off=0 / on=1，手动按钮各 1 次", {timeout
         return;
     }
     const bundle = buildBundle();
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    const browser = await chromium.launch({headless: true});
     try {
         const page = await browser.newPage();
         await page.route("http://xlc.test/", (route) => route.fulfill({contentType: "text/html", body: "<!doctype html><html><body></body></html>"}));

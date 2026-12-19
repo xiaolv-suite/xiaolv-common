@@ -41,7 +41,7 @@ test("常用设置 10 个分区标签在 1440 完整可见、390 可滚到最后
         style: "expanded",
         loadPaths: [path.join(ROOT, "src", "styles")],
     }).css;
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    const browser = await chromium.launch({headless: true});
     try {
         // 920 弹窗内宽约 880：10 个标签必须全部可见。
         const wideContext = await browser.newContext({viewport: {width: 1440, height: 900}});

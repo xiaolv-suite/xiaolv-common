@@ -45,7 +45,7 @@ test("ImportDialog：解析→改标题→重新检查→失败留草稿→再�
         return;
     }
     const bundle = buildBundle();
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    const browser = await chromium.launch({headless: true});
     try {
         const page = await browser.newPage();
         await page.route("http://xlc.test/", (route) => route.fulfill({contentType: "text/html", body: "<!doctype html><html><body></body></html>"}));

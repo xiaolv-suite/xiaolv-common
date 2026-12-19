@@ -74,8 +74,8 @@ const harnessHtml = `<!DOCTYPE html><html><head><meta charset="utf-8">
 fs.writeFileSync(path.join(OUT, "harness.html"), harnessHtml);
 
 (async () => {
-    // 强制使用 channel: "chrome"（遵循协议红线，禁止裸 chromium.launch）
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    // 使用 Playwright 自带 headless shell（不传 channel / 系统 Chrome 路径）
+    const browser = await chromium.launch({headless: true});
     const page = await browser.newPage();
     page.on("console", (m) => console.log("[page]", m.text()));
     const HARNESS_FILE = "file:///" + path.join(OUT, "harness.html").replace(/\\/g, "/");

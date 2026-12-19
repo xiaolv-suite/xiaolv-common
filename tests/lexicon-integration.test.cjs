@@ -713,7 +713,7 @@ test("DOM：空态点击「新建标准文档」触发 onCreateDoc 并刷新列�
     }
     let browser = null;
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true});
+        browser = await chromium.launch({headless: true});
     } catch (error) {
         t.skip(`chrome unavailable: ${error.message}`);
         return;
@@ -761,7 +761,7 @@ test("DOM：词库头部显示「当前位置：🐴 小驴生态 / 个人词库
     }
     let browser = null;
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true});
+        browser = await chromium.launch({headless: true});
     } catch (error) {
         t.skip(`chrome unavailable: ${error.message}`);
         return;
@@ -797,7 +797,7 @@ test("DOM：新建词条弹窗把标题/正文/分类交给 addDrafts 回调", a
     }
     let browser = null;
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true});
+        browser = await chromium.launch({headless: true});
     } catch (error) {
         t.skip(`chrome unavailable: ${error.message}`);
         return;
@@ -840,7 +840,7 @@ test("DOM：新建标准文档失败时触发错误通知，未挂载时回退�
     }
     let browser = null;
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true});
+        browser = await chromium.launch({headless: true});
     } catch (error) {
         t.skip(`chrome unavailable: ${error.message}`);
         return;
@@ -906,7 +906,7 @@ test("DOM：个人词库桌面右上角提供关闭按钮并回调 onClose", asy
     }
     let browser = null;
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true});
+        browser = await chromium.launch({headless: true});
     } catch (error) {
         t.skip(`chrome unavailable: ${error.message}`);
         return;

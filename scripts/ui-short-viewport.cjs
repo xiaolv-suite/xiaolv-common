@@ -11,7 +11,7 @@ const render=fs.readFileSync(path.join(ROOT,'scripts/debug-surface-sweep.cjs'),'
 const vars=render.match(/const b3Vars = `([\s\S]*?)`;/)[1];
 fs.writeFileSync(path.join(OUT,'index.html'),`<!doctype html><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><style>${vars}html,body{margin:0;color:var(--b3-theme-on-background)}.b3-dialog__container{max-width:100vw;max-height:100dvh}</style><style>${css}</style><div class="b3-scope light" id="stage"></div><script src="bundle.js"></script>`);
 const visibleField=()=>{const el=document.querySelector('.xlc-varform-fields');const input=el.querySelector('input');const r=input.getBoundingClientRect();return {height:el.clientHeight,firstY:r.y,firstBottom:r.bottom,viewport:innerHeight}};
-(async()=>{const browser=await chromium.launch({channel:'chrome'}),results=[];try{
+(async()=>{const browser=await chromium.launch({headless: true}),results=[];try{
 for(const [width,height]of[[568,320],[390,320],[640,450],[390,844]]){
 const page=await browser.newPage({viewport:{width,height},hasTouch:true});await page.route(/^https?:/,r=>r.abort());await page.goto('file:///'+path.join(OUT,'index.html').replace(/\\/g,'/'));await page.waitForFunction(()=>!!window.XlcHarness);await page.evaluate(()=>window.XlcHarness.openSurface('varForm'));await page.waitForSelector('.xlc-varform-fields');await page.evaluate(()=>Promise.allSettled(document.getAnimations().filter(a=>a.effect?.getTiming().iterations!==Infinity).map(a=>a.finished)));
 const before=await page.evaluate(visibleField);assert.ok(before.height>=100,`input region compressed: ${JSON.stringify({width,height,...before})}`);assert.ok(before.firstY>=0&&before.firstBottom<=height,'first input must be visible on entry');

@@ -45,7 +45,7 @@ test("常用首启在 390×844 使用第一批手机尺度", {timeout: 60_000}, 
         style: "expanded",
         loadPaths: [path.join(ROOT, "src", "styles")],
     }).css;
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    const browser = await chromium.launch({headless: true});
     try {
         const context = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 2});
         const page = await context.newPage();

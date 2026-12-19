@@ -91,7 +91,7 @@ test("手机端 GM 列表与个人词库在 390×844 可用真实触摸滚动", 
         return;
     }
     const css = buildCss();
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    const browser = await chromium.launch({headless: true});
     try {
         const context = await browser.newContext({
             viewport: {width: 390, height: 844},

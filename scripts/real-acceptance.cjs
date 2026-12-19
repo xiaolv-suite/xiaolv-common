@@ -153,8 +153,7 @@ async function main() {
     }
 
 
-    const browser = await chromium.launch({channel: "chrome",
-        headless: false,
+    const browser = await chromium.launch({headless: true,
         args: [`--app=${ORIGIN}`, "--window-size=1380,900"],
     });
     const context = await browser.newContext({viewport: {width: 1360, height: 880}, locale: "zh-CN"});

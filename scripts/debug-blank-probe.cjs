@@ -5,7 +5,7 @@ const ROOT = "D:/思源插件/小驴常用";
 const name = process.argv[2] || "syncDiff";
 
 (async () => {
-    const browser = await chromium.launch({channel: "chrome"});
+    const browser = await chromium.launch({headless: true});
     const page = await browser.newPage({viewport: {width: 1280, height: 900}});
     await page.goto("file:///" + path.join(ROOT, "docs", "design", "surface-sweep", "surface-harness.html").replace(/\\/g, "/"));
     await page.waitForFunction(() => Boolean(window.XlcHarness));

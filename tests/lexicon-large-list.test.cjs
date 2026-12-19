@@ -37,7 +37,7 @@ test("DOM：123 条词库显示真实总数、分页加载、全量搜索/筛选
     }
     let browser = null;
     try {
-        browser = await chromium.launch({channel: "chrome", headless: true});
+        browser = await chromium.launch({headless: true});
     } catch (error) {
         t.skip(`chrome unavailable: ${error.message}`);
         return;

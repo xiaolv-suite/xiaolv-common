@@ -64,7 +64,7 @@ test("常用-10 真实计算：390 宽 en 单词不折断、长 URL 不横向溢
   <p id="long-url">${longUrl}</p>
   <p id="zh-sentence">这是一段用于验证中文在移动端正常换行的示例文本，不应该被异常断开或横向溢出。</p>
 </div></body></html>`;
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    const browser = await chromium.launch({headless: true});
     try {
         const context = await browser.newContext({viewport: {width: 390, height: 844}, isMobile: true, hasTouch: true, deviceScaleFactor: 3});
         const page = await context.newPage();

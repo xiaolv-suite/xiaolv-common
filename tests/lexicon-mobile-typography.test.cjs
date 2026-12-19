@@ -114,7 +114,7 @@ test("390 手机词库徽章/计数/简码/标签计算字号均 ≥12px 且不�
         t.skip("本机未安装系统 Chrome，跳过 390 词库字号回归");
         return;
     }
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    const browser = await chromium.launch({headless: true});
     try {
         const context = await browser.newContext({
             viewport: {width: 390, height: 844},

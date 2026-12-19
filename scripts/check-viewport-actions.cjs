@@ -124,7 +124,7 @@ const DIALOGS = [
 
 async function runViewportCheck(injectFault = false) {
     const harness = prepareHarnessPage();
-    const browser = await chromium.launch({channel: "chrome"});
+    const browser = await chromium.launch({headless: true});
     const failures = [];
     const results = [];
 

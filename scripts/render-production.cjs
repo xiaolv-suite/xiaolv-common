@@ -101,7 +101,7 @@ const html = `<!DOCTYPE html><html><head><meta charset="utf-8">
 fs.writeFileSync(path.join(OUT, "harness.html"), html);
 
 (async () => {
-    const browser = await chromium.launch({channel: "chrome"});
+    const browser = await chromium.launch({headless: true});
     const page = await browser.newPage({viewport: {width: 1280, height: 720}, deviceScaleFactor: 2});
     await page.goto("file:///" + path.join(OUT, "harness.html").replace(/\\/g, "/"));
     await page.waitForFunction(() => Boolean(window.XlcHarness));

@@ -60,7 +60,7 @@ const check = (name, ok, detail = "") => {
 };
 
 (async () => {
-    const browser = await chromium.launch({channel: "chrome"});
+    const browser = await chromium.launch({headless: true});
     const page = await browser.newPage({viewport: {width: 1280, height: 900}});
     const pageErrors = [];
     page.on("pageerror", (err) => pageErrors.push(String(err)));

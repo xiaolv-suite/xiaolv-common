@@ -239,7 +239,7 @@ test("390×844 真实 Chrome：设置导航胶囊/开关行/变量选项/删除�
         t.skip("本机未安装系统 Chrome，跳过 390 Q-02 回归");
         return;
     }
-    const browser = await chromium.launch({channel: "chrome", headless: true});
+    const browser = await chromium.launch({headless: true});
     try {
         // 390×844 移动宿主（触控 + isMobile）：校验真实计算尺寸与字号。
         const phoneContext = await browser.newContext({
