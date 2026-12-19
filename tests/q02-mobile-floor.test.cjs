@@ -1,0 +1,255 @@
+"use strict";
+/* Q-02 移动端 44px 触控热区 / 12px 最小字号回归。
+   1) 静态：编译全部 UI SCSS，按媒体/容器上下文断言 —— 移动/窄屏/容器查询内无 <12px 字号；
+      粗指针/无 hover 规则内可交互控件不声明 <44px 尺寸；关键控件契约保持 12/44。
+   2) 真实计算（有系统 Chrome 时）：390×844 移动宿主下检查设置导航条、开关行、变量表单选项、
+      模板删除按钮与窄容器 Dock chips；并复核 1440 桌面不被移动规则膨胀。 */
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const sass = require("sass");
+const {chromium} = require("playwright");
+
+const ROOT = path.resolve(__dirname, "..");
+const postcss = require(path.join(ROOT, "node_modules", ".pnpm", "postcss@8.5.28", "node_modules", "postcss"));
+
+function compileCss() {
+    return sass.compile(path.join(ROOT, "src", "styles", "index.scss"), {
+        style: "expanded",
+        loadPaths: [path.join(ROOT, "src", "styles")],
+        silenceDeprecations: ["import"],
+    }).css;
+}
+
+function contextOf(rule) {
+    const ctx = [];
+    for (let p = rule.parent; p && p.type !== "root"; p = p.parent) {
+        if (p.type === "atrule") ctx.unshift(`@${p.name} ${p.params}`);
+    }
+    return ctx;
+}
+
+const css = compileCss();
+const ast = postcss.parse(css);
+
+test("Q-02 静态：移动/窄屏/容器查询内无 <12px 字号声明", () => {
+    const hits = [];
+    ast.walkRules((rule) => {
+        const ctx = contextOf(rule);
+        const isNarrow = ctx.some((entry) => /^@(media|container)/.test(entry)
+            && /max-width:\s*(\d+)px/.test(entry)
+            && Number(/max-width:\s*(\d+)px/.exec(entry)[1]) <= 768);
+        if (!isNarrow) return;
+        rule.walkDecls("font-size", (decl) => {
+            const px = /^(\d+(?:\.\d+)?)px$/.exec(decl.value.trim());
+            if (px && Number(px[1]) < 12) {
+                hits.push(`${rule.selector.replace(/\s+/g, " ").trim()} { font-size: ${decl.value} } @ ${ctx.join(" | ")}`);
+            }
+        });
+    });
+    assert.deepEqual(hits, [], `移动/窄屏/容器查询内仍有 <12px 字号:\n${hits.join("\n")}`);
+});
+
+test("Q-02 静态：粗指针/无 hover 规则内交互控件 ≥44px", () => {
+    const hits = [];
+    ast.walkRules((rule) => {
+        const ctx = contextOf(rule);
+        const isCoarse = ctx.some((entry) => /^@media/.test(entry) && /pointer:\s*coarse|hover:\s*none/.test(entry));
+        if (!isCoarse) return;
+        const selector = rule.selector.replace(/\s+/g, " ").trim();
+        if (/svg|::?before|::?after|\bglyph\b/i.test(selector)) return;
+        // .xlc-switch 是 <label class="xlc-setting-row"> 内的视觉开关；整行 label 为 44px 热区（下方契约 + 真实计算验证）。
+        if (selector === ".xlc-switch") return;
+        rule.walkDecls((decl) => {
+            if (!["min-height", "height", "min-width", "width"].includes(decl.prop)) return;
+            const px = /^(\d+(?:\.\d+)?)px$/.exec(decl.value.trim());
+            if (!px || Number(px[1]) >= 44 || Number(px[1]) <= 0) return;
+            if (!/(button|btn|chip|tab|summary|select|input|textarea|action|toggle|switch|search|pill|del)/i.test(selector)) return;
+            hits.push(`${selector} { ${decl.prop}: ${decl.value} } @ ${ctx.join(" | ")}`);
+        });
+    });
+    assert.deepEqual(hits, [], `粗指针/无 hover 下仍有 <44px 交互控件:\n${hits.join("\n")}`);
+});
+
+test("Q-02 静态：关键控件字号 12px / 热区 44px 契约", () => {
+    const dockFonts = {};
+    let navPillCoarse44 = false;
+    let settingRowCoarse44 = false;
+    let quickPillCoarse44 = false;
+    let ctDelCoarse44 = false;
+    let varbtnCoarse44 = false;
+
+    ast.walkRules((rule) => {
+        const selector = rule.selector.replace(/\s+/g, " ").trim();
+        const ctx = contextOf(rule);
+        const ctxText = ctx.join(" | ");
+        const inNarrowContainer = ctx.some((entry) => /^@container/.test(entry)
+            && /max-width:\s*(\d+)px/.test(entry)
+            && Number(/max-width:\s*(\d+)px/.exec(entry)[1]) <= 300);
+        if (inNarrowContainer && selector.startsWith(".xlc-dock ")) {
+            for (const cls of [".xlc-dock-chip", ".xlc-dock-act-btn", ".xlc-dock-group-head"]) {
+                if (selector.endsWith(cls)) {
+                    rule.walkDecls("font-size", (decl) => { dockFonts[cls] = decl.value.trim(); });
+                }
+            }
+        }
+        if (!/pointer:\s*coarse/.test(ctxText)) return;
+        const selectors = selector.split(",").map((part) => part.trim());
+        const is44 = (decl) => decl.prop === "min-height" && decl.value.trim() === "44px";
+        const has = (target) => selectors.includes(target);
+        if (has(".xlc-settings-nav-bar .xlc-settings-nav-pill")) {
+            rule.walkDecls("min-height", (decl) => { if (is44(decl)) navPillCoarse44 = true; });
+        }
+        if (has(".xlc-setting-row")) {
+            rule.walkDecls("min-height", (decl) => { if (is44(decl)) settingRowCoarse44 = true; });
+        }
+        if (has(".xlc-varform .xlc-varform-quick-options .xlc-quick-option-pill")) {
+            rule.walkDecls("min-height", (decl) => { if (is44(decl)) quickPillCoarse44 = true; });
+        }
+        if (has(".xlc-ct-del")) {
+            rule.walkDecls("min-height", (decl) => { if (is44(decl)) ctDelCoarse44 = true; });
+        }
+        if (has(".xlc-varbtn")) {
+            rule.walkDecls("min-height", (decl) => { if (is44(decl)) varbtnCoarse44 = true; });
+        }
+    });
+
+    for (const cls of [".xlc-dock-chip", ".xlc-dock-act-btn", ".xlc-dock-group-head"]) {
+        assert.equal(dockFonts[cls], "12px", `@container ≤300px 下 ${cls} 字号必须为 12px`);
+    }
+    assert.equal(navPillCoarse44, true, "粗指针/窄屏下设置导航条胶囊最小高度必须为 44px");
+    assert.equal(settingRowCoarse44, true, "粗指针/窄屏下开关行（label 热区）最小高度必须为 44px");
+    assert.equal(quickPillCoarse44, true, "粗指针下变量快速选项胶囊最小高度必须为 44px");
+    assert.equal(ctDelCoarse44, true, "粗指针下模板删除按钮最小高度必须为 44px");
+    assert.equal(varbtnCoarse44, true, "粗指针下变量按钮最小高度必须为 44px");
+    assert.ok(!css.includes(":has("), "不得引入 :has(");
+
+    // 开关是 label 包裹的 input，静态扫描允许其视觉尺寸；锁住构造源码，避免以后变成孤立 40×24 点击目标。
+    const settingsSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "settings-dialog.ts"), "utf8");
+    assert.match(settingsSrc, /function buildSwitchRow[\s\S]*?const row = document\.createElement\("label"\);[\s\S]*?row\.className = "xlc-setting-row";[\s\S]*?box\.className = "xlc-switch";/);
+});
+
+function systemChrome() {
+    return [
+        process.env.CHROME_PATH,
+        "C:\\Program Files\\Google\\Chrome\\Application\\chrome.exe",
+        "C:\\Program Files (x86)\\Google\\Chrome\\Application\\chrome.exe",
+        process.env.LOCALAPPDATA ? path.join(process.env.LOCALAPPDATA, "Google", "Chrome", "Application", "chrome.exe") : "",
+        "/Applications/Google Chrome.app/Contents/MacOS/Google Chrome",
+        "/usr/bin/google-chrome",
+        "/usr/bin/google-chrome-stable",
+    ].filter(Boolean).find((candidate) => fs.existsSync(candidate));
+}
+
+function fixture() {
+    const nav = ["库配置", "个人词库", "AI 模型", "偏好设置", "搜索配置"].map((label) => `<button type="button" class="xlc-settings-nav-pill">${label}</button>`).join("");
+    return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style>
+<style>html,body{margin:0;width:100%;background:var(--xlc-canvas)}body{padding:8px;box-sizing:border-box}.q02-wrap{max-width:374px;margin:0 auto}</style></head>
+<body class="b3-theme-light"><div class="q02-wrap">
+  <div class="xlc-settings">
+    <div class="xlc-settings-nav-bar" role="tablist">${nav}</div>
+    <label class="xlc-setting-row"><span class="xlc-setting-text">启用剪贴板匹配</span><input type="checkbox" class="xlc-switch" checked></label>
+    <div class="xlc-ct-row"><input class="b3-text-field xlc-ct-name" value="缩写"><input class="b3-text-field xlc-ct-prompt" value="提示"><button type="button" class="b3-button xlc-btn-ghost xlc-ct-del">删除</button></div>
+    <div class="xlc-varform">
+      <div class="xlc-varform-quick-options"><button type="button" class="xlc-quick-option-pill">今天</button><button type="button" class="xlc-quick-option-pill">本周</button></div>
+      <div class="xlc-varform-multi-options"><button type="button" class="xlc-multi-option-pill">项目 A</button><button type="button" class="xlc-multi-option-pill">项目 B</button></div>
+      <button type="button" class="xlc-varbtn">插入变量</button>
+    </div>
+  </div>
+  <div style="width:280px;height:220px;margin-top:8px"><div class="xlc-dock" style="height:100%">
+    <div class="xlc-dock-head"><div class="xlc-dock-title"><strong>小驴常用</strong></div></div>
+    <div class="xlc-dock-search"><input class="xlc-dock-search-input" placeholder="搜索常用语"><button type="button" class="xlc-dock-clear" aria-label="清空">×</button></div>
+    <div class="xlc-dock-chips"><button type="button" class="xlc-dock-chip xlc-dock-chip--active">全部</button><button type="button" class="xlc-dock-chip">常用</button></div>
+    <div class="xlc-dock-list"><div class="xlc-dock-group-head">今天</div>
+      <div class="xlc-dock-row"><div class="xlc-dock-row-main"><div class="xlc-dock-row-title">示例条目</div></div>
+        <div class="xlc-dock-row-actions"><button type="button" class="xlc-dock-act-btn" aria-label="插入">＋</button></div></div>
+    </div>
+  </div></div>
+</div></body></html>`;
+}
+
+test("390×844 真实 Chrome：设置导航胶囊/开关行/变量选项/删除按钮 ≥44px，窄容器 Dock 文字 ≥12px，桌面不膨胀", {timeout: 90_000}, async (t) => {
+    const chrome = systemChrome();
+    if (!chrome) {
+        if (process.env.CI) assert.fail("CI 环境缺少系统 Chrome，无法执行 Q-02 390 触控与字号回归");
+        t.skip("本机未安装系统 Chrome，跳过 390 Q-02 回归");
+        return;
+    }
+    const browser = await chromium.launch({channel: "chrome", headless: true});
+    try {
+        // 390×844 移动宿主（触控 + isMobile）：校验真实计算尺寸与字号。
+        const phoneContext = await browser.newContext({
+            viewport: {width: 390, height: 844},
+            isMobile: true,
+            hasTouch: true,
+            deviceScaleFactor: 2,
+            userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
+        });
+        const phonePage = await phoneContext.newPage();
+        await phonePage.setContent(fixture(), {waitUntil: "load"});
+        await phonePage.waitForTimeout(150);
+        const phone = await phonePage.evaluate(() => {
+            const metrics = (sel) => Array.from(document.querySelectorAll(sel)).map((el) => {
+                const cs = getComputedStyle(el);
+                const rect = el.getBoundingClientRect();
+                return {fs: parseFloat(cs.fontSize), w: Math.round(rect.width * 10) / 10, h: Math.round(rect.height * 10) / 10};
+            });
+            return {
+                coarse: matchMedia("(pointer: coarse)").matches,
+                navPills: metrics(".xlc-settings-nav-bar .xlc-settings-nav-pill"),
+                settingRow: metrics(".xlc-setting-row"),
+                switchInput: metrics(".xlc-switch"),
+                ctDel: metrics(".xlc-ct-del"),
+                quickPills: metrics(".xlc-varform-quick-options .xlc-quick-option-pill"),
+                multiPills: metrics(".xlc-varform-multi-options .xlc-multi-option-pill"),
+                varbtn: metrics(".xlc-varbtn"),
+                dockChips: metrics(".xlc-dock .xlc-dock-chip"),
+                dockActBtns: metrics(".xlc-dock .xlc-dock-act-btn"),
+                dockGroupHeads: metrics(".xlc-dock .xlc-dock-group-head"),
+                docOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+            };
+        });
+        t.diagnostic(`390 计算：coarse=${phone.coarse} nav=${JSON.stringify(phone.navPills[0])} row=${JSON.stringify(phone.settingRow[0])} ctDel=${JSON.stringify(phone.ctDel[0])} quick=${JSON.stringify(phone.quickPills[0])} dockChip=${JSON.stringify(phone.dockChips[0])}`);
+        assert.equal(phone.coarse, true, "390 触控上下文应命中 (pointer: coarse)");
+        assert.ok(phone.navPills.length > 0, "夹具应包含设置导航胶囊");
+        for (const item of phone.navPills) {
+            assert.ok(item.h >= 44, `设置导航胶囊高度应 ≥44px，实际 ${item.h}px`);
+            assert.ok(item.fs >= 12, `设置导航胶囊字号应 ≥12px，实际 ${item.fs}px`);
+        }
+        assert.ok(phone.settingRow.length === 1 && phone.settingRow[0].h >= 44, `开关行 label 热区高度应 ≥44px，实际 ${JSON.stringify(phone.settingRow)}`);
+        for (const [label, items] of [["模板删除按钮", phone.ctDel], ["变量快速选项", phone.quickPills], ["变量多选选项", phone.multiPills], ["变量按钮", phone.varbtn]]) {
+            assert.ok(items.length > 0, `夹具应包含${label}`);
+            for (const item of items) assert.ok(item.h >= 44, `${label}高度应 ≥44px，实际 ${item.h}px`);
+        }
+        for (const [label, items] of [["Dock 筛选 chip", phone.dockChips], ["Dock 行操作按钮", phone.dockActBtns], ["Dock 分组标题", phone.dockGroupHeads]]) {
+            assert.ok(items.length > 0, `夹具应包含${label}`);
+            for (const item of items) assert.ok(item.fs >= 12, `${label}在 ≤300px 容器内字号应 ≥12px，实际 ${item.fs}px`);
+        }
+        assert.equal(phone.docOverflow, false, "390 页面不得横向溢出");
+        await phoneContext.close();
+
+        // 1440×900 桌面：移动规则不生效，导航胶囊与 Dock 基础层保持原尺寸（不膨胀）。
+        const deskContext = await browser.newContext({viewport: {width: 1440, height: 900}});
+        const deskPage = await deskContext.newPage();
+        await deskPage.setContent(fixture(), {waitUntil: "load"});
+        await deskPage.waitForTimeout(150);
+        const desk = await deskPage.evaluate(() => {
+            const nav = document.querySelector(".xlc-settings-nav-pill");
+            const chip = document.querySelector(".xlc-dock .xlc-dock-chip");
+            return {
+                coarse: matchMedia("(pointer: coarse)").matches,
+                navH: Math.round(nav.getBoundingClientRect().height * 10) / 10,
+                chipFs: parseFloat(getComputedStyle(chip).fontSize),
+                docOverflow: document.documentElement.scrollWidth > document.documentElement.clientWidth + 1,
+            };
+        });
+        t.diagnostic(`1440 计算：coarse=${desk.coarse} navH=${desk.navH} chipFs=${desk.chipFs}`);
+        assert.equal(desk.coarse, false, "桌面上下文不应命中 coarse");
+        assert.ok(desk.navH < 44, `桌面设置导航胶囊不应被移动 44px 规则膨胀，实际 ${desk.navH}px`);
+        assert.equal(desk.docOverflow, false, "1440 页面不得横向溢出");
+        await deskContext.close();
+    } finally {
+        await browser.close();
+    }
+});

@@ -3408,7 +3408,7 @@
     transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
 
     @media (pointer: coarse), (max-width: 680px) {
-      min-height: 36px;
+      min-height: 44px;
       padding: 0 var(--xlc-space-4);
       display: inline-flex;
       align-items: center;
@@ -6131,7 +6131,7 @@
 
     .xlc-varform-quick-options .xlc-quick-option-pill,
     .xlc-varform-multi-options .xlc-multi-option-pill {
-      min-height: 38px !important;
+      min-height: 44px !important;
       padding: 6px 14px !important;
       font-size: 14px !important;
     }
@@ -7085,7 +7085,7 @@
 
     .xlc-varform-quick-options .xlc-quick-option-pill,
     .xlc-varform-multi-options .xlc-multi-option-pill {
-      min-height: 38px;
+      min-height: 44px;
       padding: 6px 14px;
       font-size: 14px;
     }
@@ -7108,11 +7108,11 @@
   }
 
   .xlc-varbtn {
-    min-height: 28px;
+    min-height: 44px;
     padding: var(--xlc-space-1) var(--xlc-space-3);
   }
 
-  .xlc-ct-del { min-height: 32px; }
+  .xlc-ct-del { min-height: 44px; }
 }
 
 // ---------- 空格键极速大卡片预览（G21 / ADR 0073）：与右侧窄栏互补，长文/长代码阅读 ----------
@@ -8837,10 +8837,10 @@
         pointer-events: auto;
       }
       .xlc-dock-act-btn {
-        width: 40px !important;
-        height: 40px !important;
-        min-width: 40px !important;
-        min-height: 40px !important;
+        width: 44px !important;
+        height: 44px !important;
+        min-width: 44px !important;
+        min-height: 44px !important;
         touch-action: manipulation;
       }
     }
@@ -9038,25 +9038,26 @@
       padding: 0 var(--xlc-space-2) 4px;
       gap: 3px;
     }
-    .xlc-dock-chip {
+    // 容器规则需覆盖基础嵌套选择器（.xlc-dock-chips/.xlc-dock-row 的 3 类特异性），否则 10/11px 基线会赢。
+    .xlc-dock-chips .xlc-dock-chip {
       padding: 1px 6px;
-      font-size: 10px;
+      font-size: 12px;
     }
     .xlc-dock-row {
       padding: 4px 6px;
       gap: 4px;
       margin-bottom: 2px;
     }
-    .xlc-dock-act-btn {
+    .xlc-dock-row .xlc-dock-act-btn {
       width: 20px;
       height: 20px;
       min-width: 20px;
       min-height: 20px;
-      font-size: 10px;
+      font-size: 12px;
     }
     .xlc-dock-group-head {
       padding: 4px 6px;
-      font-size: 10px;
+      font-size: 12px;
     }
   }
 }
@@ -11855,6 +11856,11 @@
   }
 
   .xlc-settings-nav-bar .xlc-settings-nav-pill {
+    min-height: 44px;
+  }
+
+  // 开关行整行是 label（buildSwitchRow），点击整行切换；行高补到 44 保证粗指针热区。
+  .xlc-setting-row {
     min-height: 44px;
   }
 
