@@ -113,6 +113,8 @@ module.exports = (env, argv) => {
                 new (require(require.resolve("minimizer-webpack-plugin", {
                     paths: [require.resolve("webpack/lib/config/defaults")],
                 })))({
+                    // topic#149：共享 lv-kit 由 public/ 原字节随包发布（8 仓同哈希）；不得被 Terser 重压缩改哈希。
+                    exclude: /^lv-kit-.*\.js$/,
                     terserOptions: {
                         compress: {
                             passes: 2,
