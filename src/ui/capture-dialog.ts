@@ -105,7 +105,9 @@ export function openCaptureFormDialog(
         title: t("newItem"),
         content: "",
         width: isMobileModal ? "100vw" : "min(620px, 92vw)",
-        height: isMobileModal ? "100dvh" : "min(860px, 92vh)",
+        // 常用-12：桌面高度由内容驱动（原写死 min(860px, 92vh) 在 1440×900 下留 ~180px 空白）；
+        // 长内容由 tokens-r187 的 .xlc-capture-host max-height:calc(100dvh - 24px) + body 内部滚动兜底。
+        height: isMobileModal ? "100dvh" : "auto",
         destroyCallback: () => {
             saveDraftIfNeeded();
             closed = true;
