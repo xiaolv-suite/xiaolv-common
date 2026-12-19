@@ -26,10 +26,15 @@ export function applyLexiconModalLayer(
     options: {idPrefix?: string; onDismiss: () => void},
 ): () => void {
     const host: any = typeof window !== "undefined" ? (window as any).siyuan : null;
-    const z = resolveLexiconModalZIndex(host?.zIndex);
+    const prevHostZIndex: unknown = host && typeof host === "object" ? host.zIndex : undefined;
+    const z = resolveLexiconModalZIndex(prevHostZIndex);
     overlay.style.zIndex = String(z);
+    let hostZIndexRaised = false;
     try {
-        if (host && typeof host === "object" && !(Number(host.zIndex) >= z)) host.zIndex = z;
+        if (host && typeof host === "object" && !(Number(host.zIndex) >= z)) {
+            host.zIndex = z;
+            hostZIndexRaised = true;
+        }
     } catch { /* 宿主对象只读时仅使用已计算的内联层级 */ }
     let released = false;
     const id = `${options.idPrefix || "xlc-lexicon-modal"}-${Date.now()}-${Math.random().toString(36).slice(2, 6)}`;
@@ -46,5 +51,13 @@ export function applyLexiconModalLayer(
         if (released) return;
         released = true;
         unregister();
+        // 常用-2（doc#195）：关闭时归还打开前记录的宿主 zIndex，避免单向抬升导致后续原生 Dialog/通知层级漂移；
+        // 若打开期间外部已继续抬高宿主 zIndex（与本次写入值不同），保持外部更高值不向下覆盖。
+        try {
+            if (hostZIndexRaised && host && typeof host === "object" && Number(host.zIndex) === z) {
+                if (prevHostZIndex === undefined) delete host.zIndex;
+                else host.zIndex = prevHostZIndex;
+            }
+        } catch { /* 宿主只读时忽略 */ }
     };
 }

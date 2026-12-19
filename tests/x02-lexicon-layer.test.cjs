@@ -107,12 +107,14 @@ test("X-02 浏览器行为：动态层级、Esc 仅关栈顶、关闭释放栈�
             window.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
             const closedAfterEsc = document.querySelectorAll(".xlc-lexicon-modal").length === 0;
             const stackAfterClose = stackSnapshot();
+            const hostZAfterClose = window.siyuan.zIndex;
             const focusBack = document.activeElement === trigger;
             window.dispatchEvent(new KeyboardEvent("keydown", {key: "Escape", bubbles: true}));
-            return {z, hostZ, stackAfterOpen, closed, closedAfterEsc, stackAfterClose, focusBack, parentDismissed, closedCount: closed};
+            return {z, hostZ, hostZAfterClose, stackAfterOpen, closed, closedAfterEsc, stackAfterClose, focusBack, parentDismissed, closedCount: closed};
         });
         assert.equal(result.z, "1306", "overlay 必须按宿主 zIndex 动态写入 1306");
         assert.equal(result.hostZ, 1306, "打开词库模态时应预留宿主 zIndex 给后续原生对话框");
+        assert.equal(result.hostZAfterClose, 1305, "关闭词库模态后必须把宿主 zIndex 恢复为打开前值 1305（常用-2）");
         assert.equal(result.stackAfterOpen.includes("x02-parent-panel"), true);
         assert.equal(result.closedAfterEsc, true, "Esc 应关闭词库模态");
         assert.equal(result.closedCount, 1, "关闭回调只触发一次");

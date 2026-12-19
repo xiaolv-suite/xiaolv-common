@@ -3684,6 +3684,47 @@
 
 .xlc-setup-create-status:empty { display: none; }
 
+/* 常用-3（doc#195）：首次「选择常用内容库」弹窗底部贴底裁切修复。
+   - 滚动区底部留安全间距；底部动作条 sticky 粘底（不透明背景 + 顶边阴影提示还有可滚动内容）；
+   - 桌面 1440×900 收紧纵向间距，使首屏完整容纳全部内容，不再出现圆角底边半截按钮。 */
+.b3-dialog__container.xlc-form-host.xlc-setup-root-host {
+  // 需带 .xlc-form-host 与子组合器：压过 tokens 里 :is(roots).b3-dialog__container > body 的表单内边距。
+  > :is(.b3-dialog__body, .b3-dialog__content) {
+    padding-bottom: var(--xlc-space-3);
+  }
+
+  .xlc-form.xlc-setup .xlc-form-actions {
+    position: sticky;
+    bottom: 0;
+    z-index: 4;
+    margin-top: var(--xlc-space-0);
+    padding-top: var(--xlc-space-3);
+    padding-bottom: max(var(--xlc-space-2), env(safe-area-inset-bottom, 0px));
+    background: var(--xlc-surface);
+    border-top: 1px solid var(--xlc-line);
+    box-shadow: 0 -8px 12px -10px color-mix(in srgb, var(--xlc-ink) 50%, transparent);
+  }
+}
+
+@media (min-width: 621px) {
+  .b3-dialog__container.xlc-form-host.xlc-setup-root-host {
+    > :is(.b3-dialog__body, .b3-dialog__content) {
+      padding-top: var(--xlc-space-2);
+      padding-bottom: var(--xlc-space-2);
+    }
+
+    .xlc-form.xlc-setup {
+      gap: var(--xlc-space-2);
+      padding-bottom: 0;
+    }
+
+    .xlc-form.xlc-setup .xlc-setup-quickstart {
+      padding-top: var(--xlc-space-2);
+      padding-bottom: var(--xlc-space-2);
+    }
+  }
+}
+
 @media (max-width: 520px) {
   .xlc-template-import-row { flex-direction: column; align-items: stretch; }
 }
@@ -8899,7 +8940,31 @@
     }
 
     @media (hover: none), (pointer: coarse) {
+      // 常用-1（doc#195）：粗指针下 44px 动作钮不再绝对定位浮在行内压住标题/别名——
+      // 行改为上下两行（标题/别名整行 + 底部独立动作行），5 个动作全部可达且互不重叠；
+      // 细指针桌面（1440）保持 28px 紧凑行不变。
+      & {
+        flex-wrap: wrap;
+        align-items: flex-start;
+        min-height: 64px;
+        padding-bottom: 6px;
+      }
+      .xlc-dock-row-title-wrap {
+        flex: 1 1 0;
+        min-width: 0;
+      }
       .xlc-dock-row-actions {
+        position: static;
+        transform: none;
+        order: 3;
+        flex: 1 1 100%;
+        width: 100%;
+        justify-content: flex-end;
+        flex-wrap: wrap;
+        padding-left: 0;
+        background: transparent;
+        backdrop-filter: none;
+        border-radius: 0;
         opacity: 0.95;
         pointer-events: auto;
       }
