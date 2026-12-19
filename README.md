@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.28** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.29** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,8 +26,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.28 · 共享底座瘦身同步与 i18n 别名副本去重）
+## 🚀 本次更新要点（v2026.12.29 · Q 波体验修复：X 系列收口、层级令牌与 44px 触控）
 
+> 承接 `v2026.12.28`。本版聚焦 Q 波体验修复与 X 系列功能收口：X-01 范围语法闭环、X-02 词库模态动态层级、X-06 回执编辑动作；Q-01 预览/门户/搜索动态层级收敛 1349 上限；Q-02 移动端 <12px 字号清零与 44px 触控底座；无损重压 PNG 回补发布包余量；不改用户 Markdown 与预算配置。
+
+### 2026.12.29 本版要点
+
+- **X 系列收口**：X-01 范围语法闭环、X-02 词库模态动态层级、X-06 回执编辑动作（复测 1847 tests）。
+- **Q-01 层级令牌**：预览/门户/搜索动态层级收敛 1349 上限并改用层级助手。
+- **Q-02 移动端**：<12px 字号清零；开关等触控目标经 `::before` 抬到 44px 热区。
+- **产物瘦身**：无损重压预览/图标/赞助卡 PNG，发布包 zip 补回余量。
+- **共享底座**：lv-kit Wave1 K-03~K-06 同步；新增只读 Linux zip preflight 工作流。
+- **验证**：`check`、`test`、`build`、`check:budget`、`check:package`、`check:changelog`、`scan` 见发版记录。
+
+## 🚀 上一版要点（v2026.12.28 · 共享底座瘦身同步与 i18n 别名副本去重）
 > 承接 `v2026.12.22`。本版不新增功能：同步共享 lv-kit 的 K-01 通知套件瘦身与 K-02 罗盘 `lv-kit-capture.js` 懒分包交付，移除打包时重复的 i18n 下划线别名副本（`zh_CN`/`en_US`，包体减小约 41.6 KB）；不改用户 Markdown 与预算配置，阶段 1 项按 cut line 顺延。
 
 ### 2026.12.28 本版要点

@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.28** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.29** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,8 +23,20 @@
 
 ---
 
-## 🚀 What's New in v2026.12.28 (Shared Base Slimming Sync & i18n Alias Dedupe)
+## 🚀 What's New in v2026.12.29 (Q-Wave UX Fixes: X-Series Close-out, Layer Tokens & 44px Touch)
 
+> Follows `v2026.12.28`. This release focuses on Q-wave UX fixes and X-series close-out: X-01 range-syntax completion, X-02 lexicon modal dynamic layers, X-06 receipt edit actions; Q-01 preview/portal/search dynamic layers capped at 1349 with layer helpers; Q-02 mobile sub-12px fonts cleared and 44px touch floors (switch hit area via `::before`); lossless PNG recompression restores zip headroom. User Markdown and budget configs stay unchanged.
+
+### Highlights in v2026.12.29
+
+- **X-series close-out**: X-01 range syntax, X-02 lexicon modal layers, X-06 receipt edit actions (retested across 1847 tests).
+- **Q-01 layer tokens**: preview/portal/search dynamic layers capped at 1349 via layer helpers.
+- **Q-02 mobile**: sub-12px fonts cleared; switch and other touch targets reach the 44px floor via `::before`.
+- **Artifact slimming**: lossless recompression of preview/icon/sponsor-card PNGs restores zip headroom.
+- **Shared base**: lv-kit Wave1 K-03~K-06 sync; new read-only Linux zip preflight workflow.
+- **Verification**: `check`, `test`, `build`, `check:budget`, `check:package`, `check:changelog`, `scan` per release record.
+
+## 🚀 Previous Release · v2026.12.28 (Shared Base Slimming Sync & i18n Alias Dedupe)
 > Follows `v2026.12.22`. No new features: syncs the shared lv-kit K-01 notice-kit zero-behavior slimming and K-02 Compass `lv-kit-capture.js` lazy chunk (backup/restore moved into `lv-kit-vault.js`), and removes duplicate underscore i18n alias copies (`zh_CN`/`en_US`, about 41.6 KB saved). User Markdown and budget configs stay unchanged; Stage 1 items are deferred by the cut line.
 
 ### Highlights in v2026.12.28
