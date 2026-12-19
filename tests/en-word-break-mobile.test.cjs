@@ -71,58 +71,72 @@ test("常用-10 真实计算：390 宽 en 单词不折断、长 URL 不横向溢
         await page.setContent(fixture, {waitUntil: "load"});
         await page.waitForTimeout(100);
         const metrics = await page.evaluate(() => {
-            const rectsOf = id => {
-                const el = document.getElementById(id);
+            const lineTopsOf = (node, start, end) => {
                 const range = document.createRange();
-                const node = el.firstChild;
-                const words = el.textContent.split(/\s+/);
-                let offset = 0;
-                const lines = [];
-                for (const word of words) {
-                    const start = el.textContent.indexOf(word, offset);
-                    if (start < 0) continue;
-                    range.setStart(node, start);
-                    range.setEnd(node, start + word.length);
-                    const rect = range.getBoundingClientRect();
-                    lines.push({text: word, top: Math.round(rect.top), left: Math.round(rect.left), right: Math.round(rect.right), width: Math.round(rect.width)});
-                    offset = start + word.length;
+                range.setStart(node, start);
+                range.setEnd(node, end);
+                const tops = new Set();
+                for (const rect of Array.from(range.getClientRects())) {
+                    if (rect.width > 0.01 && rect.height > 0.01) tops.add(Math.round(rect.top * 2) / 2);
                 }
-                return {lines, style: getComputedStyle(el), container: el.getBoundingClientRect()};
+                return Array.from(tops);
             };
-            const en = rectsOf("en-sentence");
-            const url = rectsOf("long-url");
-            const zh = rectsOf("zh-sentence");
+            const measure = id => {
+                const el = document.getElementById(id);
+                const node = el.firstChild;
+                const text = el.textContent;
+                // 逐字符取行 top，得到真实视觉行集合（无空格长串也能数出换行数）。
+                const charTops = [];
+                for (let i = 0; i < text.length; i++) {
+                    if (/\s/.test(text[i])) continue;
+                    const rect = (() => {
+                        const range = document.createRange();
+                        range.setStart(node, i);
+                        range.setEnd(node, i + 1);
+                        return range.getBoundingClientRect();
+                    })();
+                    charTops.push({i, top: Math.round(rect.top * 2) / 2, left: Math.round(rect.left), right: Math.round(rect.right)});
+                }
+                return {el, node, text, charTops, style: getComputedStyle(el), box: el.getBoundingClientRect()};
+            };
+            const en = measure("en-sentence");
+            const words = [];
+            const re = /\S+/g;
+            let m;
+            while ((m = re.exec(en.text)) !== null) {
+                const tops = lineTopsOf(en.node, m.index, m.index + m[0].length);
+                const range = document.createRange();
+                range.setStart(en.node, m.index);
+                range.setEnd(en.node, m.index + m[0].length);
+                const box = range.getBoundingClientRect();
+                words.push({text: m[0], tops, left: Math.round(box.left), right: Math.round(box.right)});
+            }
+            const url = measure("long-url");
+            const zh = measure("zh-sentence");
             return {
-                enWords: en.lines,
+                containerRight: Math.round(en.box.right) + 1,
+                enWords: words,
+                enLineCount: new Set(en.charTops.map(c => c.top)).size,
                 enWordBreak: en.style.wordBreak,
                 enOverflowWrap: en.style.overflowWrap,
-                urlRects: url.lines,
-                urlBreaks: url.lines.length > 1,
-                urlFits: url.lines.every(line => line.right <= window.innerWidth + 1 && line.left >= -1),
-                zhLines: zh.lines.map(line => line.top),
+                urlLineCount: new Set(url.charTops.map(c => c.top)).size,
+                urlFits: url.charTops.every(c => c.right <= Math.round(window.innerWidth) + 1 && c.left >= -1),
+                urlMaxRight: Math.max(...url.charTops.map(c => c.right)),
+                zhLineCount: new Set(zh.charTops.map(c => c.top)).size,
                 docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
             };
         });
         assert.equal(metrics.enWordBreak, "normal", "word-break should be normal at <=600px");
         assert.equal(metrics.enOverflowWrap, "anywhere", "overflow-wrap:anywhere remains as long-string fallback");
-        // 英文单词内部绝不拆行：每个单词的 rect 宽高应等于单词自身宽度且每个 top 对应整词
+        // 英文单词内部绝不拆行：每个单词的所有字符必须落在同一视觉行（tops 只有 1 个）。
         for (const word of metrics.enWords) {
-            assert.ok(word.width > 0, `word ${word.text} should have measurable width`);
+            assert.equal(word.tops.length, 1, `word "${word.text}" was split mid-word across lines: ${JSON.stringify(word.tops)}`);
+            assert.ok(word.right <= metrics.containerRight + 1, `word "${word.text}" overflows container right edge (${word.right} > ${metrics.containerRight})`);
         }
-        // 断点只能在单词边界：任意相邻单词若在不同行，前一词 right 不应超过后一词 left 的下一行或容器右侧
-        const containerRight = 390 - 8 - 12 + 1;
-        for (const word of metrics.enWords) {
-            assert.ok(word.right <= containerRight + 1, `word "${word.text}" overflows container right edge (${word.right} > ${containerRight})`);
-        }
-        // 单词自身不应被拆开：同一单词的宽度应小于整句宽度，且换行时不在单词中间出现额外行
-        const enTopLines = [...new Set(metrics.enWords.map(word => word.top))];
-        assert.ok(enTopLines.length >= 2, "English sentence should wrap across lines at 390px");
-        for (const word of metrics.enWords) {
-            assert.ok(word.width < 374 - 24, `word "${word.text}" must not be split across lines`);
-        }
-        assert.equal(metrics.urlBreaks, true, "long URL without spaces must still wrap");
-        assert.equal(metrics.urlFits, true, "wrapped URL must stay inside the 390px viewport");
-        assert.ok(metrics.zhLines.length > 1, "Chinese sentence still wraps normally");
+        assert.ok(metrics.enLineCount >= 2, `English sentence should wrap across lines at 390px, got ${metrics.enLineCount}`);
+        assert.ok(metrics.urlLineCount > 1, `long URL without spaces must still wrap, got ${metrics.urlLineCount} line(s)`);
+        assert.equal(metrics.urlFits, true, `wrapped URL must stay inside the 390px viewport (maxRight=${metrics.urlMaxRight})`);
+        assert.ok(metrics.zhLineCount > 1, `Chinese sentence still wraps normally, got ${metrics.zhLineCount}`);
         assert.equal(metrics.docOverflow, false, "no horizontal overflow at 390px");
     } finally {
         await browser.close();
