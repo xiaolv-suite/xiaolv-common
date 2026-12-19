@@ -8038,6 +8038,62 @@
   .xlc-discovery-row-side .xlc-badge { max-width: 76px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
 }
 
+/* 常用-11：390 手机首屏——筛选 5 个控件收 2 行（3 下拉 + 2 输入），头部/提示收紧，
+   发现弹窗首屏可完整看到 ≥2 个候选。所有控件保持 ≥44px 触控热区，5 个筛选控件全部可达。 */
+@media (max-width: 620px) {
+  .b3-dialog__container.xlc-discovery-host .xlc-discovery {
+    .xlc-discovery-head {
+      gap: var(--xlc-space-2);
+      padding-bottom: var(--xlc-space-1);
+    }
+    .xlc-discovery-heading .xlc-form-title {
+      font-size: var(--xlc-font-xl);
+      line-height: var(--xlc-line-heading);
+      margin-bottom: var(--xlc-space-1);
+    }
+    .xlc-discovery-scope-row { gap: var(--xlc-space-1) var(--xlc-space-2); }
+    .xlc-discovery-scope { flex: 1 1 0; min-width: 0; }
+    // 手机首屏优先露出候选：两项设置的说明文案在窄屏收起（控件与标签态、选项文案仍完整可操作）。
+    .xlc-discovery-mode-row > .xlc-form-hint,
+    .xlc-discovery-category-settings > .xlc-form-hint { display: none; }
+    .xlc-discovery-notice {
+      padding: var(--xlc-space-1-5, 6px) var(--xlc-space-3);
+      line-height: 1.4;
+    }
+    .xlc-discovery-filters {
+      display: grid;
+      grid-template-columns: repeat(6, minmax(0, 1fr));
+      gap: var(--xlc-space-2);
+      align-items: center;
+    }
+    .xlc-discovery-filters > .xlc-form-label { display: none; }
+    .xlc-discovery-filters .b3-select {
+      grid-column: span 2;
+      flex: none;
+      width: 100%;
+      min-width: 0;
+    }
+    .xlc-discovery-filters .b3-text-field {
+      grid-column: span 3;
+      flex: none;
+      width: 100%;
+      min-width: 0;
+      text-overflow: ellipsis;
+    }
+    .xlc-discovery-content { grid-template-columns: minmax(0, 1fr); }
+    .xlc-discovery-content > :is(.xlc-discovery-list, .xlc-discovery-preview) { min-width: 0; }
+    .xlc-discovery-filters .xlc-discovery-tag-facets { grid-column: 1 / -1; }
+    .xlc-discovery-filters > .b3-button {
+      grid-column: span 3;
+      width: 100%;
+      min-width: 0;
+      justify-content: center;
+      padding-right: var(--xlc-space-2);
+      padding-left: var(--xlc-space-2);
+    }
+  }
+}
+
 // ---------- 批量多选管理栏（G30 / ADR 0082）----------
 .xlc-batch-bar {
   display: flex;
