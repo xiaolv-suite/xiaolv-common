@@ -33,22 +33,51 @@ function contextOf(rule) {
 const css = compileCss();
 const ast = postcss.parse(css);
 
-test("Q-02 静态：移动/窄屏/容器查询内无 <12px 字号声明", () => {
+/* 常用-09：字号地板门禁全量版——编译后 CSS 的基线规则/非媒体块/组件 partial 也一律纳入；
+   如需保留 10px 角标必须写入显式白名单并写明理由（当前 0 条）。 */
+const SUB12_FONT_WHITELIST = new Map([
+    // key = `${selector} { font-size: ${decl.value} } @ ${ctx.join(" | ")}` -> reason
+]);
+
+test("Q-02 静态：全仓任何位置（含基线/非媒体块）无 <12px 字号声明（显式白名单除外）", () => {
     const hits = [];
+    const whitelisted = [];
     ast.walkRules((rule) => {
         const ctx = contextOf(rule);
-        const isNarrow = ctx.some((entry) => /^@(media|container)/.test(entry)
-            && /max-width:\s*(\d+)px/.test(entry)
-            && Number(/max-width:\s*(\d+)px/.exec(entry)[1]) <= 768);
-        if (!isNarrow) return;
         rule.walkDecls("font-size", (decl) => {
             const px = /^(\d+(?:\.\d+)?)px$/.exec(decl.value.trim());
-            if (px && Number(px[1]) < 12) {
-                hits.push(`${rule.selector.replace(/\s+/g, " ").trim()} { font-size: ${decl.value} } @ ${ctx.join(" | ")}`);
+            if (!px || Number(px[1]) >= 12) return;
+            const hit = `${rule.selector.replace(/\s+/g, " ").trim()} { font-size: ${decl.value} } @ ${ctx.join(" | ")}`;
+            if (SUB12_FONT_WHITELIST.has(hit)) {
+                whitelisted.push(hit);
+                return;
             }
+            hits.push(hit);
         });
     });
-    assert.deepEqual(hits, [], `移动/窄屏/容器查询内仍有 <12px 字号:\n${hits.join("\n")}`);
+    assert.deepEqual(hits, [], `全仓仍有未列入白名单的 <12px 字号:\n${hits.join("\n")}`);
+    for (const key of SUB12_FONT_WHITELIST.keys()) {
+        assert.ok(whitelisted.includes(key), `白名单条目已失效（不再命中），请清理: ${key}`);
+    }
+});
+
+test("Q-02 静态：SCSS 源文件与字号 token 不再写死 <12px（含 font 简写/--xlc-font-2xs）", () => {
+    const stylesDir = path.join(ROOT, "src", "styles");
+    const hits = [];
+    for (const file of fs.readdirSync(stylesDir).filter((name) => name.endsWith(".scss"))) {
+        const raw = fs.readFileSync(path.join(stylesDir, file), "utf8")
+            .replace(/\/\*[\s\S]*?\*\//g, "")
+            .replace(/\/\/[^\n]*/g, "");
+        for (const match of raw.matchAll(/(?:font-size\s*:\s*|font\s*:\s*[^;\n]*?)(\d+(?:\.\d+)?)px/g)) {
+            if (Number(match[1]) < 12) hits.push(`${file}: ${match[0].trim().slice(0, 80)}`);
+        }
+        for (const match of raw.matchAll(/--xlc-font-2xs\s*:\s*(\d+(?:\.\d+)?)px/g)) {
+            if (Number(match[1]) < 12) hits.push(`${file}: ${match[0]}`);
+        }
+    }
+    assert.deepEqual(hits, [], `src/styles SCSS 仍有写死的 <12px 字号:\n${hits.join("\n")}`);
+    const pillRule = /\.xlc-gm-pill-badge\s*\{[^}]*font-size:\s*12px;[^}]*\}/.exec(fs.readFileSync(path.join(stylesDir, "index.scss"), "utf8"));
+    assert.ok(pillRule, "常用-09：.xlc-gm-pill-badge 基线规则字号必须为 12px");
 });
 
 test("Q-02 静态：粗指针/无 hover 规则内交互控件 ≥44px", () => {

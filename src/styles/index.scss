@@ -305,7 +305,7 @@
         .xlc-clip-preview-box {
           max-height: 52px;
           overflow: hidden;
-          font-size: 11px;
+          font-size: 12px;
           line-height: 1.45;
           padding: 4px 6px;
         }
@@ -316,7 +316,7 @@
           gap: 4px;
 
           .xlc-clip-act-btn {
-            font-size: 10.5px !important;
+            font-size: 12px !important;
             height: 24px !important;
             min-height: 24px !important;
             padding: 0 4px !important;
@@ -335,13 +335,13 @@
         border-radius: 6px;
 
         .xlc-clip-item-text {
-          font-size: 11px;
+          font-size: 12px;
         }
 
         .xlc-clip-item-actions .xlc-clip-mini-btn {
           height: 20px !important;
           min-height: 20px !important;
-          font-size: 9.5px !important;
+          font-size: 12px !important;
           padding: 0 4px !important;
         }
       }
@@ -438,7 +438,7 @@
       border-radius: var(--xlc-radius-md, 8px);
       background-color: var(--xlc-lavender);
       border: 1px solid var(--xlc-line-strong);
-      font-size: 11.5px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface);
 
       .xlc-sample-banner-title {
@@ -586,7 +586,7 @@
       border: none;
       color: var(--b3-theme-on-surface);
       opacity: 0.6;
-      font-size: 11.5px;
+      font-size: 12px;
       min-height: 28px;
       padding: 3px 8px;
       border-radius: var(--b3-border-radius);
@@ -1203,7 +1203,7 @@
 
         .xlc-row-meta {
           margin-top: 0;
-          font-size: 11px;
+          font-size: 12px;
         }
       }
 
@@ -1218,7 +1218,7 @@
       align-items: center;
       gap: 4px;
       padding: 4px 10px;
-      font-size: 11px;
+      font-size: 12px;
       font-weight: var(--xlc-weight-semibold);
       color: var(--b3-theme-on-surface-light);
       background-color: var(--b3-theme-surface-lighter);
@@ -1247,7 +1247,7 @@
       justify-content: center;
       gap: 6px;
       padding: 12px 0 8px;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--xlc-muted);
       user-select: none;
       border-top: 1px dashed var(--xlc-line);
@@ -1484,7 +1484,7 @@
           height: 24px !important;
           min-height: 24px !important;
           padding: 0 6px !important;
-          font-size: 11px !important;
+          font-size: 12px !important;
           font-weight: 600;
           white-space: nowrap;
           border-radius: 4px;
@@ -1590,7 +1590,7 @@
       text-align: left;
 
       .xlc-starter-kits-title {
-        font-size: 11px;
+        font-size: 12px;
         font-weight: var(--xlc-weight-semibold);
         color: var(--b3-theme-primary);
         text-align: center;
@@ -1634,7 +1634,7 @@
         }
 
         .xlc-starter-kit-tagline {
-          font-size: 11px;
+          font-size: 12px;
           color: var(--b3-theme-on-surface-light);
           line-height: 1.3;
         }
@@ -1644,7 +1644,7 @@
           margin-top: 2px;
           min-height: 22px;
           padding: 0 8px;
-          font-size: 11px;
+          font-size: 12px;
         }
       }
     }
@@ -1715,7 +1715,7 @@
       }
 
       .xlc-clip-collapsed-arrow {
-        font-size: 10px;
+        font-size: 12px;
         opacity: 0.7;
       }
     }
@@ -1811,14 +1811,14 @@
         .xlc-badge--primary {
           background-color: var(--b3-theme-primary);
           color: var(--b3-theme-on-primary);
-          font-size: 10px;
+          font-size: 12px;
           font-weight: var(--xlc-weight-semibold, 600);
           padding: 1px 6px;
           border-radius: 999px;
         }
 
         .xlc-clip-time-badge {
-          font-size: 10px;
+          font-size: 12px;
           color: var(--xlc-muted);
           font-variant-numeric: tabular-nums;
         }
@@ -1846,7 +1846,7 @@
         gap: 4px;
 
         .xlc-clip-act-btn {
-          font-size: 11px !important;
+          font-size: 12px !important;
           padding: 3px 6px !important;
           height: 28px !important;
           min-height: 28px !important;
@@ -1862,7 +1862,7 @@
 
     // 历史列表
     .xlc-clip-history-head {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: var(--xlc-weight-semibold, 600);
       color: var(--xlc-muted);
       letter-spacing: 0.5px;
@@ -1896,12 +1896,12 @@
         display: flex;
         align-items: center;
         justify-content: space-between;
-        font-size: 10px;
+        font-size: 12px;
         color: var(--xlc-muted);
       }
 
       .xlc-clip-item-text {
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.4;
         color: var(--b3-theme-on-surface);
         overflow: hidden;
@@ -1918,7 +1918,7 @@
         opacity: 0.85;
 
         .xlc-clip-mini-btn {
-          font-size: 10px !important;
+          font-size: 12px !important;
           padding: 1px 6px !important;
           height: 22px !important;
           min-height: 22px !important;
@@ -1950,14 +1950,14 @@
       }
 
       .xlc-clip-empty-sub {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--xlc-muted);
         line-height: 1.4;
       }
 
       .xlc-clip-sync-btn {
         margin-top: 8px;
-        font-size: 11px;
+        font-size: 12px;
       }
     }
   }
@@ -2002,7 +2002,7 @@
         min-width: 24px;
         height: 24px;
         padding: 0 6px;
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1;
         border-radius: var(--xlc-radius-sm, 4px);
         color: var(--xlc-accent, var(--b3-theme-primary));
@@ -2067,7 +2067,7 @@
       }
 
       .xlc-cat-arrow {
-        font-size: 9px;
+        font-size: 12px;
         width: 12px;
         text-align: center;
         color: var(--xlc-muted);
@@ -2096,7 +2096,7 @@
       }
 
       .xlc-cat-node-count {
-        font-size: 10px;
+        font-size: 12px;
         padding: 1px 5px;
         border-radius: 999px;
         // 2026-11-21 走查修复：黑色 5% 硬编码在深色主题下 badge 近乎不可见，改随主题前景色混合
@@ -2157,7 +2157,7 @@
     .xlc-cat-empty-hint {
       padding: 16px 8px;
       text-align: center;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--xlc-muted);
       opacity: 0.7;
     }
@@ -2360,7 +2360,7 @@
     user-select: none;
 
     .xlc-group-head-tip {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: 500;
       letter-spacing: 0;
       opacity: 0.8;
@@ -2497,7 +2497,7 @@
     }
 
     .xlc-preview-card-pill {
-      font-size: 10px;
+      font-size: 12px;
       font-weight: var(--xlc-weight-bold);
       letter-spacing: 0.05em;
       padding: 1px 6px;
@@ -2600,7 +2600,7 @@
         border-bottom-left-radius: 0;
         padding: 0 6px;
         min-width: 20px;
-        font-size: 10px;
+        font-size: 12px;
         line-height: 1;
         opacity: 0.85;
 
@@ -2776,7 +2776,7 @@
     width: min(290px, calc(100% - 32px));
 
     .xlc-menu-sub {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface-light);
       opacity: 0.8;
       margin-top: 2px;
@@ -3877,7 +3877,7 @@
     align-items: center;
     padding: 1px 6px;
     border-radius: 4px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     line-height: 1.4;
 
@@ -4031,11 +4031,11 @@
       justify-content: flex-end;
       gap: 4px;
       margin-top: var(--xlc-space-2);
-      font-size: 11px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface-light);
 
       .xlc-heatmap-legend-label {
-        font-size: 10px;
+        font-size: 12px;
         opacity: 0.8;
       }
 
@@ -4190,7 +4190,7 @@
       .xlc-varform-profile-badge {
         display: inline-flex;
         align-items: center;
-        font-size: 10px;
+        font-size: 12px;
         line-height: 1.2;
         padding: 1px 5px;
         border-radius: var(--b3-border-radius);
@@ -4204,7 +4204,7 @@
 
       .xlc-varform-recent-chip {
         margin-left: auto;
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.2;
         padding: 1px 6px;
         border-radius: var(--xlc-radius-pill, 9999px);
@@ -4228,7 +4228,7 @@
         }
 
         .xlc-recent-prefix {
-          font-size: 10px;
+          font-size: 12px;
           opacity: 0.8;
         }
 
@@ -4882,7 +4882,7 @@
   .xlc-group-head {
     padding: 2px 6px !important;
     min-height: 22px !important;
-    font-size: 11px !important;
+    font-size: 12px !important;
     line-height: 1.2 !important;
     margin: 2px 0 1px !important;
   }
@@ -4986,7 +4986,7 @@
       gap: var(--xlc-space-1);
 
       .b3-button {
-        font-size: 11px;
+        font-size: 12px;
         min-height: 22px;
         padding: 0 6px;
       }
@@ -5048,7 +5048,7 @@
       width: 100% !important;
       max-width: 100% !important;
       min-width: 0 !important;
-      font-size: 10.5px !important;
+      font-size: 12px !important;
       line-height: 1.2 !important;
       display: flex !important;
       flex-wrap: nowrap !important;
@@ -5102,7 +5102,7 @@
         min-height: 24px !important;
         height: 24px !important;
         min-width: 24px !important;
-        font-size: 11px !important;
+        font-size: 12px !important;
         padding: 0 6px !important;
         border-radius: 4px !important;
         position: relative;
@@ -5367,7 +5367,7 @@
 
       .xlc-pill-text {
         display: inline-block;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: normal;
         color: var(--b3-theme-on-surface);
         padding-left: 4px;
@@ -5377,7 +5377,7 @@
     }
 
     .xlc-pill-shortcut {
-      font-size: 10px;
+      font-size: 12px;
       padding: 0 4px;
       border-radius: var(--b3-border-radius);
       background: color-mix(in srgb, var(--b3-theme-primary) 12%, transparent);
@@ -5431,7 +5431,7 @@
     border: 1px solid var(--b3-border-color);
 
     .xlc-paste-sep-chip {
-      font-size: 10px;
+      font-size: 12px;
       line-height: 1;
       padding: 2px 6px;
       border: none;
@@ -5468,7 +5468,7 @@
       background: var(--b3-theme-surface);
       border: 1px solid var(--b3-border-color);
       border-radius: var(--xlc-radius-pill, 9999px);
-      font-size: 11px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface);
       white-space: nowrap;
       flex-shrink: 0;
@@ -5504,7 +5504,7 @@
     gap: var(--xlc-space-1);
 
     .b3-button {
-      font-size: 11px;
+      font-size: 12px;
       min-height: 24px;
       padding: 0 8px;
     }
@@ -5524,7 +5524,7 @@
   width: 16px;
   height: 16px;
   min-width: 16px;
-  font-size: 10px;
+  font-size: 12px;
   font-family: var(--b3-font-family-code);
   font-weight: var(--xlc-weight-semibold);
   color: var(--b3-theme-primary);
@@ -5551,7 +5551,7 @@
     border: 1px solid transparent;
     background: color-mix(in srgb, var(--b3-theme-surface) 90%, var(--b3-border-color));
     color: var(--b3-theme-on-surface-light);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: var(--xlc-weight-medium);
     cursor: pointer;
     white-space: nowrap;
@@ -5594,7 +5594,7 @@
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1.2;
 
     .xlc-mini-hero-badge {
@@ -5609,7 +5609,7 @@
       border: none;
       background: transparent;
       color: var(--b3-theme-primary);
-      font-size: 11px;
+      font-size: 12px;
       font-weight: var(--xlc-weight-medium);
       cursor: pointer;
       padding: 0 2px;
@@ -5644,7 +5644,7 @@
     .xlc-mini-hero-text {
       flex: 1 1 auto;
       min-width: 0;
-      font-size: 11.5px;
+      font-size: 12px;
       line-height: 1.3;
       color: var(--b3-theme-on-surface);
       white-space: nowrap;
@@ -5654,7 +5654,7 @@
 
     .xlc-mini-hero-time {
       flex: 0 0 auto;
-      font-size: 10px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface-light);
       white-space: nowrap;
     }
@@ -5666,7 +5666,7 @@
       gap: 2px;
 
       .xlc-mini-hero-btn {
-        font-size: 10.5px;
+        font-size: 12px;
         line-height: 1;
         min-height: 20px;
         height: 20px;
@@ -5682,7 +5682,7 @@
   }
 
   .xlc-mini-hero-empty {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--b3-theme-on-surface-light);
     text-align: center;
     padding: 3px 0;
@@ -5710,7 +5710,7 @@
     border: 1px solid var(--b3-border-color);
     background: var(--b3-theme-surface);
     color: var(--b3-theme-on-surface-light);
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1;
     cursor: pointer;
     white-space: nowrap;
@@ -5756,7 +5756,7 @@
   .xlc-mini-chip {
     scroll-snap-align: start;
     flex-shrink: 0;
-    font-size: 11px;
+    font-size: 12px;
     line-height: 1;
     padding: 4px 8px;
     border-radius: var(--xlc-radius-pill, 9999px);
@@ -5822,7 +5822,7 @@
       gap: 4px;
 
       .xlc-mini-popover-badge {
-        font-size: 10px;
+        font-size: 12px;
         padding: 2px 7px;
         border-radius: var(--xlc-radius-pill, 9999px);
         background: color-mix(in srgb, var(--b3-theme-primary) 10%, transparent);
@@ -5862,7 +5862,7 @@
   .xlc-mini-popover-foot {
     border-top: 1px solid var(--b3-border-color);
     padding-top: 6px;
-    font-size: 10px;
+    font-size: 12px;
     color: var(--b3-theme-on-surface-light);
     display: flex;
     align-items: center;
@@ -6498,7 +6498,7 @@
         font-weight: var(--xlc-weight-semibold);
       }
       .xlc-top-chip-icon {
-        font-size: 11px;
+        font-size: 12px;
         color: var(--b3-theme-primary);
         opacity: 0.9;
       }
@@ -6681,7 +6681,7 @@
 
     .xlc-breadcrumb-sep {
       color: var(--b3-theme-on-surface-light);
-      font-size: 11px;
+      font-size: 12px;
     }
   }
 
@@ -7483,7 +7483,7 @@
   }
 
   .xlc-guide-demo-badge {
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--b3-theme-on-surface);
     margin-bottom: var(--xlc-space-1);
@@ -8205,7 +8205,7 @@
 
     .xlc-strategy-hint {
       margin-top: 6px;
-      font-size: 11px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface);
       opacity: 0.8;
       line-height: 1.4;
@@ -8255,7 +8255,7 @@
       .xlc-type-badge {
         display: inline-block;
         padding: 1px 6px;
-        font-size: 10px;
+        font-size: 12px;
         border-radius: 3px;
         background-color: var(--b3-theme-surface);
         border: 1px solid var(--b3-border-color);
@@ -8270,7 +8270,7 @@
       }
 
       .xlc-item-id {
-        font-size: 10px;
+        font-size: 12px;
         color: var(--b3-theme-on-surface);
         opacity: 0.6;
         font-family: monospace;
@@ -8280,7 +8280,7 @@
         display: inline-block;
         padding: 2px 6px;
         border-radius: 4px;
-        font-size: 11px;
+        font-size: 12px;
         font-weight: 500;
 
         &.xlc-status-identical { background: var(--xlc-success-soft); color: var(--xlc-success); }
@@ -8295,7 +8295,7 @@
         padding: 1px 4px;
         margin: 1px;
         border-radius: 3px;
-        font-size: 10px;
+        font-size: 12px;
         background: var(--b3-theme-surface);
         border: 1px solid var(--b3-border-color);
       }
@@ -8304,7 +8304,7 @@
         display: inline-block;
         padding: 2px 6px;
         border-radius: 4px;
-        font-size: 11px;
+        font-size: 12px;
 
         &.xlc-action-create { background: var(--xlc-success-soft); color: var(--xlc-success); font-weight: var(--xlc-weight-semibold); }
         &.xlc-action-update { background: var(--xlc-lavender); color: var(--xlc-accent-text); font-weight: var(--xlc-weight-semibold); }
@@ -8432,7 +8432,7 @@
   }
 
   .lv-dialog-title-pill {
-    font-size: 10px;
+    font-size: 12px;
     padding: 1px 6px;
     border-radius: var(--xlc-radius-pill, 9999px);
     background-color: var(--lv-brand-soft);
@@ -8676,7 +8676,7 @@
       background: var(--xlc-soft);
       color: var(--xlc-muted);
       border-radius: 50%;
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1;
       cursor: pointer;
       display: inline-flex;
@@ -8697,7 +8697,7 @@
     .xlc-dock-chip {
       padding: 2px 8px;
       border-radius: var(--xlc-radius-pill);
-      font-size: 11px;
+      font-size: 12px;
       border: 1px solid var(--xlc-line);
       background: var(--xlc-surface);
       color: var(--xlc-muted);
@@ -8719,7 +8719,7 @@
 
   .xlc-dock-status {
     padding: 0 var(--xlc-space-3) var(--xlc-space-1);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--xlc-muted);
     flex-shrink: 0;
   }
@@ -8781,7 +8781,7 @@
     }
 
     .xlc-badge {
-      font-size: 10px;
+      font-size: 12px;
       padding: 1px 4px;
       flex-shrink: 0;
       line-height: 1.2;
@@ -8816,7 +8816,7 @@
     }
 
     .xlc-dock-row-alias {
-      font-size: 10px;
+      font-size: 12px;
       color: var(--xlc-muted);
       overflow: hidden;
       text-overflow: ellipsis;
@@ -8891,7 +8891,7 @@
 
       &--order {
         font-weight: bold;
-        font-size: 11px;
+        font-size: 12px;
         opacity: 0.7;
 
         &:hover {
@@ -8917,7 +8917,7 @@
     gap: 6px;
     padding: 6px 8px;
     margin: 4px 0 2px;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: var(--xlc-weight-semibold);
     color: var(--xlc-muted);
     background: var(--xlc-soft);
@@ -8938,7 +8938,7 @@
 
     .xlc-dock-group-arrow {
       width: 12px;
-      font-size: 10px;
+      font-size: 12px;
       line-height: 1;
       display: inline-flex;
       align-items: center;
@@ -8959,7 +8959,7 @@
       flex: 0 0 auto;
       padding: 1px 6px;
       border-radius: var(--xlc-radius-pill);
-      font-size: 10px;
+      font-size: 12px;
       line-height: 1.2;
       background: var(--xlc-surface);
       color: var(--xlc-muted);
@@ -9019,7 +9019,7 @@
 
       .b3-button {
         min-height: 26px;
-        font-size: 11px;
+        font-size: 12px;
         padding: 2px 8px;
         white-space: nowrap;
         flex: 1 1 auto;
@@ -9497,7 +9497,7 @@
 }
 
 .xlc-quick-edit-preview-btn {
-  font-size: 11px;
+  font-size: 12px;
   padding: 2px 8px;
   min-height: 22px;
   color: var(--b3-theme-primary);
@@ -9606,7 +9606,7 @@
 
     .xlc-quick-popover-all-btn {
       width: 100%;
-      font-size: 11px;
+      font-size: 12px;
       padding: 4px;
       text-align: center;
       color: var(--b3-theme-primary);
@@ -9656,7 +9656,7 @@
     .xlc-share-chip {
       display: inline-flex;
       align-items: center;
-      font-size: 11px;
+      font-size: 12px;
       padding: 1px 6px;
       border-radius: var(--b3-border-radius);
       background-color: var(--b3-theme-surface);
@@ -9701,7 +9701,7 @@
 
     .xlc-share-card-textarea {
       font-family: var(--b3-font-family-code);
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1.4;
       resize: vertical;
       word-break: break-all;
@@ -9748,7 +9748,7 @@
     }
 
     .xlc-pinboard-progress {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--b3-theme-primary);
       font-weight: var(--xlc-weight-medium);
       background: color-mix(in srgb, var(--b3-theme-primary) 10%, transparent);
@@ -9806,7 +9806,7 @@
         gap: 4px;
 
         .xlc-pinboard-ord {
-          font-size: 10px;
+          font-size: 12px;
           font-family: var(--b3-font-family-code);
           color: var(--b3-theme-on-surface-light);
           opacity: 0.7;
@@ -9823,13 +9823,13 @@
         }
 
         .xlc-pinboard-status {
-          font-size: 10px;
+          font-size: 12px;
           color: var(--b3-theme-primary);
         }
       }
 
       .xlc-pinboard-card-body {
-        font-size: 11px;
+        font-size: 12px;
         line-height: 1.4;
         color: var(--b3-theme-on-surface-light);
         display: -webkit-box;
@@ -9850,7 +9850,7 @@
     margin-top: var(--xlc-space-1);
 
     .xlc-pinboard-tip {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface-light);
     }
   }
@@ -9865,7 +9865,7 @@
 }
 
 .xlc-recommend-reason {
-  font-size: 10px;
+  font-size: 12px;
   padding: 1px 5px;
   border-radius: var(--b3-border-radius);
   background: color-mix(in srgb, var(--b3-theme-primary) 12%, transparent);
@@ -9891,7 +9891,7 @@
     }
 
     .xlc-starter-hub-header-desc {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface-light);
       margin: 0;
     }
@@ -9939,7 +9939,7 @@
       }
 
       .xlc-starter-hub-count {
-        font-size: 10px;
+        font-size: 12px;
         color: var(--b3-theme-primary);
         background: color-mix(in srgb, var(--b3-theme-primary) 10%, transparent);
         padding: 1px 6px;
@@ -9948,13 +9948,13 @@
     }
 
     .xlc-starter-hub-tagline {
-      font-size: 11px;
+      font-size: 12px;
       font-weight: var(--xlc-weight-medium);
       color: var(--b3-theme-primary);
     }
 
     .xlc-starter-hub-desc {
-      font-size: 11px;
+      font-size: 12px;
       line-height: 1.4;
       color: var(--b3-theme-on-surface-light);
     }
@@ -9992,7 +9992,7 @@
         align-items: center;
         justify-content: space-between;
         min-width: 0;
-        font-size: 11px;
+        font-size: 12px;
         color: var(--b3-theme-on-surface);
 
         .xlc-starter-hub-preview-title {
@@ -10004,7 +10004,7 @@
         }
 
         .xlc-starter-hub-preview-tag {
-          font-size: 10px;
+          font-size: 12px;
           color: var(--b3-theme-on-surface-light);
           margin-left: 6px;
         }
@@ -10021,7 +10021,7 @@
     margin-top: var(--xlc-space-1);
 
     .xlc-starter-hub-foot-tip {
-      font-size: 11px;
+      font-size: 12px;
       color: var(--b3-theme-on-surface-light);
     }
   }
@@ -10057,7 +10057,7 @@
   padding: 4px 12px;
   margin-top: 10px;
   border-radius: var(--xlc-radius-pill, 9999px);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: var(--xlc-weight-medium);
   color: var(--b3-theme-primary);
   background: var(--xlc-badge-md-bg);
@@ -10070,7 +10070,7 @@
   align-items: center;
   padding: 1px 8px;
   border-radius: var(--xlc-radius-pill, 9999px);
-  font-size: 11px;
+  font-size: 12px;
   color: var(--b3-theme-on-surface);
   background: var(--xlc-badge-md-bg);
   opacity: 0.88;
@@ -10164,7 +10164,7 @@
 
 .xlc-gm-code-tag {
   font-family: ui-monospace, "SF Mono", Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   color: var(--xlc-lavender-ink);
   background: var(--xlc-lavender);
   padding: 0 5px;
@@ -10177,7 +10177,7 @@
   display: inline-flex;
   align-items: center;
   gap: 4px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   padding: 2px 7px;
   border-radius: 999px;
@@ -10196,7 +10196,7 @@
   align-items: center;
   justify-content: center;
   font-family: ui-monospace, "SF Mono", Consolas, monospace;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   line-height: 1.1;
   padding: 3px 6px;
@@ -10219,7 +10219,7 @@
   white-space: nowrap;
 }
 .xlc-gm-btn-xs {
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   min-height: 24px !important;
   padding: 3px 8px !important;
   border-radius: 6px !important;
@@ -10240,7 +10240,7 @@
 .xlc-gm-rail-mark--sm {
   width: 22px;
   height: 22px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 // ---------- 场景 1：桌面端主面板 + 左侧静谧导航 ----------
@@ -10446,7 +10446,7 @@
 .xlc-gm-rail-brand-text {
   min-width: 0;
   b { display: block; font-size: 13px; font-weight: 600; color: var(--xlc-ink); line-height: 1.2; }
-  small { display: block; font-size: 11px; color: var(--xlc-muted); margin-top: 1px; }
+  small { display: block; font-size: 12px; color: var(--xlc-muted); margin-top: 1px; }
 }
 
 .xlc-gm-rail-quick-btn {
@@ -10879,7 +10879,7 @@
   min-height: 26px !important;
   height: 26px !important;
   padding: 0 7px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   border-radius: 6px !important;
   border-color: transparent !important;
   background: var(--xlc-lavender) !important;
@@ -10992,7 +10992,7 @@
   display: flex;
   align-items: center;
   gap: 5px;
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--xlc-muted);
   margin-top: 2px;
   white-space: nowrap;
@@ -11079,7 +11079,7 @@
   min-height: 26px !important;
   height: 26px !important;
   padding: 0 7px !important;
-  font-size: 11.5px !important;
+  font-size: 12px !important;
   border-radius: 6px !important;
   border-color: transparent !important;
   background: transparent !important;
@@ -11109,7 +11109,7 @@
   padding: 8px 12px;
   background: var(--xlc-rail);
   border-top: 1px solid var(--xlc-line);
-  font-size: 11.5px;
+  font-size: 12px;
   color: var(--xlc-muted);
   flex-shrink: 0;
 }
@@ -11175,7 +11175,7 @@
   .xlc-mini-view-tab {
     border-radius: 6px;
     padding: 4px 9px;
-    font-size: 11.5px;
+    font-size: 12px;
     border: 1px solid transparent;
 
     &.xlc-mini-view-tab--active {
@@ -11240,7 +11240,7 @@
     height: 24px;
     min-height: 24px;
     padding: 0 6px;
-    font-size: 11.5px;
+    font-size: 12px;
     border-radius: 6px;
     color: var(--xlc-muted);
 
@@ -11279,7 +11279,7 @@
     background: var(--xlc-soft);
     color: var(--xlc-muted);
     font-family: ui-monospace, "SF Mono", Consolas, monospace;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     display: inline-grid;
     place-items: center;
@@ -11301,7 +11301,7 @@
   }
 
   .xlc-quick-popover-sub {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--xlc-muted);
     white-space: nowrap;
     overflow: hidden;
@@ -11313,7 +11313,7 @@
     border: 0;
     background: transparent;
     color: var(--xlc-ink-2);
-    font-size: 11.5px;
+    font-size: 12px;
     padding: 3px 7px;
     border-radius: 5px;
     cursor: pointer;
@@ -11333,7 +11333,7 @@
     padding: 8px 12px;
     border-top: 1px solid var(--xlc-line);
     background: var(--xlc-rail);
-    font-size: 11px;
+    font-size: 12px;
     color: var(--xlc-muted);
 
     .xlc-quick-popover-all-btn {
@@ -11399,7 +11399,7 @@
     border: 1px solid var(--xlc-line-strong);
     background: var(--xlc-rail);
     color: var(--xlc-ink-2);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 500;
     padding: 7px 9px;
     border-radius: 7px;
@@ -11422,7 +11422,7 @@
   }
 
   .xlc-gm-alias-feedback {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--xlc-muted);
     margin-top: 2px;
 
@@ -11484,7 +11484,7 @@
   }
 
   .xlc-gm-cap-foot-note {
-    font-size: 11.5px;
+    font-size: 12px;
     color: var(--xlc-muted);
   }
 
@@ -11584,7 +11584,7 @@
   align-items: center;
   justify-content: center;
   gap: 3px;
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 500;
   color: var(--xlc-muted);
   flex: 1 1 0;
@@ -11769,7 +11769,7 @@
 
 .xlc-badge--tagproj,
 .xlc-badge--docsec {
-  font-size: 11px;
+  font-size: 12px;
   padding: 1px 6px;
   border-radius: 6px;
   background: var(--b3-theme-surface);
@@ -11787,7 +11787,7 @@
 .xlc-relink-btn {
   min-height: 26px;
   padding: 2px 8px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .xlc-relink-candidates {
@@ -11814,7 +11814,7 @@
 }
 
 .xlc-relink-cand-path {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
   color: var(--b3-theme-on-surface);
   overflow: hidden;
@@ -11823,7 +11823,7 @@
 }
 
 .xlc-relink-cand-body {
-  font-size: 11px;
+  font-size: 12px;
   color: var(--b3-theme-on-surface-light);
   overflow: hidden;
   text-overflow: ellipsis;

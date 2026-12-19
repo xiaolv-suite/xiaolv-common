@@ -85,14 +85,14 @@
 .xlc-lexicon-sub {
   margin: 3px 0 0;
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
 .xlc-lexicon-location {
   margin: 4px 0 0;
   color: var(--lx-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
   overflow-wrap: anywhere;
 }
@@ -115,7 +115,7 @@
 
 .xlc-lexicon-new-caret {
   margin-left: 2px;
-  font-size: 9px;
+  font-size: 12px;
   opacity: 0.8;
 }
 
@@ -201,7 +201,7 @@
   border-radius: var(--lx-radius-sm);
   background: var(--lx-surface);
   color: var(--lx-ink);
-  font: 500 11.5px/1 var(--lx-font);
+  font: 500 12px/1 var(--lx-font);
   white-space: nowrap;
   cursor: pointer;
   transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease;
@@ -326,7 +326,7 @@
   border-radius: 6px;
   background: var(--lx-surface);
   color: var(--lx-muted);
-  font: 500 10.5px/1 var(--lx-font);
+  font: 500 12px/1 var(--lx-font);
   cursor: pointer;
 }
 
@@ -342,7 +342,7 @@
 }
 
 .xlc-lexicon-chip-count {
-  font-size: 9px;
+  font-size: 12px;
   opacity: 0.72;
 }
 
@@ -365,7 +365,7 @@
   align-items: center;
   padding: 10px 7px 4px;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.08em;
   text-transform: uppercase;
@@ -391,7 +391,7 @@
   border-bottom: 1px dashed var(--lx-line);
   background: var(--lx-canvas);
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-variant-numeric: tabular-nums;
   line-height: 1.45;
 }
@@ -403,7 +403,7 @@
   gap: 7px;
   padding: 12px 6px 6px;
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
   text-align: center;
 }
@@ -438,7 +438,7 @@
 
 .xlc-lexicon-loading-copy span {
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -492,7 +492,7 @@
   border-radius: 6px;
   background: var(--lx-soft);
   color: var(--lx-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 700;
 }
 
@@ -527,7 +527,7 @@
   gap: 5px;
   margin-top: 2px;
   color: var(--lx-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -538,7 +538,7 @@
   background: var(--lx-surface);
   color: var(--lx-muted);
   font-family: var(--xlc-font-mono, Consolas, monospace);
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-alias {
@@ -556,7 +556,7 @@
   border-radius: 4px;
   background: var(--lx-soft);
   color: var(--lx-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -586,7 +586,7 @@
 .xlc-lexicon-usage {
   margin-right: 2px;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -644,7 +644,7 @@
 .xlc-lexicon-detail-sub {
   margin: 0;
   color: var(--lx-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -653,7 +653,7 @@
   grid-template-columns: 44px minmax(0, 1fr);
   gap: 5px 8px;
   margin: 10px 0 0;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-kv dt {
@@ -673,7 +673,7 @@
   border-top: 1px dashed var(--lx-line);
   overflow: auto;
   color: var(--lx-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.7;
   white-space: pre-line;
 }
@@ -685,7 +685,7 @@
   flex-wrap: wrap;
   margin-top: 9px;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -708,7 +708,7 @@
 
 .xlc-lexicon-detail-actions .xlc-lexicon-btn {
   height: 28px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-detail-actions .xlc-lexicon-btn.is-wide {
@@ -728,7 +728,7 @@
   gap: 3px;
   margin-bottom: 7px;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-input,
@@ -743,7 +743,7 @@
   outline: 0;
   background: var(--lx-surface);
   color: var(--lx-ink);
-  font: 400 11px/1.4 var(--lx-font);
+  font: 400 12px/1.4 var(--lx-font);
 }
 
 .xlc-lexicon-textarea {
@@ -763,7 +763,7 @@
 .xlc-lexicon-edit-hint {
   margin: 6px 0;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -776,7 +776,7 @@
 .xlc-lexicon-edit-actions .xlc-lexicon-btn {
   flex: 1;
   height: 28px;
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-edit.is-busy {
@@ -787,7 +787,7 @@
 .xlc-lexicon-diff-title {
   margin-bottom: 6px;
   color: var(--lx-ink);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -797,7 +797,7 @@
   gap: 4px;
   align-items: baseline;
   padding: 3px 0;
-  font-size: 9.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -828,7 +828,7 @@
   gap: 4px;
   padding: 34px 12px;
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
   line-height: 1.6;
   text-align: center;
 }
@@ -855,7 +855,7 @@
   border-radius: 6px;
   background: var(--lx-ink);
   color: var(--lx-surface);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
   text-align: center;
   opacity: 0;
@@ -957,7 +957,7 @@
 
 .xlc-lexicon-modal-kicker {
   color: var(--lx-accent-text);
-  font-size: 9.5px;
+  font-size: 12px;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -974,7 +974,7 @@
 .xlc-lexicon-modal-sub {
   margin: 3px 0 0;
   color: var(--lx-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1050,7 +1050,7 @@
 
 .xlc-lexicon-import-count {
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-import-table {
@@ -1076,7 +1076,7 @@
 .xlc-lexicon-import-row.is-head {
   background: var(--lx-soft);
   color: var(--lx-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 650;
 }
 
@@ -1087,12 +1087,12 @@
 
 .xlc-lexicon-import-cat {
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
   overflow-wrap: anywhere;
 }
 
 .xlc-lexicon-import-state {
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1107,7 +1107,7 @@
 .xlc-lexicon-import-hint {
   margin: 8px 0;
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 @media (max-width: 760px) {
@@ -1181,7 +1181,7 @@
 
 .xlc-lexicon-entry-label {
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1235,7 +1235,7 @@
 .xlc-lexicon-foot-info {
   margin-right: auto;
   color: var(--lx-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1244,7 +1244,7 @@
   margin: 8px 0;
   padding: 7px 9px;
   border-radius: 6px;
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -1288,7 +1288,7 @@
 .xlc-lexicon-scope-text b {
   display: block;
   color: var(--lx-ink);
-  font-size: 11.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1296,7 +1296,7 @@
   display: block;
   margin-top: 1px;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
   line-height: 1.4;
 }
 
@@ -1306,7 +1306,7 @@
   border: 1px solid var(--lx-line);
   border-radius: 7px;
   background: var(--lx-soft);
-  font-size: 10.5px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -1329,7 +1329,7 @@
 .xlc-lexicon-send-meta {
   margin: 5px 0 0;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-send-preview,
@@ -1340,7 +1340,7 @@
   background: var(--xlc-dark-card, #171622);
   color: var(--xlc-dark-card-ink, #e9e7f5);
   font-family: var(--xlc-font-mono, "Cascadia Code", Consolas, monospace);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.65;
   white-space: pre;
 }
@@ -1356,7 +1356,7 @@
 .xlc-lexicon-hint {
   margin: 8px 0 0;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
   line-height: 1.6;
 }
 
@@ -1388,7 +1388,7 @@
   border-radius: 7px;
   background: var(--lx-soft);
   color: var(--lx-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.5;
 }
 
@@ -1398,7 +1398,7 @@
 
 .xlc-lexicon-ai-summary-hint {
   margin-left: auto;
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-candidate-list {
@@ -1470,7 +1470,7 @@
 
 .xlc-lexicon-candidate-conf {
   color: var(--lx-muted);
-  font-size: 9px;
+  font-size: 12px;
   white-space: nowrap;
 }
 
@@ -1487,19 +1487,19 @@
   gap: 2px;
   min-width: 0;
   color: var(--lx-muted);
-  font-size: 8.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-candidate-field .xlc-lexicon-input,
 .xlc-lexicon-candidate-field .xlc-lexicon-select {
   height: 26px;
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-candidate-note {
   margin: 5px 0 0;
   color: var(--lx-muted);
-  font-size: 9px;
+  font-size: 12px;
   line-height: 1.5;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -1520,7 +1520,7 @@
 .xlc-lexicon-write-preview summary {
   padding: 8px 10px;
   color: var(--lx-muted);
-  font-size: 10px;
+  font-size: 12px;
   font-weight: 600;
   cursor: pointer;
   list-style: none;
@@ -1580,7 +1580,7 @@
   border-radius: 6px;
   background: transparent;
   color: var(--lx-muted);
-  font: 400 10.5px/1.4 var(--lx-font);
+  font: 400 12px/1.4 var(--lx-font);
   text-align: left;
   cursor: pointer;
 }
@@ -1609,7 +1609,7 @@
   border-radius: 3px;
   background: var(--lx-surface);
   color: var(--lx-muted);
-  font-size: 8px;
+  font-size: 12px;
   font-weight: 500;
   white-space: nowrap;
 }
@@ -1637,7 +1637,7 @@
 .xlc-lexicon-export-desc {
   margin: 3px 0 0;
   color: var(--lx-muted);
-  font-size: 10px;
+  font-size: 12px;
   line-height: 1.55;
 }
 
@@ -1654,7 +1654,7 @@
   border-radius: 999px;
   background: var(--lx-surface);
   color: var(--lx-muted);
-  font-size: 10.5px;
+  font-size: 12px;
   font-weight: 600;
 }
 
@@ -1669,13 +1669,13 @@
   align-items: center;
   gap: 5px;
   color: var(--lx-muted);
-  font-size: 10.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-export-select .b3-select {
   height: 30px;
   max-width: 150px;
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-export-import {
@@ -1685,7 +1685,7 @@
   border-radius: 8px;
   background: var(--lx-soft);
   color: var(--lx-muted);
-  font-size: 11px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-export-import summary {
@@ -1706,7 +1706,7 @@
   flex-wrap: wrap;
   margin-top: 8px;
   color: var(--lx-muted);
-  font-size: 10px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-check {
@@ -1722,7 +1722,7 @@
 .xlc-lexicon-export-count {
   margin-left: auto;
   color: var(--lx-muted);
-  font-size: 9.5px;
+  font-size: 12px;
 }
 
 .xlc-lexicon-export-pre {
