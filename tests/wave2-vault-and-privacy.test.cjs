@@ -577,7 +577,7 @@ test("VAULT-01: 空库 countRecords 返回 0；有条目/触发词/规则时精�
     assert.match(diff.summary, /当前 0 条常用（触发词 0 \/ 置顶 0） vs 快照 2 条常用（触发词 1 \/ 置顶 2）/);
 });
 
-test("VAULT-02: exportSnapshot 严禁包含敏感剪贴板历史密码或任何 API Key / Token", async () => {
+test("VAULT-02: exportSnapshot 仅保留显式剪贴板隐私边界，其余普通字段/文本无损", async () => {
     const vaultChunk = require(path.join(ROOT, "public", "lv-kit-vault.js"));
     const plugin = makeMockPlugin({
         state: {
@@ -632,7 +632,7 @@ test("VAULT-02: exportSnapshot 严禁包含敏感剪贴板历史密码或任何 
                     createdAt: 1000,
                     updatedAt: 2000,
                 },
-                kramdown: "您好 {{xlc:ask:客户姓名}}",
+                kramdown: "您好 {{xlc:ask:客户姓名}} task-list-template",
             },
         ],
     });
@@ -641,20 +641,34 @@ test("VAULT-02: exportSnapshot 严禁包含敏感剪贴板历史密码或任何 
     const json = JSON.stringify(snap);
 
     assert.deepEqual(snap.state.clipboardHistory, [], "快照中剪贴板历史必须恒为空数组");
-    assert.ok(!json.includes("MySuperBankPassword"), "绝不允许出现剪贴板密码");
-    assert.ok(!json.includes("sk-live-secret"), "绝不允许出现 sk- 密钥");
-    assert.ok(!json.includes("ghp_"), "绝不允许出现 GitHub token");
-    assert.ok(!json.includes("p@ssw0rd!"), "绝不允许出现密码字段记忆");
-    assert.ok(!json.includes("sk-secretkey"), "绝不允许出现 apiKey 记忆");
-    assert.ok(!json.includes("my-secret-val"), "绝不允许出现预设中的 secret");
-    assert.ok(!json.includes("topsecretpassword"), "绝不允许出现个人档案密码");
-    assert.ok(!json.includes("sk-querysecret"), "绝不允许出现含密钥的搜索词");
+    assert.ok(!json.includes("MySuperBankPassword"), "剪贴板密码仍不随快照导出");
+    assert.ok(!json.includes("sk-live-secret9876543210"), "剪贴板中的 sk- 文本不随快照导出");
+    assert.ok(!json.includes("ghp_abcdefghij1234567890"), "剪贴板中的 GitHub token 不随快照导出");
 
-    assert.equal(snap.state.variableMemory.values["客户姓名"].value, "张三", "非敏感变量记忆应保留");
-    assert.equal(snap.state.profilePresets["姓名"], "王五", "非敏感名片字段应保留");
+    // KIT-02 无损：变量记忆/预设/名片/搜索词/模板正文中的普通字段与文本原样保留
+    assert.equal(snap.state.variableMemory.values["客户姓名"].value, "张三");
+    assert.equal(snap.state.variableMemory.values.password.value, "p@ssw0rd!");
+    assert.equal(snap.state.variableMemory.values.apikey.value, "sk-secretkey12345678");
+    assert.equal(snap.state.variableMemory.values["账号令牌"].value, "Bearer tok_123456789");
+    assert.equal(snap.state.variablePresets["xlc-item00000001"]["默认方案"].secret, "my-secret-val");
+    assert.equal(snap.state.variablePresets["xlc-item00000001"]["默认方案"].token, "ghp_1234567890abcdef");
+    assert.equal(snap.state.profilePresets["姓名"], "王五");
+    assert.equal(snap.state.profilePresets["密码"], "topsecretpassword");
+    assert.equal(snap.state.profilePresets["api_key"], "sk-proj-abcdefghijkl");
+    // 注：search 查询词在模型层 normalizeState→sanitizeQueryText 已按既有隐私边界过滤，不属于快照清洗器
+    assert.equal(snap.state.search.lastQuery, "");
+    assert.deepEqual(snap.state.search.recentQueries, ["周报", "Bearer mytoken123456"]);
+    assert.ok(json.includes("task-list-template"), "模板正文普通文本原样保留");
+    assert.ok(json.includes("p@ssw0rd!") && json.includes("my-secret-val") && json.includes("sk-secretkey"));
 
-    const detected = vaultChunk.init(global.window).scanVaultForPlaintextSecrets(json);
-    assert.deepEqual(detected, [], "lv-kit-vault 明文密钥扫描必须为 0 命中");
+    const vaultKit = vaultChunk.init(global.window);
+    const detected = vaultKit.scanVaultForPlaintextSecrets(json);
+    assert.ok(detected.length > 0, "lv-kit-vault 扫描器仅作诊断，应能识别保留的明文模式");
+    assert.deepEqual(
+        vaultKit.scanVaultForPlaintextSecrets(JSON.stringify({note: "task-list-template / risk-assessment-2025"})),
+        [],
+        "普通文本不得被 sk- 扫描误报",
+    );
 });
 
 test("VAULT-03: importMerge 幂等合并恢复、保留本机剪贴板历史并刷新缓存", async () => {
@@ -705,8 +719,8 @@ test("VAULT-03: importMerge 幂等合并恢复、保留本机剪贴板历史并�
             pinnedTopChips: ["xlc-remote0000002"],
             usage: {"xlc-shared0000001": {count: 7, lastAt: 8000}},
             clipboardHistory: [],
-            variableMemory: {enabled: true, values: {"部门": {value: "研发部", lastAt: 7000}}},
-            profilePresets: {"邮箱": "team@example.com"},
+            variableMemory: {enabled: true, values: {"部门": {value: "研发部", lastAt: 7000}, "password": {value: "p@ss-remote", lastAt: 7000}}},
+            profilePresets: {"邮箱": "team@example.com", "api_key": "sk-remote-keep"},
         },
         itemsBundle: {
             protocol: "xiaolv-common",
@@ -756,6 +770,8 @@ test("VAULT-03: importMerge 幂等合并恢复、保留本机剪贴板历史并�
     assert.ok(targetPlugin.state.favorites.includes("xlc-local00000001") && targetPlugin.state.favorites.includes("xlc-remote0000002"));
     assert.equal(targetPlugin.state.usage["xlc-shared0000001"].count, 7);
     assert.equal(targetPlugin.state.profilePresets["邮箱"], "team@example.com");
+    assert.equal(targetPlugin.state.profilePresets["api_key"], "sk-remote-keep", "KIT-02：恢复不静默丢弃普通字段名/文本");
+    assert.equal(targetPlugin.state.variableMemory.values["password"].value, "p@ss-remote", "KIT-02：变量记忆含 password 字段原样并回");
     assert.ok(targetPlugin._internal.getReindexCount() >= 1, "importMerge 后必须刷新索引缓存");
 
     // 幂等二次执行：计数与条目数量不得翻倍

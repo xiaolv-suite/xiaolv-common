@@ -1,6 +1,6 @@
 // 全生态跨机容灾底座适配器（lvSnapshotVault · xiaolv-common）
 // 覆盖：常用条目/模板库配置、置顶/收藏/分组/变量默认值、触发词/Espanso 规则、最近使用频次与偏好设置。
-// 安全红线：绝不导出本地剪贴板历史（防密码/OTP 泄露），绝不导出任何 API Key / Token / 明文密钥。
+// KIT-02：快照/DR 导出与恢复改为无损深拷贝；剪贴板历史仍按显式隐私红线不导出，纯本机布局偏好仍不导出。
 import {EXPORT_SCHEMA_VERSION, LIMITS, PROTOCOL_NAME, STORAGE_KEYS} from "../constants";
 import {CommonItem} from "../model/item";
 import {
@@ -31,7 +31,7 @@ const SENSITIVE_KEY_EXACT_RE = /^(?:api[-_]?key|fallback[-_]?key|access[-_]?toke
 const SENSITIVE_KEY_PARTIAL_RE = /(?:api[-_]?key|fallback[-_]?key|access[-_]?token|refresh[-_]?token|auth[-_]?token|bearer[-_]?token|gist[-_]?token|bot[-_]?token|client[-_]?secret|app[-_]?secret|secret[-_]?key|private[-_]?key|password|passwd|credential|webhookUrl|密码|口令|密钥|私钥|令牌)/i;
 
 const SECRET_VALUE_PATTERNS: readonly RegExp[] = [
-    /sk-[A-Za-z0-9_-]{8,}/g,
+    /(?<![A-Za-z0-9_-])sk-[A-Za-z0-9_-]{8,}/g,
     /Bearer\s+[A-Za-z0-9._-]{6,}/gi,
     /ghp_[A-Za-z0-9]{10,}/g,
     /xox[baprs]-[A-Za-z0-9-]{8,}/g,
@@ -39,6 +39,20 @@ const SECRET_VALUE_PATTERNS: readonly RegExp[] = [
     /AKIA[0-9A-Z]{16}/g,
 ];
 
+function cloneVaultValue<T>(value: T): T {
+    if (value === null || value === undefined) return value;
+    if (Array.isArray(value)) return value.map((entry) => cloneVaultValue(entry)) as unknown as T;
+    if (typeof value === "object") {
+        const out: Record<string, unknown> = {};
+        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
+            out[k] = cloneVaultValue(v);
+        }
+        return out as T;
+    }
+    return value;
+}
+
+/** 诊断用密钥字段判定（保留导出兼容；快照无损路径不再据此丢字段）。 */
 export function isSensitiveVaultKey(key: string, value?: unknown): boolean {
     if (!key) return false;
     const trimmed = key.trim();
@@ -56,6 +70,7 @@ export function isSensitiveVaultKey(key: string, value?: unknown): boolean {
     return false;
 }
 
+/** 诊断用明文模式扫描（保留导出兼容；快照无损路径不再据此脱敏或阻断）。 */
 export function containsPlaintextSecret(text: string): boolean {
     if (!text) return false;
     for (const re of SECRET_VALUE_PATTERNS) {
@@ -65,105 +80,56 @@ export function containsPlaintextSecret(text: string): boolean {
     return false;
 }
 
+/** KIT-02：保留函数名/导出兼容，普通字符串原样保留。 */
 export function sanitizeStringForVault(raw: string): string {
-    let out = raw;
-    for (const re of SECRET_VALUE_PATTERNS) {
-        const cloned = new RegExp(re.source, re.flags.includes("g") ? re.flags : `${re.flags}g`);
-        out = out.replace(cloned, "[REDACTED_SECRET]");
-    }
-    return out;
+    return raw;
 }
 
+/** KIT-02：快照/DR 用无损深拷贝。 */
 export function sanitizeValueForVault<T>(value: T): T {
-    if (value === null || value === undefined) return value;
-    if (typeof value === "string") {
-        return sanitizeStringForVault(value) as unknown as T;
-    }
-    if (Array.isArray(value)) {
-        return value.map((entry) => sanitizeValueForVault(entry)) as unknown as T;
-    }
-    if (typeof value === "object") {
-        const out: Record<string, unknown> = {};
-        for (const [k, v] of Object.entries(value as Record<string, unknown>)) {
-            if (isSensitiveVaultKey(k, v)) continue;
-            out[k] = sanitizeValueForVault(v);
-        }
-        return out as T;
-    }
-    return value;
+    return cloneVaultValue(value);
 }
 
 function sanitizeKeyValueMap(map: Readonly<Record<string, string>> | undefined): Record<string, string> {
-    const out: Record<string, string> = {};
-    if (!map || typeof map !== "object") return out;
-    for (const [k, v] of Object.entries(map)) {
-        if (typeof k !== "string" || typeof v !== "string") continue;
-        if (isSensitiveVaultKey(k, v) || containsPlaintextSecret(v)) continue;
-        out[k] = v;
-    }
-    return out;
+    if (!map || typeof map !== "object") return {};
+    return cloneVaultValue(map) as Record<string, string>;
 }
 
 function sanitizeVariableMemoryForVault(mem: VariableMemory | undefined): VariableMemory {
-    const normalized = normalizeVariableMemory(mem);
-    const cleanValues: VariableMemory["values"] = {};
-    for (const [k, entry] of Object.entries(normalized.values)) {
-        if (isSensitiveVaultKey(k, entry.value) || containsPlaintextSecret(entry.value)) continue;
-        cleanValues[k] = {
-            value: sanitizeStringForVault(entry.value),
-            lastAt: entry.lastAt,
-        };
-    }
-    return {
-        enabled: normalized.enabled,
-        values: cleanValues,
-    };
+    return cloneVaultValue(normalizeVariableMemory(mem));
 }
 
 function sanitizeVariablePresetsForVault(
     presets: Record<string, Record<string, Record<string, string>>> | undefined,
 ): Record<string, Record<string, Record<string, string>>> {
-    const out: Record<string, Record<string, Record<string, string>>> = {};
-    if (!presets || typeof presets !== "object") return out;
-    for (const [itemId, schemes] of Object.entries(presets)) {
-        if (!schemes || typeof schemes !== "object") continue;
-        const cleanSchemes: Record<string, Record<string, string>> = {};
-        for (const [schemeName, fills] of Object.entries(schemes)) {
-            if (isSensitiveVaultKey(schemeName, fills)) continue;
-            const cleanFills = sanitizeKeyValueMap(fills);
-            if (Object.keys(cleanFills).length > 0) {
-                cleanSchemes[schemeName] = cleanFills;
-            }
-        }
-        if (Object.keys(cleanSchemes).length > 0) {
-            out[itemId] = cleanSchemes;
-        }
-    }
-    return out;
+    if (!presets || typeof presets !== "object") return {};
+    return cloneVaultValue(presets);
 }
 
 export function sanitizeStateForVault(state: PluginState | null | undefined): Record<string, unknown> {
     const norm = stripLocalLayoutPrefsFromState(normalizeState(state ?? null));
-    // 严格剥离剪贴板历史，防止用户在其他应用复制的密码、验证码或 Token 随跨机快照同步外泄
+    const rawSearch = state && typeof state === "object" && (state as {search?: unknown}).search && typeof (state as {search?: unknown}).search === "object"
+        ? (state as unknown as {search: Record<string, unknown>}).search
+        : null;
+    const rawLastQuery = rawSearch && typeof rawSearch.lastQuery === "string" ? rawSearch.lastQuery : norm.search.lastQuery;
+    const rawRecentQueries = rawSearch && Array.isArray(rawSearch.recentQueries)
+        ? rawSearch.recentQueries.filter((q): q is string => typeof q === "string")
+        : (norm.search.recentQueries ?? []);
     const withoutClipboard: PluginState = {
         ...norm,
+        // 显式隐私红线：剪贴板历史仍不随跨机快照导出
         clipboardHistory: [],
         variableMemory: sanitizeVariableMemoryForVault(norm.variableMemory),
         variablePresets: sanitizeVariablePresetsForVault(norm.variablePresets),
         profilePresets: sanitizeKeyValueMap(norm.profilePresets),
         search: {
             ...norm.search,
-            lastQuery: containsPlaintextSecret(norm.search.lastQuery) ? "" : norm.search.lastQuery,
-            recentQueries: (norm.search.recentQueries ?? []).filter((q) => !containsPlaintextSecret(q)),
+            lastQuery: rawLastQuery,
+            recentQueries: [...rawRecentQueries],
         },
         ai: {
-            enabled: norm.ai.enabled,
-            shareContent: norm.ai.shareContent,
-            customTransforms: norm.ai.customTransforms.map((ct) => ({
-                id: ct.id,
-                name: sanitizeStringForVault(ct.name),
-                prompt: sanitizeStringForVault(ct.prompt),
-            })),
+            ...norm.ai,
+            customTransforms: norm.ai.customTransforms.map((ct) => ({ ...ct })),
         },
     };
     return sanitizeValueForVault(withoutClipboard) as unknown as Record<string, unknown>;
@@ -284,6 +250,20 @@ export function mergeVaultPluginState(
     const cur = normalizeState(currentRaw ?? null);
     if (!incomingRaw || typeof incomingRaw !== "object") return cur;
     const inc = normalizeState(incomingRaw);
+    const readRawSearch = (raw: unknown): {lastQuery?: string; recentQueries?: string[]} => {
+        if (!raw || typeof raw !== "object") return {};
+        const s = (raw as {search?: unknown}).search;
+        if (!s || typeof s !== "object") return {};
+        const rec = s as Record<string, unknown>;
+        return {
+            lastQuery: typeof rec.lastQuery === "string" ? rec.lastQuery : undefined,
+            recentQueries: Array.isArray(rec.recentQueries)
+                ? rec.recentQueries.filter((q): q is string => typeof q === "string")
+                : undefined,
+        };
+    };
+    const rawCurSearch = readRawSearch(currentRaw);
+    const rawIncSearch = readRawSearch(incomingRaw);
 
     const favorites = mergeIdList(cur.favorites, inc.favorites, LIMITS.maxFavorites);
     const pinnedTopChips = mergeIdList(cur.pinnedTopChips ?? [], inc.pinnedTopChips ?? [], 5);
@@ -345,10 +325,11 @@ export function mergeVaultPluginState(
     const savedDiscoveryViews = Array.from(savedViewsMap.values()).slice(0, LIMITS.maxSavedDiscoveryViews);
 
     const recentQueries = mergeIdList(
-        cur.search.recentQueries ?? [],
-        (inc.search.recentQueries ?? []).filter((q) => !containsPlaintextSecret(q)),
+        rawCurSearch.recentQueries ?? cur.search.recentQueries ?? [],
+        rawIncSearch.recentQueries ?? inc.search.recentQueries ?? [],
         10,
     );
+    const mergedLastQuery = rawCurSearch.lastQuery || cur.search.lastQuery || rawIncSearch.lastQuery || inc.search.lastQuery;
 
     const mergedValues: VariableMemory["values"] = {...inc.variableMemory.values};
     for (const [k, entry] of Object.entries(cur.variableMemory.values)) {
@@ -382,7 +363,7 @@ export function mergeVaultPluginState(
         ...sanitizeKeyValueMap(cur.profilePresets),
     };
 
-    return stripLocalLayoutPrefsFromState(normalizeState({
+    const mergedState = stripLocalLayoutPrefsFromState(normalizeState({
         schemaVersion: cur.schemaVersion,
         favorites,
         pinnedTopChips,
@@ -405,7 +386,7 @@ export function mergeVaultPluginState(
         search: {
             pinyin: cur.search.pinyin,
             placeholders: cur.search.placeholders,
-            lastQuery: cur.search.lastQuery || inc.search.lastQuery,
+            lastQuery: mergedLastQuery,
             recentQueries,
             savedDiscoveryViews,
             density: cur.search.density ?? inc.search.density,
@@ -423,6 +404,13 @@ export function mergeVaultPluginState(
         clipboardHistory: cur.clipboardHistory,
         clipboardSmartMatchEnabled: cur.clipboardSmartMatchEnabled ?? inc.clipboardSmartMatchEnabled,
     }));
+    // KIT-02：恢复不静默改，保留快照里的查询文本（normalizeState 的查询脱敏不用于容灾无损路径）
+    mergedState.search = {
+        ...mergedState.search,
+        lastQuery: mergedLastQuery,
+        recentQueries: [...recentQueries],
+    };
+    return mergedState;
 }
 
 export function createXiaolvCommonVaultAdapter(plugin: XiaolvCommonPluginContext): LvVaultPluginAdapter {
@@ -440,7 +428,7 @@ export function createXiaolvCommonVaultAdapter(plugin: XiaolvCommonPluginContext
                             const kd = await library.getStoredItemKramdown(item);
                             if (kd.ok && kd.data !== undefined) {
                                 items.push(item);
-                                kramdownById.set(item.id, sanitizeStringForVault(kd.data));
+                                kramdownById.set(item.id, kd.data);
                             }
                         } catch {}
                     }
