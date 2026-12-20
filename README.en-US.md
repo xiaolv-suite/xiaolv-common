@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.32** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.33** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,16 @@
 
 ---
 
-## 🚀 What's New in v2026.12.32 (KIT P1 Batch & Shared-Layer Reliability Close-out)
+## 🚀 What's New in v2026.12.33 (Mobile Spacing & Density v1 Batch 2)
+
+> Follows `v2026.12.32`. This release delivers batch 2 of the mobile spacing and density spec v1 for Common, effective on the ≤640px phone branch only: top bar 57→48, search/history strip 44px single-line horizontal scroll, history chips visual 32, clipboard rows 59→48, action buttons visual 32 with real 44px pseudo-element hit targets, and first list item y551→497; dark/320×568/130% font and pixel-identical 1440×900 desktop regressions pass; user Markdown, shared kit and budget baselines stay unchanged.
+
+### Highlights in v2026.12.33
+
+- **Mobile density (topic#151 batch 2)**: appended an `@media (max-width: 640px)` override block at the end of `src/styles/index.scss`, scoped by `.xlc-dialog--mobile[class][class]` with `--lv-m-*` tokens (no `:root`, no `:has()`); top bar 48px (primary CTA visual 34/hit 44), search 44px, history strip 44px single-line horizontal scroll (chips 32/hit 44), clipboard header 32px (links visual 30/hit 44), clipboard rows 48px, action buttons visual 32/hit 44 (bordered buttons compensated with `::after` left/right -1px).
+- **Verification**: new `tests/topic151-mobile-density.test.cjs` static + 390/320 browser gate and 23-control × 9-point hit matrix; `check`, full `test` (1892/1892), `scan`, `build`, `check:budget`, `check:package`, `test:ui` pass; `dist/index.css` +3,266 B to 534,993 B (272 B below ratchet 535,265), `dist/index.js` unchanged at 708,579 B.
+
+## 🚀 Previous Release · v2026.12.32 (KIT P1 Batch & Shared-Layer Reliability Close-out)
 
 > Follows `v2026.12.31`. This release syncs the shared-layer code-review P1 batch and follow-up batch: top-bar convergence whitelist and restore, bridge loop protection, AI routing fallback with source-aware configuration, unified secret-host write entry and gate default-deny, streaming reader release, explicit install lifecycle for router/gate/ui-prefs, owner-scoped notice listeners, post-receipt snackbar hiding, external-popup convergence default-off/hide-without-clicking, and 12px alignment; plus CM-18 desktop float window 12px floor and CI test stability fixes. User Markdown and approved budget baselines stay unchanged.
 

@@ -2,6 +2,14 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.33] — 2026-12-20
+
+### 2026.12.33 · 移动端空间与密度规范 v1 第二批（常用）
+> 承接 `2026.12.32`。本版落地移动端空间与密度规范 v1 第二批（小驴常用），仅 ≤640px 手机分支生效：顶栏 57→48px 与主按钮视觉 34/热区 44、搜索与历史条 46→44px（历史胶囊/清空视觉 32 + 单行横滚）、剪贴板列表头 44→32px、行高 59→48px、操作按钮视觉 32 + 真实 44px 伪元素热区、首条清单 y551→497px；深色/320×568/130% 字号回归通过，1440×900 桌面浅/深像素一致；不改用户 Markdown，不改共享 kit 与预算基线。
+
+- **移动端空间与密度（topic#151 第二批）**：`src/styles/index.scss` 末尾追加 `@media (max-width: 640px)` 覆盖块，以 `.xlc-dialog--mobile[class][class]` 为根作用域定义 `--lv-m-*` token（不写 `:root`、无 `:has()`）；顶栏 48px、主按钮视觉 34/hit 44、搜索与历史条 44px 单行横滚、历史胶囊/文字/删除/清空视觉 32/hit 44、筛选下拉保持 44px、剪贴板列表头 32px（链接视觉 30/hit 44）、行高 48px、操作按钮视觉 32/hit 44，1px 边框按钮用 `::after` 左右 -1px 补偿且方形角不重叠。
+- **回归与门禁**：新增 `tests/topic151-mobile-density.test.cjs`（静态契约 + 390/320 Android UA 浏览器视觉/无溢出/23 控件×9 点 `elementFromPoint` 命中矩阵）；`pnpm run check`、全量 `pnpm test`（1892/1892）、`scan`、`build`、`check:budget`、`check:package`、`test:ui` 通过；`dist/index.css` 531,727→534,993 B（+3,266 B，棘轮 535,265 余 272 B），`dist/index.js` 708,579 B 未变。
+
 ## [2026.12.32] — 2026-12-20
 
 ### 2026.12.32 · KIT P1 批次与补充小批（共享层可靠性与 12px 收口）

@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.32** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.33** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,7 +26,16 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.32 · KIT P1 批次与共享层可靠性收口）
+## 🚀 本次更新要点（v2026.12.33 · 移动端空间与密度规范 v1 第二批）
+
+> 承接 `v2026.12.32`。本版落地移动端空间与密度规范 v1 第二批（常用）：仅 ≤640px 手机分支生效，顶栏 57→48、搜索/历史条 44 单行横滚、历史胶囊视觉 32、剪贴板行 59→48、操作按钮视觉 32 + 真实 44 伪元素热区、首条清单 y551→497；深色/320×568/130% 字号与 1440×900 桌面像素一致回归通过；不改用户 Markdown、共享 kit 与预算基线。
+
+### 2026.12.33 本版要点
+
+- **移动端密度（topic#151 第二批）**：`src/styles/index.scss` 末尾 `@media (max-width: 640px)` 覆盖块，根作用域 `.xlc-dialog--mobile[class][class]` 定义 `--lv-m-*` token（无 `:root`、无 `:has()`）；顶栏 48px（主按钮视觉 34/热区 44）、搜索 44px、历史条 44px 单行横滚（胶囊 32/热区 44）、剪贴板列表头 32px（链接视觉 30/热区 44）、剪贴板行 48px、操作按钮视觉 32/热区 44（带 1px 边框按钮 `::after` 左右 -1px 补偿）。
+- **验证**：新增 `tests/topic151-mobile-density.test.cjs` 静态 + 390/320 浏览器门禁与 23 控件 × 9 点命中矩阵；`check`、`test`（1892/1892）、`scan`、`build`、`check:budget`、`check:package`、`test:ui` 全过；`dist/index.css` +3,266 B 至 534,993 B（棘轮 535,265 余 272 B），`dist/index.js` 708,579 B 未变。
+
+## 🚀 上一版要点（v2026.12.32 · KIT P1 批次与共享层可靠性收口）
 
 > 承接 `v2026.12.31`。本版同步共享层代码审查 P1 批次与补充小批——顶栏收敛白名单与恢复、bridge 循环防护、AI 路由降级与 source 感知、统一 secret-host 写入口与 gate 默认拒绝、流式 reader 释放、router/gate/ui-prefs 显式 install 生命周期、notice 监听随 owner 启停、snackbar 先投递后隐藏、外部弹窗收拢默认关闭/仅隐藏不代点与 12px 对齐；并包含 CM-18 桌面悬浮窗字号统一 ≥12px 与 CI 测试稳定性修复；不改用户 Markdown 与已批预算基线。
 
