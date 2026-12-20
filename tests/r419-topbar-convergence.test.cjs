@@ -52,8 +52,9 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
             setAttribute: () => {},
         };
 
-        const mockTopBarEl1 = { id: "plugin-btn-1", style: { display: "" }, isConnected: true };
-        const mockTopBarEl2 = { id: "plugin-btn-2", style: { display: "" }, isConnected: true };
+        // KIT-01：严格 8 插件 ID 白名单要求真实顶栏元素 id 形如 plugin_<id>[_n|:suffix]
+        const mockTopBarEl1 = { id: "plugin_xiaolv-common_0", style: { display: "" }, isConnected: true };
+        const mockTopBarEl2 = { id: "plugin_siyuan-checkin_0", style: { display: "" }, isConnected: true };
 
         const prevDoc = globalThis.document;
         const prevWin = globalThis.window;
@@ -219,18 +220,18 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
     await t.test("3. 抗主题重构与 DOM 自愈探针：无绑定或断连按钮时自动按 aria-label / title 探测并收敛", () => {
         // 模拟断连（isConnected = false）或者重新渲染生成的 topbar 按钮
         const newRebuiltBtn1 = {
-            id: "",
+            id: "plugin_siyuan-exam_0",
             getAttribute(attr) {
-                if (attr === "aria-label") return "小驴常用 · 常用代码片段";
+                if (attr === "aria-label") return "小驴考试 · 错题复习";
                 return "";
             },
             style: { display: "" },
             isConnected: true,
         };
         const newRebuiltBtn2 = {
-            id: "",
+            id: "plugin_siyuan-contacts_0",
             getAttribute(attr) {
-                if (attr === "aria-label") return "小驴打卡";
+                if (attr === "aria-label") return "小驴人脉";
                 return "";
             },
             style: { display: "" },
@@ -275,18 +276,18 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         try {
             // 注册插件时未预先注入 topBarElement（模拟异步创建或主题切换重构）
             unregister1 = lvLaunchpad.register({
-                id: "probe-common",
-                name: "常用",
-                fullName: "小驴常用",
-                svgIcon: "iconLvCommon",
+                id: "siyuan-exam",
+                name: "考试",
+                fullName: "小驴考试",
+                svgIcon: "iconLvExam",
                 topBarElement: null,
                 onClick: () => {},
             });
             unregister2 = lvLaunchpad.register({
-                id: "probe-checkin",
-                name: "打卡",
-                fullName: "小驴打卡",
-                svgIcon: "iconLvCheckin",
+                id: "siyuan-contacts",
+                name: "人脉",
+                fullName: "小驴人脉",
+                svgIcon: "iconLvContacts",
                 topBarElement: null,
                 onClick: () => {},
             });
@@ -294,8 +295,8 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
             syncTopBarConvergence();
 
             // 验证自愈机制：两个在 toolbar 中由主题重构生成的按钮被成功嗅探并自动收敛隐藏！
-            assert.equal(newRebuiltBtn1.style.display, "none", "常用重构按钮应被自动嗅探并隐藏");
-            assert.equal(newRebuiltBtn2.style.display, "none", "打卡重构按钮应被自动嗅探并隐藏");
+            assert.equal(newRebuiltBtn1.style.display, "none", "考试重构按钮应被自动嗅探并隐藏");
+            assert.equal(newRebuiltBtn2.style.display, "none", "人脉重构按钮应被自动嗅探并隐藏");
             assert.equal(compassBtn.style.display, "inline-flex", "罗盘中枢应自动激活");
         } finally {
             try { unregister1(); } catch {}
@@ -501,6 +502,12 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
             isConnected: true,
             getAttribute: (a) => (a === "aria-label" ? "番茄钟计时器" : ""),
         };
+        const thirdPartySimilarPrefixBtn = {
+            id: "plugin_siyuan-homebrew_0",
+            style: { display: "" },
+            isConnected: true,
+            getAttribute: (a) => (a === "aria-label" ? "第三方 home 插件" : ""),
+        };
 
         const compassBtn = {
             id: "lvLaunchpadDesktopEntry",
@@ -512,7 +519,7 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         const toolbar = {
             id: "toolbar",
             querySelectorAll() {
-                return [nativeSyncBtn, nativeSearchBtn, thirdPartyTomatoBtn];
+                return [nativeSyncBtn, nativeSearchBtn, thirdPartyTomatoBtn, thirdPartySimilarPrefixBtn];
             },
         };
 
@@ -536,8 +543,8 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         let unreg1 = () => {};
         let unreg2 = () => {};
         try {
-            unreg1 = lvLaunchpad.register({ id: "p-a", name: "甲", fullName: "小驴甲", svgIcon: "icon-lv-a", onClick: () => {} });
-            unreg2 = lvLaunchpad.register({ id: "p-b", name: "乙", fullName: "小驴乙", svgIcon: "icon-lv-b", onClick: () => {} });
+            unreg1 = lvLaunchpad.register({ id: "siyuan-glean", name: "甲", fullName: "小驴甲", svgIcon: "icon-lv-a", onClick: () => {} });
+            unreg2 = lvLaunchpad.register({ id: "siyuan-speed-switch", name: "乙", fullName: "小驴乙", svgIcon: "icon-lv-b", onClick: () => {} });
 
             syncTopBarConvergence();
 
@@ -545,6 +552,7 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
             assert.equal(nativeSyncBtn.style.display, "", "原生同步按钮绝不可被隐藏");
             assert.equal(nativeSearchBtn.style.display, "", "原生搜索按钮绝不可被隐藏");
             assert.equal(thirdPartyTomatoBtn.style.display, "", "第三方插件番茄钟绝不可被隐藏");
+            assert.equal(thirdPartySimilarPrefixBtn.style.display, "", "第三方相似前缀 plugin_siyuan-* 绝不可被误伤");
         } finally {
             try { unreg1(); } catch {}
             try { unreg2(); } catch {}
