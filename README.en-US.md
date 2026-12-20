@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.30** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.31** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,19 @@
 
 ---
 
-## 🚀 What's New in v2026.12.30 (Second-Round UI Audit Fixes & First-Run Sidecar Protection)
+## 🚀 What's New in v2026.12.31 (Lossless DR Sanitization & Code-Review P1 Fixes)
+
+> Follows `v2026.12.30`. This release syncs shared-layer KIT-02 lossless snapshot/DR sanitization (no longer damaging ordinary text and fields) and completes the code-review P1 batch: CM-01 embed-line guard for omni quick edit and lexicon writes, CM-03 3-second timeout isolation for ecosystem sibling bridges, CM-04 diagnostics on critical rollback/retrieval empty catches. User Markdown and budget configs stay unchanged.
+
+### Highlights in v2026.12.31
+
+- **Shared base (KIT-02)**: lossless snapshot/DR sanitization removes only truly sensitive fields without damaging ordinary text and fields.
+- **P1 CM-01**: ZWSP-pad lines starting with `{{` in omni quick edit and lexicon writes, preventing the kernel from rewriting the block as an embed query.
+- **P1 CM-03**: 3-second timeout on ecosystem sibling bridge async calls; a forever-pending sibling no longer stalls search aggregation.
+- **P1 CM-04**: critical rollback/retrieval empty catches now report to the diagnostics ring instead of failing silently.
+- **Verification**: `check`, `test`, `build`, `check:budget`, `check:package`, `check:changelog` per release record.
+
+## 🚀 Previous Release · v2026.12.30 (Second-Round UI Audit Fixes & First-Run Sidecar Protection)
 
 > Follows `v2026.12.29`. This release focuses on second-round real-device UI audit fixes and first-run stability: mobile discovery/capture first-screen fixes, repo-wide sub-12px font cleanup and English word-break fix; doc#195 three fixes (lexicon modal z-index restore, narrow dock action row, setup dialog bottom clipping); shared lv-kit "B Modern Card" styling and 44px touch targets; transient sidecar read failures no longer misclassified as corrupt read-only; 40 i18n keys for main English flows and 12px keyword hints. User Markdown and budget configs stay unchanged.
 

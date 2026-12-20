@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.30** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.31** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,7 +26,19 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.30 · 第二轮 UI 走查修复与首启侧车保护）
+## 🚀 本次更新要点（v2026.12.31 · 灾备脱敏无损化与代码审查 P1 快修）
+
+> 承接 `v2026.12.30`。本版同步共享层 KIT-02 快照/DR 脱敏无损化（不再误伤普通文本与字段），并完成代码审查 P1 快修：CM-01 快编/词库写入行首 `{{` 统一垫片、CM-03 生态兄弟桥异步调用 3 秒超时隔离、CM-04 关键回滚/检索空 catch 接入诊断环；不改用户 Markdown 与预算配置。
+
+### 2026.12.31 本版要点
+
+- **共享底座（KIT-02）**：快照/DR 脱敏无损化，只剔除真正敏感字段，不再误伤普通文本与字段。
+- **P1 CM-01**：快编与个人词库写入行首 `{{` 前垫 ZWSP，避免被内核解析为嵌入查询块改写块类型。
+- **P1 CM-03**：生态兄弟插件桥异步调用统一 3 秒超时，单个插件永 pending 不再拖死搜索聚合。
+- **P1 CM-04**：关键回滚/检索失败空 catch 接入诊断环，失败可查不再静默。
+- **验证**：`check`、`test`、`build`、`check:budget`、`check:package`、`check:changelog` 见发版记录。
+
+## 🚀 上一版要点（v2026.12.30 · 第二轮 UI 走查修复与首启侧车保护）
 
 > 承接 `v2026.12.29`。本版聚焦第二轮真机 UI 走查修复与首启稳定性：常用-09~12（移动发现/采集首屏、全仓 <12px 字号清零与英文 word-break 修正）、doc#195 三项（词库模态层级恢复、窄停靠栏动作行、首库设置弹窗底部截断）、共享 lv-kit「B 现代卡片」与 44px 热区同步、首启/瞬态侧车读取失败不再误判损坏锁只读、主流程英文 40 项 i18n 与检索关键字提示 12px；不改用户 Markdown 与预算配置。
 

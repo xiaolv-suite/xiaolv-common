@@ -1,6 +1,6 @@
 # 当前开发状态（唯一短摘要）
 
-> **发布状态口径（2026-12-20）**：最新已发布的是 `v2026.12.29`（GitHub Release；本机 live 同步状态以实际为准）。当前本地 HEAD（本轮文档提交前为 `fb410ba`）领先 `v2026.12.29` tag 的提交属于**下一版本本地候选**：未 push、未打新 tag、未同步 live；`package.json` / `plugin.json` / `PLUGIN_VERSION` 与 README/CHANGELOG 已统一升版 `2026.12.30`（发版准备中：构建、门禁与快照进行中）。下面 12-18 段落描述的是已发布 `v2026.12.28`；本地候选增量单列见文末。
+> **发布状态口径（2026-12-20）**：最新已发布的是 `v2026.12.30`（GitHub Release；本机 live 同步状态以实际为准）。当前本地 HEAD（本轮文档提交前为 `d791269`）领先 `v2026.12.30` tag 的提交属于**下一版本本地候选**：未 push、未打新 tag、未同步 live；`package.json` / `plugin.json` / `PLUGIN_VERSION` 与 README/CHANGELOG 已统一升版 `2026.12.31`（发版准备中：构建、门禁与快照进行中）。下面 12-18 段落描述的是已发布 `v2026.12.28`；本地候选增量单列见文末。
 - Release 实际构建（2026-12-20，v2026.12.30 tag CI Linux，run 50562799862）：`package.zip` 1491240 B / SHA-256 `c7032c2b02de5f95513dcdd57e33b66f67e78e60f34feb80bd5a3e146adf43b8`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照字节不同，内容等价）。
 - 上一版 Release 实际构建（2026-12-19，v2026.12.29 tag CI Linux）：`package.zip` 1474435 B / SHA-256 `52dfb548709bed5635990e96efff480710ca73c1f680537d09a8259c5abfad34`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照字节不同，内容等价）。
 - 本版本地 Windows 构建回填（2026-12-20，v2026.12.30 候选）：`dist/index.js` 667539 B、`dist/index.css` 531727 B；`package.zip` 1491240 B / SHA-256 `dfe45ba7ddab65114c3600a8eabe7601bf608743202be5818f0aebab9185561d`（本地 Windows 构建快照，非 CI Release 最终资产；Release 实际资产见上行，字节数一致、散列不同）。

@@ -2,6 +2,17 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.31] — 2026-12-20
+
+### 2026.12.31 · 灾备脱敏无损化与代码审查 P1 快修
+> 承接 `2026.12.30`。本版同步共享层 KIT-02 快照/DR 脱敏无损化（不再误伤普通文本与字段），并完成代码审查清单 P1 快修：CM-01 快编/词库写入行首 `{{` 统一垫片、CM-03 生态兄弟桥异步调用 3 秒超时隔离、CM-04 关键回滚/检索空 catch 接入诊断环；不改用户 Markdown，不改预算/Baseline 上限口径。
+
+- **共享底座（KIT-02）**：快照/DR 脱敏改为无损化处理，只剔除真正敏感字段，不再误伤普通文本与配置字段；与 8 仓共享副本保持一致。
+- **CM-01（写入边界）**：`guardEmbedLines` 复用到全域快编 `updateDocBlock` 与个人词库 `appendBlock/updateMeta` 写入，行首 `{{` 前垫 ZWSP，避免被内核解析为嵌入查询块改写块类型。
+- **CM-03（搜索聚合）**：生态兄弟插件桥异步调用统一 3 秒超时（`withSiblingBridgeTimeout` + 可选 `timeoutMs`），单个插件永 pending 不再拖死搜索聚合，超时按空结果并写诊断。
+- **CM-04（可观测性）**：`library.ts` unmanaged 块/标签投影 kramdown 回查与断链重连检索、`data-backup.ts` 恢复失败回滚写回/同步等关键空 catch 接入 `pushDiagError`；`dock-and-slash.ts` 变量记忆有意忽略补注释。
+- **验证**：`pnpm run check`、`pnpm test`、`pnpm run build`、`check:budget`、`check:package`、`check:changelog` 见发版记录。
+
 ## [2026.12.30] — 2026-12-20
 
 ### 2026.12.30 · 第二轮 UI 走查修复与首启侧车保护
