@@ -80,6 +80,47 @@ test("Q-02 静态：SCSS 源文件与字号 token 不再写死 <12px（含 font 
     assert.ok(pillRule, "常用-09：.xlc-gm-pill-badge 基线规则字号必须为 12px");
 });
 
+test("Q-02 静态：TS 内联样式/模板无 <12px 字号字面量（CM-18：桌面悬浮窗 8 处 11/11.5px 清零）", () => {
+    const srcDir = path.join(ROOT, "src");
+    const hits = [];
+    const walk = (dir) => {
+        for (const entry of fs.readdirSync(dir, {withFileTypes: true})) {
+            const full = path.join(dir, entry.name);
+            const rel = path.relative(ROOT, full).replace(/\\/g, "/");
+            if (entry.isDirectory()) {
+                // 共享 lv-kit 资产由 kit 源统一治理，不在本仓改（通透性由共享层门禁负责）
+                if (rel === "src/libs" || rel.startsWith("src/libs/")) continue;
+                walk(full);
+                continue;
+            }
+            if (!/\.(?:ts|js|svelte)$/i.test(entry.name)) continue;
+            const raw = fs.readFileSync(full, "utf8")
+                .replace(/\/\*[\s\S]*?\*\//g, "")
+                .replace(/^[ \t]*\/\/[^\n]*/gm, "");
+            for (const match of raw.matchAll(/font-size\s*:\s*(\d+(?:\.\d+)?)px/g)) {
+                if (Number(match[1]) < 12) hits.push(`${rel}: ${match[0]}`);
+            }
+            for (const match of raw.matchAll(/fontSize\s*=\s*["'](\d+(?:\.\d+)?)px["']/g)) {
+                if (Number(match[1]) < 12) hits.push(`${rel}: ${match[0]}`);
+            }
+        }
+    };
+    walk(srcDir);
+    assert.deepEqual(hits, [], `src（不含共享 src/libs）仍有内联 <12px 字号字面量:\n${hits.join("\n")}`);
+
+    const floatSrc = fs.readFileSync(path.join(srcDir, "ui", "desktop-float-window.ts"), "utf8");
+    const floatSize = (selector) => {
+        const escaped = selector.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const match = new RegExp(`${escaped}\\s*\\{[^}]*font-size:\\s*(\\d+(?:\\.\\d+)?)px;`).exec(floatSrc);
+        assert.ok(match, `desktop-float-window 缺少 ${selector} 字号规则`);
+        return Number(match[1]);
+    };
+    for (const selector of [".tab", ".cat-chip", ".arrow-btn", ".sec-head", ".sec-link", ".row-sub", ".copy-btn", ".toast"]) {
+        const size = floatSize(selector);
+        assert.ok(size >= 12, `CM-18 余留：desktop-float-window ${selector} 字号必须 ≥12px，实际 ${size}px`);
+    }
+});
+
 test("Q-02 静态：粗指针/无 hover 规则内交互控件 ≥44px", () => {
     const hits = [];
     ast.walkRules((rule) => {

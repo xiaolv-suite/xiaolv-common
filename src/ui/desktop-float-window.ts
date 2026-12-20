@@ -213,7 +213,7 @@ export function buildDesktopFloatHtml(initialData: {
     border-radius: 6px;
     background: var(--surface);
     color: var(--muted);
-    font-size: 11.5px;
+    font-size: 12px;
     font-weight: 500;
     cursor: pointer;
   }
@@ -247,7 +247,7 @@ export function buildDesktopFloatHtml(initialData: {
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--muted);
-    font-size: 11px;
+    font-size: 12px;
     cursor: pointer;
     white-space: nowrap;
   }
@@ -266,7 +266,7 @@ export function buildDesktopFloatHtml(initialData: {
     background: var(--surface);
     color: var(--muted);
     cursor: pointer;
-    font-size: 11px;
+    font-size: 12px;
   }
   .list {
     flex: 1 1 auto;
@@ -280,7 +280,7 @@ export function buildDesktopFloatHtml(initialData: {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 11px;
+    font-size: 12px;
     font-weight: 600;
     color: var(--muted);
     padding: 4px 4px 2px;
@@ -289,7 +289,7 @@ export function buildDesktopFloatHtml(initialData: {
     border: none;
     background: transparent;
     color: var(--accent);
-    font-size: 11px;
+    font-size: 12px;
     cursor: pointer;
   }
   .row {
@@ -314,7 +314,7 @@ export function buildDesktopFloatHtml(initialData: {
     text-overflow: ellipsis;
   }
   .row-sub {
-    font-size: 11px;
+    font-size: 12px;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -329,7 +329,7 @@ export function buildDesktopFloatHtml(initialData: {
     border: 1px solid var(--line);
     background: var(--bg);
     color: var(--ink);
-    font-size: 11px;
+    font-size: 12px;
     cursor: pointer;
   }
   .copy-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
@@ -343,7 +343,7 @@ export function buildDesktopFloatHtml(initialData: {
     border-radius: 8px;
     background: var(--toast-bg);
     color: var(--toast-ink);
-    font-size: 11.5px;
+    font-size: 12px;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s ease;
