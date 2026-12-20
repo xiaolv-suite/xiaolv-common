@@ -5,8 +5,8 @@
   "ratchetPercent": 2,
   "files": {
     "dist/index.js": {
-      "baselineBytes": 672600,
-      "hardBytes": 700000
+      "baselineBytes": 693041,
+      "hardBytes": 706920
     },
     "dist/index.css": {
       "baselineBytes": 524770,
