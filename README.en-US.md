@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.29** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.30** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,20 @@
 
 ---
 
-## 🚀 What's New in v2026.12.29 (Q-Wave UX Fixes: X-Series Close-out, Layer Tokens & 44px Touch)
+## 🚀 What's New in v2026.12.30 (Second-Round UI Audit Fixes & First-Run Sidecar Protection)
+
+> Follows `v2026.12.29`. This release focuses on second-round real-device UI audit fixes and first-run stability: mobile discovery/capture first-screen fixes, repo-wide sub-12px font cleanup and English word-break fix; doc#195 three fixes (lexicon modal z-index restore, narrow dock action row, setup dialog bottom clipping); shared lv-kit "B Modern Card" styling and 44px touch targets; transient sidecar read failures no longer misclassified as corrupt read-only; 40 i18n keys for main English flows and 12px keyword hints. User Markdown and budget configs stay unchanged.
+
+### Highlights in v2026.12.30
+
+- **Sidecar first-run guard**: transient read timeouts/errors get bounded backoff rereads and are no longer marked `corrupt/futureVersion` or permanently lock `configWritable`; true future/corrupt payloads stay read-only.
+- **Mobile & typography (09–12)**: repo-wide sub-12px fonts cleared; mobile English no longer broken mid-word by `word-break:break-all`; discovery filters fit two rows with ≥2 full candidates above the fold; desktop capture dialog height auto content-driven.
+- **Audit fixes (doc#195)**: lexicon modal restores host z-index; narrow dock action row aligned; setup dialog sticky footer and desktop spacing fixed.
+- **Shared base (kit B)**: lv-kit overlay buttons/controls reworked in "B Modern Card" style with coarse-pointer 44px targets; production Terser excludes `lv-kit-*.js` so dist matches public byte-for-byte.
+- **i18n & readability**: 40 zh/en keys for discovery length filter, capture placeholders/draft actions, sample banner, adjacent context and preview truncate notice; keyword `.xlc-form-hint` inline 11px raised to 12px token.
+- **Verification**: `check`, `test`, `build`, `check:budget`, `check:package`, `check:changelog` per release record.
+
+## 🚀 Previous Release · v2026.12.29 (Q-Wave UX Fixes: X-Series Close-out, Layer Tokens & 44px Touch)
 
 > Follows `v2026.12.28`. This release focuses on Q-wave UX fixes and X-series close-out: X-01 range-syntax completion, X-02 lexicon modal dynamic layers, X-06 receipt edit actions; Q-01 preview/portal/search dynamic layers capped at 1349 with layer helpers; Q-02 mobile sub-12px fonts cleared and 44px touch floors (switch hit area via `::before`); lossless PNG recompression restores zip headroom. User Markdown and budget configs stay unchanged.
 
