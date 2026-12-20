@@ -678,3 +678,177 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
         }
     });
 });
+
+test("KIT-01 返工回归：restore 保真/外部基线刷新/未接管保护/重复 restore/多 owner cleanup", () => {
+    const {
+        lvLaunchpad,
+        syncTopBarConvergence,
+        restoreTopBarConvergence,
+        resetLaunchpadRegistryForTesting,
+        refreshTopBarConvergenceBaseline,
+        setLvEcosystemToggles,
+    } = require("../src/libs/lv-notice-kit.ts");
+    const elements = new Map();
+    const makeEl = (id, display = "") => {
+        const attrs = new Map();
+        const el = {
+            id,
+            style: { display, removeProperty(prop) { if (prop === "display") this.display = ""; } },
+            isConnected: true,
+            getAttribute(name) { return attrs.has(name) ? attrs.get(name) : null; },
+            setAttribute(name, val) { attrs.set(name, String(val)); },
+            removeAttribute(name) { attrs.delete(name); },
+            hasAttribute(name) { return attrs.has(name); },
+            querySelector() { return null; },
+            appendChild() {},
+            addEventListener() {},
+            remove() { this.isConnected = false; elements.delete(id); },
+        };
+        elements.set(id, el);
+        return el;
+    };
+    const toolbar = makeEl("toolbar");
+    toolbar.querySelector = () => null;
+    toolbar.insertBefore = () => {};
+    const doc = {
+        head: { appendChild(el) { if (el && el.id) elements.set(el.id, el); } },
+        body: { appendChild() {} },
+        documentElement: {},
+        getElementById(id) { return elements.get(id) || null; },
+        querySelector() { return null; },
+        querySelectorAll(sel) {
+            if (String(sel).includes("data-lv-convergence-managed")) {
+                return Array.from(elements.values()).filter((el) => el.getAttribute("data-lv-convergence-managed") === "true");
+            }
+            return [];
+        },
+        createElement(tag) {
+            const attrs = new Map();
+            return {
+                tagName: String(tag).toUpperCase(),
+                id: "",
+                style: {},
+                textContent: "",
+                innerHTML: "",
+                getAttribute(n) { return attrs.has(n) ? attrs.get(n) : null; },
+                setAttribute(n, v) { attrs.set(n, String(v)); },
+                removeAttribute(n) { attrs.delete(n); },
+                hasAttribute(n) { return attrs.has(n); },
+                appendChild() {},
+                querySelector() { return null; },
+                addEventListener() {},
+                classList: { contains() { return false; } },
+                remove() { if (this.id) elements.delete(this.id); },
+            };
+        },
+        addEventListener() {},
+        removeEventListener() {},
+    };
+    const store = new Map();
+    const ls = {
+        getItem(k) { return store.has(k) ? store.get(k) : null; },
+        setItem(k, v) { store.set(String(k), String(v)); },
+        removeItem(k) { store.delete(k); },
+    };
+    const win = {
+        localStorage: ls,
+        setTimeout: (fn) => globalThis.setTimeout(fn, 0),
+        clearTimeout: (t) => globalThis.clearTimeout(t),
+        setInterval: () => 1,
+        clearInterval() {},
+        addEventListener() {},
+        removeEventListener() {},
+        dispatchEvent() { return true; },
+        location: { pathname: "/" },
+    };
+    const prevDoc = globalThis.document;
+    const prevWin = globalThis.window;
+    globalThis.document = doc;
+    globalThis.window = win;
+    resetLaunchpadRegistryForTesting();
+    setLvEcosystemToggles({ launchpad: true });
+    const elCards = makeEl("plugin_siyuan-lv-cards:topbar-lv-cards", "flex");
+    const elHome = makeEl("plugin_siyuan-home_0");
+    elHome.setAttribute("data-lv-pinned", "true");
+    const elUnmanaged = makeEl("plugin_siyuan-homebrew_0", "inline-flex");
+    elUnmanaged.setAttribute("data-lv-pinned", "true");
+    const unregCards = lvLaunchpad.register({ id: "siyuan-lv-cards", name: "闪卡", fullName: "小驴闪卡", svgIcon: "icon", topBarElement: elCards, onClick() {} });
+    const unregHome = lvLaunchpad.register({ id: "siyuan-home", name: "管家", fullName: "小驴管家", svgIcon: "icon", topBarElement: elHome, onClick() {} });
+    let uCardsM = () => {};
+    let uHomeM = () => {};
+    let cleanA = () => {};
+    let cleanB = () => {};
+    try {
+        syncTopBarConvergence();
+        assert.equal(elCards.style.display, "none");
+        assert.equal(elHome.style.display, "none");
+        assert.equal(elHome.getAttribute("data-lv-conv-prev-pinned"), "true", "首次接管即记录原 pinned");
+        assert.equal(elUnmanaged.style.display, "inline-flex");
+        restoreTopBarConvergence();
+        assert.equal(elCards.style.display, "flex", "restore 回放原 inline display");
+        assert.equal(elHome.style.display, "", "restore 回放原空 display");
+        assert.equal(elHome.getAttribute("data-lv-pinned"), "true", "原 pinned=true 被保真恢复");
+        assert.equal(elUnmanaged.getAttribute("data-lv-pinned"), "true", "未接管元素 pinned 不被清");
+        assert.equal(elUnmanaged.style.display, "inline-flex", "未接管元素 display 不被改");
+        // 重复 restore 幂等，不覆盖 restore 后本地重设
+        elHome.setAttribute("data-lv-pinned", "false");
+        elHome.style.display = "block";
+        restoreTopBarConvergence();
+        assert.equal(elHome.getAttribute("data-lv-pinned"), "false");
+        assert.equal(elHome.style.display, "block");
+
+        // 闪卡方向1：初始 docked(隐藏) → 收敛期开启直连复习 → 关罗盘仍可见
+        setLvEcosystemToggles({ launchpad: true });
+        syncTopBarConvergence();
+        elCards.removeAttribute("data-lv-pinned");
+        lvLaunchpad.setPluginState("siyuan-lv-cards", "pinned");
+        elCards.setAttribute("data-lv-pinned", "true");
+        elCards.style.display = "";
+        refreshTopBarConvergenceBaseline(elCards);
+        setLvEcosystemToggles({ launchpad: false });
+        assert.equal(elCards.style.display, "", "开启直连复习后关罗盘仍可见");
+        assert.equal(elCards.getAttribute("data-lv-pinned"), "true");
+
+        // 闪卡方向2：重新开罗盘(已 ON) → 收敛期关闭直连复习 → 关罗盘保持隐藏
+        setLvEcosystemToggles({ launchpad: true });
+        syncTopBarConvergence();
+        lvLaunchpad.setPluginState("siyuan-lv-cards", "docked");
+        elCards.removeAttribute("data-lv-pinned");
+        elCards.style.display = "none";
+        refreshTopBarConvergenceBaseline(elCards);
+        setLvEcosystemToggles({ launchpad: false });
+        assert.equal(elCards.style.display, "none", "关闭直连复习后关罗盘保持隐藏");
+        assert.equal(elCards.hasAttribute("data-lv-pinned"), false);
+
+        // 多 owner cleanup：首个 owner 退出不 restore，最后 owner 退出才 restore
+        unregCards(); unregHome();
+        setLvEcosystemToggles({ launchpad: true });
+        uCardsM = lvLaunchpad.register({ id: "siyuan-lv-cards", name: "闪卡", fullName: "小驴闪卡", svgIcon: "icon", topBarElement: elCards, onClick() {} });
+        uHomeM = lvLaunchpad.register({ id: "siyuan-home", name: "管家", fullName: "小驴管家", svgIcon: "icon", topBarElement: elHome, onClick() {} });
+        elCards.style.display = "flex";
+        lvLaunchpad.setPluginState("siyuan-lv-cards", "docked");
+        syncTopBarConvergence();
+        cleanA = lvLaunchpad.ensureDesktopEntry();
+        cleanB = lvLaunchpad.ensureDesktopEntry();
+        assert.equal(elCards.style.display, "none");
+        cleanA();
+        syncTopBarConvergence();
+        assert.equal(elCards.style.display, "none", "仍有 owner 时保持接管");
+        assert.equal(elCards.getAttribute("data-lv-convergence-managed"), "true");
+        cleanB();
+        assert.equal(elCards.style.display, "flex", "最后 owner 退出 restore 原 display");
+        assert.equal(elCards.hasAttribute("data-lv-convergence-managed"), false);
+    } finally {
+        try { cleanA(); } catch {}
+        try { cleanB(); } catch {}
+        try { unregCards(); } catch {}
+        try { unregHome(); } catch {}
+        try { uCardsM(); } catch {}
+        try { uHomeM(); } catch {}
+        try { restoreTopBarConvergence(); } catch {}
+        setLvEcosystemToggles({ launchpad: true });
+        resetLaunchpadRegistryForTesting();
+        globalThis.document = prevDoc;
+        globalThis.window = prevWin;
+    }
+});
