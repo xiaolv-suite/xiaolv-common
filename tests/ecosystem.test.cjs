@@ -218,3 +218,42 @@ test("queryEcosystemItems：小驴考试 statsRead() 兼容 attempts/activeWrong
     const hitsThrows = await queryEcosystemItems("考试", {LvExam: {statsRead: async () => { throw new Error("exam broken"); }}});
     assert.deepStrictEqual(hitsThrows, []);
 });
+
+test("CM-03 queryEcosystemItems：永 pending 的兄弟桥超时后按空结果处理，不拖死其它来源", async () => {
+    const never = () => new Promise(() => {});
+    const mockHost = {
+        LvContacts: { searchPeople: never },
+        siyuanGlean: {
+            listClips: async () => [{ id: "clip-fast", title: "剪藏快速命中", url: "https://example.com/a", summary: "同批其它来源必须返回"}],
+        },
+        LvHome: {
+            getReminders: () => [{ id: "rem-fast", title: "提醒快速命中", dueDate: "2026-12-20", daysLeft: 1 }],
+        },
+        TaskHorizon: { getTodayTasks: never },
+        xiaolvCards: { generateDailyTaskMarkdown: never },
+        LvExam: { statsRead: never },
+    };
+    const startedAt = Date.now();
+    const hits = await queryEcosystemItems("测试 闪卡 考试", mockHost, {timeoutMs: 20});
+    const elapsed = Date.now() - startedAt;
+
+    assert.ok(hits.some((h) => h.providerName === "小驴拾遗" && h.title.includes("剪藏快速命中")), "同批正常兄弟来源必须返回结果");
+    assert.ok(!hits.some((h) => h.providerName === "小驴人脉" || h.providerName === "任务视界" || h.providerName === "小驴闪卡" || h.providerName === "小驴考试"), "永 pending 的来源应超时按空结果处理");
+    assert.ok(elapsed < 1000, `应在注入的短超时窗口内返回，不应被永 pending 挂起（实际 ${elapsed}ms）`);
+});
+
+test("CM-03 queryEcosystemItems：全部异步兄弟桥永 pending 也在超时后返回空数组", async () => {
+    const never = () => new Promise(() => {});
+    const mockHost = {
+        LvContacts: { searchPeople: never },
+        siyuanGlean: { listClips: never },
+        TaskHorizon: { getTodayTasks: never },
+        xiaolvCards: { generateDailyTaskMarkdown: never },
+        LvExam: { statsRead: never },
+    };
+    const startedAt = Date.now();
+    const hits = await queryEcosystemItems("测试 闪卡 考试", mockHost, {timeoutMs: 12});
+    const elapsed = Date.now() - startedAt;
+    assert.deepStrictEqual(hits, []);
+    assert.ok(elapsed < 1000, `全 pending 也必须有界返回（实际 ${elapsed}ms）`);
+});

@@ -2,6 +2,7 @@
 // 零依赖、零侵入、纯只读、渐进增强：
 // 1. 若宿主未安装其他插件，本适配器完全不产生任何网络或存储副作用，小驴常用 100% 独立运行；
 // 2. 若检测到打卡、人脉、拾遗、雷切等兄弟插件公开窗口桥，自动提供只读条目联动与状态呈现。
+import {pushDiagError} from "../libs/lv-notice-kit";
 
 export interface SiblingPluginInfo {
     id: string;
@@ -94,14 +95,54 @@ export function detectEcosystem(host: any = (typeof window !== "undefined" ? win
     };
 }
 
+export const ECOSYSTEM_BRIDGE_TIMEOUT_MS = 3000;
+
+export interface EcosystemQueryOptions {
+    /** 单个兄弟插件桥调用超时（毫秒）；默认 3000，测试可注入短超时。 */
+    timeoutMs?: number;
+}
+
+/**
+ * 给兄弟插件桥的异步调用加统一超时上限：超时按空结果（undefined）处理并写诊断，
+ * 避免单个插件 Promise 永 pending 拖死整个搜索聚合区。
+ */
+function withSiblingBridgeTimeout<T>(label: string, timeoutMs: number, task: () => PromiseLike<T> | T): Promise<T | undefined> {
+    const ms = Number.isFinite(timeoutMs) && timeoutMs > 0 ? timeoutMs : ECOSYSTEM_BRIDGE_TIMEOUT_MS;
+    return new Promise<T | undefined>((resolve, reject) => {
+        let settled = false;
+        const timer = setTimeout(() => {
+            if (settled) return;
+            settled = true;
+            pushDiagError({source: "xiaolv-common.ecosystem", message: `兄弟插件桥调用超时（${ms}ms）：${label}`});
+            resolve(undefined);
+        }, ms);
+        Promise.resolve().then(task).then(
+            (value) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                resolve(value);
+            },
+            (err) => {
+                if (settled) return;
+                settled = true;
+                clearTimeout(timer);
+                reject(err);
+            },
+        );
+    });
+}
+
 /**
  * 安全查询小驴生态兄弟插件的只读条目（打卡概览、人脉名片、管家提醒、拾遗剪藏、任务视界等）
- * 包含异常隔离，任何单一插件调用失败绝不阻塞主流程。
+ * 包含异常隔离与每调用超时，任何单一插件失败/挂起绝不阻塞主流程。
  */
 export async function queryEcosystemItems(
     rawQuery: string,
     host: any = (typeof window !== "undefined" ? window : {}),
+    options: EcosystemQueryOptions = {},
 ): Promise<Array<{title: string; payload: string; providerName: string}>> {
+    const timeoutMs = options.timeoutMs ?? ECOSYSTEM_BRIDGE_TIMEOUT_MS;
     const q = (rawQuery ?? "").trim().toLowerCase();
     const items: Array<{title: string; payload: string; providerName: string}> = [];
 
@@ -137,7 +178,7 @@ export async function queryEcosystemItems(
     try {
         const contacts = host.LvContacts || host.siyuanContacts || host.lvContacts || host.xiaolvContacts;
         if (contacts && typeof contacts.searchPeople === "function" && q.length >= 1) {
-            const people = await contacts.searchPeople(q);
+            const people = await withSiblingBridgeTimeout("小驴人脉.searchPeople", timeoutMs, () => contacts.searchPeople(q));
             if (Array.isArray(people)) {
                 for (const p of people.slice(0, 3)) {
                     const name = p.name || "联系人";
@@ -191,7 +232,7 @@ export async function queryEcosystemItems(
     try {
         const glean = host.siyuanGlean || host.xiaolvGlean || host.lvGlean || host.LvGlean;
         if (glean && typeof glean.listClips === "function" && q.length >= 1) {
-            const clips = await glean.listClips({ keyword: q, limit: 3 });
+            const clips = await withSiblingBridgeTimeout("小驴拾遗.listClips", timeoutMs, () => glean.listClips({ keyword: q, limit: 3 }));
             if (Array.isArray(clips)) {
                 for (const c of clips.slice(0, 3)) {
                     const title = c.title || "剪藏摘录";
@@ -215,9 +256,9 @@ export async function queryEcosystemItems(
         if (taskHorizon) {
             let tasks: any[] = [];
             if (typeof taskHorizon.getTodayTasks === "function") {
-                tasks = await taskHorizon.getTodayTasks();
+                tasks = (await withSiblingBridgeTimeout("任务视界.getTodayTasks", timeoutMs, () => taskHorizon.getTodayTasks())) ?? [];
             } else if (typeof taskHorizon.queryTasks === "function") {
-                const res = await taskHorizon.queryTasks({ date: "today", scope: "all", limit: 5, includeCompleted: false });
+                const res = await withSiblingBridgeTimeout("任务视界.queryTasks", timeoutMs, () => taskHorizon.queryTasks({ date: "today", scope: "all", limit: 5, includeCompleted: false }));
                 tasks = res?.tasks || [];
             }
             if (Array.isArray(tasks) && tasks.length > 0) {
@@ -246,7 +287,7 @@ export async function queryEcosystemItems(
         const cards = host.xiaolvCards || host.lvCards || host.LvCards || host.siyuanCards;
         if (cards && (q.includes("闪卡") || q.includes("复习") || q.includes("cards") || q.includes("卡片"))) {
             if (typeof cards.generateDailyTaskMarkdown === "function") {
-                const res = await cards.generateDailyTaskMarkdown();
+                const res = await withSiblingBridgeTimeout("小驴闪卡.generateDailyTaskMarkdown", timeoutMs, () => cards.generateDailyTaskMarkdown());
                 if (res?.ok && res?.data?.markdown) {
                     items.push({
                         title: `小驴闪卡 · 今日待复习 (${res.data.dueCount}张)`,
@@ -255,7 +296,7 @@ export async function queryEcosystemItems(
                     });
                 }
             } else if (typeof cards.getDueSummary === "function") {
-                const res = await cards.getDueSummary();
+                const res = await withSiblingBridgeTimeout("小驴闪卡.getDueSummary", timeoutMs, () => cards.getDueSummary());
                 const total = res?.data?.unreviewedCount ?? (typeof res?.unreviewedCount === "number" ? res.unreviewedCount : 0);
                 items.push({
                     title: `小驴闪卡 · 今日待复习 (${total}张)`,
@@ -273,7 +314,7 @@ export async function queryEcosystemItems(
         const exam = host.LvExam || host.siyuanExam || host.xiaolvExam || host.lvExam;
         if (exam && (q.includes("考试") || q.includes("刷题") || q.includes("错题") || q.includes("exam"))) {
             if (typeof exam.statsRead === "function") {
-                const raw = await exam.statsRead();
+                const raw = await withSiblingBridgeTimeout("小驴考试.statsRead", timeoutMs, () => exam.statsRead());
                 const stats = raw?.data ?? raw;
                 if (stats && typeof stats === "object") {
                     const now = new Date();
