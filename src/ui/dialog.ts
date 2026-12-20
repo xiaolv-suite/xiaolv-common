@@ -4944,34 +4944,40 @@ export class CommonSearchDialog {
         if (this.results.some((r) => (r as any).isSample)) {
             const sampleBanner = document.createElement("div");
             sampleBanner.className = "xlc-sample-banner";
-            sampleBanner.innerHTML = `
-                <div class="xlc-sample-banner-title">
-                    <span>💡 <strong>开箱示范常用语已就绪</strong>（包含 10 项高频业务模板，点击右侧可直接替换为您的资料）：</span>
-                </div>
-                <button type="button" class="b3-button b3-button--small xlc-btn-primary xlc-install-samples-btn" style="padding: 2px 8px; font-size: 11px; white-space: nowrap;">
-                    🚀 一键装入到我的常用库
-                </button>
-            `;
-            const installBtn = sampleBanner.querySelector<HTMLButtonElement>(".xlc-install-samples-btn");
-            installBtn?.addEventListener("click", async (e) => {
+            const sampleBannerTitle = document.createElement("div");
+            sampleBannerTitle.className = "xlc-sample-banner-title";
+            const sampleBannerText = document.createElement("span");
+            sampleBannerText.append("💡 ");
+            const sampleBannerStrong = document.createElement("strong");
+            sampleBannerStrong.textContent = this.deps.t("sampleBannerTitleLead");
+            sampleBannerText.append(sampleBannerStrong, this.deps.t("sampleBannerTitleHint"));
+            sampleBannerTitle.appendChild(sampleBannerText);
+            const installBtn = document.createElement("button");
+            installBtn.type = "button";
+            installBtn.className = "b3-button b3-button--small xlc-btn-primary xlc-install-samples-btn";
+            installBtn.style.cssText = "padding: 2px 8px; font-size: var(--xlc-font-xs, 12px); white-space: nowrap;";
+            const sampleBannerInstallLabel = this.deps.t("sampleBannerInstall");
+            installBtn.textContent = sampleBannerInstallLabel;
+            sampleBanner.append(sampleBannerTitle, installBtn);
+            installBtn.addEventListener("click", async (e) => {
                 e.stopPropagation();
                 if (this.deps.importStarterPackDirect) {
                     installBtn.disabled = true;
-                    installBtn.textContent = "⏳ 正在装入...";
+                    installBtn.textContent = this.deps.t("sampleBannerInstalling");
                     try {
                         const res = await this.deps.importStarterPackDirect(YIWAIWAI_DEFAULT_PRESET_PACK_MD);
                         if (res.ok) {
-                            this.deps.notify?.("info", `✓ 已成功装入 ${res.count} 项常用语！您可以在思源正文直接编辑或在右侧替换为自己的内容。`);
+                            this.deps.notify?.("info", this.deps.t("sampleBannerInstalled", String(res.count)));
                             void this.refresh();
                         } else {
                             installBtn.disabled = false;
-                            installBtn.textContent = "🚀 一键装入到我的常用库";
-                            this.deps.notify?.("error", `装入失败：${res.message || "请稍后重试"}`);
+                            installBtn.textContent = sampleBannerInstallLabel;
+                            this.deps.notify?.("error", this.deps.t("sampleBannerInstallFailed", res.message || this.deps.t("sampleBannerRetryLater")));
                         }
                     } catch (err) {
                         installBtn.disabled = false;
-                        installBtn.textContent = "🚀 一键装入到我的常用库";
-                        this.deps.notify?.("error", `装入失败：${err instanceof Error ? err.message : "请稍后重试"}`);
+                        installBtn.textContent = sampleBannerInstallLabel;
+                        this.deps.notify?.("error", this.deps.t("sampleBannerInstallFailed", err instanceof Error ? err.message : this.deps.t("sampleBannerRetryLater")));
                     }
                 }
             });
@@ -6057,7 +6063,7 @@ export class CommonSearchDialog {
                 paneBody.classList.remove("xlc-pane-body--muted", "xlc-pane-body--code");
                 this.paintPaneVars(null, "provider");
                 try {
-                    renderSafePreview(paneBody, row.payload, "provider");
+                    renderSafePreview(paneBody, row.payload, "provider", undefined, {truncateNotice: this.deps.t("previewTruncatedNotice")});
                 } catch {
                     paneBody.textContent = row.payload;
                 }
@@ -6206,18 +6212,19 @@ export class CommonSearchDialog {
                             {
                                 templateSource: this.deps.t("previewTemplateSource") || "模板源码",
                                 expandedEffect: this.deps.t("previewExpandedEffect") || "展开后真实效果",
+                                truncateNotice: this.deps.t("previewTruncatedNotice"),
                             },
                         );
                     } else {
-                        renderSafePreview(paneBody, previewText, entry?.itemType);
+                        renderSafePreview(paneBody, previewText, entry?.itemType, undefined, {truncateNotice: this.deps.t("previewTruncatedNotice")});
                     }
                     if (parsedAnnotation && parsedAnnotation.tags.length > 0) {
                         const annotHint = document.createElement("div");
                         annotHint.className = "xlc-form-hint";
                         annotHint.style.marginTop = "8px";
-                        annotHint.style.fontSize = "11px";
+                        annotHint.style.fontSize = "var(--xlc-font-xs, 12px)";
                         annotHint.style.color = "var(--b3-theme-primary)";
-                        annotHint.textContent = `🏷️ 检索关键字：${parsedAnnotation.tags.map((t) => `@${t}`).join(" ")}（插入/复制时自动剥离，仅输出有效数据）`;
+                        annotHint.textContent = this.deps.t("previewAnnotHint", parsedAnnotation.tags.map((tag) => `@${tag}`).join(" "));
                         paneBody.appendChild(annotHint);
                     }
                 } catch {
@@ -10503,18 +10510,19 @@ export class CommonSearchDialog {
                             {
                                 templateSource: this.deps.t("previewTemplateSource") || "模板源码",
                                 expandedEffect: this.deps.t("previewExpandedEffect") || "展开后真实效果",
+                                truncateNotice: this.deps.t("previewTruncatedNotice"),
                             }
                         );
                     } else {
-                        renderSafePreview(body, cleanText, entry.itemType);
+                        renderSafePreview(body, cleanText, entry.itemType, undefined, {truncateNotice: this.deps.t("previewTruncatedNotice")});
                     }
                     if (parsed && parsed.tags.length > 0) {
                         const annotHint = document.createElement("div");
                         annotHint.className = "xlc-form-hint";
                         annotHint.style.marginTop = "6px";
-                        annotHint.style.fontSize = "11px";
+                        annotHint.style.fontSize = "var(--xlc-font-xs, 12px)";
                         annotHint.style.color = "var(--b3-theme-primary)";
-                        annotHint.textContent = `🏷️ 检索关键字：${parsed.tags.map((t) => `@${t}`).join(" ")}`;
+                        annotHint.textContent = this.deps.t("previewAnnotHintShort", parsed.tags.map((tag) => `@${tag}`).join(" "));
                         body.appendChild(annotHint);
                     }
                 } catch {
@@ -11058,10 +11066,11 @@ export class CommonSearchDialog {
                     {
                         templateSource: this.deps.t("previewTemplateSource") || "模板源码",
                         expandedEffect: this.deps.t("previewExpandedEffect") || "展开后真实效果",
+                        truncateNotice: this.deps.t("previewTruncatedNotice"),
                     },
                 );
             } else {
-                renderSafePreview(body, text, entry.itemType === "code" ? "code" : entry.itemType);
+                renderSafePreview(body, text, entry.itemType === "code" ? "code" : entry.itemType, undefined, {truncateNotice: this.deps.t("previewTruncatedNotice")});
             }
         };
 
@@ -11625,9 +11634,9 @@ export class CommonSearchDialog {
         host.style.cssText = "margin-top:16px; padding:12px; background:var(--xlc-soft); border:1px solid var(--b3-border-color); border-radius:8px; font-size:12px; display:flex; flex-direction:column; gap:8px;";
         const loadingTitle = document.createElement("div");
         loadingTitle.style.cssText = "font-weight:600; opacity:0.8;";
-        loadingTitle.textContent = "🔍 上下文语境探针 (前后相邻块 · Alt+J 收起)：";
+        loadingTitle.textContent = this.deps.t("adjacentLoadingTitle");
         const loadingBody = document.createElement("div");
-        loadingBody.textContent = "正在调取前后文…";
+        loadingBody.textContent = this.deps.t("adjacentLoadingBody");
         host.append(loadingTitle, loadingBody);
         paneBody.appendChild(host);
 
@@ -11635,7 +11644,7 @@ export class CommonSearchDialog {
             const rowEl = document.createElement("div");
             rowEl.style.cssText = isCurrent
                 ? "padding:8px; background:var(--b3-theme-background); border-left:3px solid var(--b3-theme-primary); border-radius:4px; font-weight:500;"
-                : "padding:6px 8px; background:var(--b3-list-hover); border-left:2px solid var(--b3-border-color); opacity:0.75; font-size:11px;";
+                : "padding:6px 8px; background:var(--b3-list-hover); border-left:2px solid var(--b3-border-color); opacity:0.75; font-size:var(--xlc-font-xs, 12px);";
             const strongEl = document.createElement("strong");
             strongEl.style.cssText = isCurrent ? "color:var(--b3-theme-primary);" : "opacity:0.6;";
             strongEl.textContent = tagLabel;
@@ -11649,7 +11658,7 @@ export class CommonSearchDialog {
                 host.textContent = "";
                 const emptyEl = document.createElement("div");
                 emptyEl.style.opacity = "0.7";
-                emptyEl.textContent = "未检索到相邻上下文块或源文档无其它子块";
+                emptyEl.textContent = this.deps.t("adjacentEmpty");
                 host.appendChild(emptyEl);
                 return;
             }
@@ -11657,27 +11666,27 @@ export class CommonSearchDialog {
             const headRow = document.createElement("div");
             headRow.style.cssText = "font-weight:600; color:var(--b3-theme-primary); display:flex; align-items:center; justify-content:space-between;";
             const headTitle = document.createElement("span");
-            headTitle.textContent = "🔍 源文档前后相邻块语境 (Alt+J 收起)";
+            headTitle.textContent = this.deps.t("adjacentTitle");
             const headSrc = document.createElement("span");
-            headSrc.style.cssText = "font-size:11px; opacity:0.7; font-weight:normal;";
-            headSrc.textContent = `来源：${entry.sourceDocPath || "源文档"}`;
+            headSrc.style.cssText = "font-size:var(--xlc-font-xs, 12px); opacity:0.7; font-weight:normal;";
+            headSrc.textContent = this.deps.t("adjacentSource", entry.sourceDocPath || this.deps.t("adjacentSourceFallback"));
             headRow.append(headTitle, headSrc);
             host.appendChild(headRow);
 
             if (data.prev) {
-                host.appendChild(buildBlockRow("[上文]", kramdownToPlainText(data.prev.content) || "(空)", false));
+                host.appendChild(buildBlockRow(this.deps.t("adjacentPrevLabel"), kramdownToPlainText(data.prev.content) || this.deps.t("adjacentEmptyBlock"), false));
             }
 
-            host.appendChild(buildBlockRow("[当前]", kramdownToPlainText(data.current.content) || "(当前块内容)", true));
+            host.appendChild(buildBlockRow(this.deps.t("adjacentCurrentLabel"), kramdownToPlainText(data.current.content) || this.deps.t("adjacentCurrentFallback"), true));
 
             if (data.next) {
-                host.appendChild(buildBlockRow("[下文]", kramdownToPlainText(data.next.content) || "(空)", false));
+                host.appendChild(buildBlockRow(this.deps.t("adjacentNextLabel"), kramdownToPlainText(data.next.content) || this.deps.t("adjacentEmptyBlock"), false));
             }
         } catch {
             host.textContent = "";
             const errEl = document.createElement("div");
             errEl.style.color = "var(--b3-theme-error)";
-            errEl.textContent = "调取相邻上下文失败";
+            errEl.textContent = this.deps.t("adjacentError");
             host.appendChild(errEl);
         }
     }

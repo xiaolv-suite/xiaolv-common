@@ -143,7 +143,7 @@ export function openCaptureFormDialog(
             const savedDraft = saveDraftIfNeeded();
             dialog.destroy();
             if (savedDraft) {
-                deps.notify("info", "已自动暂存未保存草稿，下次新建可一键恢复");
+                deps.notify("info", t("captureDraftAutoSaved"));
             }
             popSurface();
             return "keep";
@@ -204,7 +204,7 @@ export function openCaptureFormDialog(
 
     const titleEl = field(t("title"), overrides?.title ?? "", false, "xlc-form-title", topTwoCol);
     titleEl.dataset.xlcControl = "capture.title";
-    (titleEl as HTMLInputElement).placeholder = "例如：周报撰写通用模板";
+    (titleEl as HTMLInputElement).placeholder = t("captureTitlePlaceholder");
 
     const typeWrap = document.createElement("div");
     typeWrap.className = "xlc-form-field xlc-form-field--fixed";
@@ -332,7 +332,7 @@ export function openCaptureFormDialog(
 
     const aliasEl = field(t("alias"), overrides?.alias ?? "", false, "xlc-form-alias", shortcutTwoCol);
     aliasEl.dataset.xlcControl = "capture.alias";
-    (aliasEl as HTMLInputElement).placeholder = "如：每周汇报、报销单（选填）";
+    (aliasEl as HTMLInputElement).placeholder = t("captureAliasPlaceholder");
 
     // 智能别名推荐胶囊
     const aliasHint = document.createElement("div");
@@ -357,12 +357,12 @@ export function openCaptureFormDialog(
         if (rec && rec !== currentAlias) {
             aliasHint.textContent = "";
             const tipLabel = document.createElement("span");
-            tipLabel.textContent = "推荐别名：";
+            tipLabel.textContent = t("captureAliasRecommendLabel");
             const pill = document.createElement("button");
             pill.type = "button";
             pill.className = "xlc-quick-pill";
             pill.textContent = rec;
-            pill.title = `点击填入推荐别名「${rec}」`;
+            pill.title = t("captureAliasRecommendFill", rec);
             pill.setAttribute("aria-label", pill.title);
             pill.addEventListener("click", () => {
                 (aliasEl as HTMLInputElement).value = rec;
@@ -544,7 +544,7 @@ export function openCaptureFormDialog(
         draftBanner.className = "xlc-draft-resume-banner";
         if (typeof draftBanner.setAttribute === "function") {
             draftBanner.setAttribute("role", "region");
-            draftBanner.setAttribute("aria-label", "未保存草稿提示");
+            draftBanner.setAttribute("aria-label", t("captureDraftBannerAria"));
         }
         draftBanner.style.display = "flex";
         draftBanner.style.alignItems = "center";
@@ -557,7 +557,7 @@ export function openCaptureFormDialog(
         draftBanner.style.marginBottom = "4px";
 
         const textSpan = document.createElement("span");
-        textSpan.textContent = `已保护上次未保存草稿（${draft.content.length} 字符），可一键恢复或放弃`;
+        textSpan.textContent = t("captureDraftProtected", String(draft.content.length));
         draftBanner.appendChild(textSpan);
 
         const btnWrap = document.createElement("div");
@@ -565,16 +565,16 @@ export function openCaptureFormDialog(
         btnWrap.style.gap = "6px";
         if (typeof btnWrap.setAttribute === "function") {
             btnWrap.setAttribute("role", "toolbar");
-            btnWrap.setAttribute("aria-label", "草稿操作栏");
+            btnWrap.setAttribute("aria-label", t("captureDraftActionsAria"));
         }
 
         const resumeBtn = document.createElement("button");
         resumeBtn.type = "button";
         resumeBtn.className = "b3-button b3-button--text";
         resumeBtn.style.padding = "2px 8px";
-        resumeBtn.textContent = "恢复草稿";
+        resumeBtn.textContent = t("captureDraftResume");
         if (typeof resumeBtn.setAttribute === "function") {
-            resumeBtn.setAttribute("aria-label", "恢复上次未保存的内容草稿");
+            resumeBtn.setAttribute("aria-label", t("captureDraftResumeAria"));
         }
         resumeBtn.addEventListener("click", () => {
             if (contentElRef) {
@@ -601,7 +601,7 @@ export function openCaptureFormDialog(
             }
             setSessionDraft(null);
             draftBanner.remove();
-            deps.notify("info", "已恢复未保存草稿");
+            deps.notify("info", t("captureDraftResumed"));
         });
         btnWrap.appendChild(resumeBtn);
 
@@ -609,9 +609,9 @@ export function openCaptureFormDialog(
         discardBtn.type = "button";
         discardBtn.className = "b3-button b3-button--text";
         discardBtn.style.padding = "2px 8px";
-        discardBtn.textContent = "放弃";
+        discardBtn.textContent = t("captureDraftDiscard");
         if (typeof discardBtn.setAttribute === "function") {
-            discardBtn.setAttribute("aria-label", "放弃草稿");
+            discardBtn.setAttribute("aria-label", t("captureDraftDiscardAria"));
         }
         discardBtn.addEventListener("click", () => {
             setSessionDraft(null);
@@ -1075,7 +1075,7 @@ export function openCaptureFormDialog(
                     type: (typeSelectRef?.value || "text") as ItemType,
                     ...(pendingWriteKey ? {writeKey: pendingWriteKey} : {}),
                 });
-                deps.notify("info", "已自动暂存未保存草稿，下次新建可一键恢复");
+                deps.notify("info", t("captureDraftAutoSaved"));
             }
         }
     });

@@ -215,3 +215,138 @@ test("StorageManager · 保存超时与非零业务错误码防护", async () =>
     assert.equal(res2, false);
     assert.ok(timeoutReported.includes("timed out"));
 });
+
+test("StorageManager · 首次无侧车数据：不判损坏、不通知、可写可保存", async () => {
+    const notes = [];
+    let saves = 0;
+    const mgr = new StorageManager({
+        backend: {
+            loadData: async () => null,
+            saveData: async () => {
+                saves++;
+                return {code: 0};
+            },
+        },
+        onNotify: (kind, msg) => notes.push({kind, msg}),
+    });
+
+    const res = await mgr.loadConfig();
+    assert.equal(res.ok, true);
+    assert.equal(res.config, null);
+    assert.equal(res.corrupt, undefined);
+    assert.equal(res.futureVersion, undefined);
+    assert.equal(res.readFailed, undefined);
+    assert.equal(mgr.isConfigWritable(), true, "首次缺省配置必须可写");
+    assert.deepEqual(notes, [], "首次缺省配置不得弹错误通知");
+    assert.equal(await mgr.saveConfig({configVersion: 1, mode: "doc", containerDocIds: ["20240101120001-hijklmn"]}), true);
+    assert.equal(saves, 1);
+});
+
+test("StorageManager · 首启读取超时退避重读成功，不判损坏、不锁只读", async () => {
+    let calls = 0;
+    const mgr = new StorageManager({
+        loadAttempts: 2,
+        loadTimeoutMs: 25,
+        retryDelayMs: 5,
+        maxRetries: 0,
+        backend: {
+            loadData: async () => {
+                calls++;
+                if (calls === 1) return new Promise(() => {}); // 首次首启繁忙超时
+                return null;
+            },
+            saveData: async () => ({code: 0}),
+        },
+    });
+
+    const res = await mgr.loadConfig();
+    assert.equal(calls, 2, "超时后必须按 loadAttempts 退避重读一次");
+    assert.equal(res.ok, true);
+    assert.equal(res.config, null);
+    assert.equal(res.readFailed, undefined);
+    assert.equal(res.corrupt, undefined);
+    assert.equal(mgr.isConfigWritable(), true);
+});
+
+test("StorageManager · 瞬态读取持续抛错/超时：标记 readFailed 不判损坏、不锁配置保存", async () => {
+    const notes = [];
+    let calls = 0;
+    let saves = 0;
+    const mgr = new StorageManager({
+        loadAttempts: 2,
+        loadTimeoutMs: 25,
+        retryDelayMs: 5,
+        maxRetries: 0,
+        onNotify: (kind, msg) => notes.push({kind, msg}),
+        backend: {
+            loadData: async () => {
+                calls++;
+                throw new Error("kernel busy");
+            },
+            saveData: async () => {
+                saves++;
+                return {code: 0};
+            },
+        },
+    });
+
+    const res = await mgr.loadConfig();
+    assert.equal(calls, 2, "抛错也必须走有限重试后返回");
+    assert.equal(res.ok, false);
+    assert.equal(res.config, null);
+    assert.equal(res.readFailed, true);
+    assert.equal(res.corrupt, undefined, "瞬态读取失败不得伪装 corrupt");
+    assert.equal(res.futureVersion, undefined);
+    assert.equal(mgr.isConfigWritable(), true, "瞬态读取失败不得永久锁死配置保存");
+    assert.deepEqual(notes, [], "读取失败不得发只读保护错误通知");
+    assert.equal(await mgr.saveConfig({configVersion: 1, mode: "doc", containerDocIds: ["20240101120001-hijklmn"]}), true);
+    assert.equal(saves, 1);
+
+    // 持续超时同样按 readFailed 处理
+    const timeoutMgr = new StorageManager({
+        loadAttempts: 1,
+        loadTimeoutMs: 15,
+        maxRetries: 0,
+        backend: {loadData: () => new Promise(() => {}), saveData: async () => ({code: 0})},
+    });
+    const timeoutRes = await timeoutMgr.loadConfig();
+    assert.equal(timeoutRes.ok, false);
+    assert.equal(timeoutRes.readFailed, true);
+    assert.equal(timeoutRes.failureReason, "timeout");
+    assert.equal(timeoutRes.corrupt, undefined);
+    assert.equal(timeoutMgr.isConfigWritable(), true);
+});
+
+test("StorageManager · 状态读取首次抛错退避重读成功；真未来版本仍锁保护", async () => {
+    let calls = 0;
+    const mgr = new StorageManager({
+        loadAttempts: 2,
+        loadTimeoutMs: 25,
+        retryDelayMs: 5,
+        maxRetries: 0,
+        writable: true,
+        backend: {
+            loadData: async () => {
+                calls++;
+                if (calls === 1) throw new Error("busy");
+                return null;
+            },
+            saveData: async () => ({code: 0}),
+        },
+    });
+    const res = await mgr.loadState();
+    assert.equal(calls, 2);
+    assert.equal(res.ok, true);
+    assert.equal(res.writable, true);
+    assert.equal(res.readFailed, undefined);
+
+    // 真损坏载荷仍必须只读保护（不能因本次修复放松数据保护）
+    const corruptMgr = new StorageManager({
+        backend: {loadData: async () => ({configVersion: 1, mode: "doc", containerDocIds: []}), saveData: async () => ({code: 0})},
+    });
+    const corruptRes = await corruptMgr.loadConfig();
+    assert.equal(corruptRes.corrupt, true);
+    assert.equal(corruptRes.readFailed, undefined);
+    assert.equal(corruptMgr.isConfigWritable(), false);
+    assert.equal(await corruptMgr.saveConfig({configVersion: 1, mode: "doc", containerDocIds: ["20240101120001-hijklmn"]}), false);
+});

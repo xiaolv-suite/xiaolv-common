@@ -123,7 +123,7 @@ export function openQuickEditDialog(
 
     const updatePreview = () => {
         if (!isPreviewOpen) return;
-        renderSafePreview(previewBox, textarea.value, "markdown");
+        renderSafePreview(previewBox, textarea.value, "markdown", undefined, {truncateNotice: deps.t("previewTruncatedNotice")});
     };
 
     previewToggleBtn.addEventListener("click", () => {

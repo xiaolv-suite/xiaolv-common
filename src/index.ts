@@ -149,6 +149,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         });
 
         const [configRes, stateRes] = await Promise.all([this.storageManager.loadConfig(), this.storageManager.loadState()]);
+        // 瞬态读取失败/超时（readFailed）只给轻提示且不锁配置保存；仅真 futureVersion/corrupt 才提示只读保护。
         if (!configRes.ok || !stateRes.ok) this.notify("error", this.i18nFn()("sidecarLoadFailed"));
         if (configRes.futureVersion || configRes.corrupt) this.notify("error", this.i18nFn()("sidecarReadOnly"));
         this.config = configRes.config;

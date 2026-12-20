@@ -438,11 +438,17 @@ export function parseMarkdownBlocks(text: string): MarkdownBlock[] {
  * 安全渲染预览视图：构建纯 DOM 树并挂载至容器。
  * 绝不使用 innerHTML，所有字符串均由 document.createTextNode 安全挂载。
  */
+export interface SafePreviewOptions {
+    /** 超长内容截断提示文案；未传时回退中文默认值（保持独立模块/既有调用兼容）。 */
+    truncateNotice?: string;
+}
+
 export function renderSafePreview(
     container: HTMLElement,
     text: string,
     itemType?: ItemType | "provider",
     doc: Document = typeof document !== "undefined" ? document : (null as unknown as Document),
+    options: SafePreviewOptions = {},
 ): void {
     if (!doc) return;
 
@@ -826,8 +832,8 @@ export function renderSafePreview(
     if (isTruncated) {
         const truncateNotice = doc.createElement("div");
         truncateNotice.className = "xlc-preview-truncate-notice";
-        truncateNotice.style.cssText = "margin-top:10px;padding:6px 10px;font-size:11px;color:var(--b3-theme-on-surface-light,#888);background:var(--b3-theme-surface,#f5f5f5);border-radius:4px;";
-        truncateNotice.textContent = "… (内容较长，已截取前 20,000 字符展示，复制与插入仍保留完整内容)";
+        truncateNotice.style.cssText = "margin-top:10px;padding:6px 10px;font-size:var(--xlc-font-xs, 12px);color:var(--b3-theme-on-surface-light,#888);background:var(--b3-theme-surface,#f5f5f5);border-radius:4px;";
+        truncateNotice.textContent = options.truncateNotice || "… (内容较长，已截取前 20,000 字符展示，复制与插入仍保留完整内容)";
         container.appendChild(truncateNotice);
     }
 }
@@ -835,6 +841,7 @@ export function renderSafePreview(
 export interface DualMacroPreviewLabels {
     templateSource?: string;
     expandedEffect?: string;
+    truncateNotice?: string;
 }
 
 /**
@@ -927,7 +934,7 @@ export function renderDualMacroPreview(
 
     const expandedBody = doc.createElement("div");
     expandedBody.className = "xlc-preview-expanded-body";
-    renderSafePreview(expandedBody, expandedText, itemType);
+    renderSafePreview(expandedBody, expandedText, itemType, undefined, {truncateNotice: labels.truncateNotice});
     expandedCard.appendChild(expandedBody);
     dualWrap.appendChild(expandedCard);
 

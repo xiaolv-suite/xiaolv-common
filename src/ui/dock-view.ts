@@ -1116,10 +1116,11 @@ export class DockView {
                     {
                         templateSource: this.deps.t("previewTemplateSource") || "模板源码",
                         expandedEffect: this.deps.t("previewExpandedEffect") || "展开后真实效果",
+                        truncateNotice: this.deps.t("previewTruncatedNotice"),
                     },
                 );
             } else {
-                renderSafePreview(body, previewText, entry.itemType);
+                renderSafePreview(body, previewText, entry.itemType, undefined, {truncateNotice: this.deps.t("previewTruncatedNotice")});
             }
         }).catch(() => {
             if (this.isDestroyed) return;

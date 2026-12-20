@@ -101,6 +101,11 @@ const FALLBACKS: Record<string, string> = {
     discoverySearchFailed: "文档搜索失败：%s",
     discoveryNotebookLoadFailed: "笔记本列表加载失败：%s",
     discoveryErrors: "扫描或内容库重复核验失败 %s 处，已保留其他结果",
+    discoveryFilterLengthAria: "字数长度区间筛选",
+    discoveryFilterLengthAll: "全部字数",
+    discoveryFilterLengthShort: "短语 (<50字)",
+    discoveryFilterLengthMedium: "精炼段 (50~200字)",
+    discoveryFilterLengthLong: "长篇 (>200字)",
     discoverySkippedLong: "跳过超长块 %s 个",
     discoveryLimitScope: "范围/深度上限",
     discoveryLimitNotebooks: "笔记本数上限",
@@ -734,22 +739,22 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         this.filterLength = document.createElement("select");
         this.filterLength.className = "b3-select";
         this.filterLength.dataset.xlcControl = "discovery.filter.length";
-        this.filterLength.setAttribute("aria-label", "字数长度区间筛选");
+        this.filterLength.setAttribute("aria-label", this.tx("discoveryFilterLengthAria"));
         const lenAll = document.createElement("option");
         lenAll.value = "all";
-        lenAll.textContent = "全部字数";
+        lenAll.textContent = this.tx("discoveryFilterLengthAll");
         this.filterLength.appendChild(lenAll);
         const lenShort = document.createElement("option");
         lenShort.value = "short";
-        lenShort.textContent = "短语 (<50字)";
+        lenShort.textContent = this.tx("discoveryFilterLengthShort");
         this.filterLength.appendChild(lenShort);
         const lenMed = document.createElement("option");
         lenMed.value = "medium";
-        lenMed.textContent = "精炼段 (50~200字)";
+        lenMed.textContent = this.tx("discoveryFilterLengthMedium");
         this.filterLength.appendChild(lenMed);
         const lenLong = document.createElement("option");
         lenLong.value = "long";
-        lenLong.textContent = "长篇 (>200字)";
+        lenLong.textContent = this.tx("discoveryFilterLengthLong");
         this.filterLength.appendChild(lenLong);
 
         this.filterLength.addEventListener("change", () => {

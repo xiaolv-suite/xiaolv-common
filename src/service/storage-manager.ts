@@ -26,6 +26,8 @@ export interface StorageManagerOptions {
     loadTimeoutMs?: number;
     maxRetries?: number;
     retryDelayMs?: number;
+    /** 侧车读取遇到超时/异常时的总尝试次数（含首次）；默认 2，瞬态失败退避重读一次。 */
+    loadAttempts?: number;
     writable?: boolean;
 }
 
@@ -35,6 +37,8 @@ export interface StateLoadResult {
     writable: boolean;
     futureVersion?: boolean;
     observedVersion?: number;
+    readFailed?: boolean;
+    failureReason?: "timeout" | "error";
 }
 
 export interface ConfigLoadResult {
@@ -43,6 +47,9 @@ export interface ConfigLoadResult {
     futureVersion?: boolean;
     observedVersion?: number;
     corrupt?: boolean;
+    /** 瞬态读取失败/超时（不等于损坏）：不置只读保护，允许重试或后续正常保存。 */
+    readFailed?: boolean;
+    failureReason?: "timeout" | "error";
 }
 
 export class StorageManager {
@@ -52,6 +59,7 @@ export class StorageManager {
     private readonly loadTimeoutMs: number;
     private readonly maxRetries: number;
     private readonly retryDelayMs: number;
+    private readonly loadAttempts: number;
 
     private stateWritable: boolean;
     private configWritable = true;
@@ -67,6 +75,7 @@ export class StorageManager {
         this.loadTimeoutMs = options.loadTimeoutMs ?? SIDECAR_LOAD_TIMEOUT_MS;
         this.maxRetries = options.maxRetries ?? 2;
         this.retryDelayMs = options.retryDelayMs ?? 80;
+        this.loadAttempts = Math.max(1, Math.floor(options.loadAttempts ?? 2));
         // 初始状态未读取前必须为只读（防挂起读取中卸载覆盖未加载的侧车）
         this.stateWritable = options.writable ?? false;
     }
@@ -112,20 +121,38 @@ export class StorageManager {
     }
 
     /**
+     * 有界读取侧车：首次超时/异常时按 retryDelayMs 指数退避重读，避免首启内核繁忙被误判为数据损坏。
+     * 仍失败时返回原因，由调用方按“读取失败”处理（不置 futureVersion/corrupt）。
+     */
+    private async readSidecarWithRetry(key: string): Promise<{ok: true; value: unknown} | {ok: false; reason: "timeout" | "error"}> {
+        let last: {ok: false; reason: "timeout" | "error"} = {ok: false, reason: "error"};
+        for (let attempt = 1; attempt <= this.loadAttempts; attempt++) {
+            this.clearCache(key);
+            const res = await readWithTimeout(
+                () => lvWithSyncRetry(
+                    () => this.backend.loadData(key),
+                    {maxRetries: this.maxRetries, baseDelayMs: this.retryDelayMs},
+                ),
+                this.loadTimeoutMs
+            );
+            if (res.ok) return res;
+            last = res;
+            if (attempt < this.loadAttempts) {
+                await new Promise((r) => setTimeout(r, this.retryDelayMs * 2 ** (attempt - 1)));
+            }
+        }
+        return last;
+    }
+
+    /**
      * 读取配置：带超时保护与未来版本防御。
      */
     public async loadConfig(): Promise<ConfigLoadResult> {
-        this.clearCache(STORAGE_KEYS.config);
-        const res = await readWithTimeout(
-            () => lvWithSyncRetry(
-                () => this.backend.loadData(STORAGE_KEYS.config),
-                {maxRetries: this.maxRetries, baseDelayMs: this.retryDelayMs},
-            ),
-            this.loadTimeoutMs
-        );
+        const res = await this.readSidecarWithRetry(STORAGE_KEYS.config);
         if (!res.ok) {
-            this.configWritable = false;
-            return {ok: false, config: null, corrupt: true};
+            // 瞬态读取失败/超时不是数据损坏：不置 corrupt/futureVersion，也不锁死 configWritable，
+            // 保留当前写权限并允许重读/重试；仅真正读到未来版本或不可归一化载荷才进入只读保护。
+            return {ok: false, config: null, readFailed: true, failureReason: res.reason};
         }
         const raw = res.value;
         if (raw === null || raw === undefined) {
@@ -154,20 +181,15 @@ export class StorageManager {
      * 自动设置 stateWritable = false 并返回默认空状态，绝不降级覆盖未来数据。
      */
     public async loadState(): Promise<StateLoadResult> {
-        this.clearCache(STORAGE_KEYS.state);
-        const res = await readWithTimeout(
-            () => lvWithSyncRetry(
-                () => this.backend.loadData(STORAGE_KEYS.state),
-                {maxRetries: this.maxRetries, baseDelayMs: this.retryDelayMs},
-            ),
-            this.loadTimeoutMs
-        );
+        const res = await this.readSidecarWithRetry(STORAGE_KEYS.state);
         if (!res.ok) {
             this.stateWritable = false;
             return {
                 ok: false,
                 state: normalizeState(null),
                 writable: false,
+                readFailed: true,
+                failureReason: res.reason,
             };
         }
 
