@@ -1,8 +1,9 @@
 # 当前开发状态（唯一短摘要）
 
 > **发布状态口径（2026-12-20）**：最新已发布的是 `v2026.12.29`（GitHub Release；本机 live 同步状态以实际为准）。当前本地 HEAD（本轮文档提交前为 `fb410ba`）领先 `v2026.12.29` tag 的提交属于**下一版本本地候选**：未 push、未打新 tag、未同步 live；`package.json` / `plugin.json` / `PLUGIN_VERSION` 与 README/CHANGELOG 已统一升版 `2026.12.30`（发版准备中：构建、门禁与快照进行中）。下面 12-18 段落描述的是已发布 `v2026.12.28`；本地候选增量单列见文末。
+- Release 实际构建（2026-12-20，v2026.12.30 tag CI Linux，run 50562799862）：`package.zip` 1491240 B / SHA-256 `c7032c2b02de5f95513dcdd57e33b66f67e78e60f34feb80bd5a3e146adf43b8`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照字节不同，内容等价）。
 - 上一版 Release 实际构建（2026-12-19，v2026.12.29 tag CI Linux）：`package.zip` 1474435 B / SHA-256 `52dfb548709bed5635990e96efff480710ca73c1f680537d09a8259c5abfad34`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（本地 Windows 快照字节不同，内容等价）。
-- 本版本地 Windows 构建回填（2026-12-20，v2026.12.30 候选）：`dist/index.js` 667539 B、`dist/index.css` 531727 B；`package.zip` 1491240 B / SHA-256 `dfe45ba7ddab65114c3600a8eabe7601bf608743202be5818f0aebab9185561d`（`package.zip.sha256` 已按本机实测回填，非 CI Release 最终资产；CI 后按 GitHub Release 实际回写）。
+- 本版本地 Windows 构建回填（2026-12-20，v2026.12.30 候选）：`dist/index.js` 667539 B、`dist/index.css` 531727 B；`package.zip` 1491240 B / SHA-256 `dfe45ba7ddab65114c3600a8eabe7601bf608743202be5818f0aebab9185561d`（本地 Windows 构建快照，非 CI Release 最终资产；Release 实际资产见上行，字节数一致、散列不同）。
 
 更新2026-12-18；源码版本v2026.12.28（已发布 GitHub Release，`package.json`/`plugin.json`/`src/constants.ts` `PLUGIN_VERSION` 一致）；本版承接 2026.12.22，不新增功能：同步共享 lv-kit K-01（通知套件零行为瘦身）与 K-02（罗盘拆出 `lv-kit-capture.js` 懒分包、备份/恢复归 `lv-kit-vault.js`），并移除打包时重复的 i18n 下划线别名副本（`zh_CN.json`/`en_US.json`，约 -41.6 KB），`check:package` 收紧为仅允许 `i18n/zh-CN.json` 与 `i18n/en.json`；不改用户 Markdown，不改 bundle-budget.json。阶段 1 项按 cut line 顺延。发布/集市状态以 GitHub Release 为准，本分支已完成 tag/Release v2026.12.28（`package.zip` 1520363 B / SHA-256 `cd82427a299cf086761232d671a943f0d648ac501f5f452ebffed45eee514ba5`）。
 
