@@ -150,8 +150,20 @@ function setupMockDom() {
             elements.clear();
             mockStorage.clear();
             eventListeners.clear();
-            // 监听器表被清空后，单例若还留着就不会重新绑定 keydown；一并清掉让下个用例重新注册。
-            for (const key of ["__LV_SURFACE_STACK__", "__LV_AI_GATEWAY__", "__LV_TICKER__"]) delete win[key];
+            // KIT-11：notice/gate/aiHub runtime 挂在 window.__LV_KIT_RUNTIME_V2__ 上只安装一次。
+            // 监听器表被清空后，若 runtime 还保留 mounted=true / owners，下一次 lvSurfaceStack
+            // 就不会重新挂 keydown（Esc）监听；这里连同其共享槽整块丢弃，让下个用例从干净 runtime 重装。
+            for (const key of [
+                "__LV_KIT_RUNTIME_V2__",
+                "__LV_SURFACE_STACK__",
+                "__LV_AI_GATEWAY__",
+                "__LV_AI_GATE__",
+                "__LV_AI_HUB__",
+                "__LV_TICKER__",
+                "__LV_TOGGLE_LISTENER_WIRED__",
+                "__LV_DIAG_CAPTURE__",
+                "__LV_BA_ALT_B_WIRED__",
+            ]) delete win[key];
             // 重新加载 chunk 模块并清空实例缓存，避免上一个用例捕获的 fetch/DOM 泄漏到下一个用例。
             for (const chunk of ["lv-kit-ai-hub", "lv-kit-compass", "lv-kit-vault"]) {
                 try {
