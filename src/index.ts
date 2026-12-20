@@ -15,6 +15,9 @@ import {DiscoveryCoordinator} from "./service/discovery-coordinator"; import {Di
 import {OmniSearchService} from "./service/omni-search"; import type {CommonSearchDialog} from "./ui/dialog"; import type {SearchScope} from "./ui/empty-state"; import type {DiscoveryDialogController} from "./ui/discovery-dialog";
 import {CaptureDialog} from "./ui/capture"; import {safePerfMark, safePerfMeasure} from "./model/perf"; import {BridgeRegistry} from "./service/bridge-registry"; import type {DockView, DockViewDeps} from "./ui/dock-view";
 import type {StarterPackMeta} from "./service/prompt-pack"; import {lvNotify, lvSnapshotVault} from "./libs/lv-notice-kit"; import {DiscoveryViewsHelper} from "./service/discovery-views";
+import {installLvAiGateRuntime} from "./libs/lv-ai-gate";
+import {installLvAiRouterRuntime} from "./libs/lv-ai-router";
+import {installLvUiPrefsRuntime} from "./libs/lv-ui-prefs";
 import {closeQuickAccessPopover, searchContext as searchContextHelper, receiptText as receiptTextHelper, resetItemUsage as resetItemUsageHelper} from "./service/search-context"; import {EcosystemHandlers} from "./service/ecosystem-handlers";
 import {setupPluginCommands} from "./service/commands-setup"; import {setupSecondaryMenuHandlers} from "./service/menu-handlers"; import {setupEcosystemIntegrations} from "./service/ecosystem-setup";
 import {DockAndSlashService} from "./service/dock-and-slash"; import {createCaptureDeps} from "./service/capture-deps"; import {handleKernelAccessFailure, prefetchSourceHealth} from "./service/kernel-health";
@@ -84,6 +87,10 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         initCommonBridgeCallerProof(this);
         this.unloading = false;
         if (this.disposer.isDisposed()) this.disposer = new CompositeDisposable();
+        // KIT-10：共享 kit 显式 owner 安装（随 disposer 统一释放）
+        this.disposer.add(installLvAiGateRuntime("xiaolv-common"));
+        this.disposer.add(installLvAiRouterRuntime("xiaolv-common"));
+        this.disposer.add(installLvUiPrefsRuntime("xiaolv-common"));
         setPluginChunkPath(this.name);
         this.addIcons(ICONS);
 
