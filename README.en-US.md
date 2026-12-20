@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.31** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.32** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,18 @@
 
 ---
 
-## 🚀 What's New in v2026.12.31 (Lossless DR Sanitization & Code-Review P1 Fixes)
+## 🚀 What's New in v2026.12.32 (KIT P1 Batch & Shared-Layer Reliability Close-out)
+
+> Follows `v2026.12.31`. This release syncs the shared-layer code-review P1 batch and follow-up batch: top-bar convergence whitelist and restore, bridge loop protection, AI routing fallback with source-aware configuration, unified secret-host write entry and gate default-deny, streaming reader release, explicit install lifecycle for router/gate/ui-prefs, owner-scoped notice listeners, post-receipt snackbar hiding, external-popup convergence default-off/hide-without-clicking, and 12px alignment; plus CM-18 desktop float window 12px floor and CI test stability fixes. User Markdown and approved budget baselines stay unchanged.
+
+### Highlights in v2026.12.32
+
+- **KIT P1 batch**: KIT-01 top-bar convergence with exact 8-plugin whitelist and restore; KIT-13 bridge loop/re-entry protection and structured check-in outcome; KIT-06 AI routing fallback without breaking the waterfall and source-aware `isConfigured`; KIT-07/08 unified secret-host write entry, gate default-deny, router/notice integration and 12px alignment.
+- **Shared follow-up batch (KIT-09/10/11/04/05)**: streaming reader try/finally release and 404/405-only fallback; explicit install lifecycle and restorable global aliases for router/gate/ui-prefs; notice listeners and import-time side effects follow owner lifecycle and can reload; native snackbar posts receipt before hiding; external popup convergence defaults off and hides without auto-clicking.
+- **Common-specific fixes**: desktop float window 8 inline font-size rules raised from 11/11.5px to 12px (CM-18 residual) with a Q-02 static gate; test helper resets KIT-11 runtime to fix cross-test lvSurfaceStack failure in CI.
+- **Verification**: `check`, `check:errors`, `test`, `build`, `check:budget`, `check:package`, `scan`, `test:ui` per release record.
+
+## 🚀 Previous Release · v2026.12.31 (Lossless DR Sanitization & Code-Review P1 Fixes)
 
 > Follows `v2026.12.30`. This release syncs shared-layer KIT-02 lossless snapshot/DR sanitization (no longer damaging ordinary text and fields) and completes the code-review P1 batch: CM-01 embed-line guard for omni quick edit and lexicon writes, CM-03 3-second timeout isolation for ecosystem sibling bridges, CM-04 diagnostics on critical rollback/retrieval empty catches. User Markdown and budget configs stay unchanged.
 

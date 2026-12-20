@@ -2,6 +2,17 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.32] — 2026-12-20
+
+### 2026.12.32 · KIT P1 批次与补充小批（共享层可靠性与 12px 收口）
+> 承接 `2026.12.31`。本版同步共享层代码审查 P1 批次与补充小批——KIT-01 顶栏收敛白名单与恢复、KIT-13 bridge 循环/重入防护、KIT-06 AI 路由降级不中断与 source 感知、KIT-07/08 统一 secret-host 写入口与 gate 默认拒绝、KIT-09 流式 reader 释放、KIT-10 router/gate/ui-prefs 显式 install 生命周期、KIT-11 notice 监听随 owner 启停、KIT-04 snackbar 先投递后隐藏、KIT-05 外部弹窗收拢默认关闭/仅隐藏不代点与 12px 对齐；并包含 CM-18 桌面悬浮窗字号统一 ≥12px 与 CI 测试稳定性修复；不改用户 Markdown，共享 kit 内容与预算基线保持本版已批值。
+
+- **KIT P1 批次**：KIT-01 顶栏收敛精确 8 插件白名单与关闭/最后 owner 恢复；KIT-13 bridge 循环/重入防护与结构化打卡 outcome；KIT-06 AI 路由策略拒绝降级不中断与 source 感知 isConfigured；KIT-07/08 统一 secret-host 单写入口、gate 默认拒绝、router/notice 接入、ai-hub 补丁与 12px 对齐。
+- **共享补充小批（KIT-09/10/11/04/05）**：流式 reader try/finally 释放、仅 404/405 回退并移除死 User-Agent；router/gate/ui-prefs 显式 install 生命周期与全局别名可恢复；notice 监听与导入期副作用随 owner 生命周期启停并可重载；原生 snackbar 先投递后隐藏（post receipt）与升级文案收窄；外部弹窗收拢默认关闭、压缩块仅隐藏不代点且可恢复。
+- **常用私有修复**：CM-18 余留——`desktop-float-window` 8 处 11/11.5px 统一 12px 并补 Q-02 静态门禁；`tests/lv-notice-kit.test.cjs` reset 重置 KIT-11 runtime，修复 lvSurfaceStack 测试跨用例失效（CI 红修复）。
+- **构建/门禁收口**：lv-secret-host 静态导入与错误处理门禁白名单、lv-ai-router 懒分包与 KIT-10 owner 登记；按批准微调 dist 预算基线（不改 kit 内容）。
+- **验证**：`pnpm run check`、`check:errors`、`pnpm test`、`pnpm run build`、`check:budget`、`check:package`、`scan`、`test:ui` 见发版记录。
+
 ## [2026.12.31] — 2026-12-20
 
 ### 2026.12.31 · 灾备脱敏无损化与代码审查 P1 快修

@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.31** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.32** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,7 +26,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.31 · 灾备脱敏无损化与代码审查 P1 快修）
+## 🚀 本次更新要点（v2026.12.32 · KIT P1 批次与共享层可靠性收口）
+
+> 承接 `v2026.12.31`。本版同步共享层代码审查 P1 批次与补充小批——顶栏收敛白名单与恢复、bridge 循环防护、AI 路由降级与 source 感知、统一 secret-host 写入口与 gate 默认拒绝、流式 reader 释放、router/gate/ui-prefs 显式 install 生命周期、notice 监听随 owner 启停、snackbar 先投递后隐藏、外部弹窗收拢默认关闭/仅隐藏不代点与 12px 对齐；并包含 CM-18 桌面悬浮窗字号统一 ≥12px 与 CI 测试稳定性修复；不改用户 Markdown 与已批预算基线。
+
+### 2026.12.32 本版要点
+
+- **KIT P1 批次**：KIT-01 顶栏收敛精确 8 插件白名单与关闭/最后 owner 恢复；KIT-13 bridge 循环/重入防护与结构化打卡 outcome；KIT-06 AI 路由降级不中断与 source 感知；KIT-07/08 统一 secret-host 写入口、gate 默认拒绝、router/notice 接入与 12px 对齐。
+- **共享补充小批（KIT-09/10/11/04/05）**：流式 reader try/finally 释放/仅 404,405 回退；router/gate/ui-prefs 显式 install 生命周期与全局别名可恢复；notice 监听随 owner 启停并可重载；原生 snackbar 先投递后隐藏；外部弹窗收拢默认关闭、压缩块仅隐藏不代点且可恢复。
+- **常用私有修复**：桌面悬浮窗 8 处 11/11.5px 统一 12px（CM-18 余留）+ Q-02 静态门禁；测试 helper 重置 KIT-11 runtime，修复 lvSurfaceStack CI 跨用例失效。
+- **验证**：`check`、`check:errors`、`test`、`build`、`check:budget`、`check:package`、`scan`、`test:ui` 见发版记录。
+
+## 🚀 上一版要点（v2026.12.31 · 灾备脱敏无损化与代码审查 P1 快修）
 
 > 承接 `v2026.12.30`。本版同步共享层 KIT-02 快照/DR 脱敏无损化（不再误伤普通文本与字段），并完成代码审查 P1 快修：CM-01 快编/词库写入行首 `{{` 统一垫片、CM-03 生态兄弟桥异步调用 3 秒超时隔离、CM-04 关键回滚/检索空 catch 接入诊断环；不改用户 Markdown 与预算配置。
 

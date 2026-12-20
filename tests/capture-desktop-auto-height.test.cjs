@@ -38,7 +38,7 @@ function captureFixture(css, {width, height, expanded = false, tallTextarea = 0}
 <body class="b3-theme-light"><div class="b3-dialog xlc-sovereign-dialog xlc-gm-surface">
 <div class="b3-dialog__container xlc-form-host xlc-capture-host xlc-gm-surface" style="width:${width};height:${height};">
  <div class="b3-dialog__header xlc-dialog-header--has-close">
-  <div class="b3-dialog__title"><div class="lv-dialog-title-wrap" role="heading" aria-level="1"><span class="lv-dialog-title-icon"><svg><use href="#iconXlcCommon"></use></svg></span><span class="lv-dialog-title-text">新建常用语</span><span class="lv-dialog-title-pill" role="status">2026.12.31</span></div></div>
+  <div class="b3-dialog__title"><div class="lv-dialog-title-wrap" role="heading" aria-level="1"><span class="lv-dialog-title-icon"><svg><use href="#iconXlcCommon"></use></svg></span><span class="lv-dialog-title-text">新建常用语</span><span class="lv-dialog-title-pill" role="status">2026.12.32</span></div></div>
   <button type="button" class="xlc-dialog-close-btn" aria-label="关闭">×</button>
  </div>
  <div class="b3-dialog__body">
