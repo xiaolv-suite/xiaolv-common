@@ -100,11 +100,32 @@ function canLazyMountSharedAiRouter(): boolean {
         && typeof w["getSharedAiRouter"] !== "function";
 }
 
-type SharedAiRouterModuleLike = {getSharedAiRouter?: (config?: unknown) => unknown};
+type SharedAiRouterModuleLike = {
+    getSharedAiRouter?: (config?: unknown) => unknown;
+    installLvAiRouterRuntime?: (owner: string) => () => void;
+};
+
+let sharedRouterMount: Promise<SharedAiRouterLike | null> | null = null;
+let sharedRouterRuntimeDispose: (() => void) | null = null;
+
+/** 插件卸载时释放懒挂载的共享路由 owner；若其他插件仍持有 owner，由 runtime 保留共享实例。 */
+export function disposeCommonSharedAiRouterRuntime(): void {
+    sharedRouterMount = null;
+    const dispose = sharedRouterRuntimeDispose;
+    sharedRouterRuntimeDispose = null;
+    try {
+        dispose?.();
+    } catch { /* 卸载容错 */ }
+}
 
 async function mountSharedAiRouter(load: () => Promise<unknown>): Promise<SharedAiRouterLike | null> {
     try {
         const mod = await load() as SharedAiRouterModuleLike | null | undefined;
+        if (typeof mod?.installLvAiRouterRuntime === "function" && !sharedRouterRuntimeDispose) {
+            try {
+                sharedRouterRuntimeDispose = mod.installLvAiRouterRuntime("xiaolv-common");
+            } catch { /* 运行时安装失败仍尝试纯挂载 */ }
+        }
         try {
             mod?.getSharedAiRouter?.();
         } catch {
@@ -115,8 +136,6 @@ async function mountSharedAiRouter(load: () => Promise<unknown>): Promise<Shared
         return null;
     }
 }
-
-let sharedRouterMount: Promise<SharedAiRouterLike | null> | null = null;
 
 /** 测试可传入假 loader；生产缺省走 webpack 动态 chunk。 */
 export function ensureCommonSharedAiRouter(load?: () => Promise<unknown>): Promise<SharedAiRouterLike | null> {
