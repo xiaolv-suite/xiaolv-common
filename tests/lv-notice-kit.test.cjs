@@ -441,9 +441,17 @@ test("lvNoticeKit · 全生态统一基础设施套件 (Epoch 7 Phase 7 标准�
 
     await t.test("lvAi · 统一凭据配置与读取", async () => {
         const origFetch = globalThis.fetch;
-        globalThis.fetch = async (url) => {
+        let secretItems = [];
+        globalThis.fetch = async (url, init = {}) => {
+            if (String(url).includes("/api/system/getConf")) {
+                return { ok: true, status: 200, json: async () => ({ code: 0, data: { conf: { secrets: { items: secretItems.map((it) => ({ ...it })) } } } }) };
+            }
             if (String(url).includes("/api/setting/setSecrets")) {
-                return { ok: true, status: 200, json: async () => ({ code: 0, data: {} }) };
+                try {
+                    const body = typeof init.body === "string" ? JSON.parse(init.body) : null;
+                    if (body && Array.isArray(body.items)) secretItems = body.items.map((it) => ({ ...it }));
+                } catch { /* ignore */ }
+                return { ok: true, status: 200, json: async () => ({ code: 0, data: { items: secretItems.map((it) => ({ ...it })) } }) };
             }
             return { ok: true, status: 200, json: async () => ({ code: 0, data: {} }) };
         };
