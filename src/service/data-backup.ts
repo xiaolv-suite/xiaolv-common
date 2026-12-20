@@ -272,6 +272,7 @@ export class DataBackupService {
                     library?.setConfig(prevConfig as any);
                     let rollbackSaved = false;
                     if (prevConfig) {
+                        let rollbackError: string | null = null;
                         try {
                             if (storageManager) {
                                 storageManager.resetConfigProtection?.();
@@ -280,7 +281,13 @@ export class DataBackupService {
                                 await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.config, prevConfig, false));
                                 rollbackSaved = true;
                             }
-                        } catch {}
+                        } catch (err) {
+                            rollbackError = toErrorMessage(err);
+                            pushDiagError({source: "小驴常用", message: `灾备恢复配置回滚写回失败：${rollbackError}`});
+                        }
+                        if (!rollbackSaved && rollbackError === null) {
+                            pushDiagError({source: "小驴常用", message: "灾备恢复配置回滚写回未成功，磁盘可能保留恢复后的配置"});
+                        }
                     }
                     // 此前处于只读保护且没有可回写的旧配置（或旧配置回写失败）时，恢复保护状态，避免失败后意外解锁。
                     if (storageManager && !configWasWritable && !rollbackSaved) {
@@ -293,11 +300,19 @@ export class DataBackupService {
                         this.plugin.ai?.updateSettings?.(prevState.ai);
                         this.plugin.registry?.restore?.(prevState.providers);
                         this.plugin.applyPinyinAdapter?.();
-                    } catch {}
+                    } catch (err) {
+                        pushDiagError({source: "小驴常用", message: `灾备恢复状态回滚同步失败：${toErrorMessage(err)}`});
+                    }
                     try {
-                        if (storageManager) await storageManager.saveStateNow(this.plugin.state, false);
-                        else await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.state, this.plugin.state, false));
-                    } catch {}
+                        const rollbackStateSaved = storageManager
+                            ? await storageManager.saveStateNow(this.plugin.state, false)
+                            : await Promise.resolve(this.plugin.persistSidecar(STORAGE_KEYS.state, this.plugin.state, false));
+                        if (rollbackStateSaved === false) {
+                            pushDiagError({source: "小驴常用", message: "灾备恢复状态回滚写回未成功，磁盘可能保留恢复后的状态"});
+                        }
+                    } catch (err) {
+                        pushDiagError({source: "小驴常用", message: `灾备恢复状态回滚写回失败：${toErrorMessage(err)}`});
+                    }
                 }
                 if (storageManager && typeof storageManager.flush === "function") await storageManager.flush().catch(() => undefined);
                 this.plugin.notifyExternalDataChange?.();

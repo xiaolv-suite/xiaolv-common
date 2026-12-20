@@ -47,6 +47,7 @@ import {itemBodyRestriction, normalizeKramdownIal, storedKramdownToBody, toItemS
 import {getPinyinAdapter} from "../model/pinyin";
 import {countAskFields, hasDynamicMacros, SNIPPET_PATTERN} from "../model/variables";
 import {getErrorProperty, toErrorMessage} from "../model/errors";
+import {pushDiagError} from "../libs/lv-notice-kit";
 import {
     DocSectionInputBlock,
     getHeadingLevel,
@@ -1067,7 +1068,9 @@ export class LibraryService {
                             try {
                                 const single = parseKramdown(await this.kernel.request("getBlockKramdown", {id: bid}));
                                 if (single?.kramdown) kdMap[bid] = single.kramdown;
-                            } catch {}
+                            } catch (err) {
+                                pushDiagError({source: "xiaolv-common.library", message: `unmanaged 块 kramdown 回查失败（${bid}）：${toErrorMessage(err)}`});
+                            }
                         }
                     }
                 }
@@ -1170,7 +1173,9 @@ export class LibraryService {
                             }));
                             Object.assign(kdMap, got);
                         }
-                    } catch {}
+                    } catch (err) {
+                        pushDiagError({source: "xiaolv-common.library", message: `标签投影 kramdown 批量回查失败：${toErrorMessage(err)}`});
+                    }
                     for (const hit of candidates) {
                         if (items.size >= maxItems) { truncated = true; break; }
                         const rawBody = kdMap[hit.id] ?? hit.content
@@ -2202,7 +2207,9 @@ export class LibraryService {
                     score: scoreText(clean, hit.hPath),
                 });
             }
-        } catch {}
+        } catch (err) {
+            pushDiagError({source: "xiaolv-common.library", message: `断链重连块检索失败：${toErrorMessage(err)}`});
+        }
 
         // 若块搜索无果，回退文档标题检索
         if (candidates.length === 0) {
@@ -2221,7 +2228,9 @@ export class LibraryService {
                         score: scoreText(candTitle, d.hPath),
                     });
                 }
-            } catch {}
+            } catch (err) {
+                pushDiagError({source: "xiaolv-common.library", message: `断链重连文档检索失败：${toErrorMessage(err)}`});
+            }
         }
 
         candidates.sort((a, b) => b.score - a.score);

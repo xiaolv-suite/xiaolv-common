@@ -124,14 +124,18 @@ export class DockAndSlashService {
                                 try {
                                     this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, filled, Date.now());
                                     this.plugin.persistSoon();
-                                } catch {}
+                                } catch {
+                                    // 变量默认值记忆仅是本机输入便利偏好，失败不阻断本次插入（非关键写入，下次输入可重建）
+                                }
                                 void this.runDockItemAction(itemId, mode, filled).then(finish);
                             },
                             onCopy: async (filled: any) => {
                                 try {
                                     this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, filled, Date.now());
                                     this.plugin.persistSoon();
-                                } catch {}
+                                } catch {
+                                    // 同 onConfirm：变量记忆失败不阻断本次复制
+                                }
                                 const copied = await this.runDockItemAction(itemId, "copy", filled);
                                 finish(copied);
                                 return copied.ok;
@@ -196,7 +200,9 @@ export class DockAndSlashService {
                         try {
                             this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, fills, Date.now());
                             this.plugin.persistSoon();
-                        } catch {}
+                        } catch {
+                            // 变量默认值记忆仅是本机输入便利偏好，失败不阻断本次插入
+                        }
                         controls?.commitTokenRemoval?.();
                         const caretRange = controls?.getCollapsedCaretRange?.() ?? null;
                         if (capturedTarget && caretRange) {
@@ -229,7 +235,9 @@ export class DockAndSlashService {
                         try {
                             this.plugin.state.variableMemory = rememberValues(this.plugin.state.variableMemory, fills, Date.now());
                             this.plugin.persistSoon();
-                        } catch {}
+                        } catch {
+                            // 变量记忆失败不阻断本次复制
+                        }
                         try {
                             const receipt = await this.plugin.executor.run(item, "copy", {fills});
                             if (receipt.ok) {
