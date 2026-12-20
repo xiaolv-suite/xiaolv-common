@@ -14,7 +14,7 @@ import {ClipboardMonitor} from "./service/clipboard-monitor"; import {PreviewCac
 import {DiscoveryCoordinator} from "./service/discovery-coordinator"; import {DiscoveryReceipt, DiscoveryService, DiscoverySessionView} from "./service/discovery";
 import {OmniSearchService} from "./service/omni-search"; import type {CommonSearchDialog} from "./ui/dialog"; import type {SearchScope} from "./ui/empty-state"; import type {DiscoveryDialogController} from "./ui/discovery-dialog";
 import {CaptureDialog} from "./ui/capture"; import {safePerfMark, safePerfMeasure} from "./model/perf"; import {BridgeRegistry} from "./service/bridge-registry"; import type {DockView, DockViewDeps} from "./ui/dock-view";
-import type {StarterPackMeta} from "./service/prompt-pack"; import {lvNotify, lvSnapshotVault} from "./libs/lv-notice-kit"; import {DiscoveryViewsHelper} from "./service/discovery-views";
+import type {StarterPackMeta} from "./service/prompt-pack"; import {installLvNoticeRuntime, lvNotify, lvSnapshotVault} from "./libs/lv-notice-kit"; import {DiscoveryViewsHelper} from "./service/discovery-views";
 import {installLvAiGateRuntime} from "./libs/lv-ai-gate";
 import {installLvAiRouterRuntime} from "./libs/lv-ai-router";
 import {installLvUiPrefsRuntime} from "./libs/lv-ui-prefs";
@@ -91,6 +91,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.disposer.add(installLvAiGateRuntime("xiaolv-common"));
         this.disposer.add(installLvAiRouterRuntime("xiaolv-common"));
         this.disposer.add(installLvUiPrefsRuntime("xiaolv-common"));
+        this.disposer.add(installLvNoticeRuntime("xiaolv-common"));
         setPluginChunkPath(this.name);
         this.addIcons(ICONS);
 

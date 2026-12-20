@@ -486,6 +486,8 @@ test("R445-P0-1: 剪贴板/全域结果按 Alt+Shift+1..9 / Shift+1..9 精准复
 test("R445-P0-2: 次级弹窗 (Sanitizer / Pinboard / ShareCard / ConfirmDelete) 接入 lvSurfaceStack，Esc 仅关顶层不穿透父窗", (t) => {
     const {doc, win} = installDom(t);
     const {exports: kit} = loadTsModule("src/libs/lv-notice-kit.ts", doc);
+    const disposeKitRuntime = kit.installLvNoticeRuntime("test-r445");
+    t.after(() => disposeKitRuntime());
     const {exports: sanitizerMod} = loadTsModule("src/ui/export-sanitizer-modal.ts", doc);
     const {exports: pinboardMod} = loadTsModule("src/ui/pinboard.ts", doc);
     const {exports: shareCardMod} = loadTsModule("src/ui/share-card.ts", doc);
