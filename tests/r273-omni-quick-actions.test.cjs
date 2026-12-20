@@ -88,6 +88,31 @@ test("updateDocBlock：合法块 ID 与合法单行正文应先快照属性再 u
     assert.strictEqual(writes[1].params.data, content);
 });
 
+test("CM-01 updateDocBlock：行首 {{ 变量行写入前垫 ZWSP；普通文本与代码围栏不受影响", async () => {
+    const writesFor = async (content) => {
+        const calls = [];
+        const fakeKernel = {
+            request: async (cmd, params) => {
+                calls.push({cmd, params});
+                if (cmd === "getBlockAttrs") return {};
+                return {};
+            },
+        };
+        const res = await omniSearch.updateDocBlock(fakeKernel, "20261020010000-abcdef1", content);
+        assert.strictEqual(res.success, true);
+        return calls.find((call) => call.cmd === "updateBlock").params.data;
+    };
+
+    // 行首 {{ 会被内核解析为嵌入查询块，必须垫 ZWSP 保持段落
+    assert.strictEqual(await writesFor("{{xlc:ask:姓名}}"), "\u200b{{xlc:ask:姓名}}");
+    // 常规文本与行内变量占位（不在行首）不受影响
+    assert.strictEqual(await writesFor("普通单行更新内容"), "普通单行更新内容");
+    assert.strictEqual(await writesFor("您好：{{xlc:ask:姓名}}"), "您好：{{xlc:ask:姓名}}");
+    // 完整代码围栏内代码行不垫片，保持原样
+    const fenced = "```text\n{{xlc:ask:姓名}}\n```";
+    assert.strictEqual(await writesFor(fenced), fenced);
+});
+
 test("OmniSearchService：包装类 updateBlockContent 贯通测试", async () => {
     const calls = [];
     const fakeKernel = {

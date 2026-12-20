@@ -9,7 +9,7 @@ import {parseChildBlocks, parseBatchKramdowns, parseDocSearch, parseFullTextSear
 import {SearchEntry, splitSearchTokens} from "../model/search";
 import {deriveTitle, deriveSummary, inferItemType, isBlockId, ItemType} from "../model/item";
 import {inferTypeFromText} from "../model/item";
-import {bodyWriteRestriction, normalizeKramdownIal, storedKramdownToBody} from "../model/kramdown";
+import {bodyWriteRestriction, guardEmbedLines, normalizeKramdownIal, storedKramdownToBody} from "../model/kramdown";
 import {getPinyinAdapter} from "../model/pinyin";
 import {formatKernelErrorForUser} from "../model/errors";
 import {safeDocTitleFromHPath} from "../libs/lv-notice-kit";
@@ -742,6 +742,9 @@ export async function updateDocBlock(
     if (!isBlockId(blockId)) {
         return {success: false, error: "invalid block ID"};
     }
+    // B-006：单行正文若以 `{{` 开头会被内核解析为嵌入查询块并改写块类型；
+    // 与库条目写入共用 guardEmbedLines，在行首 `{{` 前垫 ZWSP（读回由 storedKramdownToBody 剥离）。
+    const guardedKramdown = guardEmbedLines(newKramdown);
     try {
         await assertBlockWritable(kernel, blockId, "快编更新块");
         const oldAttrs = parseAttrs(await kernel.request("getBlockAttrs", {id: blockId}));
@@ -749,7 +752,7 @@ export async function updateDocBlock(
         await kernel.request("updateBlock", {
             id: blockId,
             dataType: "markdown",
-            data: newKramdown,
+            data: guardedKramdown,
         }, {
             latest: true,
             raceKey: `omni.updateBlock.${blockId}`,

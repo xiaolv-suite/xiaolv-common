@@ -542,3 +542,40 @@ test("readSnapshot: batchGetBlockAttrs null/non-string entries fail closed; prev
         assert.equal(k.calls.update, 0, `update must stay at zero for ${JSON.stringify(invalid)}`);
     }
 });
+
+test("CM-01 append/updateMeta：行首 {{ 变量行经 guardEmbedLines 垫片，避免写成语义被改写的嵌入查询块", async () => {
+    // 1) appendBlock 入口：正文含行首 {{xlc:ask:姓名}}
+    const k = buildKernel();
+    const w = makeWriter(k);
+    const preview = await w.previewAdd([
+        {title: "默认变量片段", kind: "phrase", category: "词库/短语/测试", body: "{{xlc:ask:姓名}}"},
+    ]);
+    assert.equal(preview.ok, true);
+    const appended = await w.append(preview.plan);
+    assert.equal(appended.status, "appended");
+    const appendData = k.calls.appendPayloads[k.calls.appendPayloads.length - 1].data;
+    assert.ok(appendData.includes("\u200b{{xlc:ask:姓名}}"), "appendBlock 写入串必须包含垫片后的 ZWSP+{{");
+    assert.ok(!/(^|\n)\{\{xlc:ask:姓名\}\}/.test(appendData), "appendBlock 写入串不得残留行首未垫的裸 {{");
+
+    // 2) updateBlock 入口：元信息行同样过 guardEmbedLines
+    const k2 = buildKernel();
+    const w2 = makeWriter(k2);
+    const snapshot = await w2.readSnapshot();
+    const metaPlan = {
+        docId: DOC,
+        batchId: "20261206130000-meta001",
+        fingerprint: snapshot.fingerprint,
+        changes: [{
+            headingBlockId: H1,
+            metaBlockId: BM1,
+            expectedUpdated: snapshot.updatedByBlockId[H1],
+            before: k2.kramdown[BM1].trim(),
+            after: "{{xlc:ask:姓名}}",
+        }],
+    };
+    const updated = await w2.updateMeta(metaPlan);
+    assert.equal(updated.status, "updated");
+    const updatePayload = k2.calls.updatePayloads[k2.calls.updatePayloads.length - 1];
+    assert.equal(updatePayload.id, BM1);
+    assert.equal(updatePayload.data, "\u200b{{xlc:ask:姓名}}", "updateMeta 写入串必须为行首 {{ 垫 ZWSP 后的 kramdown");
+});

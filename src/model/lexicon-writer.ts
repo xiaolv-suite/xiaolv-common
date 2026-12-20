@@ -34,7 +34,7 @@ import {
     parseLexiconAliases,
     parseLexiconCategory,
 } from "./lexicon-contract";
-import {normalizeKramdownIal, storedKramdownToBody} from "./kramdown";
+import {guardEmbedLines, normalizeKramdownIal, storedKramdownToBody} from "./kramdown";
 import {cleanShortcode, cleanTagList} from "./item";
 
 export type LexiconKernelRequester = Pick<IKernelClient, "request">;
@@ -525,7 +525,8 @@ export class LexiconWriter {
             }
             try {
                 const response = await this.kernel.request("appendBlock", {
-                    data: markdown.slice(0, LIMITS.contentChars),
+                    // B-006：行首 `{{` 会被内核解析为嵌入查询块；写入前与库条目共用 guardEmbedLines 垫 ZWSP。
+                    data: guardEmbedLines(markdown).slice(0, LIMITS.contentChars),
                     dataType: "markdown",
                     parentID: plan.docId,
                 }, {maxRetries: 0});
@@ -685,7 +686,8 @@ export class LexiconWriter {
                 await this.kernel.request("updateBlock", {
                     id: change.metaBlockId,
                     dataType: "markdown",
-                    data: change.after,
+                    // B-006：元信息行同样过行首嵌入垫片，读回由 rawBody/storedKramdownToBody 剥离保持一致。
+                    data: guardEmbedLines(change.after),
                 }, {maxRetries: 0});
                 updated.push(change.metaBlockId);
             } catch (error) {

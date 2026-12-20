@@ -74,7 +74,7 @@ const EMBED_LINE_START = /^(\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+(?:\[[ xX]\]\
 // 写入时垫的零宽空格，以及内核在行内代码和原生 #标签# 两侧自动补的零宽空格（复制/回读时不应带出不可见字符）
 const READ_ZWSP_PATTERN = /\u200b(?=\{\{)|\u200b(?=`)|(`)\u200b|\u200b(?=#)|(#)\u200b/g;
 
-function guardEmbedLines(markdown: string): string {
+export function guardEmbedLines(markdown: string): string {
     const lines = markdown.split("\n");
     const codeLines = findCodeLines(lines);
     return lines.map((line, index) => codeLines[index] ? line : line.replace(EMBED_LINE_START, `$1${ZWSP}$2`)).join("\n");
