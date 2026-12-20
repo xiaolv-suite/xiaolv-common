@@ -12235,3 +12235,95 @@
     cursor: not-allowed;
   }
 }
+
+/* ========================================================================= */
+/* topic#151 移动端空间与密度 v1（常用第二批，2026-12-20）                     */
+/* 仅 ≤640px 手机分支生效；桌面 1440×900 与共享 kit 零影响；不改 DOM / 版本。    */
+/* 热区 ≥44×44：视觉 32/34 + 纵向透明外扩；横向不扩，相邻控件不重叠。           */
+/* ========================================================================= */
+@media (max-width: 640px) {
+  .xlc-dialog--mobile[class][class] {
+    --lv-m-gutter: 12px;
+    --lv-m-section: 8px;
+    --lv-m-inner: 6px;
+    --lv-m-inline: 8px;
+    --lv-m-hit: 44px;
+    --lv-m-control: 44px;
+    --lv-m-chip: 34px;
+    --lv-m-fs-meta: 12px;
+    --lv-m-lh-meta: 1.38;
+    --lv-m-fs-body: 13px;
+    --lv-m-fs-ctrl: 13px;
+    --lv-m-fs-input: 16px;
+    --lv-m-fs-title: 15px;
+    --lv-m-fs-page: 18px;
+    --lv-m-r-card: 12px;
+    --lv-m-r-ctl: 10px;
+    --lv-m-r-chip: 999px;
+
+    /* 顶栏 57→48px：主按钮视觉 34/热区 44；图标/关闭保持 44×44 */
+    .xlc-gm-phone-topbar {
+      padding: max(2px,env(safe-area-inset-top,0px)) max(12px,env(safe-area-inset-right,0px)) 1px max(12px,env(safe-area-inset-left,0px));
+    }
+    .xlc-gm-phone-topbar-actions .xlc-btn-primary {
+      position: relative;
+      height: 34px !important;
+      min-height: 34px !important;
+    }
+    .xlc-gm-phone-topbar-actions .xlc-gm-phone-icon-btn,
+    .xlc-gm-phone-topbar-actions .xlc-mobile-close-btn {
+      position: relative;
+      &::after { content: ""; position: absolute; inset: 0; }
+    }
+
+    /* 顶栏到内容只算一次间距；搜索 46→44px */
+    .xlc-gm-workspace { padding-top: 0; }
+    .xlc-search { height: 44px; min-height: 44px; }
+
+    /* 历史：单行横滚；胶囊/清空视觉 32、热区 44；文字与删除按钮各 ≥44 宽不重叠 */
+    .xlc-search-history-bar {
+      height: 44px;
+      min-height: 44px;
+      padding: 6px 0;
+      overflow-y: hidden;
+      overscroll-behavior-x: contain;
+      .xlc-history-pill { height: 32px; min-height: 32px; }
+      .xlc-history-text-btn { position: relative; height: 32px; min-height: 32px; }
+      .xlc-history-del-btn { position: relative; width: 44px; height: 32px; min-height: 32px; }
+      .xlc-history-clear { position: relative; width: auto; height: 32px; min-height: 32px; flex-shrink: 0; }
+    }
+
+    /* 剪贴板区：列表头 32px（链接视觉 30/热区 44）；行高 59→48px，操作视觉 32/热区 44 */
+    .xlc-gm-recent-clip-head { height: 32px; min-height: 32px; margin-bottom: 4px; }
+    .xlc-gm-btn-link { position: relative; height: 30px; min-height: 30px; }
+    .xlc-gm-recent-clip-row { flex-wrap: nowrap; padding: 4px 8px; min-height: 48px; }
+    .xlc-gm-recent-clip-ops { flex-wrap: nowrap; gap: var(--lv-m-inline,8px); }
+    .xlc-gm-recent-clip-ops button,
+    .xlc-gm-recent-clip-ops .b3-button { position: relative; height: 32px !important; min-height: 32px !important; }
+
+    /* 1px 边框 border-box 补偿：带边框按钮 ::after 左右 -1px；无边框按钮 0；热区方形角 */
+    .xlc-gm-phone-topbar-actions .xlc-btn-primary::after,
+    .xlc-gm-recent-clip-ops button::after,
+    .xlc-gm-recent-clip-ops .b3-button::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: -1px;
+      right: -1px;
+      height: var(--lv-m-hit,44px);
+      transform: translateY(-50%);
+    }
+    .xlc-history-text-btn::after,
+    .xlc-history-del-btn::after,
+    .xlc-history-clear::after,
+    .xlc-gm-btn-link::after {
+      content: "";
+      position: absolute;
+      top: 50%;
+      left: 0;
+      right: 0;
+      height: var(--lv-m-hit,44px);
+      transform: translateY(-50%);
+    }
+  }
+}
