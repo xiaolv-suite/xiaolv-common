@@ -1018,5 +1018,21 @@
   "adjacentNextLabel": "[下文]",
   "adjacentEmptyBlock": "(空)",
   "adjacentCurrentFallback": "(当前块内容)",
-  "adjacentError": "调取相邻上下文失败"
+  "adjacentError": "调取相邻上下文失败",
+  "gm.all": "全部常用",
+  "gm.addFavorite": "+ 收藏常用",
+  "gm.favorite": "收藏常用",
+  "gm.mainSubtitle": "高频项置顶一键直达，其余按分组清爽收纳",
+  "gm.more": "更多 ▾",
+  "gm.brandSubtitle": "高频内容库",
+  "gm.paletteTitle": "打开极速搜索面板 (Alt+M)",
+  "gm.paletteAria": "打开极速搜索面板",
+  "gm.quickViews": "快速视图",
+  "gm.pinned": "置顶常用",
+  "gm.recent": "最近使用",
+  "gm.clipboardHistory": "剪贴板历史",
+  "gm.lexicon": "个人词库",
+  "gm.groups": "内容分组",
+  "gm.newGroup": "新建内容分组",
+  "gm.settings": "偏好与维护"
 }
