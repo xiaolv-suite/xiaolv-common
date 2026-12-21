@@ -21,6 +21,7 @@
     "scan": "node scripts/secret-scan.cjs",
     "check:errors": "node scripts/check-error-handling.cjs",
     "check:ui": "node scripts/check-ui-contracts.cjs",
+    "check:i18n-literals": "node scripts/check-i18n-literals.cjs",
     "check:viewport": "node scripts/check-viewport-actions.cjs",
     "check:changelog": "node scripts/check-changelog.cjs",
     "check:package": "node scripts/check-package.cjs",

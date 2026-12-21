@@ -1018,5 +1018,21 @@
   "adjacentNextLabel": "[Next]",
   "adjacentEmptyBlock": "(empty)",
   "adjacentCurrentFallback": "(current block content)",
-  "adjacentError": "Failed to load adjacent context"
+  "adjacentError": "Failed to load adjacent context",
+  "gm.all": "All items",
+  "gm.addFavorite": "+ Add favorite",
+  "gm.favorite": "Add favorite",
+  "gm.mainSubtitle": "Pin frequent items for one-click access; keep the rest tidy in groups",
+  "gm.more": "More ▾",
+  "gm.brandSubtitle": "Frequently used library",
+  "gm.paletteTitle": "Open quick search palette (Alt+M)",
+  "gm.paletteAria": "Open quick search palette",
+  "gm.quickViews": "Quick views",
+  "gm.pinned": "Pinned",
+  "gm.recent": "Recently used",
+  "gm.clipboardHistory": "Clipboard history",
+  "gm.lexicon": "Personal lexicon",
+  "gm.groups": "Groups",
+  "gm.newGroup": "New group",
+  "gm.settings": "Preferences & maintenance"
 }

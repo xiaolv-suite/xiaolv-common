@@ -740,7 +740,7 @@ export class CommonSearchDialog {
             ptMark.setAttribute("aria-hidden", "true");
             ptMark.textContent = "常";
             const ptTitle = document.createElement("span");
-            ptTitle.textContent = "全部常用";
+            ptTitle.textContent = this.deps.t("gm.all");
             this.gmPhoneTitleEl = ptTitle;
             ptLeft.append(ptMark, ptTitle);
 
@@ -757,7 +757,7 @@ export class CommonSearchDialog {
             ptNewBtn.type = "button";
             ptNewBtn.className = "b3-button xlc-btn-primary xlc-gm-btn-sm xlc-gm-btn-touch";
             ptNewBtn.dataset.xlcControl = "search.mobile.gm-new";
-            ptNewBtn.textContent = "+ 收藏常用";
+            ptNewBtn.textContent = this.deps.t("gm.addFavorite");
             ptNewBtn.addEventListener("click", () => this.deps.newItem());
 
             const ptSettingsBtn = document.createElement("button");
@@ -799,10 +799,10 @@ export class CommonSearchDialog {
             const headTitleWrap = document.createElement("div");
             headTitleWrap.className = "xlc-gm-view-head-title";
             const heading = document.createElement("h3");
-            heading.textContent = "全部常用";
+            heading.textContent = this.deps.t("gm.all");
             this.gmMainHeadingEl = heading;
             const sub = document.createElement("p");
-            sub.textContent = "高频项置顶一键直达，其余按分组清爽收纳";
+            sub.textContent = this.deps.t("gm.mainSubtitle");
             this.gmMainSubEl = sub;
             headTitleWrap.append(heading, sub);
 
@@ -819,7 +819,7 @@ export class CommonSearchDialog {
             addBtn.type = "button";
             addBtn.className = "b3-button xlc-btn-primary xlc-gm-btn-sm";
             addBtn.dataset.xlcControl = "search.gm-new";
-            addBtn.textContent = "+ 收藏常用";
+            addBtn.textContent = this.deps.t("gm.addFavorite");
             addBtn.addEventListener("click", () => this.deps.newItem());
 
             const moreWrap = document.createElement("div");
@@ -830,7 +830,7 @@ export class CommonSearchDialog {
             moreBtn.dataset.xlcControl = "search.more-menu-toggle";
             moreBtn.setAttribute("aria-haspopup", "menu");
             moreBtn.setAttribute("aria-expanded", "false");
-            moreBtn.textContent = "更多 ▾";
+            moreBtn.textContent = this.deps.t("gm.more");
 
             const moreMenu = document.createElement("div");
             moreMenu.className = "xlc-gm-more-menu";
@@ -12856,7 +12856,7 @@ export class CommonSearchDialog {
         const brandTitle = document.createElement("b");
         brandTitle.textContent = this.deps.t("pluginName") || "小驴常用";
         const brandSub = document.createElement("small");
-        brandSub.textContent = "高频内容库";
+        brandSub.textContent = this.deps.t("gm.brandSubtitle");
         brandText.append(brandTitle, brandSub);
         brandLeft.append(mark, brandText);
 
@@ -12864,8 +12864,8 @@ export class CommonSearchDialog {
         paletteSwitchBtn.type = "button";
         paletteSwitchBtn.className = "b3-button b3-button--text xlc-gm-btn-xs";
         paletteSwitchBtn.dataset.xlcControl = "gm.rail.palette";
-        paletteSwitchBtn.title = "打开极速搜索面板 (Alt+M)";
-        paletteSwitchBtn.setAttribute("aria-label", "打开极速搜索面板");
+        paletteSwitchBtn.title = this.deps.t("gm.paletteTitle");
+        paletteSwitchBtn.setAttribute("aria-label", this.deps.t("gm.paletteAria"));
         paletteSwitchBtn.appendChild(createGmSvg("search", "xlc-gm-svg xlc-gm-svg--sm"));
         paletteSwitchBtn.addEventListener("click", () => this.toggleMiniMode());
         brand.append(brandLeft, paletteSwitchBtn);
@@ -12877,14 +12877,14 @@ export class CommonSearchDialog {
         quickBtn.dataset.xlcControl = "gm.rail.new";
         quickBtn.appendChild(createGmSvg("plus", "xlc-gm-svg xlc-gm-svg--sm"));
         const quickBtnLbl = document.createElement("span");
-        quickBtnLbl.textContent = "收藏常用";
+        quickBtnLbl.textContent = this.deps.t("gm.favorite");
         quickBtn.appendChild(quickBtnLbl);
         quickBtn.addEventListener("click", () => this.deps.newItem());
         rail.appendChild(quickBtn);
 
         const quickSecHead = document.createElement("div");
         quickSecHead.className = "xlc-gm-rail-sec-head";
-        quickSecHead.textContent = "快速视图";
+        quickSecHead.textContent = this.deps.t("gm.quickViews");
         rail.appendChild(quickSecHead);
 
         const mkRailBtn = (
@@ -12925,25 +12925,25 @@ export class CommonSearchDialog {
             void this.refresh();
         };
 
-        rail.appendChild(mkRailBtn("all", "all", "全部常用", () => switchView("all")));
-        rail.appendChild(mkRailBtn("favorites", "star", "置顶常用", () => switchView("favorites")));
-        rail.appendChild(mkRailBtn("recent", "clock", "最近使用", () => switchView("recent")));
-        rail.appendChild(mkRailBtn("clipboard", "clipboard", "剪贴板历史", () => switchView("clipboard")));
+        rail.appendChild(mkRailBtn("all", "all", this.deps.t("gm.all"), () => switchView("all")));
+        rail.appendChild(mkRailBtn("favorites", "star", this.deps.t("gm.pinned"), () => switchView("favorites")));
+        rail.appendChild(mkRailBtn("recent", "clock", this.deps.t("gm.recent"), () => switchView("recent")));
+        rail.appendChild(mkRailBtn("clipboard", "clipboard", this.deps.t("gm.clipboardHistory"), () => switchView("clipboard")));
         if (this.deps.lexicon) {
-            rail.appendChild(mkRailBtn("lexicon", "folder", "个人词库", () => { void this.showLexiconView(); }));
+            rail.appendChild(mkRailBtn("lexicon", "folder", this.deps.t("gm.lexicon"), () => { void this.showLexiconView(); }));
         }
 
         const groupSecRow = document.createElement("div");
         groupSecRow.className = "xlc-gm-rail-sec-row";
         const groupSecHead = document.createElement("div");
         groupSecHead.className = "xlc-gm-rail-sec-head";
-        groupSecHead.textContent = "内容分组";
+        groupSecHead.textContent = this.deps.t("gm.groups");
         const groupAddBtn = document.createElement("button");
         groupAddBtn.type = "button";
         groupAddBtn.className = "xlc-gm-rail-add-btn";
         groupAddBtn.dataset.xlcControl = "gm.rail.add-group";
-        groupAddBtn.title = "新建内容分组";
-        groupAddBtn.setAttribute("aria-label", "新建内容分组");
+        groupAddBtn.title = this.deps.t("gm.newGroup");
+        groupAddBtn.setAttribute("aria-label", this.deps.t("gm.newGroup"));
         groupAddBtn.textContent = "+";
         groupAddBtn.addEventListener("click", () => {
             openTextPromptDialog({
@@ -12986,7 +12986,7 @@ export class CommonSearchDialog {
         sMain.className = "xlc-gm-rail-btn-main";
         sMain.appendChild(createGmSvg("settings", "xlc-gm-svg xlc-gm-svg--sm"));
         const sTxt = document.createElement("span");
-        sTxt.textContent = "偏好与维护";
+        sTxt.textContent = this.deps.t("gm.settings");
         sMain.appendChild(sTxt);
         settingsBtn.appendChild(sMain);
         settingsBtn.addEventListener("click", () => {
