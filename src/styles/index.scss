@@ -3981,7 +3981,7 @@
     .xlc-insights-val {
       font-size: 19px;
       font-weight: var(--xlc-weight-semibold);
-      color: var(--xlc-data-accent); // 数据语义色高亮 (翡翠青绿)
+      color: var(--lv-accent-mint); // 深色对比卡上用薄荷绿，保证浅色数据绿加深后在深底仍 ≥4.5:1
       font-variant-numeric: tabular-nums;
       line-height: var(--xlc-leading-tight);
     }
