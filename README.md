@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.33** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.34** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,7 +26,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.33 · 移动端空间与密度规范 v1 第二批）
+## 🚀 本次更新要点（v2026.12.34 · WP2 对比度收口与 i18n 字面量基线门禁）
+
+> 承接 `v2026.12.33`。本版完成两项质量收口：WP2 浅色文本/语义色对比度提升（light 文本 token 同色相最小加深、lilac/accent 专用文本令牌、深色统计卡数值改 mint），以及 WP4 i18n 中文字面量扫描 + 只降不增基线门禁（基线 3647→3627，`dialog.ts` 20 处文案接入 16 个 `gm.*` 双语键）；不改用户 Markdown、共享 kit、既有英文键语义与预算 JSON。
+
+### 2026.12.34 本版要点
+
+- **对比度与可读性（topic#158 WP2）**：light 文本 token 加深至 AA 最低必要值（暗色/Graphite Mist 不动），`data-accent` / `success`、`tok-comment`、bento 芒果数值在浅底 ≥4.5:1；深色统计卡数值改用 mint 令牌；新增 `tests/topic158-common-contrast.test.cjs`（5 项）并同步 `r384` 契约。
+- **i18n 字面量门禁（topic#158 WP4）**：新增 `scripts/check-i18n-literals.cjs` 词法扫描（排除注释/console/URL/纯符号/正则/测试与共享层）与 `tests/fixtures/i18n-literals-baseline.json` 只降不增基线（3647→3627）；`tests/i18n-literals.test.cjs` 3 项契约、`pnpm run check:i18n-literals`、`docs/i18n-literals.md` 一并落地。
+- **文案迁移**：`src/ui/dialog.ts` 20 处用户可见中文字面量接入 16 个 `gm.*` 双语键（zh/en 各 1020→1036 键，键集一致）；其余存量按基线后续分批收敛。
+- **验证**：`pnpm check`、全量 `pnpm test`（1900/1900）、`pnpm build`、`check:budget`、`check:package`、`check:changelog`、`check:ui`、`check:viewport`、`scan`、`check:i18n-literals` 见发版记录。
+
+## 🚀 上一版要点（v2026.12.33 · 移动端空间与密度规范 v1 第二批）
 
 > 承接 `v2026.12.32`。本版落地移动端空间与密度规范 v1 第二批（常用）：仅 ≤640px 手机分支生效，顶栏 57→48、搜索/历史条 44 单行横滚、历史胶囊视觉 32、剪贴板行 59→48、操作按钮视觉 32 + 真实 44 伪元素热区、首条清单 y551→497；深色/320×568/130% 字号与 1440×900 桌面像素一致回归通过；不改用户 Markdown、共享 kit 与预算基线。
 

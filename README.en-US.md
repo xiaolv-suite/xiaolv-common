@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Consolidate scattered code snippets, customer service replies, Prompt engineering libraries, tables, and text templates into parametric, source-traceable native SiYuan block assets.
 
-**Current Version: v2026.12.33** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.34** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -23,7 +23,18 @@
 
 ---
 
-## 🚀 What's New in v2026.12.33 (Mobile Spacing & Density v1 Batch 2)
+## 🚀 What's New in v2026.12.34 (WP2 Contrast Close-out & i18n Literal Gate)
+
+> Follows `v2026.12.33`. This release closes two quality items: WP2 light text/semantic contrast improvements (same-hue minimal darkening for light text tokens, dedicated lilac/accent text tokens, mint tokens for dark stats-card numbers) and the WP4 i18n Chinese-literal scan with a decrease-only baseline gate (baseline 3647→3627; 20 user-visible literals in `dialog.ts` wired to 16 `gm.*` bilingual keys). User Markdown, shared kit, existing English key semantics and budget JSON stay unchanged.
+
+### Highlights in v2026.12.34
+
+- **WP2 contrast (topic#158)**: light text tokens darkened to the minimal AA value (dark/Graphite Mist explicit values untouched); `data-accent` / `success`, `tok-comment` in code blocks, and bento mango values reach ≥4.5:1 on light surfaces; dark stats-card numbers use mint tokens; new `tests/topic158-common-contrast.test.cjs` (5 checks) with updated `r384` contract.
+- **WP4 i18n literal gate (topic#158)**: new zero-dependency `scripts/check-i18n-literals.cjs` lexer (excludes comments, `console.*` logs, complete URLs, non-Han symbols, regex, tests/shared layers) and `tests/fixtures/i18n-literals-baseline.json` decrease-only baseline (3647→3627); `tests/i18n-literals.test.cjs` (3 contracts), `pnpm run check:i18n-literals`, and `docs/i18n-literals.md`.
+- **Copy migration**: 20 user-visible Chinese literals in `src/ui/dialog.ts` wired to 16 `gm.*` bilingual keys (zh/en 1020→1036 keys, identical key sets); remaining literals stay in the baseline for later batches.
+- **Verification**: `pnpm check`, full `pnpm test` (1900/1900), `pnpm build`, `check:budget`, `check:package`, `check:changelog`, `check:ui`, `check:viewport`, `scan`, `check:i18n-literals` per release record.
+
+## 🚀 Previous Release · v2026.12.33 (Mobile Spacing & Density v1 Batch 2)
 
 > Follows `v2026.12.32`. This release delivers batch 2 of the mobile spacing and density spec v1 for Common, effective on the ≤640px phone branch only: top bar 57→48, search/history strip 44px single-line horizontal scroll, history chips visual 32, clipboard rows 59→48, action buttons visual 32 with real 44px pseudo-element hit targets, and first list item y551→497; dark/320×568/130% font and pixel-identical 1440×900 desktop regressions pass; user Markdown, shared kit and budget baselines stay unchanged.
 

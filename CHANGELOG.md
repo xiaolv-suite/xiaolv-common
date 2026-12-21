@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.34] — 2026-12-21
+
+### 2026.12.34 · WP2 对比度收口与 i18n 字面量基线门禁（常用）
+> 承接 `2026.12.33`。本版完成两项质量债收口：WP2 浅色文本/语义色对比度提升（light 文本 token 同色相最小加深、lilac/accent 专用文本令牌、深色统计卡数值改 mint），以及 WP4 i18n 中文字面量扫描与只降不增基线门禁（基线 3647→3627，`dialog.ts` 20 处用户可见文案迁移到 16 个 `gm.*` 双语键）；不改用户 Markdown、共享 kit、既有英文键语义与预算 JSON。
+
+- **WP2 对比度（topic#158）**：`tokens-r187.scss` / `index.scss` 将 light 文本 token 加深至 AA 最低必要值（暗色/Graphite Mist 显式值不动），`data-accent` / `success` 在浅底 ≥4.5:1、`tok-comment` 在代码块浅底 ≥4.5:1、bento 芒果数值在 `mango-soft` 合成底 ≥4.5:1；深色统计卡数值改用 mint 令牌，浅/暗深底均 ≥4.5:1；新增 `tests/topic158-common-contrast.test.cjs`（5 项）并同步 `r384` 契约测试。
+- **WP4 i18n 字面量扫描与基线门禁（topic#158）**：新增零依赖 `scripts/check-i18n-literals.cjs`（自实现 TS/JS 词法扫描，扫 `src/ui`、`src/service`、`src/index.ts` 中含汉字字符串/模板字面量；排除注释、`console.*` 实参日志、完整 URL、纯符号/非汉字、正则与测试/共享 kit/模型/内核；按文件计数并对 `tests/fixtures/i18n-literals-baseline.json` 只降不增，超基线即失败）；新增 `tests/i18n-literals.test.cjs`（3 项契约）与 `pnpm run check:i18n-literals`，口径/豁免/基线维护写入 `docs/i18n-literals.md`。
+- **i18n 迁移小批**：`src/ui/dialog.ts` 20 处用户可见字面量接入 `this.deps.t("gm.*")`；`src/i18n/zh-CN.json` / `en.json` 各新增 16 个 `gm.*` 键（1020→1036，键集/占位符一致，已有键不改）；修复前 3647→修复后基线 **3627**（`dialog.ts` 1103→1083）。
+- **验证**：`pnpm check`、全量 `pnpm test`（1900/1900）、`pnpm build`、`check:budget`、`check:package`、`check:changelog`、`check:ui`、`check:viewport`、`scan`、`check:i18n-literals`、`r301` / `r384` / `topic158-common-contrast` / i18n 门禁均通过；预算实测见 `docs/CURRENT-STATUS.md` 本轮构建回填。
+
 ## [2026.12.33] — 2026-12-20
 
 ### 2026.12.33 · 移动端空间与密度规范 v1 第二批（常用）
