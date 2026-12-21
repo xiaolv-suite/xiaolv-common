@@ -354,7 +354,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
     color: var(--xlc-lavender-ink);
     border-color: transparent;
 
-    &:hover { background: var(--xlc-soft); color: var(--xlc-accent); }
+    &:hover { background: var(--xlc-soft); color: var(--xlc-accent-text); }
     &:active { transform: scale(0.98); }
   }
 
@@ -995,7 +995,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
     }
   }
   .xlc-md-bullet, .xlc-md-ordered-num {
-    color: var(--xlc-accent);
+    color: var(--xlc-accent-text);
     font-weight: var(--xlc-weight-semibold);
     user-select: none;
     font-variant-numeric: tabular-nums;
@@ -1033,7 +1033,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
     background: var(--xlc-soft);
     border: 1px solid var(--xlc-line);
     border-radius: var(--xlc-radius-xs);
-    color: var(--xlc-accent);
+    color: var(--xlc-accent-text);
   }
 
   .xlc-md-table-wrap {
@@ -1070,7 +1070,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   }
 
   .xlc-md-link {
-    color: var(--xlc-accent);
+    color: var(--xlc-accent-text);
     text-decoration: underline;
     text-underline-offset: 2px;
 

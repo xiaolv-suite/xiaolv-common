@@ -2005,7 +2005,7 @@
         font-size: 12px;
         line-height: 1;
         border-radius: var(--xlc-radius-sm, 4px);
-        color: var(--xlc-accent, var(--b3-theme-primary));
+        color: var(--xlc-accent-text, var(--b3-theme-primary));
         font-weight: 600;
         cursor: pointer;
 
@@ -2062,7 +2062,7 @@
 
       &--active {
         background-color: var(--xlc-lavender, rgba(94, 89, 203, 0.12)) !important;
-        color: var(--xlc-accent, var(--b3-theme-primary)) !important;
+        color: var(--xlc-accent-text, var(--b3-theme-primary)) !important;
         font-weight: var(--xlc-weight-semibold, 600);
       }
 
@@ -2126,7 +2126,7 @@
 
         &:hover {
           background-color: var(--xlc-lavender, rgba(94, 89, 203, 0.12));
-          color: var(--xlc-accent, var(--b3-theme-primary));
+          color: var(--xlc-accent-text, var(--b3-theme-primary));
         }
 
         &:focus-visible {
@@ -2911,11 +2911,11 @@
 
     &--on {
       font-weight: var(--xlc-weight-semibold);
-      color: var(--xlc-accent);
+      color: var(--xlc-accent-text);
       background-color: var(--xlc-lavender);
 
       .xlc-menu-ic {
-        color: var(--xlc-accent);
+        color: var(--xlc-accent-text);
       }
     }
 
@@ -3433,7 +3433,7 @@
 
     &--active {
       background: var(--xlc-lavender);
-      color: var(--xlc-accent);
+      color: var(--xlc-accent-text);
       border-color: var(--xlc-accent);
       font-weight: var(--xlc-weight-semibold);
     }
@@ -8152,7 +8152,7 @@
   .xlc-batch-count {
     font-size: var(--xlc-font-xs);
     font-weight: var(--xlc-weight-semibold);
-    color: var(--xlc-accent);
+    color: var(--xlc-accent-text);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.02em;
     white-space: nowrap;
@@ -8633,7 +8633,7 @@
       border-color: var(--xlc-line);
       color: var(--xlc-lilac-ink);
 
-      .xlc-bento-value { color: var(--xlc-lilac); }
+      .xlc-bento-value { color: var(--xlc-lilac-ink); }
     }
   }
 
@@ -8997,7 +8997,7 @@
       &:hover {
         background: var(--xlc-soft);
         border-color: var(--xlc-accent);
-        color: var(--xlc-accent);
+        color: var(--xlc-accent-text);
       }
 
       &:active {
@@ -11901,7 +11901,7 @@
 
 .xlc-clip-pause-btn--active {
   background: var(--xlc-accent-soft, var(--b3-theme-primary-lightest)) !important;
-  color: var(--xlc-accent, var(--b3-theme-primary)) !important;
+  color: var(--xlc-accent-text, var(--b3-theme-primary)) !important;
   border-color: var(--xlc-accent, var(--b3-theme-primary)) !important;
 }
 
