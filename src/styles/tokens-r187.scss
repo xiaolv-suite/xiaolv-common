@@ -18,14 +18,14 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-accent: #5e59cb; // 核心操作语义色 (紫罗兰基准色，契约保留)
   --xlc-accent-text: #504abd;
   --xlc-accent-contrast: #ffffff;
-  --xlc-data-accent: #059669; // 数据语义色 (色轮向青绿偏移25°，正向翡翠绿)
+  --xlc-data-accent: #047b56; // 数据语义色 (色轮向青绿偏移25°，正向翡翠绿；加深至浅底 ≥4.5:1)
   --xlc-data-soft: #edf7f2;
 
   --xlc-lavender: #eeecfb;
   --xlc-lavender-ink: #4f4799;
   --xlc-warm: #fff0d4;
   --xlc-warm-ink: #855318;
-  --xlc-success: #059669;
+  --xlc-success: #047b56;
   --xlc-success-soft: #edf7f2;
   --xlc-warning: #855318;
   --xlc-danger: #a34151;
@@ -36,7 +36,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-lilac: #6c63ff;
   --xlc-lilac-soft: rgba(108, 99, 255, 0.12);
   --xlc-lilac-ink: #4e46e5;
-  --xlc-mango: #ff9800;
+  --xlc-mango: #945800;
   --xlc-mango-soft: rgba(255, 152, 0, 0.14);
   --xlc-mango-ink: #b45309;
 
@@ -54,7 +54,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-tok-kw: #6351d4;
   --xlc-tok-str: #2d7a54;
   --xlc-tok-num: #ad5a18;
-  --xlc-tok-comment: #858296;
+  --xlc-tok-comment: #6c697e;
   --xlc-tok-var: #c23b72;
 
   // 现代无杂质三档阴影 + 多层微阴影叠加

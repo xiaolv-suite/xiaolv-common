@@ -11,7 +11,7 @@ const indexScss = fs.readFileSync(path.join(root, "src", "styles", "index.scss")
 
 test("设计令牌 · 两色分工机制：显式声明数据语义色与操作语义色解耦", () => {
     assert.match(tokensScss, /--xlc-accent:\s*#5e59cb;/);
-    assert.match(tokensScss, /--xlc-data-accent:\s*#059669;/);
+    assert.match(tokensScss, /--xlc-data-accent:\s*#047b56;/);
     assert.match(tokensScss, /--xlc-data-soft:\s*#edf7f2;/);
 });
 
@@ -33,6 +33,6 @@ test("设计令牌 · 多层近远叠加软阴影与白卡浮动层", () => {
 
 test("样式生产门禁 · 数据透视指标使用深色对比块与大字阶层级", () => {
     assert.match(indexScss, /\.xlc-insights-metric[\s\S]*background-color:\s*var\(--xlc-dark-card\);/);
-    assert.match(indexScss, /\.xlc-insights-val[\s\S]*color:\s*var\(--xlc-data-accent\);/);
+    assert.match(indexScss, /\.xlc-insights-val[\s\S]*color:\s*var\(--lv-accent-mint\);/);
     assert.match(indexScss, /\.xlc-row-usecount[\s\S]*color:\s*var\(--xlc-data-accent\);/);
 });
