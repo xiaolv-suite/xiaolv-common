@@ -2,6 +2,17 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.36] — 2026-12-22
+
+### 2026.12.36 · 共享底座批次 0 安全热修与发布门禁（常用）
+> 承接 `2026.12.34`。八仓统一 CalVer `2026.12.36` 发版：同步共享底座批次 0 安全热修（vault / reconcile / 块助手 / 罗盘 / AI / 通知中心）与发布门禁收口；不改用户 Markdown、预算 JSON 与既有英文键语义。
+
+- **备份与容灾（vault）**：兼容 2026↔2027 跨年联合备份；分片读错 fail-closed 不再清空整月，多行/坏行隔离 quarantine；备份/恢复文案诚实说明无损；危险确认框 fail-closed。
+- **对账清理（reconcile）**：日志目录空壳清理去掉 300 篇截断，≤250 篇分批核验，删除前逐篇严格空壳复验；SQL 异常 fail-closed。
+- **块助手 / 罗盘 / AI**：块助手全链路 3.9 加密本写入 fail-closed/只读/保留属性/排版回滚；罗盘确认/输入框 z-index fallback 1350、Enter 仅输入/确认提交；AI 官方 ID 精确白名单、缓存源隔离、secret 写入 fail-closed、Tier2 Key allowedHosts 绑定、URL/私网/重定向/路径穿越校验；ai-hub 外链仅 http(s)、公共池 `expectedOrigin` 绑定实际外发；修复外部 channel 相对路径与 router fallback 反斜杠回归。
+- **通知中心**：思源官方/第三方 `#message` 右上角 snackbar 保留原样显示，小驴通知中心静默归档（不隐藏原生、不替代胶囊）；error/升级未读，思源筛选纳入官方/升级/错误；第三方提醒弹窗仅在回执可见时收拢。
+- **门禁与验证**：根仓 CI 夹具修复 + 负向反证；`release-gate` 常用预算口径按 files-schema `hardBytes`/棘轮修复；i18n 基线纯向下刷新；共享 kit 全量回归 629 pass / 0 fail / 1 skip（既有 skip）；本仓同步 `lv-kit-*` 与 `src/libs/lv-*`、README 规范梳理（仅最新直显 / 历史合并单 details），预算 JSON 未改。
+
 ## [2026.12.34] — 2026-12-21
 
 ### 2026.12.34 · WP2 对比度收口与 i18n 字面量基线门禁（常用）
