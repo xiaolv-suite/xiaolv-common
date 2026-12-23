@@ -34,7 +34,7 @@ function captureFixture(css, {width, height, expanded = false, tallTextarea = 0}
     const taStyle = `resize: vertical; min-height: 132px; max-height: 50vh;${tallTextarea ? ` height:${tallTextarea}px;` : ""}`;
     return `<!doctype html><html lang="zh-CN"><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1"><style>${css}</style>
-<style>html,body{margin:0;height:100%}.b3-dialog{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}</style></head>
+<style>html,body{margin:0;height:100%}.b3-dialog{position:fixed;inset:0;display:flex;align-items:center;justify-content:center}*,*::before,*::after{animation:none!important;transition:none!important}</style></head>
 <body class="b3-theme-light"><div class="b3-dialog xlc-sovereign-dialog xlc-gm-surface">
 <div class="b3-dialog__container xlc-form-host xlc-capture-host xlc-gm-surface" style="width:${width};height:${height};">
  <div class="b3-dialog__header xlc-dialog-header--has-close">

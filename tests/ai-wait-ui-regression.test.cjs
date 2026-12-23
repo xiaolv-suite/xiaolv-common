@@ -642,21 +642,21 @@ test("AIWAIT-COMMON-005: EcosystemHandlers 智能变体与模板展开 + ActionE
     // 1. 智能变体生成：挂载 .lv-ai-wait-mask 浮层并支持取消
     const variantsPromise = handlers.generateVariantsForItem("item-1");
     await new Promise((r) => setTimeout(r, 20));
-    const mask1 = body.querySelector("#lv-ai-wait-overlay-mask");
+    const mask1 = body.querySelector(".lv-ai-wait-mask");
     assert.ok(mask1, "generateVariantsForItem 必须挂载 withLvAiWait 非阻塞等待浮层");
     assert.ok(mask1.querySelector(".lv-ai-thinking"), "等待浮层内必须包含 .lv-ai-thinking 卡片");
     mask1.querySelector(".lv-ai-thinking__cancel").click();
     await assert.rejects(() => variantsPromise, (err) => err.reason === "cancelled");
-    assert.equal(body.querySelector("#lv-ai-wait-overlay-mask"), null, "取消后必须清理等待浮层");
+    assert.equal(body.querySelector(".lv-ai-wait-mask"), null, "取消后必须清理等待浮层");
 
     // 2. 模板智能展开：挂载 .lv-ai-wait-mask 浮层并支持取消
     const expandPromise = handlers.smartExpandTemplate("你好 {{xlc:ask:name}}", {docTitle: "测试文档"});
     await new Promise((r) => setTimeout(r, 20));
-    const mask2 = body.querySelector("#lv-ai-wait-overlay-mask");
+    const mask2 = body.querySelector(".lv-ai-wait-mask");
     assert.ok(mask2, "smartExpandTemplate 必须挂载 withLvAiWait 非阻塞等待浮层");
     mask2.querySelector(".lv-ai-thinking__cancel").click();
     await assert.rejects(() => expandPromise, (err) => err.reason === "cancelled");
-    assert.equal(body.querySelector("#lv-ai-wait-overlay-mask"), null, "取消后必须清理等待浮层");
+    assert.equal(body.querySelector(".lv-ai-wait-mask"), null, "取消后必须清理等待浮层");
 
     // 3. ActionExecutor smartExpand: 取消后安全降级为普通展开并清理浮层
     const exec = new bundle.commands.ActionExecutor(
@@ -697,10 +697,10 @@ test("AIWAIT-COMMON-005: EcosystemHandlers 智能变体与模板展开 + ActionE
         droppedFields: [],
     }, "copy", {smartExpand: true, context: {docTitle: "命令展开"}});
     await new Promise((r) => setTimeout(r, 20));
-    const mask3 = body.querySelector("#lv-ai-wait-overlay-mask");
+    const mask3 = body.querySelector(".lv-ai-wait-mask");
     assert.ok(mask3, "ActionExecutor smartExpand 必须挂载 withLvAiWait 非阻塞等待浮层");
     mask3.querySelector(".lv-ai-thinking__cancel").click();
     const receipt = await runPromise;
     assert.equal(receipt.ok, true);
-    assert.equal(body.querySelector("#lv-ai-wait-overlay-mask"), null, "取消后必须清理等待浮层");
+    assert.equal(body.querySelector(".lv-ai-wait-mask"), null, "取消后必须清理等待浮层");
 });
