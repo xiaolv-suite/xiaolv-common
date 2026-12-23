@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.36** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.37** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,20 +25,23 @@
 
 ---
 
-## 🚀 What's New in v2026.12.36 (Shared-Base Batch 0 Security Hotfixes & Release Gates)
+## 🚀 What's New in v2026.12.37 (Shared Security Fixes, WP-11 Legacy Zero & Unified Release Workflow)
 
-> Follows the previous release. Unified eight-plugin CalVer `2026.12.36` release: syncs shared-base batch 0 security hotfixes (cross-year backup, reconcile cleanup, block assistant / Compass / AI, notice center and release gates); user Markdown, budget JSON and existing English key semantics stay unchanged.
+> Follows the previous release. Unified eight-plugin CalVer `2026.12.37` release: syncs 4 AI security fixes, clears all WP-11 legacy chunks (ai-hub / compass-settings / compass-dock / Compass main rebuilt deterministically from TS), ships the B-01 capture security fix and focus-trap fix, and switches `release.yml` to the organization's reusable-plugin-release template; user Markdown, budget JSON and existing English key semantics stay unchanged.
 
-### Highlights in v2026.12.36
+### Highlights in v2026.12.37
 
-- **Backup & vault**: 2026↔2027 cross-year joint backup compatibility; shard read errors fail closed instead of clearing the whole month, with bad/multi-row entries isolated into quarantine; backup/restore copy honestly states lossless behavior; danger confirm defaults fail-closed.
-- **Reconcile cleanup**: log-directory empty-shell cleanup no longer truncates at 300 entries; verifies in batches of ≤250 with a strict per-item empty-shell re-check before deletion; SQL errors fail closed.
-- **Block Assistant / Compass / AI**: Block Assistant writes in 3.9 encrypted notebooks fail closed across the chain (read-only, preserved attributes and layout rollback); Compass confirm/input z-index fallback 1350 and Enter only submits in inputs/confirms; AI official-ID exact allowlist, cache source isolation, secret writes fail closed, Tier2 Key allowedHosts binding, URL/private-network/redirect/path-traversal validation; ai-hub external links are http(s) only, public-pool `expectedOrigin` binds actual outbound requests, and external-channel relative paths / router fallback backslashes regressions are rejected.
-- **Notice center**: native SiYuan / third-party `#message` snackbars keep displaying at the top-right while the XiaoLv notice center archives quietly (no longer hides native notices or replaces capsules); errors/upgrades stay unread; SiYuan filters include official/upgrade/error; third-party reminder popups collapse only when their receipt is visible.
-- **Gates & verification**: root CI fixture fix with negative counter-proofs; `release-gate` Common budget semantics fixed to files-schema `hardBytes`/ratchet; i18n baseline refreshed downward only; full shared-kit regression 629 pass / 0 fail / 1 skip (pre-existing). This repo syncs `lv-kit-*` / `src/libs/lv-*` and rebuilds with budget JSON unchanged; README release notes also show only the latest version with history merged into a single `<details>`.
+- **AI security fixes (4 items)**: P2-4 all explicit/shared API keys must pass the authorized source allowlist (private-key bypass removed); P2-5 raw model responses never enter error copy, with Bearer/sk-/phone/email/ID/URL-query redaction; P2-6 each AI wait overlay gets a unique id and only clears its own stack layer; P2-7 overlays record the trigger → initial focus → Tab focus trap → restore focus on close (`lv-kit-ai-hub` rebuild).
+- **WP-11 legacy cleared**: `lv-kit-ai-hub`, `lv-kit-compass-settings`, `lv-kit-compass-dock` and the `lv-kit-compass` main chunk are rebuilt from TS and synced across all 8 repos (`public/lv-kit-*.js`, `.lv-kit.lock.json`, `legacyPatches: []`); the Compass main chunk aligns B-02 (hide-only toast collapse, no auto-click) and fixes 51 stray closing parentheses in C-08, restoring borders/backgrounds/shadows; vault was already rebuilt in batch 0.
+- **Capture & shared runtime**: B-01 `lv-kit-capture` escapes title/data-doc-id HTML and sanitizes upload extensions; focus-trap `mountPortalOverlay` now deduplicates via `parentNode`, with ai-hub rebuilt accordingly.
+- **Release engineering**: `release.yml` now uses the `xiaolv-suite/.github` reusable-plugin-release template with Node 24 aligned in preflight and caller; this repo syncs shared projections/chunks and lock; README keeps only the latest release shown directly with history merged into a single `<details>`, with budget JSON unchanged.
+
+<details>`.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
+
+- **v2026.12.36 (2026-12-22)**: Shared-base batch 0 security hotfix and release gates: cross-year backup / reconcile fail-closed, Block Assistant / Compass / AI hardening, silent notice archiving and third-party popup collapse; release-gate files-schema budget semantics, i18n baseline refresh and shared-kit regression.
 
 - **v2026.12.34 (2026-12-21)**: WP2 contrast close-out and i18n literal gate: light text/semantic colors reach AA, dark stats-card numbers switch to mint, 20 `dialog.ts` literals move to 16 `gm.*` bilingual keys, and the Chinese-literal scan baseline drops 3647→3627 (decrease-only).
 - **v2026.12.33 (2026-12-20)**: Mobile Space & Density Spec v1 batch 2 (≤640px only): top bar 48px, 44px search/history strip with single-row horizontal scroll, 32px visual buttons with real 44px hit areas, first list item y551→497; pixel-identical desktop 1440×900 regression.

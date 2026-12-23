@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.36** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.37** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,20 +26,23 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.36 · 共享底座批次 0 安全热修与发布门禁）
+## 🚀 本次更新要点（v2026.12.37 · 共享安全修复、WP-11 legacy 清零与发布工作流同构）
 
-> 承接上一版。本版为八仓统一 CalVer `2026.12.36` 发版：同步共享底座批次 0 安全热修（跨年备份、对账清理、块助手/罗盘/AI、通知中心与发布门禁），不改用户 Markdown、预算 JSON 与既有英文键语义。
+> 承接上一版。本版为八仓统一 CalVer `2026.12.37` 发版：同步 AI 安全修复 4 条、WP-11 legacy 分包全清零（ai-hub / compass-settings / compass-dock / compass 主包由 TS 确定性重建）、B-01 capture 安全修复与 focus-trap 修复，并将 release.yml 切到组织 reusable-plugin-release 模板；不改用户 Markdown、预算 JSON 与既有英文键语义。
 
-### 2026.12.36 本版要点
+### 2026.12.37 本版要点
 
-- **备份与容灾（vault）**：2026↔2027 跨年联合备份兼容；分片读错 fail-closed 不再清空整月，多行/坏行隔离到 quarantine；备份/恢复文案诚实说明无损；危险确认框 fail-closed。
-- **对账清理（reconcile）**：日志目录空壳清理移除 300 篇截断，改为 ≤250 篇分批核验、删除前逐篇严格空壳复验；SQL 异常 fail-closed。
-- **块助手 / 罗盘 / AI**：块助手全链路在 3.9 加密本 fail-closed 写入/只读、保留属性与排版回滚；罗盘确认/输入框 z-index fallback 1350、Enter 仅输入/确认提交；AI 官方 ID 精确白名单、缓存源隔离、secret 写入 fail-closed、Tier2 Key allowedHosts 绑定及 URL/私网/重定向/路径穿越校验；ai-hub 外链仅 http(s)、公共池 `expectedOrigin` 绑定实际外发，并修复外部 channel 相对路径与 router fallback 反斜杠回归。
-- **通知中心**：思源官方/第三方 `#message` 右上角 snackbar 保留原样显示，小驴通知中心静默归档（不再隐藏原生或替代胶囊）；error/升级未读，思源筛选纳入官方/升级/错误；第三方提醒弹窗仅在回执可见时收拢。
-- **门禁与验证**：根仓 CI 夹具修复 + 负向反证；`release-gate` 常用预算口径按 files-schema `hardBytes`/棘轮修复；i18n 基线纯向下刷新；共享 kit 全量回归 629 pass / 0 fail / 1 skip（既有 skip）。本仓同步 `lv-kit-*` 与 `src/libs/lv-*` 后重建，预算 JSON 未改；README 更新日志亦按规范只显最新、历史合并单 `<details>`。
+- **AI 安全修复（4 条）**：P2-4 所有显式/共享 API Key 一律必须通过已授权 source 白名单（移除私有 Key 绕过）；P2-5 模型原始响应不进错误文案，错误脱敏 Bearer/sk-/手机号/邮箱/身份证/URL query；P2-6 AI 等待浮层每实例唯一 id、只清自身栈层；P2-7 浮层记录触发元素→初始焦点→Tab 焦点陷阱→关闭恢复焦点（`lv-kit-ai-hub` 重建）。
+- **WP-11 legacy 全清零**：`lv-kit-ai-hub`、`lv-kit-compass-settings`、`lv-kit-compass-dock`、`lv-kit-compass` 主包先后由 TS 重建并同步 8 仓 `public/lv-kit-*.js` 与 `.lv-kit.lock.json`（`legacyPatches: []`）；compass 主包对齐 B-02 toast 只隐藏不代点并修复 C-08 的 51 处多余右括号，恢复边框/背景/阴影声明；vault 已于批次 0 重建。
+- **capture 与共享运行时**：B-01 `lv-kit-capture` 的 title/data-doc-id HTML 转义与上传扩展名白名单清洗；focus-trap `mountPortalOverlay` 改用 `parentNode` 判重，ai-hub 同步重建。
+- **发布工程**：`release.yml` 切到 `xiaolv-suite/.github` 的 reusable-plugin-release 模板，Linux preflight 与 caller Node 24 对齐；本仓同步共享投影/重建产物与 lock，README 仍仅最新直显、历史合并单 `<details>`，预算 JSON 未改。
+
+<details>`。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
+
+- **v2026.12.36（2026-12-22）**：共享底座批次 0 安全热修与发布门禁：跨年备份/对账 fail-closed、块助手/罗盘/AI 安全收口、通知中心静默归档与第三方弹窗收拢；release-gate files-schema 预算口径、i18n 基线刷新与共享 kit 回归。
 
 - **v2026.12.34（2026-12-21）**：WP2 对比度收口与 i18n 字面量基线门禁：浅色文本/语义色达 AA、深色统计卡数值改 mint、`dialog.ts` 20 处文案迁入 16 个 `gm.*` 双语键、中文字面量扫描基线 3647→3627（只降不增）。
 - **v2026.12.33（2026-12-20）**：移动端空间与密度规范 v1 第二批（≤640px）：顶栏 48px、搜索/历史条 44px 单行横滚、操作按钮 32px 视觉 + 44px 真热区，首条清单 y551→497；桌面 1440×900 像素一致。
