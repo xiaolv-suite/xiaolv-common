@@ -11196,6 +11196,7 @@
   }
 }
 .xlc-gm-row-copy,
+.xlc-gm-row-fav,
 .xlc-gm-row-more {
   min-height: 26px !important;
   height: 26px !important;
@@ -12090,7 +12091,7 @@
       padding: 0 12px !important;
       font-size: 12px !important;
     }
-    .xlc-gm-row-insert, .xlc-gm-row-copy, .xlc-gm-row-more {
+    .xlc-gm-row-insert, .xlc-gm-row-copy, .xlc-gm-row-fav, .xlc-gm-row-more {
       min-height: 44px !important;
       height: 44px !important;
       min-width: 44px !important;

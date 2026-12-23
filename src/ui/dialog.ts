@@ -301,6 +301,7 @@ export class CommonSearchDialog {
     private hostTrapDetached = false;
     /** 空状态文案（refresh 计算后交 renderList 渲染大空态；瞬态/错误仍走 status 行） */
     private emptyMessage = "";
+    private searchErrorMessage = "";
     /** 使用计数快照（refresh 时取自侧车；行 meta 与预览徽标展示用） */
     private usageCounts = new Map<string, number>();
     /** 最近一次查询词（空态判定等用；高亮请用 lastHighlightQuery） */
@@ -1275,7 +1276,7 @@ export class CommonSearchDialog {
         const tabDefs: Array<{key: "home" | "clipboard" | "favorites"; label: string}> = [
             {key: "home", label: "全部常用"},
             {key: "clipboard", label: "最近剪贴板"},
-            {key: "favorites", label: "置顶"},
+            {key: "favorites", label: this.deps.t("gm.pinned") || "收藏"},
         ];
         for (const tabDef of tabDefs) {
             const tabBtn = document.createElement("button");
@@ -1569,11 +1570,12 @@ export class CommonSearchDialog {
             kbdLabel.className = "xlc-kbdrow-label";
             kbdLabel.textContent = this.deps.t("shortcutLabel");
             kbdRow.appendChild(kbdLabel);
-            // 界面减法（T-0754）：操作提示收敛为 5 个高频核心键，一行排下不再折成三行。
+            // 界面减法（T-0754）：操作提示收敛为高频核心键，一行排下不再折成三行；含 Alt+F 收藏/取消收藏（CM-UX-02）。
             const kbdDefinitions = [
                 {id: "insert", key: "Enter", action: this.deps.t("insert")},
                 {id: "copy", key: formatPlatformShortcut("Ctrl+Enter", isApple).replace(/\+/g, " + "), action: this.deps.t("kbdCopy")},
                 {id: "quickInsert", key: `${isApple ? "⌥" : "Alt"} + 1-9`, action: this.deps.t("kbdQuickInsert")},
+                {id: "favorite", key: `${isApple ? "⌥" : "Alt"} + F`, action: this.deps.t("kbdFavorite")},
                 {id: "tab", key: "Tab", action: this.deps.t("kbdTabActions")},
                 {id: "close", key: "Esc", action: this.deps.t("kbdClose")},
             ];
@@ -2115,7 +2117,7 @@ export class CommonSearchDialog {
         const pinnedLabel = document.createElement("b");
         pinnedLabel.appendChild(createGmSvg("star", "xlc-gm-svg xlc-gm-svg--xs"));
         const pinnedLabelText = document.createElement("span");
-        pinnedLabelText.textContent = "置顶常用（一键直达）";
+        pinnedLabelText.textContent = "收藏常用（一键直达）";
         pinnedLabel.appendChild(pinnedLabelText);
         const pinnedHint = document.createElement("span");
         pinnedHint.className = "xlc-gm-section-hint";
@@ -2445,6 +2447,7 @@ export class CommonSearchDialog {
             ["↑↓", "选择"],
             ["Enter", "插入"],
             [isApple ? "⌘Enter" : "Ctrl+Enter", "复制"],
+            [isApple ? "⌥F" : "Alt+F", this.deps.t("favorite")],
             ["Tab", "更多动作"],
             ["Esc", "关闭"],
         ];
@@ -2488,7 +2491,7 @@ export class CommonSearchDialog {
                     },
                 },
                 {
-                    key: "favorites", icon: "star", label: "置顶",
+                    key: "favorites", icon: "star", label: this.deps.t("gm.pinned") || "收藏",
                     onClick: () => {
                         this.quickSearchActive = false;
                         this.hideLexiconView();
@@ -3625,10 +3628,12 @@ export class CommonSearchDialog {
             this.activeIndex = 0;
             this.activeProvider = -1;
             this.aiResults = false;
-            this.emptyMessage = "";
+            const failureText = formatKernelErrorForUser(err, "加载常用语失败，请稍后重试");
+            this.searchErrorMessage = failureText;
+            this.emptyMessage = failureText;
             if (aiBanner) aiBanner.style.display = "none";
             if (status) {
-                status.textContent = formatKernelErrorForUser(err, "加载常用语失败，请稍后重试");
+                status.textContent = failureText;
                 status.classList.add("xlc-status--error");
             }
             if (footer) {
@@ -3645,6 +3650,7 @@ export class CommonSearchDialog {
         this.activeProvider = -1;
         if (status) {
             this.emptyMessage = "";
+            this.searchErrorMessage = "";
             const isError = Boolean(directError || loadError);
             status.classList.toggle("xlc-status--error", isError);
             if (directError) {
@@ -4590,12 +4596,33 @@ export class CommonSearchDialog {
                 actionsWrap.appendChild(copyBtn);
             }
 
+            const favBtn = document.createElement("button");
+            favBtn.type = "button";
+            favBtn.className = "b3-button b3-button--text b3-button--small xlc-row-action xlc-gm-row-fav";
+            favBtn.dataset.xlcControl = "item.favorite";
+            favBtn.textContent = fav ? "★" : "☆";
+            favBtn.title = this.deps.t(fav ? "unfavorite" : "favorite");
+            favBtn.setAttribute("aria-label", favBtn.title);
+            favBtn.setAttribute("aria-pressed", String(fav));
+            favBtn.addEventListener("click", (e) => {
+                e.stopPropagation();
+                const nowFav = this.deps.toggleFavorite(entry.id);
+                favBtn.textContent = nowFav ? "★" : "☆";
+                const label = this.deps.t(nowFav ? "unfavorite" : "favorite");
+                favBtn.title = label;
+                favBtn.setAttribute("aria-label", label);
+                favBtn.setAttribute("aria-pressed", String(nowFav));
+                row.classList.toggle("xlc-row--fav", nowFav);
+                this.syncGmChrome();
+            });
+            actionsWrap.appendChild(favBtn);
+
             const moreBtn = document.createElement("button");
             moreBtn.type = "button";
             moreBtn.className = "b3-button b3-button--text b3-button--small xlc-row-action xlc-gm-row-more";
             moreBtn.dataset.xlcControl = "item.more";
             moreBtn.textContent = "···";
-            moreBtn.title = "更多操作（置顶 / 编辑 / 打开来源 / 移出）";
+            moreBtn.title = "更多操作（收藏 / 编辑 / 打开来源 / 移出）";
             moreBtn.setAttribute("aria-label", "更多操作");
             moreBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
@@ -4618,7 +4645,7 @@ export class CommonSearchDialog {
         const bodyWrapEl = this.dialog?.element.querySelector<HTMLElement>(".xlc-body") ?? list.parentElement;
         if (bodyWrapEl) {
             const soloEmpty = this.results.length === 0 && this.providerRows.length === 0
-                && this.emptyMessage === this.deps.t("emptyLibrary");
+                && Boolean(this.emptyMessage);
             bodyWrapEl.classList.toggle("xlc-body--solo", soloEmpty);
         }
         // 大空态（无结果且无提供方行；图标 + 主文案 + ? 语义找提示）
@@ -4676,6 +4703,27 @@ export class CommonSearchDialog {
                         status.textContent = "";
                         status.classList.remove("xlc-status--error");
                         status.setAttribute("role", "status");
+                    }
+                    void this.refresh();
+                });
+                empty.appendChild(retry);
+                list.appendChild(empty);
+                return;
+            }
+            if (this.searchErrorMessage) {
+                const retry = document.createElement("button");
+                retry.type = "button";
+                retry.className = "b3-button xlc-btn-primary xlc-empty-action";
+                retry.dataset.xlcControl = "search.retry";
+                retry.textContent = this.deps.t("retry");
+                retry.setAttribute("aria-label", this.deps.t("retry"));
+                retry.addEventListener("click", () => {
+                    this.searchErrorMessage = "";
+                    this.emptyMessage = "";
+                    const status = this.dialog?.element.querySelector<HTMLElement>(".xlc-status");
+                    if (status) {
+                        status.textContent = "";
+                        status.classList.remove("xlc-status--error");
                     }
                     void this.refresh();
                 });
@@ -7183,6 +7231,11 @@ export class CommonSearchDialog {
                     }
                 }
             } else {
+                const favNow = this.deps.isFavorite(entry.id);
+                addSilent(favNow ? "★" : "☆", (this.deps.t(favNow ? "unfavorite" : "favorite")) + (isMobile ? "" : " (Alt+F)"), () => {
+                    this.deps.toggleFavorite(entry.id);
+                    void this.refreshPreservingPosition().then(() => this.restoreFocusToSearch());
+                });
                 addSilent("↗", this.deps.t("openSource"), () => {
                     if (!this.pinWindow) this.destroy(true);
                     this.deps.openSource(entry.id);
@@ -13540,8 +13593,8 @@ export class CommonSearchDialog {
 
     private syncGmChrome(): void {
         const headingMap: Record<string, [string, string]> = {
-            all: ["全部常用", "高频项置顶一键直达，其余按分组清爽收纳"],
-            favorites: ["置顶常用", "固定在最前端的高频内容，打开面板即可直达"],
+            all: ["全部常用", "高频项收藏一键直达，其余按分组清爽收纳"],
+            favorites: ["收藏", "星标收藏的高频内容，打开面板即可直达"],
             recent: ["最近使用", "按最近取用时间顺序列出，随时接着复用"],
             clipboard: ["剪贴板历史", "最近复制内容按需查看，一键插入或沉淀为常用"],
             "current-doc": ["当前文档", "当前打开文档内的内容块"],
@@ -13552,7 +13605,7 @@ export class CommonSearchDialog {
             ? headingMap.lexicon ?? ["个人词库", ""]
             : this.activeCategoryPath
                 ? [this.activeCategoryPath, "按分组整理收纳，支持快速筛选与直达"]
-                : (headingMap[this.currentScope] ?? ["全部常用", "高频项置顶一键直达，其余按分组清爽收纳"]);
+                : (headingMap[this.currentScope] ?? ["全部常用", "高频项收藏一键直达，其余按分组清爽收纳"]);
 
         if (this.gmMainHeadingEl) this.gmMainHeadingEl.textContent = headingText;
         if (this.gmMainSubEl) this.gmMainSubEl.textContent = subText;
