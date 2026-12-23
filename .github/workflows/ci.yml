@@ -1,6 +1,4 @@
-# 小驴常用 CI：每次 push / PR 自动执行全部门禁
-# （源码异常处理门禁 → 类型检查 → 生产构建 → 单元测试 → 密钥扫描 → 发布包结构检查 → UI 生产渲染冒烟）。
-# 桌面内核链路验收（pnpm e2e）需要思源实例令牌，不在 CI 内执行（见 scripts/e2e-acceptance.cjs）。
+# CI：PR 与 main push 的质量门禁（WP-08 阶段 2C：复用 xiaolv-suite/.github 两级模板）
 name: CI
 
 on:
@@ -9,70 +7,30 @@ on:
   pull_request:
   workflow_dispatch:
 
+permissions:
+  contents: read
+
+concurrency:
+  group: ci-${{ github.workflow }}-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
 jobs:
-  gates:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-
-      - uses: pnpm/action-setup@v4
-
-      - uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: 安装依赖
-        run: pnpm install --ignore-scripts
-
-      - name: Release provenance verifier self-test
-        run: node scripts/release-provenance.mjs selftest
-
-      - name: 安装 Chromium（UI 冒烟用）
-        run: pnpm exec playwright install --with-deps chromium
-
-      # GH5：与发版任务安装同一套 CJK 字体，并记录实际命中与 390×844 截图。
-      - name: 安装 Noto CJK 字体（GH5 字体一致性）
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-
-      - name: 记录中文字体命中与截图（GH5）
-        run: node scripts/gh5-font-evidence.cjs
-
-      - name: 源码异常处理门禁
-        run: pnpm run check:errors
-
-      - name: 类型检查
-        run: pnpm run check
-
-      # 单测里有 3 条契约测试直接加载 dist/index.js 与异步分包产物，必须先构建。
-      - name: 生产构建
-        run: pnpm run build
-
-      - name: Bundle size gate (index.js raw hard limit + 2% ratchet)
-        run: pnpm run check:budget
-
-      - name: 单元/模型测试
-        run: pnpm test
-
-      - name: 密钥扫描
-        run: pnpm run scan
-
-      - name: 发布包结构检查
-        run: pnpm run check:package
-
-      # GH2 dry run：用本次 CI 真实构建产物跑一遍 record + verify（分支无 tag，只核对提交/记录/包哈希/分包）。
-      - name: Release provenance record + verify (workflow dry run)
-        run: |
-          node scripts/release-provenance.mjs record --commit "${GITHUB_SHA}"
-          node scripts/release-provenance.mjs verify --commit "${GITHUB_SHA}"
-
-      - name: UI 生产渲染冒烟
-        run: pnpm run test:ui
-
-      - name: 上传中文字体命中证据（GH5）
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gh5-font-evidence
-          path: ${{ runner.temp }}/gh5-font-evidence
-          retention-days: 7
+  ci:
+    uses: xiaolv-suite/.github/.github/workflows/reusable-plugin-ci.yml@main
+    with:
+      plugin-name: xiaolv-common
+      node-version: "24"
+      install-args: --frozen-lockfile
+      browser-mode: playwright
+      install-cjk-fonts: true
+      cjk-evidence-script: scripts/gh5-font-evidence.cjs
+      pre-check-command: pnpm run check:errors
+      check-command: pnpm run check
+      extra-fast-commands: pnpm run scan
+      build-command: pnpm run build
+      bundle-budget-command: pnpm run check:budget
+      test-command: pnpm test
+      post-test-commands: |-
+        pnpm run check:package
+        pnpm run test:ui
+      run-provenance-check: true
