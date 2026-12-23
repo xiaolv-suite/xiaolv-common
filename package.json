@@ -41,7 +41,7 @@
   ],
   "author": "xiaolv-suite",
   "license": "MIT",
-  "packageManager": "pnpm@12.9.1",
+  "packageManager": "pnpm@12.14.0",
   "engines": {
     "node": ">=18.0.0"
   },
