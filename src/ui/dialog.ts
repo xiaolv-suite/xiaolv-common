@@ -1454,10 +1454,19 @@ export class CommonSearchDialog {
                     clearBtn.title = "清空剪贴板暂存历史";
                     clearBtn.addEventListener("click", (e) => {
                         e.stopPropagation();
-                        this.deps.clearClipboardHistory?.();
-                        this.deps.notify?.("info", "已清空剪贴板暂存历史");
-                        updateHistoryBar();
-                        void this.refresh();
+                        openConfirmDialog({
+                            title: this.deps.t("dualPanel.clearHistoryTitle"),
+                            message: this.deps.t("dualPanel.clearHistoryConfirm"),
+                            confirmText: this.deps.t("delete"),
+                            cancelText: this.deps.t("cancel"),
+                            danger: true,
+                            onConfirm: () => {
+                                this.deps.clearClipboardHistory?.();
+                                this.deps.notify?.("info", this.deps.t("dualPanel.historyCleared") || "已清空剪贴板历史暂存");
+                                updateHistoryBar();
+                                void this.refresh();
+                            },
+                        });
                     });
                     historyBar.appendChild(clearBtn);
                 }
@@ -1809,9 +1818,20 @@ export class CommonSearchDialog {
         };
         queueChip.addEventListener("click", () => {
             const queue = getActivePasteQueue();
-            queue.clear();
-            syncQueueChip();
-            this.deps.notify?.("info", "已清空连续粘贴取用队列");
+            const count = queue.size();
+            if (!count) return;
+            openConfirmDialog({
+                title: this.deps.t("pasteQueueClearTitle"),
+                message: this.deps.t("pasteQueueClearConfirm").split("{n}").join(String(count)),
+                confirmText: this.deps.t("delete"),
+                cancelText: this.deps.t("cancel"),
+                danger: true,
+                onConfirm: () => {
+                    getActivePasteQueue().clear();
+                    syncQueueChip();
+                    this.deps.notify?.("info", this.deps.t("pasteQueueCleared") || "已清空连续粘贴取用队列");
+                },
+            });
         });
         this.syncQueueChipRef = syncQueueChip;
         filters.appendChild(queueChip);
