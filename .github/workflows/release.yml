@@ -1,101 +1,47 @@
+# Release：Tag v* 正式发版 + workflow_dispatch dry-run 演练（WP-08 Wave 2：复用 xiaolv-suite/.github 模板）
+# 注意：禁止在 caller 顶层声明 concurrency: group: release-${{ github.ref }}（模板已内置，重复声明会死锁）。
 name: Release
 
 on:
   push:
     tags:
-      - 'v*'
+      - "v*"
+  workflow_dispatch:
+    inputs:
+      dry-run:
+        description: "Rehearsal mode (skip tag checks & Release publish, upload dry-run artifacts)"
+        required: false
+        type: boolean
+        default: true
 
 permissions:
-  contents: write
+  contents: read
 
 jobs:
   release:
-    runs-on: ubuntu-latest
-    steps:
-      - name: Checkout code
-        uses: actions/checkout@v4
-        with:
-          # GH2：标签↔提交核对需要完整 tag 引用，浅克隆拿不到注解标签。
-          fetch-depth: 0
-
-      - name: Install pnpm
-        uses: pnpm/action-setup@v4
-
-      - name: Setup Node.js
-        uses: actions/setup-node@v4
-        with:
-          node-version: 22
-          cache: pnpm
-
-      - name: Install dependencies
-        run: pnpm install --frozen-lockfile
-
-      # 与 CI 对齐：Playwright --with-deps 会装上 CJK 字体（fonts-wqy-zenhei 等）。
-      # 缺少中文字体时 390×844 首启尺度用例的说明文字只占一行，快捷行高度会误判为 38px。
-      - name: Install Chromium dependencies (fonts for mobile layout tests)
-        run: pnpm exec playwright install --with-deps chromium
-
-      # GH5：发版任务显式补齐 Noto CJK，并记录实际命中的字体；缺字体直接失败。
-      - name: Install Noto CJK fonts (GH5 browser font parity)
-        run: sudo apt-get update && sudo apt-get install -y --no-install-recommends fonts-noto-cjk
-
-      - name: Record CJK font evidence (GH5)
-        run: node scripts/gh5-font-evidence.cjs
-
-      - name: Upload CJK font evidence (GH5)
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: gh5-font-evidence
-          path: ${{ runner.temp }}/gh5-font-evidence
-          retention-days: 7
-
-      # Build 先于 Test/Check：EN-06 release-gate 要求同 job 内 Build 在 Test/Check 之前。
-      - name: Build Package
-        run: pnpm run build
-
-      - name: Bundle size gate (index.js gzip budget + 2% ratchet)
-        run: pnpm run check:budget
-
-      - name: Package SHA-256 sidecar
-        run: sha256sum package.zip > package.zip.sha256
-      # 思源集市规则发版硬前提（bazaar#2728：四段版本/清单/产包不合规直接失败，不创建 Release）。
-      - name: Bazaar release preflight (hard gate)
-        run: node scripts/bazaar-release-preflight.mjs
-
-      # GH2：构建完成后立即落构建记录（tag + commit + dist 全量哈希 + zip 中央目录）。
-      - name: Record release provenance (tag/commit/artifact hashes)
-        run: node scripts/release-provenance.mjs record --tag "${GITHUB_REF_NAME}" --commit "${GITHUB_SHA}"
-
-      - name: Quality Gates
-        run: |
-          pnpm run check
-          pnpm run check:errors
-          pnpm run scan
-          pnpm test
-
-      - name: Verify Package Structure
-        run: pnpm run check:package
-
-      - name: Extract Release Notes
-        id: notes
-        run: node scripts/extract-release-notes.cjs "${GITHUB_REF_NAME#v}"
-
-      # GH2：发布前显式比对标签↔清单↔提交↔构建记录↔package.zip SHA-256，任一不符即停。
-      - name: Verify release provenance (tag/version/commit/package SHA-256)
-        run: node scripts/release-provenance.mjs verify --tag "${GITHUB_REF_NAME}" --commit "${GITHUB_SHA}"
-
-      - name: Create GitHub Release
-        uses: softprops/action-gh-release@v2
-        with:
-          tag_name: ${{ github.ref_name }}
-          name: ${{ github.ref_name }}
-          body: ${{ steps.notes.outputs.body }}
-          files: |
-            package.zip
-            package.zip.sha256
-            .artifacts/release-provenance.json
-          draft: false
-          prerelease: false
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+    permissions:
+      contents: write
+    uses: xiaolv-suite/.github/.github/workflows/reusable-plugin-release.yml@main
+    with:
+      plugin-name: xiaolv-common
+      node-version: "24"
+      browser-mode: playwright
+      install-cjk-fonts: true
+      cjk-evidence-script: scripts/gh5-font-evidence.cjs
+      # pnpm run build runs webpack + scripts/repack-package.cjs (lossless repack before checksum).
+      build-command: pnpm run build
+      zip-from-dist: false
+      checksum-mode: sidecar
+      bundle-budget-command: pnpm run check:budget
+      verify-commands: |-
+        pnpm run check
+        pnpm run check:errors
+        pnpm run scan
+        pnpm test
+      post-verify-commands: pnpm run check:package
+      run-provenance: true
+      verify-archive-layout: true
+      release-notes-mode: script
+      release-notes-script: 'node scripts/extract-release-notes.cjs "${GITHUB_REF_NAME#v}"'
+      # Manual workflow_dispatch runs always execute as dry-run (cannot cut a Release from main).
+      dry-run: ${{ github.event_name == 'workflow_dispatch' }}
