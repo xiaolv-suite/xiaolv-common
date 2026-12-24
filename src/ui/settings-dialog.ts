@@ -272,18 +272,18 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     const navBar = document.createElement("div");
     navBar.className = "xlc-settings-nav-bar";
     navBar.setAttribute("role", "tablist");
-    navBar.setAttribute("aria-label", "设置分区导航");
+    navBar.setAttribute("aria-label", t("settingsNavAria"));
     const navTabs = [
-        {id: "xlc-settings-lib", label: "库配置"},
-        {id: "xlc-settings-lexicon", label: "个人词库"},
-        {id: "xlc-settings-ai", label: "AI 模型"},
-        {id: "xlc-settings-prefs", label: "偏好设置"},
-        {id: "xlc-settings-search", label: "搜索配置"},
-        {id: "xlc-settings-saved-views", label: "常用视图"},
-        {id: "xlc-settings-health", label: "健康体检"},
-        {id: "xlc-settings-ext", label: "外部联动"},
-        {id: "xlc-settings-providers", label: "其他插件内容"},
-        {id: "xlc-settings-data", label: "导入导出"},
+        {id: "xlc-settings-lib", label: t("settingsTabLibrary")},
+        {id: "xlc-settings-lexicon", label: t("settingsTabLexicon")},
+        {id: "xlc-settings-ai", label: t("settingsTabAi")},
+        {id: "xlc-settings-prefs", label: t("settingsTabPrefs")},
+        {id: "xlc-settings-search", label: t("settingsTabSearch")},
+        {id: "xlc-settings-saved-views", label: t("settingsTabSavedViews")},
+        {id: "xlc-settings-health", label: t("settingsTabHealth")},
+        {id: "xlc-settings-ext", label: t("settingsTabExt")},
+        {id: "xlc-settings-providers", label: t("settingsTabProviders")},
+        {id: "xlc-settings-data", label: t("settingsTabData")},
     ];
     // 激活态统一入口：点击导航与滚动感知（scroll-spy）共用，避免两处口径漂移。
     const setActiveNav = (id: string) => {

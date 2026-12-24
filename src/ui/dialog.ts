@@ -750,7 +750,7 @@ export class CommonSearchDialog {
             const ptClipBtn = document.createElement("button");
             ptClipBtn.type = "button";
             ptClipBtn.className = "xlc-gm-phone-icon-btn";
-            ptClipBtn.title = this.deps.t("clipboardReadNow") || "读取剪贴板";
+            ptClipBtn.title = this.deps.t("clipboardReadNow");
             ptClipBtn.setAttribute("aria-label", ptClipBtn.title);
             ptClipBtn.appendChild(createGmSvg("clipboard", "xlc-gm-svg"));
             ptClipBtn.addEventListener("click", () => { void this.syncClipboardFromHeader(); });
@@ -765,8 +765,8 @@ export class CommonSearchDialog {
             ptSettingsBtn.type = "button";
             ptSettingsBtn.className = "xlc-gm-phone-icon-btn";
             ptSettingsBtn.dataset.xlcControl = "search.mobile.settings";
-            ptSettingsBtn.title = this.deps.t("openSettings") || "偏好设置";
-            ptSettingsBtn.setAttribute("aria-label", this.deps.t("openSettings") || "偏好设置");
+            ptSettingsBtn.title = this.deps.t("openSettings");
+            ptSettingsBtn.setAttribute("aria-label", this.deps.t("openSettings"));
             ptSettingsBtn.appendChild(createGmSvg("settings", "xlc-gm-svg"));
             ptSettingsBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
@@ -779,8 +779,8 @@ export class CommonSearchDialog {
             ptCloseBtn.className = "xlc-mobile-close-btn";
             ptCloseBtn.dataset.xlcControl = "search.mobile.close";
             ptCloseBtn.textContent = "✕";
-            ptCloseBtn.title = this.deps.t("close") || "关闭";
-            ptCloseBtn.setAttribute("aria-label", this.deps.t("close") || "关闭搜索弹窗");
+            ptCloseBtn.title = this.deps.t("close");
+            ptCloseBtn.setAttribute("aria-label", this.deps.t("close"));
             ptCloseBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 this.destroy();
@@ -859,12 +859,12 @@ export class CommonSearchDialog {
             };
 
             moreMenu.append(
-                mkMenuItem("批量整理分组与标签", () => this.toggleMultiSelectMode()),
-                mkMenuItem("导入与导出常用包", () => {
+                mkMenuItem(this.deps.t("gm.menuBatchOrganize"), () => this.toggleMultiSelectMode()),
+                mkMenuItem(this.deps.t("gm.menuImportExport"), () => {
                     this.destroy(true);
                     this.deps.openSetup();
                 }),
-                mkMenuItem("浏览行业精选模板", () => {
+                mkMenuItem(this.deps.t("gm.menuStarterPacks"), () => {
                     if (this.deps.importStarterPackDirect) {
                         openStarterPacksHubDialog({
                             t: this.deps.t,
@@ -875,14 +875,14 @@ export class CommonSearchDialog {
                         });
                     }
                 }),
-                mkMenuItem("切换极速搜索浮条 (Alt+M)", () => this.toggleMiniMode()),
-                mkMenuItem("使用帮助与实操指引", () => this.openUsageGuide()),
+                mkMenuItem(this.deps.t("gm.menuMiniMode"), () => this.toggleMiniMode()),
+                mkMenuItem(this.deps.t("gm.menuUsageGuide"), () => this.openUsageGuide()),
             );
             const menuSep = document.createElement("div");
             menuSep.className = "xlc-gm-more-menu-sep";
             moreMenu.appendChild(menuSep);
             moreMenu.appendChild(
-                mkMenuItem("偏好设置与内容体检", () => {
+                mkMenuItem(this.deps.t("gm.menuPrefs"), () => {
                     this.destroy(true);
                     this.deps.openSetup();
                 })
@@ -2191,11 +2191,11 @@ export class CommonSearchDialog {
         const listHeader = document.createElement("div");
         listHeader.className = "xlc-gm-section-label-row";
         const listLabel = document.createElement("b");
-        listLabel.textContent = "全部分组清单";
+        listLabel.textContent = this.deps.t("gm.listAllGroups");
         this.gmListLabelEl = listLabel;
         const listCount = document.createElement("span");
         listCount.className = "xlc-gm-section-count";
-        listCount.textContent = "共 0 项";
+        listCount.textContent = this.deps.t("gm.listCount", "0");
         this.gmListCountEl = listCount;
         listHeader.append(listLabel, listCount);
         listCol.appendChild(listHeader);
@@ -3306,6 +3306,7 @@ export class CommonSearchDialog {
 
     private async refresh(): Promise<void> {
         const seq = ++this.searchSeq;
+        this.providerRows = [];
         this.mobilePageLimit = 50;
         this.cleanupSemanticThinking();
         this.accessIssueMessage = null;
@@ -3710,19 +3711,37 @@ export class CommonSearchDialog {
                 }
             }
         }
-        // 提供方分区（有查询词且注册了可执行 provider 时；pv: 虚拟行不进键盘导航/执行器）
-        this.providerRows = [];
-        const q = query.text.trim();
-        if (q && !q.startsWith("?")) {
-            try {
-                this.providerRows = await this.deps.providerSearch(q);
-            } catch {
-                this.providerRows = [];
-            }
-            if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
-        }
+        // 本地命中先渲染，外部来源并行检索并在 ≤1s 内追加/静默收尾；新请求以 seq 使旧回包失效。
         this.finishSearchLoad(list);
         this.renderList(list);
+        const q = query.text.trim();
+        if (q && !q.startsWith("?")) {
+            const searchingText = this.deps.t("gm.searchingProviders");
+            if (status && !directError && !loadError && !scopeNotice) {
+                status.textContent = searchingText;
+                status.classList.remove("xlc-status--error");
+            }
+            let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
+            let rows: ProviderRow[] = [];
+            try {
+                rows = await Promise.race([
+                    this.deps.providerSearch(q),
+                    new Promise<ProviderRow[]>((resolve) => {
+                        timeoutTimer = setTimeout(() => resolve([]), 1000);
+                    }),
+                ]);
+            } catch {
+                rows = [];
+            } finally {
+                if (timeoutTimer) clearTimeout(timeoutTimer);
+            }
+            if (seq !== this.searchSeq || this.isDestroying || !this.dialog) return;
+            this.providerRows = Array.isArray(rows) ? rows : [];
+            if (status && status.textContent === searchingText) {
+                status.textContent = "";
+            }
+            this.renderList(list);
+        }
         if (this.miniMode) {
             this.syncMiniViewTabs();
             this.renderMiniHeroCard();
@@ -4622,8 +4641,8 @@ export class CommonSearchDialog {
             moreBtn.className = "b3-button b3-button--text b3-button--small xlc-row-action xlc-gm-row-more";
             moreBtn.dataset.xlcControl = "item.more";
             moreBtn.textContent = "···";
-            moreBtn.title = "更多操作（收藏 / 编辑 / 打开来源 / 移出）";
-            moreBtn.setAttribute("aria-label", "更多操作");
+            moreBtn.title = this.deps.t("gm.moreActions");
+            moreBtn.setAttribute("aria-label", this.deps.t("gm.moreActions"));
             moreBtn.addEventListener("click", (e) => {
                 e.stopPropagation();
                 void this.showActionMenu(entry);
@@ -4654,7 +4673,7 @@ export class CommonSearchDialog {
             empty.className = "xlc-empty";
             empty.setAttribute("role", "status");
             empty.setAttribute("aria-live", "polite");
-            empty.setAttribute("aria-label", "搜索结果为空提示");
+            empty.setAttribute("aria-label", this.deps.t("gm.emptyAria"));
             empty.addEventListener("keydown", (e: any) => {
                 if (e.isComposing || e.keyCode === 229) return;
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
@@ -5152,7 +5171,14 @@ export class CommonSearchDialog {
                     const bottomDivider = document.createElement("div");
                     bottomDivider.className = "xlc-list-end-divider";
                     bottomDivider.dataset.xlcControl = "search.list-end";
-                    bottomDivider.innerHTML = `<span class="xlc-end-mark" aria-hidden="true">✓</span> <span>已加载全部 ${this.results.length} 项常用语</span>`;
+                    bottomDivider.textContent = "";
+                    const endMark = document.createElement("span");
+                    endMark.className = "xlc-end-mark";
+                    endMark.setAttribute("aria-hidden", "true");
+                    endMark.textContent = "✓";
+                    const endText = document.createElement("span");
+                    endText.textContent = this.deps.t("loadedAllItems", String(this.results.length));
+                    bottomDivider.append(endMark, document.createTextNode(" "), endText);
                     list.appendChild(bottomDivider);
                 }
                 this.paintActive();
@@ -5219,7 +5245,7 @@ export class CommonSearchDialog {
                     const recHead = document.createElement("div");
                     recHead.className = "xlc-group-head xlc-group-head--recommend";
                     recHead.dataset.xlcControl = "search.recommend-head";
-                    recHead.textContent = `🎯 当前文档智能推荐 (${recs.length})`;
+                    recHead.textContent = this.deps.t("groupRecHead", String(recs.length));
                     list.appendChild(recHead);
                     for (const r of recs) {
                         const realIndex = this.results.findIndex((item) => item.id === r.entry.id);
@@ -5269,7 +5295,7 @@ export class CommonSearchDialog {
                         timeHead.dataset.timeGroup = tg;
                         timeHead.setAttribute("aria-hidden", "true");
                         const icon = tg === "today" ? "📌" : tg === "yesterday" ? "⏱️" : "📅";
-                        const title = tg === "today" ? "今天" : tg === "yesterday" ? "昨天" : "更早";
+                        const title = tg === "today" ? this.deps.t("groupToday") : tg === "yesterday" ? this.deps.t("groupYesterday") : this.deps.t("groupEarlier");
                         timeHead.textContent = `${icon} ${title}`;
                         list.appendChild(timeHead);
                     }
@@ -5280,10 +5306,10 @@ export class CommonSearchDialog {
                     cHead.className = "xlc-group-head xlc-group-head--common";
                     const commonCount = this.results.filter((r) => !isRealOmniEntry(r)).length;
                     const cLabel = document.createElement("span");
-                    cLabel.textContent = `📌 常用语资产 (${commonCount})`;
+                    cLabel.textContent = this.deps.t("groupCommonAssets", String(commonCount));
                     const cTip = document.createElement("span");
                     cTip.className = "xlc-group-head-tip";
-                    cTip.textContent = "点击直接插入 · 右侧可复制";
+                    cTip.textContent = this.deps.t("groupCommonTip");
                     cHead.append(cLabel, cTip);
                     list.appendChild(cHead);
                 }
@@ -5293,10 +5319,10 @@ export class CommonSearchDialog {
                     omniHead.className = "xlc-group-head xlc-group-head--omni";
                     const omniCount = this.results.filter((r) => isRealOmniEntry(r)).length;
                     const oLabel = document.createElement("span");
-                    oLabel.textContent = `🔍 思源全库匹配内容块 (${omniCount})`;
+                    oLabel.textContent = this.deps.t("groupOmniMatches", String(omniCount));
                     const oTip = document.createElement("span");
                     oTip.className = "xlc-group-head-tip";
-                    oTip.textContent = "点击直接插入 · 点右侧「复制 / 存常用 / 原文」";
+                    oTip.textContent = this.deps.t("groupOmniTip");
                     omniHead.append(oLabel, oTip);
                     list.appendChild(omniHead);
                 }
@@ -5310,8 +5336,8 @@ export class CommonSearchDialog {
                 loadMoreBtn.type = "button";
                 loadMoreBtn.className = "b3-button b3-button--outline xlc-mobile-load-more";
                 loadMoreBtn.dataset.xlcControl = "search.mobile.load-more";
-                loadMoreBtn.textContent = `继续加载更多（已显示 ${renderCount} / ${totalCount} 条）`;
-                loadMoreBtn.setAttribute("aria-label", `加载更多常用语，当前已显示 ${renderCount} 条，共 ${totalCount} 条`);
+                loadMoreBtn.textContent = this.deps.t("loadMoreItems", String(renderCount), String(totalCount));
+                loadMoreBtn.setAttribute("aria-label", this.deps.t("loadMoreAria", String(renderCount), String(totalCount)));
                 loadMoreBtn.addEventListener("click", (e) => {
                     e.stopPropagation();
                     this.mobilePageLimit = Math.min(totalCount, this.mobilePageLimit + 50);
@@ -9824,7 +9850,7 @@ export class CommonSearchDialog {
     }
 
     private getPromoteLibraryEntries(): readonly SearchEntry[] {
-        const fromDeps = this.deps.getAllEntries?.() ?? [];
+        const fromDeps = this.safeGetAllEntries() ?? [];
         if (fromDeps.length > 0) return fromDeps;
         return this.cachedLibraryEntries;
     }
@@ -13591,32 +13617,67 @@ export class CommonSearchDialog {
         this.lexiconExportDialog.open();
     }
 
+    private hasLibraryFilterActive(): boolean {
+        const filters = this.deps.getFilters?.();
+        return Boolean(
+            (this.lastQueryText || "").trim()
+            || this.activeCategoryPath
+            || (filters && (filters.type || filters.tag || filters.category)),
+        );
+    }
+
+    private safeGetAllEntries(): readonly SearchEntry[] | undefined {
+        try {
+            const all = this.deps.getAllEntries?.();
+            return Array.isArray(all) ? all : undefined;
+        } catch {
+            return undefined;
+        }
+    }
+
+    private getLibraryTotalCount(): number | null {
+        const all = this.safeGetAllEntries();
+        if (all) return all.length;
+        if (this.cachedLibraryEntries.length > 0) return this.cachedLibraryEntries.length;
+        if (this.currentScope === "all" && !this.hasLibraryFilterActive()) {
+            return this.results.filter((r) => !r.isOmni).length;
+        }
+        return null;
+    }
+
     private syncGmChrome(): void {
+        const allMeta: [string, string] = [this.deps.t("gm.all"), this.deps.t("gm.mainSubtitle")];
         const headingMap: Record<string, [string, string]> = {
-            all: ["全部常用", "高频项收藏一键直达，其余按分组清爽收纳"],
-            favorites: ["收藏", "星标收藏的高频内容，打开面板即可直达"],
-            recent: ["最近使用", "按最近取用时间顺序列出，随时接着复用"],
-            clipboard: ["剪贴板历史", "最近复制内容按需查看，一键插入或沉淀为常用"],
-            "current-doc": ["当前文档", "当前打开文档内的内容块"],
-            "all-notes": ["全库笔记", "思源全部笔记本与文档内容检索"],
-            lexicon: ["个人词库", "词条与短语的唯一真源，编辑请回到思源文档"],
+            all: allMeta,
+            favorites: [this.deps.t("gm.pinned"), this.deps.t("gm.subFavorites")],
+            recent: [this.deps.t("gm.recent"), this.deps.t("gm.subRecent")],
+            clipboard: [this.deps.t("gm.clipboardHistory"), this.deps.t("gm.subClipboard")],
+            "current-doc": [this.deps.t("scopeCurrentDoc"), this.deps.t("gm.subCurrentDoc")],
+            "all-notes": [this.deps.t("scopeAllNotes"), this.deps.t("gm.subAllNotes")],
+            lexicon: [this.deps.t("gm.lexicon"), this.deps.t("gm.subLexicon")],
         };
         const [headingText, subText]: [string, string] = this.lexiconActive
-            ? headingMap.lexicon ?? ["个人词库", ""]
+            ? headingMap.lexicon ?? allMeta
             : this.activeCategoryPath
-                ? [this.activeCategoryPath, "按分组整理收纳，支持快速筛选与直达"]
-                : (headingMap[this.currentScope] ?? ["全部常用", "高频项收藏一键直达，其余按分组清爽收纳"]);
+                ? [this.activeCategoryPath, this.deps.t("gm.subCategory")]
+                : (headingMap[this.currentScope] ?? allMeta);
 
         if (this.gmMainHeadingEl) this.gmMainHeadingEl.textContent = headingText;
         if (this.gmMainSubEl) this.gmMainSubEl.textContent = subText;
         if (this.gmPhoneTitleEl) this.gmPhoneTitleEl.textContent = headingText;
+        const filtering = this.hasLibraryFilterActive();
         if (this.gmListLabelEl) {
             this.gmListLabelEl.textContent = (this.currentScope === "all" && !this.activeCategoryPath && !this.lastQueryText)
-                ? "全部分组清单"
+                ? this.deps.t("gm.listAllGroups")
                 : headingText;
         }
         if (this.gmListCountEl) {
-            this.gmListCountEl.textContent = `共 ${this.results.length} 项`;
+            const totalCount = this.getLibraryTotalCount();
+            if (filtering && this.currentScope === "all" && totalCount !== null) {
+                this.gmListCountEl.textContent = this.deps.t("gm.matchCount", String(this.results.length), String(totalCount));
+            } else {
+                this.gmListCountEl.textContent = this.deps.t("gm.listCount", String(this.currentScope === "all" && totalCount !== null ? totalCount : this.results.length));
+            }
         }
 
         if (this.gmTypeSelectEl) {
@@ -13652,10 +13713,21 @@ export class CommonSearchDialog {
                 const count = this.deps.lexicon?.bridge?.getEntries?.().length ?? 0;
                 lexBadge.textContent = count > 0 ? String(count) : "";
             }
-            if (this.currentScope === "all" && !this.activeCategoryPath && !this.lastQueryText) {
+            const allEntries = this.safeGetAllEntries();
+            const totalCount = this.getLibraryTotalCount();
+            if (totalCount !== null) {
                 const allBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="all"]');
-                if (allBadge) allBadge.textContent = String(this.results.length);
-                const favCount = this.results.filter((r) => !r.isOmni && this.deps.isFavorite(r.id)).length;
+                if (allBadge) allBadge.textContent = String(totalCount);
+            }
+            let favCount: number | null = null;
+            if (allEntries !== undefined) {
+                favCount = allEntries.filter((r) => !r.isOmni && this.deps.isFavorite(r.id)).length;
+            } else if (this.cachedLibraryEntries.length > 0) {
+                favCount = this.cachedLibraryEntries.filter((r) => !r.isOmni && this.deps.isFavorite(r.id)).length;
+            } else if (this.currentScope === "favorites" && !this.hasLibraryFilterActive()) {
+                favCount = this.results.filter((r) => !r.isOmni).length;
+            }
+            if (favCount !== null) {
                 const favBadge = this.gmRailEl.querySelector<HTMLElement>('[data-gm-count-for="favorites"]');
                 if (favBadge) favBadge.textContent = favCount > 0 ? String(favCount) : "";
             }
