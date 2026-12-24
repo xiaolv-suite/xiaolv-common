@@ -1,6 +1,12 @@
 @use "./tokens-r187";
 @use "./lexicon";
 
+@mixin xlc-transition-card {
+  transition-property: transform, background, border-color, box-shadow, color, opacity;
+  transition-duration: var(--xlc-dur-fast);
+  transition-timing-function: var(--xlc-ease);
+}
+
 // R187：R54 视觉变量和公共组件见 tokens-r187.scss；此文件保留各表面的布局和交互状态。
 // 所有规则限定插件根/已标记弹窗，不改变思源全局主题。
 .xlc-dialog,
@@ -593,7 +599,7 @@
       cursor: pointer;
       touch-action: manipulation;
       line-height: var(--xlc-line-control);
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       @media (max-width: 640px) {
         min-height: 38px;
@@ -794,7 +800,7 @@
       font-size: 13px;
       line-height: 1;
       opacity: 0.5;
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       &:hover {
         opacity: 0.85;
@@ -831,7 +837,7 @@
       line-height: 1;
       opacity: 0.6;
       touch-action: manipulation;
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       @media (max-width: 640px) {
         width: 38px;
@@ -880,7 +886,7 @@
       line-height: 1;
       opacity: 0.6;
       touch-action: manipulation;
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       @media (max-width: 640px) {
         width: 38px;
@@ -1007,7 +1013,7 @@
       font-size: var(--xlc-font-xs);
       touch-action: manipulation;
       border-radius: var(--xlc-radius-pill, 9999px);
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       &:hover {
         background-color: var(--b3-theme-surface);
@@ -1045,7 +1051,7 @@
       border-radius: var(--xlc-radius-pill, 9999px);
       cursor: pointer;
       color: var(--xlc-ink);
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       &:hover {
         background-color: var(--b3-theme-surface);
@@ -1610,7 +1616,7 @@
         display: flex;
         flex-direction: column;
         gap: 4px;
-        transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+        @include xlc-transition-card;
 
         &:hover {
           border-color: var(--b3-theme-primary);
@@ -1764,7 +1770,9 @@
           border-radius: var(--xlc-radius-sm, 4px);
           color: var(--xlc-muted, var(--b3-theme-on-surface));
           opacity: 0.8;
-          transition: all var(--xlc-dur-fast) var(--xlc-ease);
+          transition-property: opacity, color, background-color;
+          transition-duration: var(--xlc-dur-fast);
+          transition-timing-function: var(--xlc-ease);
 
           &:hover {
             opacity: 1;
@@ -2240,7 +2248,7 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       &:hover {
         opacity: 1;
@@ -3047,7 +3055,7 @@
       border-radius: var(--xlc-radius-pill, 9999px);
       cursor: pointer;
       line-height: var(--xlc-line-control);
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       &:hover {
         border-color: var(--b3-theme-primary);
@@ -3405,7 +3413,7 @@
     white-space: nowrap;
     flex-shrink: 0;
     touch-action: manipulation;
-    transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+    @include xlc-transition-card;
 
     @media (pointer: coarse), (max-width: 680px) {
       min-height: 44px;
@@ -3635,7 +3643,7 @@
   border-radius: var(--b3-border-radius);
   background: var(--b3-theme-surface);
   box-sizing: border-box;
-  transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+  @include xlc-transition-card;
 
   &:hover {
     border-color: var(--b3-theme-primary);
@@ -4260,7 +4268,7 @@
         white-space: nowrap;
         overflow: hidden;
         text-overflow: ellipsis;
-        transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+        @include xlc-transition-card;
 
         &:hover {
           background: var(--b3-theme-primary);
@@ -4314,7 +4322,7 @@
         min-height: 28px;
         border-radius: var(--xlc-radius-pill, 9999px);
         cursor: pointer;
-        transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+        @include xlc-transition-card;
 
         &:hover {
           border-color: var(--xlc-lilac);
@@ -4359,7 +4367,7 @@
         border-radius: var(--xlc-radius-pill, 9999px);
         cursor: pointer;
         user-select: none;
-        transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+        @include xlc-transition-card;
 
         &:hover {
           border-color: var(--lv-brand);
@@ -5598,7 +5606,9 @@
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
-    transition: all var(--xlc-dur-fast) var(--xlc-ease);
+    transition-property: color, border-color, background-color;
+    transition-duration: var(--xlc-dur-fast);
+    transition-timing-function: var(--xlc-ease);
 
     &:hover {
       color: var(--b3-theme-primary);
@@ -5805,7 +5815,9 @@
     background: var(--b3-theme-surface);
     color: var(--b3-theme-on-surface);
     cursor: pointer;
-    transition: all var(--xlc-dur-fast) var(--xlc-ease);
+    transition-property: color, border-color, background-color;
+    transition-duration: var(--xlc-dur-fast);
+    transition-timing-function: var(--xlc-ease);
     user-select: none;
 
     &:hover {
@@ -6318,6 +6330,7 @@
     max-width: 100vw !important;
     height: 100vh !important;
     height: var(--xlc-vv-h, 100dvh) !important;
+    max-height: 100vh !important;
     max-height: var(--xlc-vv-h, 100dvh) !important;
     margin: 0 !important;
     padding: 0 !important;
@@ -6345,6 +6358,7 @@
     max-width: 100vw !important;
     height: 100vh;
     height: 100dvh;
+    max-height: 100vh !important;
     max-height: 100dvh !important;
     padding-top: 0;
     padding-bottom: 0;
@@ -7400,7 +7414,7 @@
     font-weight: 500;
     cursor: pointer;
     white-space: nowrap;
-    transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+    @include xlc-transition-card;
 
     &:hover {
       background: var(--b3-list-hover);
@@ -8036,6 +8050,7 @@
     max-width: 100vw !important;
     height: 100vh;
     height: 100dvh !important;
+    max-height: 100vh !important;
     max-height: 100dvh !important;
     margin: 0 !important;
     border-radius: 0 !important;
@@ -8220,7 +8235,7 @@
       box-shadow: var(--xlc-shadow-sm);
       min-width: 76px;
       cursor: pointer;
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       &:hover {
         transform: translateY(-1px);
@@ -8435,6 +8450,20 @@
       color: var(--b3-theme-on-surface);
       opacity: 0.8;
     }
+  }
+
+  @media (max-width: 640px) {
+    .xlc-sync-diff-controls { padding: 8px 12px; }
+    .xlc-diff-search-input { flex: 1 1 100% !important; min-width: 0 !important; height: 44px !important; font-size: 16px !important; }
+    .xlc-sync-diff-table-container { padding: 0 12px; }
+    .xlc-sync-diff-table thead { display: none; }
+    .xlc-sync-diff-table, .xlc-sync-diff-table tbody { display: block; }
+    .xlc-sync-diff-table tr.xlc-diff-row { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid var(--b3-border-color); border-radius: 8px; margin-top: 8px; }
+    .xlc-sync-diff-table td { display: block; width: auto !important; min-width: 0 !important; max-width: none !important; padding: 0; border: 0; white-space: normal; overflow: visible; }
+    .xlc-sync-diff-table td::before { content: attr(data-label); font-size: 12px; font-weight: 600; opacity: .7; }
+    .xlc-sync-diff-table .xlc-col-title { order: -1; }
+    .xlc-sync-diff-table .xlc-col-title::before { display: none; }
+    .xlc-sync-diff-table .xlc-item-title { max-width: none; white-space: normal; overflow: visible; overflow-wrap: anywhere; }
   }
 }
 
@@ -8992,7 +9021,7 @@
       color: var(--xlc-ink);
       font-size: var(--xlc-font-xs);
       cursor: pointer;
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       &:hover {
         background: var(--xlc-soft);
@@ -9420,7 +9449,7 @@
   textarea.b3-text-field {
     border-radius: var(--xlc-radius-sm);
     border: 1px solid var(--xlc-line);
-    transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+    @include xlc-transition-card;
 
     &:focus {
       border-color: var(--xlc-accent);
@@ -9897,7 +9926,7 @@
       display: flex;
       flex-direction: column;
       gap: 4px;
-      transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+      @include xlc-transition-card;
 
       &:hover {
         border-color: var(--b3-theme-primary);
@@ -10036,7 +10065,7 @@
     display: flex;
     flex-direction: column;
     gap: var(--xlc-space-2);
-    transition: transform var(--xlc-dur-fast) var(--xlc-ease), background var(--xlc-dur-fast) var(--xlc-ease), border-color var(--xlc-dur-fast) var(--xlc-ease), box-shadow var(--xlc-dur-fast) var(--xlc-ease), color var(--xlc-dur-fast) var(--xlc-ease), opacity var(--xlc-dur-fast) var(--xlc-ease);
+    @include xlc-transition-card;
 
     &:hover {
       border-color: var(--b3-theme-primary);

@@ -409,6 +409,17 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
         const container = (hostEl?.querySelector?.(".b3-dialog__container") as HTMLElement | null) || document.createElement("div");
         container.className = "b3-dialog__container xlc-sync-diff-modal xlc-form-host";
         container.innerHTML = fullHtml;
+        const applyMobileColumnLabels = () => {
+            const headers = Array.from(container.querySelectorAll(".xlc-sync-diff-table thead th")).map((th) => (th.textContent || "").trim());
+            if (headers.length === 0) return;
+            container.querySelectorAll<HTMLTableRowElement>(".xlc-sync-diff-table tbody tr.xlc-diff-row").forEach((row) => {
+                Array.from(row.children).forEach((cell, index) => {
+                    const label = headers[index];
+                    if (label) (cell as HTMLElement).setAttribute("data-label", label);
+                });
+            });
+        };
+        applyMobileColumnLabels();
         if (hostEl) {
             mountPlatformDialogTitleWrap(hostEl, titleText);
             if (dialog) adaptSecondaryDialogForMobile(dialog, "关闭");
@@ -427,6 +438,7 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
             const tbody = container.querySelector(".xlc-sync-diff-tbody");
             if (tbody) {
                 tbody.innerHTML = renderDiffRowsHtml(props.report, currentPlan, currentStatusFilter, searchKeyword);
+                applyMobileColumnLabels();
             }
 
             const statHint = container.querySelector(".xlc-plan-stat-hint");

@@ -1379,20 +1379,43 @@ function buildInsertSection(ctx: SettingsUiContext, root: HTMLElement): void {
 
         const heatmapGrid = document.createElement("div");
         heatmapGrid.className = "xlc-heatmap-grid";
-        heatmapGrid.setAttribute("role", "grid");
+        heatmapGrid.setAttribute("role", "list");
         heatmapGrid.setAttribute("aria-label", "30天每日活跃热力格");
 
-        for (const day of heatmap.days) {
+        const heatmapCells: HTMLElement[] = [];
+        const setActiveHeatmapCell = (index: number, focus = false): void => {
+            if (heatmapCells.length === 0) return;
+            const next = Math.max(0, Math.min(heatmapCells.length - 1, index));
+            heatmapCells.forEach((cell, i) => { cell.tabIndex = i === next ? 0 : -1; });
+            const target = heatmapCells[next];
+            if (focus && target) target.focus();
+        };
+        for (const [index, day] of heatmap.days.entries()) {
             const cell = document.createElement("div");
             cell.className = `xlc-heatmap-cell xlc-heatmap-cell--l${day.level}`;
             cell.dataset.date = day.date;
             cell.dataset.count = String(day.count);
             cell.dataset.level = String(day.level);
             cell.title = `${day.date}：${day.count} 次复用`;
+            cell.setAttribute("role", "listitem");
             cell.setAttribute("aria-label", cell.title);
-            cell.tabIndex = 0;
+            cell.tabIndex = -1;
+            cell.addEventListener("focus", () => setActiveHeatmapCell(index));
+            cell.addEventListener("keydown", (event: KeyboardEvent) => {
+                const key = event.key;
+                let next = index;
+                if (key === "ArrowRight" || key === "ArrowDown") next = index + 1;
+                else if (key === "ArrowLeft" || key === "ArrowUp") next = index - 1;
+                else if (key === "Home") next = 0;
+                else if (key === "End") next = heatmapCells.length - 1;
+                else return;
+                event.preventDefault();
+                setActiveHeatmapCell(next, true);
+            });
+            heatmapCells.push(cell);
             heatmapGrid.appendChild(cell);
         }
+        setActiveHeatmapCell(heatmapCells.length - 1);
 
         const heatmapFoot = document.createElement("div");
         heatmapFoot.className = "xlc-heatmap-foot";

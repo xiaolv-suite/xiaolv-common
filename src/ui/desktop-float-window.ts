@@ -172,9 +172,9 @@ export function buildDesktopFloatHtml(initialData: {
     border: none;
     background: transparent;
     color: var(--muted);
-    width: 26px;
-    height: 26px;
-    border-radius: 6px;
+    width: 30px;
+    height: 30px;
+    border-radius: 8px;
     cursor: pointer;
     font-size: 13px;
     display: inline-flex;
@@ -189,13 +189,13 @@ export function buildDesktopFloatHtml(initialData: {
   }
   .search-input {
     width: 100%;
-    height: 32px;
+    height: 34px;
     padding: 0 10px;
     border-radius: 8px;
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--ink);
-    font-size: 12.5px;
+    font-size: 13px;
     outline: none;
   }
   .search-input:focus { border-color: var(--accent); }
@@ -208,12 +208,12 @@ export function buildDesktopFloatHtml(initialData: {
   }
   .tab {
     flex: 1;
-    height: 26px;
+    height: 30px;
     border: 1px solid transparent;
-    border-radius: 6px;
+    border-radius: 8px;
     background: var(--surface);
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     font-weight: 500;
     cursor: pointer;
   }
@@ -241,13 +241,13 @@ export function buildDesktopFloatHtml(initialData: {
   .cats.expanded { flex-wrap: wrap; overflow-x: visible; }
   .cat-chip {
     flex: 0 0 auto;
-    height: 22px;
-    padding: 0 8px;
+    height: 28px;
+    padding: 0 10px;
     border-radius: 999px;
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--muted);
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
     white-space: nowrap;
   }
@@ -259,14 +259,14 @@ export function buildDesktopFloatHtml(initialData: {
   }
   .arrow-btn {
     flex: 0 0 auto;
-    width: 22px;
-    height: 22px;
-    border-radius: 6px;
+    width: 28px;
+    height: 28px;
+    border-radius: 8px;
     border: 1px solid var(--line);
     background: var(--surface);
     color: var(--muted);
     cursor: pointer;
-    font-size: 12px;
+    font-size: 13px;
   }
   .list {
     flex: 1 1 auto;
@@ -280,7 +280,7 @@ export function buildDesktopFloatHtml(initialData: {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    font-size: 12px;
+    font-size: 12.5px;
     font-weight: 600;
     color: var(--muted);
     padding: 4px 4px 2px;
@@ -289,32 +289,32 @@ export function buildDesktopFloatHtml(initialData: {
     border: none;
     background: transparent;
     color: var(--accent);
-    font-size: 12px;
+    font-size: 12.5px;
     cursor: pointer;
   }
   .row {
     display: flex;
     align-items: center;
     justify-content: space-between;
-    gap: 6px;
-    padding: 6px 8px;
-    border-radius: 8px;
+    gap: 8px;
+    padding: 7px 10px;
+    border-radius: 10px;
     border: 1px solid var(--line);
     background: var(--surface);
     cursor: pointer;
-    min-height: 36px;
+    min-height: 40px;
   }
   .row:hover { background: var(--surface-hover); border-color: var(--accent); }
   .row-main { flex: 1; min-width: 0; }
   .row-title {
-    font-size: 12.5px;
+    font-size: 13px;
     font-weight: 500;
     white-space: nowrap;
     overflow: hidden;
     text-overflow: ellipsis;
   }
   .row-sub {
-    font-size: 12px;
+    font-size: 12.5px;
     color: var(--muted);
     white-space: nowrap;
     overflow: hidden;
@@ -323,17 +323,17 @@ export function buildDesktopFloatHtml(initialData: {
   }
   .copy-btn {
     flex: 0 0 auto;
-    height: 24px;
-    padding: 0 8px;
-    border-radius: 6px;
+    height: 30px;
+    padding: 0 10px;
+    border-radius: 8px;
     border: 1px solid var(--line);
     background: var(--bg);
     color: var(--ink);
-    font-size: 12px;
+    font-size: 13px;
     cursor: pointer;
   }
   .copy-btn:hover { background: var(--accent); color: #fff; border-color: var(--accent); }
-  .empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: 12px; }
+  .empty { text-align: center; color: var(--muted); padding: 24px 8px; font-size: 12.5px; }
   .toast {
     position: fixed;
     left: 50%;
@@ -343,7 +343,7 @@ export function buildDesktopFloatHtml(initialData: {
     border-radius: 8px;
     background: var(--toast-bg);
     color: var(--toast-ink);
-    font-size: 12px;
+    font-size: 12.5px;
     opacity: 0;
     pointer-events: none;
     transition: opacity 0.15s ease;
@@ -354,6 +354,18 @@ export function buildDesktopFloatHtml(initialData: {
     z-index: 99;
   }
   .toast.show { opacity: 0.96; }
+  @media (max-width: 640px), (pointer: coarse) {
+    .topbar { height: 48px; padding: 0 10px; }
+    .icon-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; }
+    .search-wrap { padding: 8px 10px 4px; }
+    .search-input { height: 44px; min-height: 44px; font-size: 16px; }
+    .tab { height: 44px; min-height: 44px; font-size: 13px; }
+    .cat-chip { height: 44px; min-height: 44px; padding: 0 12px; font-size: 13px; }
+    .arrow-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 15px; }
+    .row { min-height: 48px; padding: 8px 10px; }
+    .copy-btn { height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 13px; }
+    .sec-link { min-height: 44px; padding: 0 8px; }
+  }
 </style>
 </head>
 <body>
