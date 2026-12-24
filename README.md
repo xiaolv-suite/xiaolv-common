@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.40** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.41** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,21 +26,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.40 · UI 细节优化：热力格 roving、同步比对移动卡片、浮窗密度与触控）
+## 🚀 本次更新要点（v2026.12.41 · 预算瘦身：初始库文档模板懒加载分包恢复主入口余量）
 
-> 承接上一版。本版为 2026.12.40 全插件 UI 细节优化专项之常用 P1：近 30 天热力格改单停靠点 roving 键盘，消除 30 个死焦点；多源同步比对弹窗在 ≤640px 改卡片行并放大搜索框至 44px/16px；置顶悬浮窗收紧桌面密度并把移动/粗指针触控热区提升到 ≥44px；清理 `transition: all` 与 100vh 回退并用 transition mixin 抵消 CSS 预算增量；不改用户 Markdown、预算 JSON、测试门禁与共享 kit。
+> 承接上一版。本版为 2026.12.41 Wave1 预算瘦身之常用仓：将仅在首次创建库文档时使用的初始文档模板（新手指南与大文本）从主包拆为 `initial-doc.js` 动态分包，按需加载；主入口 raw 708,021→700,728 B、gzip 219,264→215,961 B（ratchet 708,611 余 7,883 B）；不改行为、预算 JSON、测试门禁与共享 kit。
 
-### 2026.12.40 本版要点
+### 2026.12.41 本版要点
 
-- **热力格键盘可达**：近 30 天资产复用热力格改 `role=list/listitem`，整组仅 1 个 Tab 停靠点，方向键/Home/End 切格并同步焦点环与 `tabindex`。
-- **同步比对移动端**：≤640px 启用卡片行（标题/状态/字段徽标/动作上下排列、表头回填 `data-label`、零横向滚动），搜索框 44px/16px 全宽；桌面布局不变。
-- **置顶悬浮窗密度与触控**：桌面分类 chip 28px、箭头 28px、复制/图标按钮 30px、字号 12.5-13px；≤640px 或粗指针下主要操作 ≥44px、搜索 44px/16px、行高 ≥48px。
-- **样式卫生与预算**：3 处 `transition: all` 改显式属性列表；核实并补齐 `100dvh` 的 `100vh` 回退；20 处重复 transition 声明收敛为等价 mixin，不改预算 JSON 守住产物预算。
-- **文档与验证**：`src/constants.ts` 与相关测试字面量同步 2026.12.40；README 仅最新版本直显、旧版摘要并入唯一历史折叠区；预算 JSON 与共享 kit 未改。
+- **初始文档懒加载**：`src/service/library.ts` 去掉对 `service/initial-doc.ts` 的静态 import，`createLibraryDoc` 的 `seedInitialDoc` 分支内按需加载 `initial-doc.js`；非 seed 路径与既有缓存/失败回执语义不变。
+- **分包登记与预算**：`plugin.json.publish.resources` 登记 `initial-doc.js`（30 项）；未改 `bundle-budget.json`、预算棘轮与测试门禁。
+- **文档与验证**：`src/constants.ts` 与相关测试字面量同步 2026.12.41；`pnpm check`、全量 `pnpm test`（1906/1906）、`pnpm build`、`pnpm check:package`、`pnpm check:budget` 通过；README 仅最新版本直显、旧版摘要并入唯一历史折叠区；预算 JSON 与共享 kit 未改。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.40（2026-12-24）**：全插件 UI 细节优化专项·常用 P1：近 30 天热力格单停靠点 roving 键盘、多源同步比对弹窗 ≤640px 卡片行与搜索框 44px/16px、置顶悬浮窗桌面密度收紧与移动/粗指针触控 ≥44px、`transition: all`/100dvh 收尾；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
 - **v2026.12.39（2026-12-24）**：英文主路径补齐（菜单/设置/捕获/空态与 i18n 键对齐）、搜索本地结果先出与外部来源并行补入、筛选态侧栏徽标与「匹配 N / 共 M」计数；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
 - **v2026.12.38（2026-12-24）**：体验首包打磨：清空暂存/队列危险确认、收藏术语统一与行内 ☆/Alt+F 提示、零结果/收藏/加载错误空态与重试、个人词库筛选无命中一键清除筛选；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
 - **v2026.12.37（2026-12-23）**：共享安全修复与 WP-11 legacy 清零：同步 AI 安全修复 4 条、8 个 legacy 分包由 TS 确定性重建、B-01 capture 安全修复与 focus-trap 修复、`release.yml` 切到组织 reusable-plugin-release 模板。

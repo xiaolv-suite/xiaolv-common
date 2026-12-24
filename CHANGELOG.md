@@ -2,6 +2,15 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.41] — 2026-12-25
+
+### 2026.12.41 · 预算瘦身：初始库文档模板懒加载分包，恢复主入口余量（常用）
+> 承接 v2026.12.40。本版为 2026.12.41 Wave1 预算瘦身之常用仓：将仅在首次创建库文档时使用的初始文档模板（新手指南与大文本）从主包拆为 `initial-doc.js` 动态分包，按需 `import()` 加载；主入口 raw 708,021→700,728 B、gzip 219,264→215,961 B（ratchet 708,611 余 7,883 B）；不改行为、预算 JSON、测试门禁与共享 kit。
+
+- **初始文档懒加载**：`src/service/library.ts` 去掉对 `service/initial-doc.ts` 的静态 import，`createLibraryDoc` 的 `seedInitialDoc` 分支内按需加载 `initial-doc.js`；非 seed 创建路径与既有缓存/失败回执语义不变。
+- **分包登记与预算**：`plugin.json.publish.resources` 登记 `initial-doc.js`（30 项）；主入口还原为既有打包面，未改 `bundle-budget.json`、预算棘轮与测试门禁。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与测试字面量同步 2026.12.41；`pnpm check`、全量 `pnpm test`（1906/1906）、`pnpm build`、`pnpm check:package`、`pnpm check:budget` 通过；README 仅最新 v2026.12.41 直显、旧版摘要并入唯一历史折叠区，中英对齐。
+
 ## [2026.12.40] — 2026-12-24
 
 ### 2026.12.40 · 全插件 UI 细节优化专项：常用 P1（热力格 roving、同步比对移动卡片、浮窗密度与触控、动效/视口收尾）

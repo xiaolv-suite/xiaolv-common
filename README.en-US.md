@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.40** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.41** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,21 +25,20 @@
 
 ---
 
-## 🚀 What's New in v2026.12.40 (UI Detail Polish: Heatmap Roving, Mobile Sync-Diff Cards, Float Density & Touch)
+## 🚀 What's New in v2026.12.41 (Budget Slimming: Lazy-Loaded Initial Library Doc Chunk)
 
-> Follows the previous release. The 2026.12.40 release focuses on UI detail polish for Lv Common P1: the 30-day usage heatmap now uses a single roving tab stop with arrow/Home/End navigation instead of 30 dead tab stops; the multi-source sync dialog switches to card rows at ≤640px and enlarges its search field to 44px/16px; the desktop floating window tightens density while mobile/coarse-pointer targets reach ≥44px; legacy `transition: all` and 100vh fallbacks are cleaned up and a transition mixin offsets the CSS budget increase; user Markdown, budget JSON, test gates and the shared kit remain unchanged.
+> Follows the previous release. The 2026.12.41 Wave1 budget-slimming release for Lv Common moves the initial library document template (new-user guide and long text), only used when creating a library document for the first time, out of the main bundle into a lazy `initial-doc.js` chunk loaded on demand; main entry raw 708,021→700,728 B, gzip 219,264→215,961 B (ratchet 708,611 with 7,883 B headroom); behavior, budget JSON, test gates and the shared kit are unchanged.
 
-### Highlights in v2026.12.40
+### Highlights in v2026.12.41
 
-- **Keyboard-accessible heatmap**: The 30-day heatmap uses `role=list/listitem` with one Tab stop, arrow keys/Home/End focus movement and a visible focus ring.
-- **Mobile sync comparison**: At ≤640px rows become stacked cards with labels derived from headers, title/status/field badges/action visible without horizontal scrolling, and the search field becomes full-width 44px/16px; desktop layout is unchanged.
-- **Floating window density & touch**: Desktop category chips 28px, arrows 28px, copy/icon buttons 30px with 12.5-13px type; at ≤640px or coarse pointers key actions are ≥44px, search is 44px/16px and rows are ≥48px.
-- **CSS hygiene & budget**: Three `transition: all` declarations become explicit property lists; 100dvh/100vh fallbacks are verified and completed; 20 repeated transition declarations collapse into an equivalent mixin so artifact budgets stay within limits without editing budget JSON.
-- **Docs & verification**: `src/constants.ts` and related test literals move to 2026.12.40; the README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit are unchanged.
+- **Lazy initial doc**: `src/service/library.ts` drops the static import of `service/initial-doc.ts`; `createLibraryDoc` loads `initial-doc.js` on demand only in the `seedInitialDoc` branch; non-seed paths and existing cache/failure-receipt semantics stay unchanged.
+- **Chunk registration & budget**: `plugin.json.publish.resources` registers `initial-doc.js` (30 entries); `bundle-budget.json`, budget ratchets and test gates are untouched.
+- **Docs & verification**: `src/constants.ts` and related test literals move to 2026.12.41; `pnpm check`, full `pnpm test` (1906/1906), `pnpm build`, `pnpm check:package` and `pnpm check:budget` pass; the README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit are unchanged.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.40 (2026-12-24)**: UI detail polish P1: 30-day usage heatmap single roving tab stop, multi-source sync dialog card rows at ≤640px with 44px/16px search, denser desktop floating window and ≥44px mobile/coarse touch targets, `transition: all`/100dvh cleanup; constants/test literals synced, budget JSON and shared kit unchanged.
 - **v2026.12.39 (2026-12-24)**: English main paths completed (menus/settings/capture/empty states with key parity), local-first search with parallel external merge, and filter-aware sidebar badges with "match N / total M" counts; constants/test literals synced, budget JSON and shared kit unchanged.
 - **v2026.12.38 (2026-12-24)**: Experience first-batch polish: danger confirmation before clearing clipboard history or the paste queue, unified favorites wording with inline ☆ and Alt+F hint, zero-result/favorites/load-error empty states with retry, and a one-click clear-filters state for a filtered personal lexicon; constants/test literals synced, budget JSON and shared kit unchanged.
 - **v2026.12.37 (2026-12-23)**: Shared security fixes and WP-11 legacy zero: syncs 4 AI security fixes, rebuilds all 8 legacy chunks deterministically from TS, ships the B-01 capture security fix and focus-trap fix, and switches `release.yml` to the organization's reusable-plugin-release template.
