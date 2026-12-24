@@ -195,7 +195,7 @@ function setupFixture(css, {mobile = false} = {}) {
 <body class="b3-theme-light"><div class="b3-dialog">
 <div class="b3-dialog__container xlc-form-host xlc-settings-host xlc-setup-root-host${mobile ? " xlc-mobile-modal" : ""}" style="width:${mobile ? "100vw" : "min(680px, 92vw)"};height:${mobile ? "100dvh" : "min(820px, 92vh)"};">
  <div class="b3-dialog__header xlc-dialog-header--has-close">
-  <div class="b3-dialog__title"><div class="lv-dialog-title-wrap" role="heading" aria-level="1"><span class="lv-dialog-title-icon"><svg></svg></span><span class="lv-dialog-title-text">选择常用内容库</span><span class="lv-dialog-title-pill" role="status">2026.12.37</span></div></div>
+  <div class="b3-dialog__title"><div class="lv-dialog-title-wrap" role="heading" aria-level="1"><span class="lv-dialog-title-icon"><svg></svg></span><span class="lv-dialog-title-text">选择常用内容库</span><span class="lv-dialog-title-pill" role="status">2026.12.38</span></div></div>
   <button type="button" class="xlc-dialog-close-btn" aria-label="关闭">×</button>
  </div>
  <div class="b3-dialog__body">

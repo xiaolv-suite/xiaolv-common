@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.37** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.38** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,22 +25,21 @@
 
 ---
 
-## 🚀 What's New in v2026.12.37 (Shared Security Fixes, WP-11 Legacy Zero & Unified Release Workflow)
+## 🚀 What's New in v2026.12.38 (Experience Polish: Safer Clear, Favorites, Empty & Error States)
 
-> Follows the previous release. Unified eight-plugin CalVer `2026.12.37` release: syncs 4 AI security fixes, clears all WP-11 legacy chunks (ai-hub / compass-settings / compass-dock / Compass main rebuilt deterministically from TS), ships the B-01 capture security fix and focus-trap fix, and switches `release.yml` to the organization's reusable-plugin-release template; user Markdown, budget JSON and existing English key semantics stay unchanged.
+> Follows the previous release. The 2026.12.38 experience first batch adds danger confirmation before clearing clipboard history or the paste queue, unifies favorites wording with an inline ☆ toggle and Alt+F hint, cleans up zero-result and favorites empty states with load-error retry, and adds a filtered-empty lexicon state with one-click filter clearing; user Markdown, budget JSON and the shared kit stay unchanged.
 
-### Highlights in v2026.12.37
+### Highlights in v2026.12.38
 
-- **AI security fixes (4 items)**: P2-4 all explicit/shared API keys must pass the authorized source allowlist (private-key bypass removed); P2-5 raw model responses never enter error copy, with Bearer/sk-/phone/email/ID/URL-query redaction; P2-6 each AI wait overlay gets a unique id and only clears its own stack layer; P2-7 overlays record the trigger → initial focus → Tab focus trap → restore focus on close (`lv-kit-ai-hub` rebuild).
-- **WP-11 legacy cleared**: `lv-kit-ai-hub`, `lv-kit-compass-settings`, `lv-kit-compass-dock` and the `lv-kit-compass` main chunk are rebuilt from TS and synced across all 8 repos (`public/lv-kit-*.js`, `.lv-kit.lock.json`, `legacyPatches: []`); the Compass main chunk aligns B-02 (hide-only toast collapse, no auto-click) and fixes 51 stray closing parentheses in C-08, restoring borders/backgrounds/shadows; vault was already rebuilt in batch 0.
-- **Capture & shared runtime**: B-01 `lv-kit-capture` escapes title/data-doc-id HTML and sanitizes upload extensions; focus-trap `mountPortalOverlay` now deduplicates via `parentNode`, with ai-hub rebuilt accordingly.
-- **Release engineering**: `release.yml` now uses the `xiaolv-suite/.github` reusable-plugin-release template with Node 24 aligned in preflight and caller; this repo syncs shared projections/chunks and lock; README keeps only the latest release shown directly with history merged into a single `<details>`, with budget JSON unchanged.
-
-<details>`.
+- **Safer destructive actions**: clipboard history "Clear history" and paste queue "Clear" now share a danger confirmation (initial focus on Cancel), so cancelling keeps all data and matches the dual-panel behavior.
+- **Unified favorites**: navigation, headings, empty states and menus consistently use Favorites / New common / Favorite common (one-click access); rows gain an inline ☆ favorite toggle, plus an Alt+F keycap hint and a Favorites action in the More menu, so empty-state guidance matches the real buttons.
+- **Empty, error & lexicon states**: zero-result states (search, filters, favorites, recent, clipboard) switch to the solo layout and hide the dead preview pane and disabled footer; load errors show a message and a primary Retry button; the personal lexicon distinguishes an empty library from a filtered-empty result with a one-click Clear filters action.
+- **Docs & verification**: `src/constants.ts` and related test literals move to 2026.12.38; the README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit are unchanged.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.37 (2026-12-23)**: Shared security fixes and WP-11 legacy zero: syncs 4 AI security fixes, rebuilds all 8 legacy chunks deterministically from TS, ships the B-01 capture security fix and focus-trap fix, and switches `release.yml` to the organization's reusable-plugin-release template.
 - **v2026.12.36 (2026-12-22)**: Shared-base batch 0 security hotfix and release gates: cross-year backup / reconcile fail-closed, Block Assistant / Compass / AI hardening, silent notice archiving and third-party popup collapse; release-gate files-schema budget semantics, i18n baseline refresh and shared-kit regression.
 
 - **v2026.12.34 (2026-12-21)**: WP2 contrast close-out and i18n literal gate: light text/semantic colors reach AA, dark stats-card numbers switch to mint, 20 `dialog.ts` literals move to 16 `gm.*` bilingual keys, and the Chinese-literal scan baseline drops 3647→3627 (decrease-only).

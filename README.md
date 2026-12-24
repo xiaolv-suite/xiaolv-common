@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.37** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.38** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,22 +26,21 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.37 · 共享安全修复、WP-11 legacy 清零与发布工作流同构）
+## 🚀 本次更新要点（v2026.12.38 · 体验首包打磨：清空确认、收藏术语与空态/词库筛选修复）
 
-> 承接上一版。本版为八仓统一 CalVer `2026.12.37` 发版：同步 AI 安全修复 4 条、WP-11 legacy 分包全清零（ai-hub / compass-settings / compass-dock / compass 主包由 TS 确定性重建）、B-01 capture 安全修复与 focus-trap 修复，并将 release.yml 切到组织 reusable-plugin-release 模板；不改用户 Markdown、预算 JSON 与既有英文键语义。
+> 承接上一版。本版为 2026.12.38 体验首包：清空暂存/队列前统一危险确认，收藏术语统一并补行内 ☆ 与 Alt+F 提示，零结果/收藏空态收尾与加载错误重试，个人词库筛选无命中空态可一键清除筛选；不改用户 Markdown、预算 JSON 与共享 kit。
 
-### 2026.12.37 本版要点
+### 2026.12.38 本版要点
 
-- **AI 安全修复（4 条）**：P2-4 所有显式/共享 API Key 一律必须通过已授权 source 白名单（移除私有 Key 绕过）；P2-5 模型原始响应不进错误文案，错误脱敏 Bearer/sk-/手机号/邮箱/身份证/URL query；P2-6 AI 等待浮层每实例唯一 id、只清自身栈层；P2-7 浮层记录触发元素→初始焦点→Tab 焦点陷阱→关闭恢复焦点（`lv-kit-ai-hub` 重建）。
-- **WP-11 legacy 全清零**：`lv-kit-ai-hub`、`lv-kit-compass-settings`、`lv-kit-compass-dock`、`lv-kit-compass` 主包先后由 TS 重建并同步 8 仓 `public/lv-kit-*.js` 与 `.lv-kit.lock.json`（`legacyPatches: []`）；compass 主包对齐 B-02 toast 只隐藏不代点并修复 C-08 的 51 处多余右括号，恢复边框/背景/阴影声明；vault 已于批次 0 重建。
-- **capture 与共享运行时**：B-01 `lv-kit-capture` 的 title/data-doc-id HTML 转义与上传扩展名白名单清洗；focus-trap `mountPortalOverlay` 改用 `parentNode` 判重，ai-hub 同步重建。
-- **发布工程**：`release.yml` 切到 `xiaolv-suite/.github` 的 reusable-plugin-release 模板，Linux preflight 与 caller Node 24 对齐；本仓同步共享投影/重建产物与 lock，README 仍仅最新直显、历史合并单 `<details>`，预算 JSON 未改。
-
-<details>`。
+- **防误触**：剪贴板历史条「清空暂存」与连续取用队列「清空」统一弹危险确认（初始焦点在取消），取消不丢数据；同一功能在双栏面板与主弹窗行为一致。
+- **收藏与术语统一**：导航/标题/空态/菜单统一为「收藏 / 新建常用 / 收藏常用（一键直达）」；条目行新增 ☆ 收藏开关，补 Alt+F 键帽提示与「更多」菜单收藏动作，空态指引与实际按钮一致。
+- **空态与错误反馈**：零结果（搜索/筛选/收藏/最近/剪贴板等）统一进入 solo 空态、隐藏死预览栏与禁用底栏；加载失败展示错误说明与主按钮「重试」；个人词库区分「整库为空」与「筛选无命中」，后者提供一键「清除筛选」。
+- **文档与验证**：`src/constants.ts` 与相关测试字面量同步 2026.12.38；README 仅最新版本直显、旧版摘要并入唯一历史折叠区；预算 JSON 与共享 kit 未改。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.37（2026-12-23）**：共享安全修复与 WP-11 legacy 清零：同步 AI 安全修复 4 条、8 个 legacy 分包由 TS 确定性重建、B-01 capture 安全修复与 focus-trap 修复、`release.yml` 切到组织 reusable-plugin-release 模板。
 - **v2026.12.36（2026-12-22）**：共享底座批次 0 安全热修与发布门禁：跨年备份/对账 fail-closed、块助手/罗盘/AI 安全收口、通知中心静默归档与第三方弹窗收拢；release-gate files-schema 预算口径、i18n 基线刷新与共享 kit 回归。
 
 - **v2026.12.34（2026-12-21）**：WP2 对比度收口与 i18n 字面量基线门禁：浅色文本/语义色达 AA、深色统计卡数值改 mint、`dialog.ts` 20 处文案迁入 16 个 `gm.*` 双语键、中文字面量扫描基线 3647→3627（只降不增）。
