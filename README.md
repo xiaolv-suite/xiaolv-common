@@ -35,6 +35,7 @@
 - **初始文档懒加载**：`src/service/library.ts` 去掉对 `service/initial-doc.ts` 的静态 import，`createLibraryDoc` 的 `seedInitialDoc` 分支内按需加载 `initial-doc.js`；非 seed 路径与既有缓存/失败回执语义不变。
 - **分包登记与预算**：`plugin.json.publish.resources` 登记 `initial-doc.js`（30 项）；未改 `bundle-budget.json`、预算棘轮与测试门禁。
 - **文档与验证**：`src/constants.ts` 与相关测试字面量同步 2026.12.41；`pnpm check`、全量 `pnpm test`（1906/1906）、`pnpm build`、`pnpm check:package`、`pnpm check:budget` 通过；README 仅最新版本直显、旧版摘要并入唯一历史折叠区；预算 JSON 与共享 kit 未改。
+- **发行**：v2026.12.41 已发布 GitHub Release（release id 496457503，published 2026-12-24T18:10:18Z，tag CI Linux 实测 `package.zip` 1501273 B / SHA-256 `d594fe0cb31f55317669f57a43474e611060554c959c861c5cd713a7606b5073`；本地 Windows 快照 1501273 B / `06ebba5a…` 散列不同，以 Release 为准）。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>

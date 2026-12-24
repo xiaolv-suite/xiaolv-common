@@ -34,6 +34,7 @@
 - **Lazy initial doc**: `src/service/library.ts` drops the static import of `service/initial-doc.ts`; `createLibraryDoc` loads `initial-doc.js` on demand only in the `seedInitialDoc` branch; non-seed paths and existing cache/failure-receipt semantics stay unchanged.
 - **Chunk registration & budget**: `plugin.json.publish.resources` registers `initial-doc.js` (30 entries); `bundle-budget.json`, budget ratchets and test gates are untouched.
 - **Docs & verification**: `src/constants.ts` and related test literals move to 2026.12.41; `pnpm check`, full `pnpm test` (1906/1906), `pnpm build`, `pnpm check:package` and `pnpm check:budget` pass; the README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit are unchanged.
+- **Release**: v2026.12.41 published as GitHub Release (release id 496457503, published 2026-12-24T18:10:18Z; tag CI Linux `package.zip` 1501273 B / SHA-256 `d594fe0cb31f55317669f57a43474e611060554c959c861c5cd713a7606b5073`; local Windows snapshot 1501273 B / `06ebba5a…` same size, different digest; Release artifact is authoritative).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
