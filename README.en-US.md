@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.38** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.39** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,20 +25,21 @@
 
 ---
 
-## 🚀 What's New in v2026.12.38 (Experience Polish: Safer Clear, Favorites, Empty & Error States)
+## 🚀 What's New in v2026.12.39 (English Main Paths, Local-First Search & Filtered Sidebar Badges)
 
-> Follows the previous release. The 2026.12.38 experience first batch adds danger confirmation before clearing clipboard history or the paste queue, unifies favorites wording with an inline ☆ toggle and Alt+F hint, cleans up zero-result and favorites empty states with load-error retry, and adds a filtered-empty lexicon state with one-click filter clearing; user Markdown, budget JSON and the shared kit stay unchanged.
+> Follows the previous release. The 2026.12.39 experience second batch completes English copy across main paths (menus, settings, capture and empty states), shows local search hits first while external sources run in parallel and merge within about one second (silently timing out otherwise) without stale responses overwriting newer input, keeps sidebar badges from dropping to zero while filters are active, and shows "match N / total M" in the list header; user Markdown, budget JSON and the shared kit remain unchanged.
 
-### Highlights in v2026.12.38
+### Highlights in v2026.12.39
 
-- **Safer destructive actions**: clipboard history "Clear history" and paste queue "Clear" now share a danger confirmation (initial focus on Cancel), so cancelling keeps all data and matches the dual-panel behavior.
-- **Unified favorites**: navigation, headings, empty states and menus consistently use Favorites / New common / Favorite common (one-click access); rows gain an inline ☆ favorite toggle, plus an Alt+F keycap hint and a Favorites action in the More menu, so empty-state guidance matches the real buttons.
-- **Empty, error & lexicon states**: zero-result states (search, filters, favorites, recent, clipboard) switch to the solo layout and hide the dead preview pane and disabled footer; load errors show a message and a primary Retry button; the personal lexicon distinguishes an empty library from a filtered-empty result with a one-click Clear filters action.
-- **Docs & verification**: `src/constants.ts` and related test literals move to 2026.12.38; the README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit are unchanged.
+- **English main paths**: English copy now covers main paths including menus, settings, capture and empty states, with Chinese/English key parity.
+- **Local-first parallel search**: Local hits render first; external sources run in parallel and merge automatically within about one second, timing out silently; older responses never overwrite newer input.
+- **Filter-aware badges & counts**: Sidebar badges no longer drop to zero when a filter is active; the list header shows "match N / total M".
+- **Docs & verification**: `src/constants.ts` and related test literals move to 2026.12.39; the README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit are unchanged.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.38 (2026-12-24)**: Experience first-batch polish: danger confirmation before clearing clipboard history or the paste queue, unified favorites wording with inline ☆ and Alt+F hint, zero-result/favorites/load-error empty states with retry, and a one-click clear-filters state for a filtered personal lexicon; constants/test literals synced, budget JSON and shared kit unchanged.
 - **v2026.12.37 (2026-12-23)**: Shared security fixes and WP-11 legacy zero: syncs 4 AI security fixes, rebuilds all 8 legacy chunks deterministically from TS, ships the B-01 capture security fix and focus-trap fix, and switches `release.yml` to the organization's reusable-plugin-release template.
 - **v2026.12.36 (2026-12-22)**: Shared-base batch 0 security hotfix and release gates: cross-year backup / reconcile fail-closed, Block Assistant / Compass / AI hardening, silent notice archiving and third-party popup collapse; release-gate files-schema budget semantics, i18n baseline refresh and shared-kit regression.
 
