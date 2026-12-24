@@ -17,6 +17,7 @@
       "help-dialogs.js",
       "import-markdown.js",
       "importer.js",
+    "initial-doc.js",
       "lv-ai-router.js",
       "lv-kit-ai-hub.js",
       "lv-kit-ba-store.js",

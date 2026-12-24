@@ -55,7 +55,6 @@ import {
     parseCommonTagProjection,
     stripCommonProjectionTags,
 } from "../model/doc-sections";
-import {buildInitialLibraryDocMarkdown} from "./initial-doc";
 import {assertBlockWritable, assertBlocksWritable, assertNotebookWritable} from "./encrypted-notebook";
 
 export interface IndexBuildResult {
@@ -552,7 +551,7 @@ export class LibraryService {
             try {
                 await assertNotebookWritable(this.kernel, notebookId, "新建库文档");
                 const initialMd = (options as {seedInitialDoc?: boolean}).seedInitialDoc
-                    ? buildInitialLibraryDocMarkdown(normalizedTitle)
+                    ? (await import(/* webpackChunkName: "initial-doc" */ "./initial-doc")).buildInitialLibraryDocMarkdown(normalizedTitle)
                     : `# ${normalizedTitle}\n\n`;
                 const docId = parseDocId(await this.kernel.request("createDocWithMd", {
                     notebook: notebookId,
