@@ -2,6 +2,15 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.42] — 2026-12-25
+
+### 2026.12.42 · 维护补丁（8 仓统一）：维护性版本同步，无功能改动（常用）
+> 承接 v2026.12.41。本版为 2026.12.42 维护补丁（8 仓统一）之常用仓：维护性版本同步，无功能改动；同步版本号与发布文档基线，不改行为、用户 Markdown、预算 JSON、测试门禁与共享 kit。
+
+- **版本同步**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量升至 2026.12.42；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径。
+- **范围边界**：无用户功能与交互改动；不改预算 JSON、门禁脚本与共享 kit。
+- **文档与验证**：`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 通过；README 仅最新 v2026.12.42 直显、v2026.12.41 移入唯一历史折叠区，中英对齐。
+
 ## [2026.12.41] — 2026-12-25
 
 ### 2026.12.41 · 预算瘦身：初始库文档模板懒加载分包，恢复主入口余量（常用）
