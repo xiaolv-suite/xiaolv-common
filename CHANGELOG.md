@@ -11,6 +11,7 @@
 - **筛选与加载**：`src/model/search.ts` / `src/service/search-coordinator.ts` 增加筛选工具与桌面加载更多，结果计数与筛选态保持一致。
 - **回归测试**：新增 `tests/12343-wave1-common.test.cjs` 覆盖全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量升至 2026.12.43；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径；`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 结果见 `docs/CURRENT-STATUS.md`。
+- **本地构建（2026-12-25）**：`dist/index.js` 701733 B（gzip 216255 B）、`dist/index.css` 534257 B；`package.zip` 1508465 B / SHA-256 `c1bf53d7b3a513cd2f6f251506fac923e4ead964629d5d39d624da5e00f2640c`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（raw 棘轮余 6878 B）。
 
 ## [2026.12.42] — 2026-12-25
 
