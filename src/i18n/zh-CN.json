@@ -1086,5 +1086,10 @@
   "gm.menuStarterPacks": "浏览行业精选模板",
   "gm.menuMiniMode": "切换极速搜索浮条 (Alt+M)",
   "gm.menuUsageGuide": "使用帮助与实操指引",
-  "gm.menuPrefs": "偏好设置与内容体检"
+  "gm.menuPrefs": "偏好设置与内容体检",
+  "categoryTreeUncategorized": "未分类",
+  "categoryTreeFilterPlaceholder": "筛选分组…",
+  "categoryTreeFilterAria": "实时筛选分组",
+  "categoryTreeExpandAll": "全部展开",
+  "categoryTreeCollapseAll": "全部收起"
 }

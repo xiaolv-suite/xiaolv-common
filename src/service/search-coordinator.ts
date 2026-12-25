@@ -35,7 +35,10 @@ export class SearchCoordinator {
 
         // SWR：索引超过 5 分钟透明后台重建
         const idx = await this.deps.library.ensureIndex(5 * 60_000);
-        const detailed = searchEntriesDetailed(idx.entries, query, this.deps.getSearchContext());
+        const requestedLimit = typeof query.limit === "number" && Number.isFinite(query.limit) ? query.limit : undefined;
+        const detailed = requestedLimit === undefined
+            ? searchEntriesDetailed(idx.entries, query, this.deps.getSearchContext())
+            : searchEntriesDetailed(idx.entries, query, this.deps.getSearchContext(), requestedLimit > 0 ? Math.max(1, Math.floor(requestedLimit)) : Number.MAX_SAFE_INTEGER);
         const entries = detailed.results.map((r) => r.entry);
 
         if (this.deps.prefetchSourceHealth) {

@@ -19,6 +19,8 @@ export interface LocalUiLayoutPrefs {
     miniMode?: boolean;
     clipPanelCollapsed?: boolean;
     homeRecentClipCollapsed?: boolean;
+    /** 分类树折叠节点路径（纯本机 UI 偏好） */
+    collapsedTreeNodes?: string[];
 }
 
 interface StorageLike {
@@ -34,6 +36,17 @@ function getSafeLocalStorage(): StorageLike | null {
         // ignore
     }
     return null;
+}
+
+function normalizeCollapsedTreeNodes(value: unknown): string[] | undefined {
+    if (!Array.isArray(value)) return undefined;
+    const seen = new Set<string>();
+    for (const item of value) {
+        if (typeof item !== "string") continue;
+        const trimmed = item.trim();
+        if (trimmed) seen.add(trimmed);
+    }
+    return Array.from(seen);
 }
 
 function readJsonRecord(storage: StorageLike | null, key: string): Record<string, unknown> | null {
@@ -83,6 +96,8 @@ export function loadLocalUiLayoutPrefs(legacySearch?: Partial<SearchPrefs> | nul
     if (clipPanelCollapsed !== undefined) out.clipPanelCollapsed = clipPanelCollapsed;
     const homeRecentClipCollapsed = readBool("homeRecentClipCollapsed");
     if (homeRecentClipCollapsed !== undefined) out.homeRecentClipCollapsed = homeRecentClipCollapsed;
+    const collapsedTreeNodes = normalizeCollapsedTreeNodes(layoutObj?.collapsedTreeNodes);
+    if (collapsedTreeNodes !== undefined) out.collapsedTreeNodes = collapsedTreeNodes;
     return out;
 }
 
@@ -119,6 +134,10 @@ export function saveLocalUiLayoutPrefs(patch: Partial<LocalUiLayoutPrefs>): Loca
             nextLayout[key] = patch[key];
             layoutDirty = true;
         }
+    }
+    if (Array.isArray(patch.collapsedTreeNodes)) {
+        nextLayout.collapsedTreeNodes = normalizeCollapsedTreeNodes(patch.collapsedTreeNodes) ?? [];
+        layoutDirty = true;
     }
 
     if (layoutDirty && storage) {

@@ -22,6 +22,10 @@ export interface SearchQuery {
     scope?: "all" | "favorites" | "recent" | "clipboard" | "current-doc" | "all-notes";
     dateRange?: DateRangeFilter;
     excludeTokens?: string[];
+    /** 仅保留未分类条目（空分类），用于分类树「未分类」系统视图 */
+    uncategorizedOnly?: boolean;
+    /** 结果上限；缺省 100（兼容旧行为），0/负数表示不设上限（桌面端放开 100 条硬上限） */
+    limit?: number;
 }
 
 export interface SearchContext {
@@ -709,6 +713,7 @@ export function passesFilters(entry: SearchEntry, query: SearchQuery, ctx: Searc
         }
     }
     if (query.category && !matchesHierarchicalCategory(entry.category, query.category)) return false;
+    if (query.uncategorizedOnly && String(entry.category || "").trim().length > 0) return false;
     if (query.scope === "favorites" && !ctx.favorites.has(entry.id)) return false;
     if (query.scope === "recent" && !ctx.recents.has(entry.id)) return false;
     if (query.excludeTokens && query.excludeTokens.length > 0) {
@@ -731,8 +736,8 @@ export function passesFilters(entry: SearchEntry, query: SearchQuery, ctx: Searc
 }
 
 /** 仅筛选不过滤打分（`?` 语义找的候选预过滤用——语义找忽略文本但必须尊重类型/标签/收藏/时间范围） */
-export function applyBasicFilters(entries: readonly SearchEntry[], query: Pick<SearchQuery, "itemType" | "tag" | "category" | "scope" | "dateRange">, ctx: SearchContext): SearchEntry[] {
-    return entries.filter((e) => passesFilters(e, {text: "", itemType: query.itemType, tag: query.tag, category: query.category, scope: query.scope, dateRange: query.dateRange}, ctx));
+export function applyBasicFilters(entries: readonly SearchEntry[], query: Pick<SearchQuery, "itemType" | "tag" | "category" | "scope" | "dateRange" | "uncategorizedOnly">, ctx: SearchContext): SearchEntry[] {
+    return entries.filter((e) => passesFilters(e, {text: "", itemType: query.itemType, tag: query.tag, category: query.category, scope: query.scope, dateRange: query.dateRange, uncategorizedOnly: query.uncategorizedOnly}, ctx));
 }
 
 /**

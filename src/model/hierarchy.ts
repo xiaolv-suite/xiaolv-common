@@ -89,7 +89,7 @@ export function buildHierarchyTree(
             const node = getOrCreateChild(currentList, seg, accumulatedPath, d);
             if (d === segments.length - 1) {
                 // 叶子或当前完整声明节点
-                const direct = countsMap?.get(rawPath) ?? 1;
+                const direct = countsMap?.get(rawPath) ?? 0;
                 node.directCount += direct;
             }
             currentList = node.children;

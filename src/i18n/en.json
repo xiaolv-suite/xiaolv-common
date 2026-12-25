@@ -1086,5 +1086,10 @@
   "gm.menuStarterPacks": "Browse starter templates",
   "gm.menuMiniMode": "Toggle mini search bar (Alt+M)",
   "gm.menuUsageGuide": "Usage guide",
-  "gm.menuPrefs": "Preferences & library health"
+  "gm.menuPrefs": "Preferences & library health",
+  "categoryTreeUncategorized": "Uncategorized",
+  "categoryTreeFilterPlaceholder": "Filter groups…",
+  "categoryTreeFilterAria": "Filter groups in real time",
+  "categoryTreeExpandAll": "Expand all",
+  "categoryTreeCollapseAll": "Collapse all"
 }

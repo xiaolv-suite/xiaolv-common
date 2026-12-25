@@ -9,6 +9,7 @@
   "publish": {
     "resources": [
       "capture-dialog.js",
+      "category-tree-controls.js",
       "csv-tsv-import.js",
       "data-backup.js",
       "discovery-dialog.js",

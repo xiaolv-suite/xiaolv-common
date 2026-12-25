@@ -12,6 +12,12 @@ import {ItemSortMode, ColumnWidths} from "../model/storage";
 import {cleanClipboardText, formatPanguSpacing, tsvToMarkdownTable, formatJsonText, compactJsonText, stripUrlTrackingParams, normalizeListFormatting, deduplicateLines, compactWhitespaceAndLines, convertWidth, encodeBase64, decodeBase64, encodeUrlText, decodeUrlText, toggleMarkdownBlockquote, escapeHtmlEntities, unescapeHtmlEntities, formatMarkdownTable, csvToJson, toggleMarkdownTaskStatus, extractMarkdownLinks, generateTextHash, titleCaseLines, reverseLines, sortLinesByLength, numberLines, trimLinesAdvanced, normalizeObjectQuotes, truncateText, stripAffixes, propertiesToJson, jsonToProperties, maskSensitiveText, joinLinesWithDelimiter, splitTextToLines, formatChineseCurrency, extractInitials, stripMarkdownFormatting, formatByteSize, shuffleLines, filterLines, reverseText, romanToArabic, arabicToRoman, padLines, explainCronExpression, convertChineseVariant, compactBlankLines, formatRelativeTime, countWordFrequency, surroundEachLine, extractExecutiveSummary, convertIndentation, sumNumericLines, getChineseZodiacAndStemBranch, extractRepeatedPhrases, extractColumnFromLines, pickWeightedOption, pluralizeText, transposeMatrixText, numberToEnglishWords, expandEnglishContractions, diffLinesQuick, convertColorFormat, humanizeIdentifier, zipLines, calculateStats, slugifyText, setOperationsOnLines, convertRadix, stripAffixWords, parseKeyValuePairs, sortLinesByColumn, formatByRegexGroups, indentLines, outdentLines, validateFormat, filterMarkdownTable, swapLineParts, parsePathParts, deduplicateWithCount, normalizeSmartQuotes, interleaveLines, convertObjectKeysCase, formatUnitSpacing, filterCharacterSet, generateNanoId, toggleLineComments, renderSimpleTemplate, checkBracketsBalance, normalizePunctuationAdaptive, obfuscateText, wrapTextLines, shiftMarkdownHeadings, ensureLineAffixes, regexReplaceMultiline, detectCodeLanguage, scrambleText, compactRepeatedCharacters, calculateTaskProgress, sliceLinesByPattern, formatNumberGrouping, shiftMarkdownBlockquotes, calculateChecksum, alignDelimitedColumns, stripCodeComments, groupLinesByPattern, normalizeHorizontalRules, alignMarkdownTableColumns, padOrTruncate, sanitizeLineEndingsAndSpaces, convertIdentifierNamingStyle, generateNumericSequence, markdownTableToDelimited, convertListStyle, generateShortHash, filterTaskItems, filterLinesByAffix, generateRandomColor, renumberOrderedList, convertMarkdownLinks, truncateByBytes, formatPunctuationSpacing, markdownTableToKeyValue, extractChinesePinyinInitials, normalizeBlankLinesStrict, keyValueToMarkdownTable, generateMarkdownToc, setMarkdownCodeFenceLang, escapeMacroPipe, formatTextColumnsGrid, sortMarkdownList, repeatText, sortLinesByVisualWidth, invertTaskStatus, centerText, convertListDelimiter, normalizeMarkdownFootnotes, escapeBackslash, chunkLinesByDelimiter, flattenMarkdownBlockquotes, reverseWords, stripInlineMarkdownFormatting, formatKpiSummaryCard, generateRandomName, groupLinesByAlphabet, measureVisualWidth, shiftListIndentation, flattenNestedList, formatCJKSpacingComprehensive, convertNumberSymbols, extractCodeBlocksFromMarkdown, convertHeadingsToList, filterNumericRangeLines, numberMarkdownHeadings, formatTaskProgressBar, transposeMarkdownTable, beautifyMarkdownTable, queryJsonPath, formatMarkdownCallout} from "../model/clipboard-cleaner";
 import {inferTypeFromText} from "../model/item";
 import {getActivePasteQueue} from "../model/paste-queue";
+
+let categoryTreeToolsPromise: Promise<typeof import("./category-tree-controls")> | null = null;
+function loadCategoryTreeTools(): Promise<typeof import("./category-tree-controls")> {
+    categoryTreeToolsPromise ??= import(/* webpackChunkName: "category-tree-controls" */ "./category-tree-controls");
+    return categoryTreeToolsPromise;
+}
 import {calculateTextMetrics, formatReadingMetrics} from "../model/text-metrics";
 import {formatKernelErrorForUser, toErrorMessage} from "../model/errors";
 import {SearchEntry, SearchQuery, splitSearchTokens, findExactAliasMatch, findExactShortcodeMatch, parseSearchPrefix, extractHighlightKeywords} from "../model/search";
@@ -39,6 +45,7 @@ import {getPinyinAdapter} from "../model/pinyin";
 import {findPinyinMatches} from "../model/pinyin-tiny";
 import {renderSafePreview, renderDualMacroPreview} from "./preview-renderer";
 import {buildHierarchyTree, flattenHierarchyTree, HierarchyNode} from "../model/hierarchy";
+import {loadLocalUiLayoutPrefs, saveLocalUiLayoutPrefs} from "../model/local-ui-prefs";
 import {formatPlatformShortcut, detectShortcutConflicts} from "../model/hotkeys";
 import {calculateVirtualScrollWindow} from "./performance-utils";
 import {buildBundle, serializeCompactBundle, deserializeCompactBundle, COMPACT_BUNDLE_PREFIX, ExportBundle} from "../model/transfer";
@@ -341,6 +348,7 @@ export class CommonSearchDialog {
     private readonly instantPlainCache = new Map<string, string>();
     /** 手机端增量分页渲染上限（破除 50 条硬截断） */
     private mobilePageLimit = 50;
+    private desktopPageLimit = 100;
     private mobileScrollBound = false;
     private readonly clipboardPauseButtons = new Set<HTMLButtonElement>();
     private virtualEnsureIndex: ((index: number) => void) | null = null;
@@ -407,6 +415,10 @@ export class CommonSearchDialog {
     private activeCategoryPath = "";
     private cachedCategories: string[] = [];
     private collapsedTreeNodes = new Set<string>();
+    private categoryTreeFilter = "";
+    private categoryTreeControlsHostEl: HTMLElement | null = null;
+    private categoryTreeControlsMounted = false;
+    private uncategorizedViewActive = false;
     /** 精选示范视图（✨ 系统置顶分类）：新老用户均可一键查看开箱精选模板并装入 */
     private featuredViewActive = false;
     /** 石墨清雾三屏重构 DOM 引用 */
@@ -480,6 +492,9 @@ export class CommonSearchDialog {
                 ? "favorites"
                 : "home";
         this.activeCategoryPath = this.deps.getFilters().category || "";
+        this.uncategorizedViewActive = false;
+        this.categoryTreeFilter = "";
+        this.collapsedTreeNodes = new Set(loadLocalUiLayoutPrefs().collapsedTreeNodes ?? []);
         this.clipboardFormatFilter = "all";
         this.prevActiveElement = (document.activeElement as HTMLElement | null);
 
@@ -3295,12 +3310,18 @@ export class CommonSearchDialog {
         const effectiveCategory = parsed.categoryFilter || category;
         const effectiveScope = parsed.scopeFilter || this.currentScope;
 
+        const uncategorizedOnly = this.uncategorizedViewActive
+            && effectiveScope === "all"
+            && !effectiveCategory;
+        if (!uncategorizedOnly) this.uncategorizedViewActive = false;
         return {
             text: parsed.cleanQuery,
             itemType: effectiveType,
             tag: effectiveTag,
             category: effectiveCategory,
             scope: effectiveScope,
+            ...(uncategorizedOnly ? {uncategorizedOnly: true} : {}),
+            ...(!this.deps.isMobile() ? {limit: 0} : {}),
         };
     }
 
@@ -3308,6 +3329,7 @@ export class CommonSearchDialog {
         const seq = ++this.searchSeq;
         this.providerRows = [];
         this.mobilePageLimit = 50;
+        this.desktopPageLimit = 100;
         this.cleanupSemanticThinking();
         this.accessIssueMessage = null;
         this.syncMobileFilterToggleRef?.();
@@ -3703,9 +3725,12 @@ export class CommonSearchDialog {
                     count.textContent = "";
                     count.title = "";
                 } else {
+                    const filterActive = this.hasLibraryFilterActive();
                     const countLabel = this.aiResults
                         ? this.deps.t("aiResultCount", String(total))
-                        : this.deps.t("totalItems", String(total));
+                        : filterActive && total > 0
+                            ? this.deps.t("gm.matchCount", String(this.results.length), String(total))
+                            : this.deps.t("totalItems", String(total));
                     count.textContent = countLabel + (!this.aiResults ? sortSuffix : "") + (truncated ? " ⚠" : "");
                     count.title = truncated ? this.deps.t("truncatedHint") : "";
                 }
@@ -5265,8 +5290,9 @@ export class CommonSearchDialog {
 
             this.warmTopInstantCopyCache();
             const totalCount = this.results.length;
-            const renderCount = this.deps.isMobile() ? Math.min(totalCount, this.mobilePageLimit) : totalCount;
-            if (this.deps.isMobile() && !this.mobileScrollBound && typeof list.addEventListener === "function") {
+            const isMobileList = this.deps.isMobile();
+            const renderCount = Math.min(totalCount, isMobileList ? this.mobilePageLimit : this.desktopPageLimit);
+            if (isMobileList && !this.mobileScrollBound && typeof list.addEventListener === "function") {
                 this.mobileScrollBound = true;
                 list.addEventListener("scroll", () => {
                     if (!this.deps.isMobile() || this.isDestroying) return;
@@ -5328,19 +5354,20 @@ export class CommonSearchDialog {
                 }
                 if (entry) list.appendChild(this.createEntryRow(entry, i));
             }
-            if (this.deps.isMobile() && totalCount > renderCount) {
+            if (totalCount > renderCount) {
                 const limitNotice = document.createElement("div");
                 limitNotice.className = "xlc-list-end-divider";
-                limitNotice.dataset.xlcControl = "search.mobile.limit-notice";
+                limitNotice.dataset.xlcControl = isMobileList ? "search.mobile.limit-notice" : "search.desktop.limit-notice";
                 const loadMoreBtn = document.createElement("button");
                 loadMoreBtn.type = "button";
                 loadMoreBtn.className = "b3-button b3-button--outline xlc-mobile-load-more";
-                loadMoreBtn.dataset.xlcControl = "search.mobile.load-more";
+                loadMoreBtn.dataset.xlcControl = isMobileList ? "search.mobile.load-more" : "search.desktop.load-more";
                 loadMoreBtn.textContent = this.deps.t("loadMoreItems", String(renderCount), String(totalCount));
                 loadMoreBtn.setAttribute("aria-label", this.deps.t("loadMoreAria", String(renderCount), String(totalCount)));
                 loadMoreBtn.addEventListener("click", (e) => {
                     e.stopPropagation();
-                    this.mobilePageLimit = Math.min(totalCount, this.mobilePageLimit + 50);
+                    if (isMobileList) this.mobilePageLimit = Math.min(totalCount, this.mobilePageLimit + 50);
+                    else this.desktopPageLimit = Math.min(totalCount, this.desktopPageLimit + 100);
                     this.renderList(list);
                 });
                 limitNotice.appendChild(loadMoreBtn);
@@ -10441,11 +10468,13 @@ export class CommonSearchDialog {
                 const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
                 if (chip.type === "scope") {
                     this.currentScope = (chip.scopeVal as any) || "all";
+                    this.uncategorizedViewActive = false;
                     this.activeCategoryPath = "";
                     if (categorySelect) categorySelect.value = "";
                     this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
                 } else if (chip.type === "category") {
                     const nextCat = currentCatFilter === chip.catVal ? "" : (chip.catVal || "");
+                    this.uncategorizedViewActive = false;
                     this.currentScope = "all";
                     if (this.miniViewTab === "clipboard" || this.miniViewTab === "favorites") {
                         this.miniViewTab = "home";
@@ -11839,6 +11868,7 @@ export class CommonSearchDialog {
                     const cleanName = catName.trim();
                     if (!cleanName) return false;
                     this.featuredViewActive = false;
+                    this.uncategorizedViewActive = false;
                     this.activeCategoryPath = cleanName;
                     if (!this.cachedCategories.includes(cleanName)) {
                         this.cachedCategories.push(cleanName);
@@ -11856,6 +11886,12 @@ export class CommonSearchDialog {
 
         head.append(titleBox, addBtn);
         treeNav.appendChild(head);
+
+        const toolsHost = document.createElement("div");
+        toolsHost.className = "xlc-cat-tools-host";
+        toolsHost.style.display = "none";
+        this.categoryTreeControlsHostEl = toolsHost;
+        treeNav.appendChild(toolsHost);
 
         const body = document.createElement("div");
         body.className = "xlc-cat-tree-body";
@@ -11876,8 +11912,42 @@ export class CommonSearchDialog {
         body.replaceChildren();
 
         const cats = categories || this.cachedCategories || [];
+        this.syncCategoryTreeTools(cats.length >= 8);
+        const filters = this.deps.getFilters();
+        const filterText = this.categoryTreeFilter.trim().toLowerCase();
+        const isFiltering = filterText.length > 0;
+        const fullEntries = this.safeGetAllEntries()
+            ?? (this.cachedLibraryEntries.length > 0 ? this.cachedLibraryEntries : this.results);
+        const countsMap = new Map<string, number>();
+        for (const r of fullEntries) {
+            const cat = r.category;
+            if (cat) countsMap.set(cat, (countsMap.get(cat) || 0) + 1);
+        }
+        const ratioMode = Boolean(this.lastQueryText.trim() || filters.type || filters.tag);
+        const matchedCountFor = (path: string): number => {
+            let matched = 0;
+            for (const r of this.results) {
+                const cat = r.category || "";
+                if (cat === path || cat.startsWith(path + "/")) matched++;
+            }
+            return matched;
+        };
+        const filterNodes = (nodes: HierarchyNode[]): HierarchyNode[] => {
+            if (!isFiltering) return nodes;
+            const out: HierarchyNode[] = [];
+            for (const node of nodes) {
+                const selfMatch = node.path.toLowerCase().includes(filterText) || node.name.toLowerCase().includes(filterText);
+                if (selfMatch) {
+                    out.push(node);
+                    continue;
+                }
+                const kids = filterNodes(node.children);
+                if (kids.length > 0) out.push({...node, children: kids});
+            }
+            return out;
+        };
 
-        // 1. 系统置顶视图项：全部、收藏、最近
+        // 1. 系统置顶视图项：全部、收藏、最近、精选、未分类
         const systemGroup = document.createElement("div");
         systemGroup.className = "xlc-cat-system-group";
 
@@ -11908,9 +11978,10 @@ export class CommonSearchDialog {
             "__all__",
             "🗂️",
             this.dualT("dualPanel.allSnippets", "全部常用"),
-            () => !this.activeCategoryPath && this.currentScope === "all" && !this.featuredViewActive,
+            () => !this.activeCategoryPath && this.currentScope === "all" && !this.featuredViewActive && !this.uncategorizedViewActive,
             () => {
                 this.featuredViewActive = false;
+                this.uncategorizedViewActive = false;
                 this.activeCategoryPath = "";
                 this.currentScope = "all";
                 this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
@@ -11927,6 +11998,7 @@ export class CommonSearchDialog {
             () => this.currentScope === "favorites",
             () => {
                 this.featuredViewActive = false;
+                this.uncategorizedViewActive = false;
                 this.activeCategoryPath = "";
                 this.currentScope = "favorites";
                 this.syncScopeChips();
@@ -11941,6 +12013,7 @@ export class CommonSearchDialog {
             () => this.currentScope === "recent",
             () => {
                 this.featuredViewActive = false;
+                this.uncategorizedViewActive = false;
                 this.activeCategoryPath = "";
                 this.currentScope = "recent";
                 this.syncScopeChips();
@@ -11955,6 +12028,7 @@ export class CommonSearchDialog {
             () => this.featuredViewActive && this.currentScope === "all",
             () => {
                 this.featuredViewActive = true;
+                this.uncategorizedViewActive = false;
                 this.activeCategoryPath = "";
                 this.currentScope = "all";
                 this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
@@ -11964,28 +12038,38 @@ export class CommonSearchDialog {
             }
         );
 
-        systemGroup.append(allItem, favItem, recentItem, featuredItem);
+        const uncategorizedItem = makeSystemItem(
+            "__uncategorized__",
+            "📥",
+            this.deps.t("categoryTreeUncategorized"),
+            () => this.uncategorizedViewActive && this.currentScope === "all" && !this.activeCategoryPath && !this.featuredViewActive,
+            () => {
+                this.featuredViewActive = false;
+                this.activeCategoryPath = "";
+                this.currentScope = "all";
+                this.uncategorizedViewActive = true;
+                this.deps.setFilters({ ...this.deps.getFilters(), category: "" });
+                const categorySelect = this.dialog?.element.querySelector<HTMLSelectElement>(".xlc-category-select");
+                if (categorySelect) categorySelect.value = "";
+                void this.refresh();
+            }
+        );
+
+        systemGroup.append(allItem, favItem, recentItem, featuredItem, uncategorizedItem);
         body.appendChild(systemGroup);
 
         const divider = document.createElement("div");
         divider.className = "xlc-cat-divider";
         body.appendChild(divider);
 
-        // 2. 业务分类层级树
+        // 2. 业务分类层级树（全库真计数；筛选/搜索态显示 匹配/总数）
         if (cats.length > 0) {
-            const countsMap = new Map<string, number>();
-            for (const r of this.results) {
-                if (r.category) {
-                    countsMap.set(r.category, (countsMap.get(r.category) || 0) + 1);
-                }
-            }
-
-            const treeNodes = buildHierarchyTree(cats, countsMap);
+            const treeNodes = filterNodes(buildHierarchyTree(cats, countsMap));
 
             const renderHierarchyNode = (node: HierarchyNode) => {
                 const nodeEl = document.createElement("div");
-                const isSelected = this.activeCategoryPath === node.path && this.currentScope === "all";
-                const isCollapsed = this.collapsedTreeNodes.has(node.path);
+                const isSelected = this.activeCategoryPath === node.path && this.currentScope === "all" && !this.uncategorizedViewActive;
+                const isCollapsed = !isFiltering && this.collapsedTreeNodes.has(node.path);
                 nodeEl.className = "xlc-cat-node" + (isSelected ? " xlc-cat-node--active" : "");
                 nodeEl.setAttribute("role", "treeitem");
                 nodeEl.setAttribute("aria-selected", String(isSelected));
@@ -12003,6 +12087,7 @@ export class CommonSearchDialog {
                         } else {
                             this.collapsedTreeNodes.add(node.path);
                         }
+                        this.persistCollapsedTreeNodes();
                         this.renderCategoryTree();
                     });
                     nodeEl.appendChild(arrow);
@@ -12026,12 +12111,15 @@ export class CommonSearchDialog {
                 if (node.count > 0) {
                     const countBadge = document.createElement("span");
                     countBadge.className = "xlc-cat-node-count";
-                    countBadge.textContent = String(node.count);
+                    const matched = ratioMode ? matchedCountFor(node.path) : null;
+                    countBadge.textContent = matched === null ? String(node.count) : `${matched}/${node.count}`;
+                    if (matched !== null) countBadge.title = `${matched}/${node.count}`;
                     nodeEl.appendChild(countBadge);
                 }
 
                 nodeEl.addEventListener("click", () => {
                     this.featuredViewActive = false;
+                    this.uncategorizedViewActive = false;
                     this.activeCategoryPath = node.path;
                     this.currentScope = "all";
                     this.deps.setFilters({ ...this.deps.getFilters(), category: node.path });
@@ -12075,13 +12163,74 @@ export class CommonSearchDialog {
         this.renderGmRailGroups();
     }
 
+    private syncCategoryTreeTools(enabled: boolean): void {
+        const host = this.categoryTreeControlsHostEl;
+        if (!host) return;
+        host.style.display = enabled ? "" : "none";
+        if (!enabled) {
+            this.categoryTreeFilter = "";
+            const input = host.querySelector<HTMLInputElement>(".xlc-cat-filter");
+            if (input) input.value = "";
+            return;
+        }
+        if (this.categoryTreeControlsMounted) return;
+        this.categoryTreeControlsMounted = true;
+        void loadCategoryTreeTools().then((mod) => {
+            const target = this.categoryTreeControlsHostEl;
+            if (!target || this.isDestroying) return;
+            mod.mountCategoryTreeTools(target, {
+                value: this.categoryTreeFilter,
+                labels: {
+                    filterPlaceholder: this.deps.t("categoryTreeFilterPlaceholder"),
+                    filterAria: this.deps.t("categoryTreeFilterAria"),
+                    expandAll: this.deps.t("categoryTreeExpandAll"),
+                    collapseAll: this.deps.t("categoryTreeCollapseAll"),
+                },
+                onFilter: (value) => {
+                    this.categoryTreeFilter = value;
+                    this.renderCategoryTree();
+                },
+                onExpandAll: () => {
+                    this.collapsedTreeNodes.clear();
+                    this.persistCollapsedTreeNodes();
+                    this.renderCategoryTree();
+                },
+                onCollapseAll: () => {
+                    this.collapseAllTreeNodes(this.cachedCategories);
+                    this.persistCollapsedTreeNodes();
+                    this.renderCategoryTree();
+                },
+            });
+        }).catch(() => {
+            this.categoryTreeControlsMounted = false;
+        });
+    }
+
+    private persistCollapsedTreeNodes(): void {
+        saveLocalUiLayoutPrefs({collapsedTreeNodes: Array.from(this.collapsedTreeNodes)});
+    }
+
+    private collapseAllTreeNodes(categories: readonly string[]): void {
+        const paths = new Set<string>();
+        const walk = (nodes: HierarchyNode[]) => {
+            for (const node of nodes) {
+                if (node.children.length > 0) paths.add(node.path);
+                walk(node.children);
+            }
+        };
+        walk(buildHierarchyTree(categories));
+        this.collapsedTreeNodes = paths;
+    }
+
     private syncCategoryTreeActive(): void {
         if (!this.categoryTreeBodyEl) return;
         const allNodes = this.categoryTreeBodyEl.querySelectorAll<HTMLElement>(".xlc-cat-node");
         allNodes.forEach((el) => {
             let active = false;
             if (el.dataset.xlcCatId === "__all__") {
-                active = !this.activeCategoryPath && this.currentScope === "all" && !this.featuredViewActive;
+                active = !this.activeCategoryPath && this.currentScope === "all" && !this.featuredViewActive && !this.uncategorizedViewActive;
+            } else if (el.dataset.xlcCatId === "__uncategorized__") {
+                active = this.uncategorizedViewActive && this.currentScope === "all" && !this.activeCategoryPath && !this.featuredViewActive;
             } else if (el.dataset.xlcCatId === "__favorites__") {
                 active = this.currentScope === "favorites";
             } else if (el.dataset.xlcCatId === "__recent__") {
@@ -12089,7 +12238,7 @@ export class CommonSearchDialog {
             } else if (el.dataset.xlcCatId === "__featured__") {
                 active = this.featuredViewActive && this.currentScope === "all";
             } else if (el.dataset.xlcCatPath) {
-                active = this.activeCategoryPath === el.dataset.xlcCatPath && this.currentScope === "all" && !this.featuredViewActive;
+                active = this.activeCategoryPath === el.dataset.xlcCatPath && this.currentScope === "all" && !this.featuredViewActive && !this.uncategorizedViewActive;
             }
             el.classList.toggle("xlc-cat-node--active", active);
             el.setAttribute("aria-selected", String(active));
@@ -13622,6 +13771,7 @@ export class CommonSearchDialog {
         return Boolean(
             (this.lastQueryText || "").trim()
             || this.activeCategoryPath
+            || this.uncategorizedViewActive
             || (filters && (filters.type || filters.tag || filters.category)),
         );
     }
@@ -13660,7 +13810,9 @@ export class CommonSearchDialog {
             ? headingMap.lexicon ?? allMeta
             : this.activeCategoryPath
                 ? [this.activeCategoryPath, this.deps.t("gm.subCategory")]
-                : (headingMap[this.currentScope] ?? allMeta);
+                : this.uncategorizedViewActive && this.currentScope === "all"
+                    ? [this.deps.t("categoryTreeUncategorized"), this.deps.t("gm.subCategory")]
+                    : (headingMap[this.currentScope] ?? allMeta);
 
         if (this.gmMainHeadingEl) this.gmMainHeadingEl.textContent = headingText;
         if (this.gmMainSubEl) this.gmMainSubEl.textContent = subText;
