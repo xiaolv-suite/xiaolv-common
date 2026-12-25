@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.42** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.43** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,19 +26,22 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.42 · 维护补丁（8 仓统一）：维护性版本同步，无功能改动）
+## 🚀 本次更新要点（v2026.12.43 · 第一波核心流程打磨：分类树真计数、未分类视图与筛选工具）
 
-> 承接上一版。本版为 2026.12.42 维护补丁（8 仓统一）之常用仓：维护性版本同步，无功能改动；同步版本号与发布文档基线，不改行为、用户 Markdown、预算 JSON、测试门禁与共享 kit。
+> 承接上一版。本版为 2026.12.43 第一波核心流程打磨之常用仓：分类树显示全库真计数与未分类视图，分类折叠状态持久化，新增筛选工具与桌面加载更多；不改用户 Markdown、预算 JSON、测试门禁与共享 kit。
 
-### 2026.12.42 本版要点
+### 2026.12.43 本版要点
 
-- **维护性同步**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.42；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径。
-- **范围边界**：无用户功能与交互改动；不改预算 JSON、门禁脚本与共享 kit；本地构建与验证结果见 `docs/CURRENT-STATUS.md`。
-- **发行**：v2026.12.42 已发布 GitHub Release（release id 496753456，published 2026-12-25T00:18:35Z，tag CI Linux 实测 `package.zip` 1500904 B / SHA-256 `c9844638e109b4cb6eb3a2066e7c8c4afd192b1688f49bb3dc52538773a92671`；本地 Windows 快照 1500904 B / `44798788…` 散列不同，以 Release 为准；`package.zip.sha256` 78 B asset digest `a66c8f2f…`、`release-provenance.json` 10577 B / `7c4e5275…`）。
+- **分类树与未分类**：分类树计数改全库真实计数，新增未分类视图与分类折叠状态持久化；搜索/筛选结果与计数口径一致。
+- **筛选工具与加载更多**：列表增加筛选工具与桌面加载更多；`src/model/search.ts` / `search-coordinator` 保持既有搜索边界。
+- **回归测试**：新增 `tests/12343-wave1-common.test.cjs` 覆盖全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.43；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径；`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 通过；预算 JSON 与共享 kit 不改。
+
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.42（2026-12-25）**：维护补丁（8 仓统一）：维护性版本同步，无功能改动；同步版本号与发布文档基线，不改行为、预算 JSON、测试门禁与共享 kit。
 - **v2026.12.41（2026-12-25）**：Wave1 预算瘦身：初始库文档模板懒加载分包 `initial-doc.js`，主入口 raw 708,021→700,728 B / gzip 219,264→215,961 B。
 - **v2026.12.40（2026-12-24）**：全插件 UI 细节优化专项·常用 P1：近 30 天热力格单停靠点 roving 键盘、多源同步比对弹窗 ≤640px 卡片行与搜索框 44px/16px、置顶悬浮窗桌面密度收紧与移动/粗指针触控 ≥44px、`transition: all`/100dvh 收尾；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
 - **v2026.12.39（2026-12-24）**：英文主路径补齐（菜单/设置/捕获/空态与 i18n 键对齐）、搜索本地结果先出与外部来源并行补入、筛选态侧栏徽标与「匹配 N / 共 M」计数；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。

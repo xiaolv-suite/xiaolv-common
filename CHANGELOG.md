@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.43] — 2026-12-25
+
+### 2026.12.43 · 第一波核心流程打磨：分类树全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多（常用）
+> 承接 v2026.12.42。本版为 2026.12.43 第一波核心流程打磨之常用仓：分类树显示全库真计数与未分类视图、折叠状态持久化、筛选工具（搜索/收藏/最近）与桌面加载更多；不改行为语义边界的光标/搜索基础、用户 Markdown、预算 JSON、测试门禁与共享 kit。
+
+- **分类树与视图**：`src/ui/category-tree-controls.ts` / `src/ui/dialog.ts` 全库真计数、未分类节点可筛选、分类折叠状态持久化到本地偏好。
+- **筛选与加载**：`src/model/search.ts` / `src/service/search-coordinator.ts` 增加筛选工具与桌面加载更多，结果计数与筛选态保持一致。
+- **回归测试**：新增 `tests/12343-wave1-common.test.cjs` 覆盖全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量升至 2026.12.43；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径；`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 结果见 `docs/CURRENT-STATUS.md`。
+
 ## [2026.12.42] — 2026-12-25
 
 ### 2026.12.42 · 维护补丁（8 仓统一）：维护性版本同步，无功能改动（常用）

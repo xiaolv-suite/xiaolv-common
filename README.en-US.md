@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.42** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.43** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,19 +25,22 @@
 
 ---
 
-## 🚀 What's New in v2026.12.42 (Maintenance Patch (8-Repo Unified): Version Sync Only, No Feature Changes)
+## 🚀 What's New in v2026.12.43 (Wave 1 Core UX: Full-Library Category Counts, Uncategorized View and Filter Tools)
 
-> Follows the previous release. This 2026.12.42 maintenance patch for Lv Common is a maintenance-only version sync with no feature changes; it syncs version metadata and release documentation baselines without changing behavior, user Markdown, budget JSON, test gates or the shared kit.
+> Follows the previous release. The 2026.12.43 Wave 1 core-UX release for Lv Common shows full-library true counts and an uncategorized view in the category tree, persists category collapse state, and adds filter tools plus desktop load-more; user Markdown, budget JSON, test gates and the shared kit are unchanged.
 
-### Highlights in v2026.12.42
+### Highlights in v2026.12.43
 
-- **Maintenance sync**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.42; README, CHANGELOG and `docs/CURRENT-STATUS.md` follow the same baseline.
-- **Scope**: no user-facing feature or interaction changes; budget JSON, gate scripts and the shared kit are untouched; local build/verification results are recorded in `docs/CURRENT-STATUS.md`.
-- **Release**: v2026.12.42 published as GitHub Release (release id 496753456, published 2026-12-25T00:18:35Z; tag CI Linux `package.zip` 1500904 B / SHA-256 `c9844638e109b4cb6eb3a2066e7c8c4afd192b1688f49bb3dc52538773a92671`; local Windows snapshot 1500904 B / `44798788…` same size, different digest; `package.zip.sha256` 78 B asset digest `a66c8f2f…`, `release-provenance.json` 10577 B / `7c4e5275…`).
+- **Category tree & uncategorized**: category counts now reflect the whole library, with an uncategorized view and persisted collapse state; search/filter counts stay consistent.
+- **Filter tools & load-more**: the list gains filter tools and desktop load-more; `src/model/search.ts` / `search-coordinator` keep existing search boundaries.
+- **Regression tests**: new `tests/12343-wave1-common.test.cjs` covers whole-library counts, uncategorized view, collapse persistence, filter tools and desktop load-more.
+- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.43; README, CHANGELOG and `docs/CURRENT-STATUS.md` follow; `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm check:package`, `pnpm check:budget` and `pnpm check:changelog` pass; budget JSON and shared kit untouched.
+
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.42 (2026-12-25)**: maintenance patch (8-repo unified): maintenance version sync only, no feature changes; version metadata and release-doc baseline synced.
 - **v2026.12.41 (2026-12-25)**: Wave1 budget slimming: lazy `initial-doc.js` chunk for the initial library document template; main entry raw 708,021→700,728 B / gzip 219,264→215,961 B.
 - **v2026.12.40 (2026-12-24)**: UI detail polish P1: 30-day usage heatmap single roving tab stop, multi-source sync dialog card rows at ≤640px with 44px/16px search, denser desktop floating window and ≥44px mobile/coarse touch targets, `transition: all`/100dvh cleanup; constants/test literals synced, budget JSON and shared kit unchanged.
 - **v2026.12.39 (2026-12-24)**: English main paths completed (menus/settings/capture/empty states with key parity), local-first search with parallel external merge, and filter-aware sidebar badges with "match N / total M" counts; constants/test literals synced, budget JSON and shared kit unchanged.
