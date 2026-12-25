@@ -36,6 +36,7 @@
 - **筛选工具与加载更多**：列表增加筛选工具与桌面加载更多；`src/model/search.ts` / `search-coordinator` 保持既有搜索边界。
 - **回归测试**：新增 `tests/12343-wave1-common.test.cjs` 覆盖全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.43；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径；`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 通过；预算 JSON 与共享 kit 不改。
+- **发行**：v2026.12.43 已发布 GitHub Release（release id 496884697，published 2026-12-25T03:24:09Z，tag CI Linux 实测 `package.zip` 1508465 B / SHA-256 `792bef3eab33a61a1c676bd7218c6b27b5b47ba7506c6f73878f9d7fd4c20438`；本地 Windows 快照 1508465 B / `c1bf53d7…` 散列不同，以 Release 为准；`package.zip.sha256` 78 B asset digest `fb942066…`、`release-provenance.json` 10850 B / `0f819e17…`）。
 
 
 <details>

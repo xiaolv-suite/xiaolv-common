@@ -35,6 +35,7 @@
 - **Filter tools & load-more**: the list gains filter tools and desktop load-more; `src/model/search.ts` / `search-coordinator` keep existing search boundaries.
 - **Regression tests**: new `tests/12343-wave1-common.test.cjs` covers whole-library counts, uncategorized view, collapse persistence, filter tools and desktop load-more.
 - **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.43; README, CHANGELOG and `docs/CURRENT-STATUS.md` follow; `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm check:package`, `pnpm check:budget` and `pnpm check:changelog` pass; budget JSON and shared kit untouched.
+- **Release**: v2026.12.43 published as GitHub Release (release id 496884697, published 2026-12-25T03:24:09Z; tag CI Linux `package.zip` 1508465 B / SHA-256 `792bef3eab33a61a1c676bd7218c6b27b5b47ba7506c6f73878f9d7fd4c20438`; local Windows snapshot 1508465 B / `c1bf53d7…` differs; Release artifact is authoritative; `package.zip.sha256` 78 B asset digest `fb942066…`, `release-provenance.json` 10850 B / `0f819e17…`).
 
 
 <details>
