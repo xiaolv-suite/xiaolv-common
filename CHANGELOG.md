@@ -10,6 +10,7 @@
 - **版本同步**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量升至 2026.12.42；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径。
 - **范围边界**：无用户功能与交互改动；不改预算 JSON、门禁脚本与共享 kit。
 - **文档与验证**：`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 通过；README 仅最新 v2026.12.42 直显、v2026.12.41 移入唯一历史折叠区，中英对齐。
+- **发行**：v2026.12.42（GitHub Release id `496753456`，published 2026-12-25T00:18:35Z）Linux CI `package.zip` **1500904 B** / SHA-256 `c9844638e109b4cb6eb3a2066e7c8c4afd192b1688f49bb3dc52538773a92671`；本地 Windows 快照 1500904 B / `44798788…`（字节一致、散列不同，以 Release 资产为准）；`package.zip.sha256` 78 B asset digest `a66c8f2f…`、`release-provenance.json` 10577 B / asset digest `7c4e5275…`。
 
 ## [2026.12.41] — 2026-12-25
 

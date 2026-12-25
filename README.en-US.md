@@ -33,6 +33,7 @@
 
 - **Maintenance sync**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.42; README, CHANGELOG and `docs/CURRENT-STATUS.md` follow the same baseline.
 - **Scope**: no user-facing feature or interaction changes; budget JSON, gate scripts and the shared kit are untouched; local build/verification results are recorded in `docs/CURRENT-STATUS.md`.
+- **Release**: v2026.12.42 published as GitHub Release (release id 496753456, published 2026-12-25T00:18:35Z; tag CI Linux `package.zip` 1500904 B / SHA-256 `c9844638e109b4cb6eb3a2066e7c8c4afd192b1688f49bb3dc52538773a92671`; local Windows snapshot 1500904 B / `44798788…` same size, different digest; `package.zip.sha256` 78 B asset digest `a66c8f2f…`, `release-provenance.json` 10577 B / `7c4e5275…`).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>

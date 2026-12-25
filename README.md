@@ -34,6 +34,7 @@
 
 - **维护性同步**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.42；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径。
 - **范围边界**：无用户功能与交互改动；不改预算 JSON、门禁脚本与共享 kit；本地构建与验证结果见 `docs/CURRENT-STATUS.md`。
+- **发行**：v2026.12.42 已发布 GitHub Release（release id 496753456，published 2026-12-25T00:18:35Z，tag CI Linux 实测 `package.zip` 1500904 B / SHA-256 `c9844638e109b4cb6eb3a2066e7c8c4afd192b1688f49bb3dc52538773a92671`；本地 Windows 快照 1500904 B / `44798788…` 散列不同，以 Release 为准；`package.zip.sha256` 78 B asset digest `a66c8f2f…`、`release-provenance.json` 10577 B / `7c4e5275…`）。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
