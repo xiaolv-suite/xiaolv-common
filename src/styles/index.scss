@@ -9,8 +9,7 @@
 
 // R187：R54 视觉变量和公共组件见 tokens-r187.scss；此文件保留各表面的布局和交互状态。
 // 所有规则限定插件根/已标记弹窗，不改变思源全局主题。
-.xlc-dialog,
-.xlc-form,
+// .xlc-dialog / .xlc-form 的后代 box-sizing 由文末 _sovereign 重置以同值覆盖，这里仅保留 .xlc-varform。
 .xlc-varform {
   *,
   *::before,
@@ -191,7 +190,6 @@
   position: relative;
   display: flex;
   flex-direction: column;
-  box-sizing: border-box;
   height: 100%;
   gap: var(--xlc-space-3);
   padding: var(--xlc-space-0-5);
@@ -256,7 +254,7 @@
 
       &:focus-within {
         border-color: var(--b3-theme-primary);
-        box-shadow: 0 0 0 2px var(--xlc-lavender, rgba(94, 89, 203, 0.15));
+        box-shadow: 0 0 0 2px var(--xlc-lavender, rgba(91, 106, 208, 0.15));
       }
     }
 
@@ -811,8 +809,8 @@
 
       &--active {
         opacity: 1 !important;
-        background-color: var(--lv-brand-soft) !important;
-        border-color: var(--lv-brand) !important;
+        background-color: var(--xlc-lavender) !important;
+        border-color: var(--xlc-accent) !important;
         box-shadow: var(--xlc-shadow-sm);
         transform: rotate(-15deg);
       }
@@ -2018,7 +2016,7 @@
         cursor: pointer;
 
         &:hover {
-          background-color: var(--xlc-lavender, rgba(94, 89, 203, 0.1));
+          background-color: var(--xlc-lavender, rgba(91, 106, 208, 0.1));
         }
       }
     }
@@ -2069,7 +2067,7 @@
       }
 
       &--active {
-        background-color: var(--xlc-lavender, rgba(94, 89, 203, 0.12)) !important;
+        background-color: var(--xlc-lavender, rgba(91, 106, 208, 0.12)) !important;
         color: var(--xlc-accent-text, var(--b3-theme-primary)) !important;
         font-weight: var(--xlc-weight-semibold, 600);
       }
@@ -2133,7 +2131,7 @@
                     color var(--xlc-dur-fast) var(--xlc-ease);
 
         &:hover {
-          background-color: var(--xlc-lavender, rgba(94, 89, 203, 0.12));
+          background-color: var(--xlc-lavender, rgba(91, 106, 208, 0.12));
           color: var(--xlc-accent-text, var(--b3-theme-primary));
         }
 
@@ -4370,9 +4368,9 @@
         @include xlc-transition-card;
 
         &:hover {
-          border-color: var(--lv-brand);
-          background-color: var(--lv-brand-soft);
-          color: var(--lv-brand);
+          border-color: var(--xlc-accent);
+          background-color: var(--xlc-lavender);
+          color: var(--xlc-accent-text);
           transform: scale(1.02);
         }
 
@@ -5239,9 +5237,9 @@
 }
 
 // 迷你模式与固定窗口背景无模态穿透协同（CAND-021 / TODO-FEAT-019）
-.b3-dialog.xlc-dialog-mask--passthrough,
-.b3-dialog.xlc-dialog--mini,
-.b3-dialog.xlc-dialog--pinned,
+// .b3-dialog.xlc-dialog-mask--passthrough / --mini / --pinned 的直系与 scrim 透明度由文末
+// _sovereign「非模态零遮罩穿透硬覆盖」以同选择器同值（!important）覆盖，这里仅保留裸
+// .xlc-dialog-mask--passthrough 与四个入口共用的容器投影/边框。
 .xlc-dialog-mask--passthrough {
   pointer-events: none !important;
   background: transparent !important;
@@ -5256,7 +5254,12 @@
     backdrop-filter: none !important;
     -webkit-backdrop-filter: none !important;
   }
+}
 
+.b3-dialog.xlc-dialog-mask--passthrough,
+.b3-dialog.xlc-dialog--mini,
+.b3-dialog.xlc-dialog--pinned,
+.xlc-dialog-mask--passthrough {
   .b3-dialog__container {
     pointer-events: auto !important;
     box-shadow: 0 16px 48px rgba(15, 23, 42, 0.22), 0 4px 14px rgba(15, 23, 42, 0.1) !important;
@@ -7191,8 +7194,6 @@
   justify-content: center;
   padding: var(--xlc-space-4);
   background-color: rgba(18, 17, 28, 0.45);
-  backdrop-filter: blur(4px);
-  -webkit-backdrop-filter: blur(4px);
 
   .xlc-quicklook-card {
     display: flex;
@@ -8536,7 +8537,7 @@
     width: 22px;
     height: 22px;
     border-radius: var(--xlc-radius-sm);
-    background: var(--lv-brand);
+    background: var(--xlc-accent);
     color: var(--xlc-accent-contrast);
     display: inline-flex;
     align-items: center;
@@ -8544,10 +8545,14 @@
     vertical-align: middle;
     flex-shrink: 0;
 
+    // 标题栏统一仅挂 #iconXlcCommon（ICONS 全量线性 symbol，无实心 fill 图标）；
+    // 强制线性描边避免宿主主题 fill/stroke 规则污染。
     svg {
       width: 14px;
       height: 14px;
       display: block;
+      fill: none !important;
+      stroke: currentColor !important;
     }
   }
 
@@ -8561,9 +8566,9 @@
     font-size: 12px;
     padding: 1px 6px;
     border-radius: var(--xlc-radius-pill, 9999px);
-    background-color: var(--lv-brand-soft);
-    color: var(--lv-brand);
-    border: 1px solid var(--lv-brand);
+    background-color: var(--xlc-lavender);
+    color: var(--xlc-accent-text);
+    border: 1px solid var(--xlc-accent);
     font-weight: var(--xlc-weight-semibold);
     font-variant-numeric: tabular-nums;
     letter-spacing: -0.01em;
@@ -8677,7 +8682,6 @@
   flex-direction: column;
   height: 100%;
   width: 100%;
-  box-sizing: border-box;
   background: var(--xlc-canvas);
   color: var(--xlc-ink);
   font-family: var(--xlc-font-family);
@@ -8959,7 +8963,6 @@
       gap: 2px;
       padding-left: 6px;
       background: color-mix(in srgb, var(--xlc-surface) 92%, transparent);
-      backdrop-filter: blur(4px);
       border-radius: var(--xlc-radius-sm);
       opacity: 0;
       pointer-events: none;
@@ -8992,7 +8995,6 @@
         flex-wrap: wrap;
         padding-left: 0;
         background: transparent;
-        backdrop-filter: none;
         border-radius: 0;
         opacity: 0.95;
         pointer-events: auto;

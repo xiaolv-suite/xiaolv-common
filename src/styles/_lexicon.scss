@@ -11,8 +11,8 @@
   --lx-muted: var(--xlc-muted, var(--b3-theme-on-surface, #6b697e));
   --lx-line: var(--xlc-line, var(--b3-border-color, rgba(44, 43, 62, 0.1)));
   --lx-line-strong: var(--xlc-line-strong, var(--b3-border-color, rgba(44, 43, 62, 0.16)));
-  --lx-accent: var(--xlc-accent, var(--b3-theme-primary, #5e59cb));
-  --lx-accent-text: var(--xlc-accent-text, var(--b3-theme-primary, #504abd));
+  --lx-accent: var(--xlc-accent, var(--b3-theme-primary, #5B6AD0));
+  --lx-accent-text: var(--xlc-accent-text, var(--b3-theme-primary, #4756BC));
   --lx-accent-contrast: var(--xlc-accent-contrast, var(--b3-theme-on-primary, #fff));
   --lx-accent-soft: var(--xlc-lavender, color-mix(in srgb, var(--lx-accent) 12%, transparent));
   --lx-success: var(--xlc-success, var(--b3-theme-primary, #059669));

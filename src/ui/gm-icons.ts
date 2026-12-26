@@ -1,4 +1,4 @@
-// 石墨清雾（风格 A）单色细线 SVG 图标辅助模块（stroke-width: 1.65，无彩色方块与玩具 Emoji）
+// 石墨清雾（风格 A）单色细线 SVG 图标辅助模块（stroke-width: 1.7，对齐 icons.ts 线性规格，无彩色方块与玩具 Emoji）
 import type {ItemType} from "../model/item";
 
 export type GmIconKind =
@@ -101,7 +101,7 @@ export function createGmSvg(kind: GmIconKind, className = "xlc-gm-svg"): HTMLEle
         svg.setAttribute("viewBox", "0 0 24 24");
         svg.setAttribute("fill", "none");
         svg.setAttribute("stroke", "currentColor");
-        svg.setAttribute("stroke-width", "1.65");
+        svg.setAttribute("stroke-width", "1.7");
         svg.setAttribute("stroke-linecap", "round");
         svg.setAttribute("stroke-linejoin", "round");
         svg.setAttribute("aria-hidden", "true");
@@ -136,7 +136,7 @@ export function createGmSvg(kind: GmIconKind, className = "xlc-gm-svg"): HTMLEle
         mk("circle", {cx: "7", cy: "7", r: "1.3", fill: "currentColor", stroke: "none"});
     }
 
-    for (const d of SVG_PATHS[kind] || []) {
+    for (const d of SVG_PATHS[kind]) {
         mk("path", {d});
     }
     return svg;
