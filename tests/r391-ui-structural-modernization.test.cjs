@@ -40,8 +40,8 @@ test("UI 结构升级 · 就地快编弹窗外壳分层与动作区 (xlc-quick-e
     assert.match(indexScss, /\.xlc-quick-edit-actions\s*\{[\s\S]*?justify-content:\s*flex-end;/);
 });
 
-test("UI 结构升级 · 极速大卡片预览浮层 (xlc-quicklook) 外壳分层与背景模糊规范验证", () => {
-    assert.match(indexScss, /\.xlc-quicklook\s*\{[\s\S]*?backdrop-filter:\s*blur\(4px\);/);
+test("UI 结构升级 · 极速大卡片预览浮层 (xlc-quicklook) 外壳分层与低透明 scrim 规范验证", () => {
+    assert.match(indexScss, /\.xlc-quicklook\s*\{[\s\S]*?background-color:\s*rgba\(18,\s*17,\s*28,\s*0\.45\);/);
     assert.match(indexScss, /\.xlc-quicklook-card\s*\{[\s\S]*?background-color:\s*var\(--xlc-surface\);/);
     assert.match(indexScss, /\.xlc-quicklook-card\s*\{[\s\S]*?border-radius:\s*var\(--xlc-radius-2xl\);/);
     assert.match(indexScss, /\.xlc-quicklook-card\s*\{[\s\S]*?box-shadow:\s*var\(--xlc-shadow-float\);/);
