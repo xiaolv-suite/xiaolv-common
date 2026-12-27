@@ -80,7 +80,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
 
   // ② 两色分工
   --xlc-accent: #8492EA;
-  --xlc-accent-text: #9AA6F0;
+  --xlc-accent-text: #A6B1F4;
   --xlc-accent-contrast: #161522;
   --xlc-data-accent: #34d399; // 数据语义高亮 (青绿薄荷)
   --xlc-data-soft: #1a2e24;
@@ -266,7 +266,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --b3-theme-on-background: var(--xlc-ink);
   --b3-theme-on-surface: var(--xlc-muted);
   --b3-theme-on-surface-light: var(--xlc-muted);
-  --b3-theme-primary: var(--xlc-accent);
+  --b3-theme-primary: var(--xlc-accent-text);
   --b3-theme-on-primary: var(--xlc-accent-contrast);
   --b3-theme-primary-light: var(--xlc-line);
   --b3-theme-primary-lightest: color-mix(in srgb, var(--xlc-accent) 5%, transparent);
