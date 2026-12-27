@@ -11700,15 +11700,32 @@
     border: 0;
     background: transparent;
     width: 100%;
+    height: auto;
     padding: 10px 13px;
     display: flex;
     align-items: center;
     justify-content: space-between;
     gap: 8px;
     font-size: 12.5px;
+    line-height: 1.4;
     font-weight: 500;
     color: var(--xlc-ink-2);
     cursor: pointer;
+
+    > span:first-child {
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
+
+    .xlc-gm-fold-arrow {
+      flex: 0 0 auto;
+      white-space: nowrap;
+      line-height: 1.4;
+    }
 
     &:hover {
       background: var(--xlc-hover);
@@ -12248,6 +12265,10 @@
       padding: 0 10px !important;
       font-size: 12px !important;
     }
+  }
+
+  .b3-dialog__container.xlc-capture-host .xlc-capture.xlc-gm-surface {
+    gap: 10px;
   }
 
   .xlc-capture.xlc-gm-surface {
