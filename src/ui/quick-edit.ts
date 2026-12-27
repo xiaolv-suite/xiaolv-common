@@ -338,7 +338,14 @@ export function openQuickEditDialog(
     if (body) {
         body.appendChild(container);
     }
-    setTimeout(() => textarea.focus(), 50);
+    setTimeout(() => {
+        if (closed) return;
+        if (isMobileModal) {
+            (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancelBtn).focus();
+        } else {
+            textarea.focus();
+        }
+    }, 50);
 
     return dialog;
 }

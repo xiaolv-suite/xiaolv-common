@@ -857,13 +857,14 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             return;
         }
     });
+    const mobileInitialFocus = isMobileModal ? fieldsWrap : null;
     focusTrap = createFocusTrap(dialog.element, {
-        initialFocus: inputs[0] ?? root,
+        initialFocus: isMobileModal ? mobileInitialFocus : (inputs[0] ?? root),
         restoreFocus: true,
         fallbackToContainer: true,
     });
     focusTrap.activate();
-    inputs[0]?.focus();
+    if (!isMobileModal) inputs[0]?.focus();
 }
 
 /** 变量快捷插入条（F1 创作侧，原型屏 3）：点选在目标 textarea 光标处插入变量语法。捕获与编辑弹窗共用。 */

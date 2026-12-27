@@ -690,6 +690,8 @@
   "discoveryReceiptAlready": "已在常用库中：%s",
   "discoveryReceiptFailed": "收录失败：%s",
   "discoveryReceiptBatch": "批量收录完成：新增 %s，跳过 %s，失败 %s",
+  "discoveryReceiptExpand": "展开回执",
+  "discoveryReceiptCollapse": "收起回执",
   "discoverySessionExpired": "发现会话已失效，候选正文已释放，请重新扫描。",
   "discoveryScanFailed": "扫描失败：%s",
   "discoveryUnknown": "未知错误",

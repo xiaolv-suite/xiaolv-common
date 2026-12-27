@@ -1397,7 +1397,8 @@ export class DiscoveryDialog implements DiscoveryDialogController {
 
     private showRetryReceipt(message = this.tx("discoverySessionExpired")): void {
         if (!this.receipt || !this.scanButton) return;
-        this.receipt.style.display = "block";
+        this.receipt.style.display = "";
+        this.receipt.classList.remove("is-expanded", "has-toggle");
         this.receipt.textContent = "";
         const text = document.createElement("span");
         text.textContent = message;
@@ -1799,8 +1800,13 @@ export class DiscoveryDialog implements DiscoveryDialogController {
             this.setReceipt(this.tx("discoverySaveViewDone", name));
             dialog.destroy();
         });
+        const isMobileSaveView = isMobileDialogViewport();
         requestAnimationFrame(() => {
             if (settled || this.closed || this.saveViewDialog !== dialog) return;
+            if (isMobileSaveView) {
+                (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancel).focus();
+                return;
+            }
             input.focus();
             input.select();
         });
@@ -2181,12 +2187,32 @@ export class DiscoveryDialog implements DiscoveryDialogController {
 
     private setReceipt(message: string, error = false, undoBatchIds: string[] = [], titleKey = "discoveryReceiptTitle"): void {
         if (!this.receipt) return;
-        this.receipt.style.display = message ? "block" : "none";
+        this.receipt.style.display = message ? "" : "none";
+        this.receipt.classList.remove("is-expanded", "has-toggle");
         this.receipt.textContent = "";
         if (!message) return;
         const title = document.createElement("strong");
         title.textContent = this.tx(titleKey);
         this.receipt.appendChild(title);
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "xlc-discovery-receipt-toggle";
+        toggle.dataset.xlcDiscoveryAction = "toggle-receipt";
+        const syncToggle = (): void => {
+            const expanded = this.receipt?.classList.contains("is-expanded") === true;
+            const label = this.tx(expanded ? "discoveryReceiptCollapse" : "discoveryReceiptExpand");
+            toggle.textContent = label;
+            toggle.setAttribute("aria-label", label);
+            toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+        };
+        toggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            this.receipt?.classList.toggle("is-expanded");
+            syncToggle();
+        });
+        syncToggle();
+        this.receipt.classList.add("has-toggle");
+        this.receipt.appendChild(toggle);
         const body = document.createElement("div");
         body.className = error ? "xlc-status--error" : "";
         body.textContent = message;

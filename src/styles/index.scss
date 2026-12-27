@@ -8029,6 +8029,10 @@
     margin-top: var(--xlc-space-2);
   }
 
+  .xlc-discovery-receipt-toggle {
+    display: none;
+  }
+
   .xlc-discovery-empty {
     display: flex;
     min-height: 100%;
@@ -8154,6 +8158,85 @@
       justify-content: center;
       padding-right: var(--xlc-space-2);
       padding-left: var(--xlc-space-2);
+    }
+    // 移动端回执默认单行紧凑，点「展开回执」查看完整明细与撤销/强制收录按钮。
+    .xlc-discovery-receipt {
+      display: flex;
+      align-items: center;
+      gap: var(--xlc-space-1);
+      max-height: 36px;
+      padding: var(--xlc-space-1) var(--xlc-space-2);
+      overflow: hidden;
+      white-space: nowrap;
+      text-overflow: ellipsis;
+      line-height: 1.5;
+    }
+    .xlc-discovery-receipt > strong {
+      display: inline;
+      order: 1;
+      flex: 0 0 auto;
+      margin-bottom: 0;
+      white-space: nowrap;
+    }
+    .xlc-discovery-receipt > div {
+      display: inline;
+      order: 2;
+      flex: 1 1 auto;
+      min-width: 0;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .xlc-discovery-receipt > .b3-button {
+      display: none;
+      order: 4;
+      margin-top: 0;
+    }
+    .xlc-discovery-receipt > .xlc-discovery-receipt-toggle {
+      display: inline-flex;
+      order: 3;
+      flex: 0 0 auto;
+      align-items: center;
+      justify-content: center;
+      min-height: 28px;
+      margin-left: auto;
+      padding: 0 var(--xlc-space-1);
+      border: 0;
+      border-radius: var(--xlc-radius-sm);
+      background: var(--xlc-canvas);
+      color: var(--xlc-accent-text);
+      font: inherit;
+      font-size: var(--xlc-font-xs);
+      white-space: nowrap;
+      cursor: pointer;
+    }
+    .xlc-discovery-receipt.is-expanded {
+      display: block;
+      max-height: 110px;
+      padding: var(--xlc-space-2) var(--xlc-space-3);
+      overflow: auto;
+      white-space: pre-wrap;
+      text-overflow: clip;
+    }
+    .xlc-discovery-receipt.is-expanded > strong {
+      display: inline;
+      margin-right: var(--xlc-space-1);
+    }
+    .xlc-discovery-receipt.is-expanded > .xlc-discovery-receipt-toggle {
+      float: right;
+      margin: 0 0 0 var(--xlc-space-1);
+    }
+    .xlc-discovery-receipt.is-expanded > div {
+      display: block;
+      clear: both;
+      overflow: visible;
+      white-space: pre-wrap;
+      text-overflow: clip;
+      overflow-wrap: anywhere;
+    }
+    .xlc-discovery-receipt.is-expanded > .b3-button {
+      display: inline-flex;
+      margin-top: var(--xlc-space-2);
     }
   }
 }

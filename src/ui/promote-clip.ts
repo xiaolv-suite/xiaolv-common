@@ -271,9 +271,13 @@ export function openPromoteClipDialog(options: PromoteClipDialogOptions): Dialog
         }
     });
 
-    // 自动聚焦简码输入框
+    // 桌面自动聚焦简码输入框；移动端聚焦取消/关闭按钮，避免自动弹出软键盘
     setTimeout(() => {
-        scInput.focus();
+        if (isMobileModal) {
+            (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancelBtn).focus();
+        } else {
+            scInput.focus();
+        }
     }, 60);
 
     return dialog;

@@ -350,16 +350,21 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
         options.onConfirm(val);
     });
     body.appendChild(form);
+    const mobileInitialFocus = isMobile
+        ? (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancelBtn)
+        : null;
     focusTrap = createFocusTrap(dialog.element, {
-        initialFocus: input,
+        initialFocus: isMobile ? mobileInitialFocus : input,
         restoreFocus: true,
         fallbackToContainer: true,
     });
     focusTrap.activate();
-    setTimeout(() => {
-        input.focus();
-        if (typeof input.select === "function") input.select();
-    }, 0);
+    if (!isMobile) {
+        setTimeout(() => {
+            input.focus();
+            if (typeof input.select === "function") input.select();
+        }, 0);
+    }
     return dialog;
 }
 

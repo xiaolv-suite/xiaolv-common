@@ -849,7 +849,7 @@
 .xlc-lexicon-inline-toast {
   position: absolute;
   left: 50%;
-  bottom: 14px;
+  bottom: max(14px, calc(10px + env(safe-area-inset-bottom, 0px)));
   max-width: calc(100% - 24px);
   padding: 6px 10px;
   border-radius: 6px;
@@ -858,6 +858,9 @@
   font-size: 12px;
   line-height: 1.5;
   text-align: center;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
   opacity: 0;
   transform: translate(-50%, 6px);
   pointer-events: none;
