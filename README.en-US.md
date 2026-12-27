@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.43** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.48** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,22 +25,21 @@
 
 ---
 
-## 🚀 What's New in v2026.12.43 (Wave 1 Core UX: Full-Library Category Counts, Uncategorized View and Filter Tools)
+## 🚀 What's New in v2026.12.48 (UI Modernization Pilot, T0 Real-Shot Fixes & Shared lv-kit T0 Sync)
 
-> Follows the previous release. The 2026.12.43 Wave 1 core-UX release for Lv Common shows full-library true counts and an uncategorized view in the category tree, persists category collapse state, and adds filter tools plus desktop load-more; user Markdown, budget JSON, test gates and the shared kit are unchanged.
+> Follows the previous release. The v2026.12.48 unified release for Lv Common completes the scoped UI modernization pilot (equivalent cascade cleanup, single action primary color, linear icon protection and heavy-blur reduction), ships T0 real-shot fixes (mobile clipboard notice no longer squeezed, legacy surface contrast close-out), and syncs lv-kit T0 (real-time `getDoc()` slimming for document plus the kernel MCP wrapper); user Markdown, budget JSON and test gates are unchanged.
 
-### Highlights in v2026.12.43
+### Highlights in v2026.12.48
 
-- **Category tree & uncategorized**: category counts now reflect the whole library, with an uncategorized view and persisted collapse state; search/filter counts stay consistent.
-- **Filter tools & load-more**: the list gains filter tools and desktop load-more; `src/model/search.ts` / `search-coordinator` keep existing search boundaries.
-- **Regression tests**: new `tests/12343-wave1-common.test.cjs` covers whole-library counts, uncategorized view, collapse persistence, filter tools and desktop load-more.
-- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.43; README, CHANGELOG and `docs/CURRENT-STATUS.md` follow; `pnpm check`, full `pnpm test`, `pnpm build`, `pnpm check:package`, `pnpm check:budget` and `pnpm check:changelog` pass; budget JSON and shared kit untouched.
-- **Release**: v2026.12.43 published as GitHub Release (release id 496884697, published 2026-12-25T03:24:09Z; tag CI Linux `package.zip` 1508465 B / SHA-256 `792bef3eab33a61a1c676bd7218c6b27b5b47ba7506c6f73878f9d7fd4c20438`; local Windows snapshot 1508465 B / `c1bf53d7…` differs; Release artifact is authoritative; `package.zip.sha256` 78 B asset digest `fb942066…`, `release-provenance.json` 10850 B / `0f819e17…`).
-
+- **UI modernization P0/P1**: removed equivalent duplicate cascade rules and unified the action primary color; added linear icon protection and reduced heavy blur while keeping shell glass and reduced-motion.
+- **T0 real-shot fixes**: the mobile clipboard notice no longer squeezes across two lines, and legacy surface contrast is closed out.
+- **Shared lv-kit T0**: synced the slimmed real-time `getDoc()` `lv-notice-kit.ts` projection and the new `lv-kernel-mcp.ts` wrapper (30 generated lock entries, `sourceCommit` stays `2397956b…`).
+- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.48; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON untouched.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.43 (2026-12-25)**: Wave 1 core UX for Lv Common: full-library true counts and uncategorized view in the category tree with persisted collapse, filter tools (search/favorites/recent) and desktop load-more; constants and test literals synced, budget JSON and shared kit untouched.
 - **v2026.12.42 (2026-12-25)**: maintenance patch (8-repo unified): maintenance version sync only, no feature changes; version metadata and release-doc baseline synced.
 - **v2026.12.41 (2026-12-25)**: Wave1 budget slimming: lazy `initial-doc.js` chunk for the initial library document template; main entry raw 708,021→700,728 B / gzip 219,264→215,961 B.
 - **v2026.12.40 (2026-12-24)**: UI detail polish P1: 30-day usage heatmap single roving tab stop, multi-source sync dialog card rows at ≤640px with 44px/16px search, denser desktop floating window and ≥44px mobile/coarse touch targets, `transition: all`/100dvh cleanup; constants/test literals synced, budget JSON and shared kit unchanged.

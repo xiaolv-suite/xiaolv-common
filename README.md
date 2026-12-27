@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.43** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.48** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,22 +26,21 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.43 · 第一波核心流程打磨：分类树真计数、未分类视图与筛选工具）
+## 🚀 本次更新要点（v2026.12.48 · UI 现代化试点与 T0 实拍小修、共享 lv-kit T0 同步）
 
-> 承接上一版。本版为 2026.12.43 第一波核心流程打磨之常用仓：分类树显示全库真计数与未分类视图，分类折叠状态持久化，新增筛选工具与桌面加载更多；不改用户 Markdown、预算 JSON、测试门禁与共享 kit。
+> 承接上一版。本版为 v2026.12.48 统一发版之常用仓：完成 UI 现代化缩范围试点（级联等价去重、单一操作主色、图标线性防护与重模糊收敛）与 T0 实拍小修（移动端剪贴板提示不再挤压、旧表面对比度收口），并同步 lv-kit T0（document 实时 getDoc 瘦身与内核 MCP 封装）；不改用户 Markdown、预算 JSON 与测试门禁。
 
-### 2026.12.43 本版要点
+### 2026.12.48 本版要点
 
-- **分类树与未分类**：分类树计数改全库真实计数，新增未分类视图与分类折叠状态持久化；搜索/筛选结果与计数口径一致。
-- **筛选工具与加载更多**：列表增加筛选工具与桌面加载更多；`src/model/search.ts` / `search-coordinator` 保持既有搜索边界。
-- **回归测试**：新增 `tests/12343-wave1-common.test.cjs` 覆盖全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多。
-- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.43；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径；`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 通过；预算 JSON 与共享 kit 不改。
-- **发行**：v2026.12.43 已发布 GitHub Release（release id 496884697，published 2026-12-25T03:24:09Z，tag CI Linux 实测 `package.zip` 1508465 B / SHA-256 `792bef3eab33a61a1c676bd7218c6b27b5b47ba7506c6f73878f9d7fd4c20438`；本地 Windows 快照 1508465 B / `c1bf53d7…` 散列不同，以 Release 为准；`package.zip.sha256` 78 B asset digest `fb942066…`、`release-provenance.json` 10850 B / `0f819e17…`）。
-
+- **UI 现代化 P0/P1**：清理等价重复级联与统一操作主色；图标线性防护与重模糊收敛，保留外壳玻璃与 reduced-motion。
+- **T0 实拍小修**：移动端剪贴板提示两行不再挤压，旧表面对比度收口。
+- **共享 lv-kit T0**：同步 `lv-notice-kit.ts` 实时 `getDoc()` 瘦身投影与新增 `lv-kernel-mcp.ts` 封装（lock 30 项，sourceCommit 保持 `2397956b…`）。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.48；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 未改。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.43（2026-12-25）**：第一波核心流程打磨之常用仓：分类树全库真计数、未分类视图与折叠持久化，筛选工具（搜索/收藏/最近）与桌面加载更多；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
 - **v2026.12.42（2026-12-25）**：维护补丁（8 仓统一）：维护性版本同步，无功能改动；同步版本号与发布文档基线，不改行为、预算 JSON、测试门禁与共享 kit。
 - **v2026.12.41（2026-12-25）**：Wave1 预算瘦身：初始库文档模板懒加载分包 `initial-doc.js`，主入口 raw 708,021→700,728 B / gzip 219,264→215,961 B。
 - **v2026.12.40（2026-12-24）**：全插件 UI 细节优化专项·常用 P1：近 30 天热力格单停靠点 roving 键盘、多源同步比对弹窗 ≤640px 卡片行与搜索框 44px/16px、置顶悬浮窗桌面密度收紧与移动/粗指针触控 ≥44px、`transition: all`/100dvh 收尾；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
