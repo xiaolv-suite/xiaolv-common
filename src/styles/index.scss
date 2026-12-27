@@ -8202,15 +8202,15 @@
     .xlc-discovery-receipt.has-toggle > .xlc-discovery-receipt-toggle {
       display: inline-flex;
       order: 3;
-      flex: 0 0 44px;
+      flex: 0 0 auto;
       align-items: center;
       justify-content: center;
-      width: 44px;
+      width: auto;
       min-width: 44px;
       height: 44px;
       min-height: 44px;
       margin-left: auto;
-      padding: 0 var(--xlc-space-1);
+      padding: 0 var(--xlc-space-2);
       border: 0;
       border-radius: var(--xlc-radius-sm);
       background: var(--xlc-canvas);

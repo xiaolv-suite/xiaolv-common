@@ -257,6 +257,7 @@ test("M-Common P2 发现回执：移动单行紧凑可展开/收起（44×44 热
                 toggleDisplay: getComputedStyle(toggle).display,
                 toggleText: toggle.textContent,
                 toggleRect: {left: tr.left, right: tr.right, top: tr.top, bottom: tr.bottom, width: tr.width, height: tr.height},
+                toggleScrollWidth: toggle.scrollWidth,
                 receiptRect: {left: rr.left, right: rr.right, top: rr.top, bottom: rr.bottom},
                 undoDisplay: getComputedStyle(undo).display,
                 bodyWhiteSpace: getComputedStyle(body).whiteSpace,
@@ -278,6 +279,7 @@ test("M-Common P2 发现回执：移动单行紧凑可展开/收起（44×44 热
         assert.equal(collapsed.overflow, "visible");
         assert.ok(["flex", "inline-flex"].includes(collapsed.toggleDisplay), `collapsed toggle visible: ${JSON.stringify(collapsed)}`);
         assert.ok(collapsed.toggleRect.width >= 44 && collapsed.toggleRect.height >= 44, `toggle must be >=44x44: ${JSON.stringify(collapsed.toggleRect)}`);
+        assert.ok(collapsed.toggleRect.width >= collapsed.toggleScrollWidth - 0.5, `toggle label must fit inside its hit box: ${JSON.stringify({rect: collapsed.toggleRect, scrollWidth: collapsed.toggleScrollWidth})}`);
         assert.ok(collapsed.toggleRect.left >= collapsed.receiptRect.left - 0.5 && collapsed.toggleRect.right <= collapsed.receiptRect.right + 0.5 && collapsed.toggleRect.top >= collapsed.receiptRect.top - 0.5 && collapsed.toggleRect.bottom <= collapsed.receiptRect.bottom + 0.5, `toggle must not be clipped: ${JSON.stringify(collapsed)}`);
         assert.equal(collapsed.toggleText, "展开回执");
         assert.equal(collapsed.undoDisplay, "none");
@@ -308,7 +310,8 @@ test("M-Common P2 发现回执：移动单行紧凑可展开/收起（44×44 热
                 bodyWhiteSpace: getComputedStyle(body).whiteSpace,
                 bodyTextOverflow: getComputedStyle(body).textOverflow,
                 toggleDisplay: getComputedStyle(toggle).display,
-                toggleRect: {left: tr.left, right: tr.right, top: tr.top, bottom: tr.bottom},
+                toggleRect: {left: tr.left, right: tr.right, top: tr.top, bottom: tr.bottom, width: tr.width, height: tr.height},
+                toggleScrollWidth: toggle.scrollWidth,
                 receiptRect: {left: rr.left, right: rr.right, top: rr.top, bottom: rr.bottom},
                 docOverflow: document.documentElement.scrollWidth > window.innerWidth + 1,
             };
@@ -322,6 +325,7 @@ test("M-Common P2 发现回执：移动单行紧凑可展开/收起（44×44 热
         assert.equal(expanded.bodyWhiteSpace, "pre-wrap");
         assert.equal(expanded.bodyTextOverflow, "clip");
         assert.ok(["flex", "inline-flex"].includes(expanded.toggleDisplay), `expanded toggle visible: ${JSON.stringify(expanded)}`);
+        assert.ok(expanded.toggleRect.width >= 44 && expanded.toggleRect.height >= 44 && expanded.toggleRect.width >= expanded.toggleScrollWidth - 0.5, `expanded toggle label fit: ${JSON.stringify(expanded)}`);
         assert.ok(expanded.toggleRect.left >= expanded.receiptRect.left - 0.5 && expanded.toggleRect.right <= expanded.receiptRect.right + 0.5, JSON.stringify(expanded));
         assert.equal(expanded.docOverflow, false);
         await context.close();
@@ -512,7 +516,7 @@ window.__xlcMods = {promote, variable, discovery};`,
                     left: rr.left, right: rr.right,
                     overflow: getComputedStyle(receipt).overflow,
                     display: getComputedStyle(receipt).display,
-                    toggleW: tr.width, toggleH: tr.height,
+                    toggleW: tr.width, toggleH: tr.height, toggleScrollW: toggle.scrollWidth,
                     toggleLeft: tr.left, toggleRight: tr.right, toggleTop: tr.top, toggleBottom: tr.bottom,
                     receiptTop: rr.top, receiptBottom: rr.bottom,
                     toggleAria: toggle.getAttribute("aria-expanded"),
@@ -528,10 +532,12 @@ window.__xlcMods = {promote, variable, discovery};`,
                 };
                 toggle.click();
                 await wait(30);
+                const expandedToggleRect = toggle.getBoundingClientRect();
                 const expanded = {
                     expanded: receipt.classList.contains("is-expanded"),
                     aria: toggle.getAttribute("aria-expanded"),
                     text: toggle.textContent,
+                    toggleW: expandedToggleRect.width, toggleH: expandedToggleRect.height, toggleScrollW: toggle.scrollWidth,
                     height: receipt.getBoundingClientRect().height,
                     overflow: getComputedStyle(receipt).overflow,
                     maxHeight: getComputedStyle(receipt).maxHeight,
@@ -559,6 +565,25 @@ window.__xlcMods = {promote, variable, discovery};`,
                     undoDisabled: actionUndo?.disabled,
                 };
 
+                ctl.setReceipt("内容相同，未自动收录；如仍要收录，请明确确认。", true);
+                ctl.renderForceAction("candidate-a", "示例条目");
+                const forceReceipt = document.querySelector(".xlc-discovery-receipt");
+                const forceBtn = forceReceipt.querySelector("[data-xlc-discovery-action='force-same-content']");
+                const forceState = {
+                    expanded: forceReceipt.classList.contains("is-expanded"),
+                    text: forceReceipt.querySelector(".xlc-discovery-receipt-toggle")?.textContent || "",
+                    forceDisplay: forceBtn ? getComputedStyle(forceBtn).display : "missing",
+                };
+
+                ctl.handleFailure({ok: false, reason: "source-changed", message: "source changed"}, "candidate-a");
+                const retryPreviewReceipt = document.querySelector(".xlc-discovery-receipt");
+                const retryPreviewBtn = retryPreviewReceipt.querySelector("[data-xlc-discovery-action='retry-preview']");
+                const retryPreviewState = {
+                    expanded: retryPreviewReceipt.classList.contains("is-expanded"),
+                    text: retryPreviewReceipt.querySelector(".xlc-discovery-receipt-toggle")?.textContent || "",
+                    retryDisplay: retryPreviewBtn ? getComputedStyle(retryPreviewBtn).display : "missing",
+                };
+
                 ctl.showRetryReceipt("Add failed: the discovery session has expired and candidate content was released. Rescan the current document to continue.");
                 await wait(40);
                 const retry = document.querySelector(".xlc-discovery-receipt");
@@ -573,7 +598,7 @@ window.__xlcMods = {promote, variable, discovery};`,
                     text: retry.textContent,
                 };
                 ctl.close(true);
-                return {promoteFocus, quickClose, variableFocus, collapsed, expanded, collapsedAgain, actionState, retryInfo};
+                return {promoteFocus, quickClose, variableFocus, collapsed, expanded, collapsedAgain, actionState, forceState, retryPreviewState, retryInfo};
             } finally {
                 HTMLElement.prototype.focus = origFocus;
             }
@@ -591,6 +616,7 @@ window.__xlcMods = {promote, variable, discovery};`,
         assert.equal(result.collapsed.overflow, "visible");
         assert.equal(result.collapsed.display, "flex");
         assert.ok(result.collapsed.toggleW >= 44 && result.collapsed.toggleH >= 44, `toggle touch target: ${JSON.stringify(result.collapsed)}`);
+        assert.ok(result.collapsed.toggleW >= result.collapsed.toggleScrollW - 0.5, `toggle label must fit inside background box: ${JSON.stringify(result.collapsed)}`);
         assert.ok(result.collapsed.toggleLeft >= result.collapsed.left - 0.5 && result.collapsed.toggleRight <= result.collapsed.right + 0.5 && result.collapsed.toggleTop >= result.collapsed.receiptTop - 0.5 && result.collapsed.toggleBottom <= result.collapsed.receiptBottom + 0.5, `toggle clipped: ${JSON.stringify(result.collapsed)}`);
         assert.equal(result.collapsed.toggleAria, "false");
         assert.equal(result.collapsed.toggleText, "Expand receipt");
@@ -604,6 +630,7 @@ window.__xlcMods = {promote, variable, discovery};`,
         assert.equal(result.expanded.expanded, true);
         assert.equal(result.expanded.aria, "true");
         assert.equal(result.expanded.text, "Collapse receipt");
+        assert.ok(result.expanded.toggleW >= 44 && result.expanded.toggleH >= 44 && result.expanded.toggleW >= result.expanded.toggleScrollW - 0.5, `expanded toggle label fit: ${JSON.stringify(result.expanded)}`);
         assert.equal(result.expanded.overflow, "visible");
         assert.equal(result.expanded.maxHeight, "none");
         assert.ok(result.expanded.height > 110 && result.expanded.scrollHeight <= result.expanded.clientHeight + 1, `expanded receipt must not nest scroll: ${JSON.stringify(result.expanded)}`);
@@ -615,6 +642,12 @@ window.__xlcMods = {promote, variable, discovery};`,
         assert.equal(result.actionState.text, "Collapse receipt");
         assert.equal(result.actionState.undoDisplay, "inline-flex");
         assert.equal(result.actionState.undoDisabled, false);
+        assert.equal(result.forceState.expanded, true, "force-same-content receipt must default expanded");
+        assert.equal(result.forceState.text, "Collapse receipt");
+        assert.equal(result.forceState.forceDisplay, "inline-flex");
+        assert.equal(result.retryPreviewState.expanded, true, "retry-preview receipt must default expanded");
+        assert.equal(result.retryPreviewState.text, "Collapse receipt");
+        assert.equal(result.retryPreviewState.retryDisplay, "inline-flex");
         assert.equal(result.retryInfo.hasToggle, false);
         assert.ok(!result.retryInfo.cls.includes("has-toggle"));
         assert.ok(result.retryInfo.height > 40, `retry receipt should wrap: ${JSON.stringify(result.retryInfo)}`);
