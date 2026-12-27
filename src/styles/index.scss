@@ -505,6 +505,13 @@
       flex-shrink: 0;
     }
 
+    .xlc-history-tip {
+      margin-right: 8px;
+      opacity: 0.8;
+      flex-shrink: 0;
+      white-space: nowrap;
+    }
+
     .xlc-history-pill {
       display: inline-flex;
       align-items: center;
@@ -12088,6 +12095,21 @@
     .xlc-search .xlc-search-input { height: 44px !important; min-height: 44px !important; font-size: 16px !important; }
     .xlc-search-clear { width: 44px !important; height: 44px !important; min-width: 44px !important; min-height: 44px !important; }
     .xlc-search-history-bar { align-items: center; padding-top: 0; padding-bottom: 0; font-size: 12px; }
+    .xlc-search-history-bar.xlc-search-history-bar--clip {
+      flex-wrap: wrap !important;
+      height: auto;
+      overflow-y: visible;
+      row-gap: 2px;
+      padding: 4px 0;
+
+      .xlc-history-tip {
+        order: 9;
+        flex: 0 0 100%;
+        margin-right: 0;
+        line-height: 1.45;
+        white-space: normal;
+      }
+    }
     .xlc-history-label, .xlc-history-pill, .xlc-history-text-btn, .xlc-history-clear { font-size: 12px !important; }
     .xlc-history-pill { min-height: 44px; padding: 0 0 0 8px; }
     .xlc-history-pill .xlc-history-text-btn { min-height: 44px; min-width: 44px; justify-content: center; padding: 0 6px; }

@@ -93,6 +93,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .b3-dialog.xlc-sovereign-dialog {
+    transition: none !important;
+  }
+
   .b3-dialog.xlc-sovereign-dialog .b3-dialog__container {
     animation: none !important;
     transform: none !important;

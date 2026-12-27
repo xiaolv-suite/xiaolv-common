@@ -1439,6 +1439,7 @@ export class CommonSearchDialog {
             }
         });
         const updateHistoryBar = (): void => {
+            historyBar.classList.toggle("xlc-search-history-bar--clip", this.currentScope === "clipboard");
             const hasText = input.value.trim().length > 0;
             if (this.currentScope === "clipboard") {
                 const clips = this.deps.getClipboardHistory ? this.deps.getClipboardHistory() : [];
@@ -1453,7 +1454,7 @@ export class CommonSearchDialog {
                 historyBar.appendChild(lbl);
 
                 const tip = document.createElement("span");
-                tip.style.cssText = "font-size:12px; opacity:0.8; margin-right:8px;";
+                tip.className = "xlc-history-tip";
                 tip.textContent = this.dualT("clipboardShieldHint", "已启用高敏隐私盾（不入库/不传云）");
                 historyBar.appendChild(tip);
 
