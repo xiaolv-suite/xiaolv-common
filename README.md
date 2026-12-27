@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.50** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.51** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,21 +26,21 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.50 · X-04 分号行内简码与冒号前缀隔离、裸中文清零）
+## 🚀 本次更新要点（v2026.12.51 · 移动端弹窗/采集体验修复与共享 lv-kit 加固同步）
 
-> 承接上一版。本版为 2026.12.50 统一发版之常用仓：新增 `;` / 全角 `；` 行内简码，兼容变量表单并实现 `:` / `;` 前缀双向隔离；补齐 i18n 兜底文案、剩余 5 处裸中文清零（5→0）；不改用户 Markdown、预算 JSON 与共享 kit。
+> 承接上一版。本版为 2026.12.51 统一发版之常用仓：补齐移动/粗指针弹窗自动聚焦守卫与词库提示条底部安全区/单行省略，修复捕获弹窗移动端双倍底部安全区与折叠栏文字折行裁切；同步共享 lv-kit 加固投影（PR #10）。不改用户 Markdown、预算 JSON 与测试门禁。
 
-### 2026.12.50 本版要点
+### 2026.12.51 本版要点
 
-- **X-04 行内简码与变量表单**：`;code` 与全角 `；code` 均可触发简码展开，带变量表单时正常求值并回填。
-- **冒号/分号前缀隔离**：显式 `:` 前缀只匹配冒号简码/查询，`;` / `；` 前缀只匹配分号简码/查询，不再回退裸 token 造成串台打平。
-- **i18n 兜底文案与裸中文清零**：兜底回执改走中英文 i18n 键（缺词安全回落），剩余 5 处裸中文清零（5→0）。
-- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.50；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 未改。
-- **发行**：v2026.12.50 已发布 GitHub Release（release id 499502940，published 2026-12-27T12:00:07Z，tag CI Linux 实测 `package.zip` 1509072 B / SHA-256 `20512ce1b723d3bb5c5b9731be7b840dffe06385ba6310a189a8ff950deffa8e`；本地 Windows 快照 1509177 B / `6d83c6ab1316f393d78f78cec8df94d80c11ff7942d982340c611bd179032bf8` 字节不同、散列不同，以 Release 为准；`package.zip.sha256` 78 B asset digest `90ad49da…`、`release-provenance.json` 10850 B / `9495f553…`）。
+- **移动端弹窗与词库提示**：移动/粗指针下弹窗初始焦点不再落到输入框；词库提示条底部安全区单行省略，父容器不重复叠加安全区；回执触控目标与对比度收口。
+- **捕获弹窗走查返修**：移动底部安全区仅由外层宿主单点消费；折叠栏改为单行省略（`height: auto; line-height: 1.4`）并调整移动端间距，390×844 下完整位于粘底操作栏上方。
+- **共享 lv-kit 加固同步**：`lv-kernel-mcp.ts` / `lv-ui.ts` 与 `.lv-kit.lock.json` 同步根仓 PR #10 投影。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.51；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 未改。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.50（2026-12-27）**：X-04 分号行内简码（`;`/全角 `；`）与冒号/分号前缀双向隔离、i18n 兜底文案与裸中文清零（5→0）；同步版本号与测试字面量，预算 JSON 与共享 kit 未改。
 - **v2026.12.48（2026-12-27）**：UI 现代化试点（级联等价去重、单一操作主色、图标线性防护与重模糊收敛）与 T0 实拍小修（移动端剪贴板提示不再挤压、旧表面对比度收口），同步共享 lv-kit T0（document 实时 getDoc 瘦身与内核 MCP 封装）；不改用户 Markdown、预算 JSON 与共享 kit。
 - **v2026.12.43（2026-12-25）**：第一波核心流程打磨之常用仓：分类树全库真计数、未分类视图与折叠持久化，筛选工具（搜索/收藏/最近）与桌面加载更多；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
 - **v2026.12.42（2026-12-25）**：维护补丁（8 仓统一）：维护性版本同步，无功能改动；同步版本号与发布文档基线，不改行为、预算 JSON、测试门禁与共享 kit。

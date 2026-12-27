@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.51] — 2026-12-28
+
+### 2026.12.51 · 移动端弹窗/采集体验修复与共享 lv-kit 加固同步（常用）
+> 承接 v2026.12.50。本版为 v2026.12.51 统一发版之常用仓：补齐移动/粗指针弹窗自动聚焦守卫与词库提示条底部安全区/单行省略，修复捕获弹窗移动端双倍底部安全区与折叠栏文字折行裁切；同步共享 lv-kit 加固投影（PR #10）。不改用户 Markdown、预算 JSON 与测试门禁。
+
+- **移动端弹窗与词库提示**：移动/粗指针下弹窗初始焦点不再落到输入框；词库提示条底部安全区单行省略，父容器不重复叠加安全区；回执触控目标与对比度收口。
+- **捕获弹窗走查返修**：移动底部安全区仅由外层宿主单点消费；折叠栏改为单行省略（`height: auto; line-height: 1.4`）并调整移动端间距，390×844 下完整位于粘底操作栏上方。
+- **共享 lv-kit 加固同步**：`lv-kernel-mcp.ts` / `lv-ui.ts` 与 `.lv-kit.lock.json` 同步根仓 PR #10 投影。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.51；README 仅最新版本直显、v2026.12.50 移入唯一历史折叠区；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:budget`、`pnpm check:package`、`pnpm check:changelog`、`r301-dialog-version-alignment` 与集市 `bazaar-check` 通过；预算 JSON 未改。
+
 ## [2026.12.50] — 2026-12-27
 
 ### 2026.12.50 · X-04 分号行内简码与冒号前缀双向隔离、裸中文 5→0（常用）
