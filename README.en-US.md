@@ -35,6 +35,7 @@
 - **T0 real-shot fixes**: the mobile clipboard notice no longer squeezes across two lines, and legacy surface contrast is closed out.
 - **Shared lv-kit T0**: synced the slimmed real-time `getDoc()` `lv-notice-kit.ts` projection and the new `lv-kernel-mcp.ts` wrapper (30 generated lock entries, `sourceCommit` stays `2397956b…`).
 - **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.48; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON untouched.
+- **Release**: v2026.12.48 published as GitHub Release (release id 499215387, published 2026-12-27T05:34:21Z; tag CI Linux `package.zip` 1508550 B / SHA-256 `b280597b3663141173a5e4231dc6878fda24dc0fa1d346e99648790e02cbca39`; local Windows snapshot 1508659 B / `4b3197698a6dde51ec1fa458310531a57cb3bb83dbd52b08a61f6cd2921d6e67` differs in size and digest; Release is authoritative; `package.zip.sha256` 78 B asset digest `7b8d14f6…`, `release-provenance.json` 10850 B / `d49f1470…`).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>

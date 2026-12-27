@@ -36,6 +36,7 @@
 - **T0 实拍小修**：移动端剪贴板提示两行不再挤压，旧表面对比度收口。
 - **共享 lv-kit T0**：同步 `lv-notice-kit.ts` 实时 `getDoc()` 瘦身投影与新增 `lv-kernel-mcp.ts` 封装（lock 30 项，sourceCommit 保持 `2397956b…`）。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.48；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 未改。
+- **发行**：v2026.12.48 已发布 GitHub Release（release id 499215387，published 2026-12-27T05:34:21Z，tag CI Linux 实测 `package.zip` 1508550 B / SHA-256 `b280597b3663141173a5e4231dc6878fda24dc0fa1d346e99648790e02cbca39`；本地 Windows 快照 1508659 B / `4b3197698a6dde51ec1fa458310531a57cb3bb83dbd52b08a61f6cd2921d6e67` 字节不同、散列不同，以 Release 为准；`package.zip.sha256` 78 B asset digest `7b8d14f6…`、`release-provenance.json` 10850 B / `d49f1470…`）。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
