@@ -12,6 +12,8 @@
 - **共享 lv-kit T0**：`lv-notice-kit.ts` 实时 `getDoc()` 瘦身投影与 `lv-kernel-mcp.ts` 封装同步完成，`.lv-kit.lock.json` generated 29→30。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.48；README 仅最新版本直显、v2026.12.43 移入唯一历史折叠区，中英对齐；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 通过；预算 JSON 未改。
 
+- **本地构建（2026-12-27）**：`dist/index.js` 698683 B（gzip 216193 B）、`dist/index.css` 534229 B；`package.zip` 1508659 B / SHA-256 `4b3197698a6dde51ec1fa458310531a57cb3bb83dbd52b08a61f6cd2921d6e67`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（dist/index.css 534229 B 接近棘轮上限 535265 B，仍在预算内）。
+
 ## [2026.12.43] — 2026-12-25
 
 ### 2026.12.43 · 第一波核心流程打磨：分类树全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多（常用）
