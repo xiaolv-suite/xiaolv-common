@@ -878,6 +878,12 @@
   color: #fff;
 }
 
+// 深色下 --lx-danger 为浅粉高亮色，白字仅 1.76:1；换深色文字保证 ≥4.5:1。
+:is(html[data-theme-mode="dark"], body[data-theme-mode="dark"], [data-theme-mode="dark"], [data-appearance="dark"], body.body--dark, .b3-theme-dark, [data-theme="dark"], .b3-scope.dark) .xlc-lexicon-inline-toast.is-error,
+.xlc-lexicon-inline-toast.is-error:is([data-theme-mode="dark"], .b3-theme-dark, [data-theme="dark"]) {
+  color: #240b10;
+}
+
 .xlc-lexicon-shell {
   position: relative;
 }

@@ -48,6 +48,8 @@ export function checkShortcodeConflict(
 export function openPromoteClipDialog(options: PromoteClipDialogOptions): Dialog {
     const t = options.t;
     const isMobileModal = isMobileDialogViewport();
+    let closed = false;
+    let focusTimer: ReturnType<typeof setTimeout> | null = null;
     const dialogTitle = "⭐ " + (t("promoteToCommon") || "存为常用片段");
     const dialog = new Dialog({
         title: dialogTitle,
@@ -55,6 +57,11 @@ export function openPromoteClipDialog(options: PromoteClipDialogOptions): Dialog
         width: isMobileModal ? "100vw" : "min(460px, 92vw)",
         height: "auto",
         destroyCallback: () => {
+            closed = true;
+            if (focusTimer !== null) {
+                clearTimeout(focusTimer);
+                focusTimer = null;
+            }
             surfaceUnreg();
         },
     });
@@ -272,7 +279,9 @@ export function openPromoteClipDialog(options: PromoteClipDialogOptions): Dialog
     });
 
     // 桌面自动聚焦简码输入框；移动端聚焦取消/关闭按钮，避免自动弹出软键盘
-    setTimeout(() => {
+    focusTimer = setTimeout(() => {
+        focusTimer = null;
+        if (closed || !dialog.element?.isConnected) return;
         if (isMobileModal) {
             (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancelBtn).focus();
         } else {

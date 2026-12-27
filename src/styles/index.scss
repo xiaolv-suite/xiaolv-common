@@ -6176,18 +6176,25 @@
     }
 
     .xlc-varform-preset-wrap {
-      gap: var(--xlc-space-2) !important;
+      gap: 6px var(--xlc-space-2) !important;
       margin: var(--xlc-space-2) 0 !important;
 
       select.b3-select {
+        order: 2;
+        flex: 1 1 100% !important;
+        width: 100% !important;
+        min-width: 0 !important;
         min-height: 44px !important;
+        padding: 4px 32px 4px 12px !important;
+        box-sizing: border-box;
         font-size: var(--xlc-font-lg) !important;
+        text-overflow: ellipsis;
       }
 
       button.b3-button {
         min-height: 44px !important;
         min-width: 44px !important;
-        padding: 8px 14px !important;
+        padding: 8px 12px !important;
         font-size: 14px !important;
       }
     }
@@ -8159,26 +8166,26 @@
       padding-right: var(--xlc-space-2);
       padding-left: var(--xlc-space-2);
     }
-    // 移动端回执默认单行紧凑，点「展开回执」查看完整明细与撤销/强制收录按钮。
-    .xlc-discovery-receipt {
+    // 仅带展开按钮的回执使用移动单行紧凑布局；showRetryReceipt() 等纯文本回执保持正常换行完整显示。
+    .xlc-discovery-receipt.has-toggle {
       display: flex;
       align-items: center;
       gap: var(--xlc-space-1);
-      max-height: 36px;
-      padding: var(--xlc-space-1) var(--xlc-space-2);
-      overflow: hidden;
+      min-height: 44px;
+      padding: 0 var(--xlc-space-2) 0 var(--xlc-space-3);
+      overflow: visible;
       white-space: nowrap;
-      text-overflow: ellipsis;
       line-height: 1.5;
+      box-sizing: border-box;
     }
-    .xlc-discovery-receipt > strong {
+    .xlc-discovery-receipt.has-toggle > strong {
       display: inline;
       order: 1;
       flex: 0 0 auto;
       margin-bottom: 0;
       white-space: nowrap;
     }
-    .xlc-discovery-receipt > div {
+    .xlc-discovery-receipt.has-toggle > div {
       display: inline;
       order: 2;
       flex: 1 1 auto;
@@ -8187,18 +8194,21 @@
       text-overflow: ellipsis;
       white-space: nowrap;
     }
-    .xlc-discovery-receipt > .b3-button {
+    .xlc-discovery-receipt.has-toggle > .b3-button {
       display: none;
       order: 4;
       margin-top: 0;
     }
-    .xlc-discovery-receipt > .xlc-discovery-receipt-toggle {
+    .xlc-discovery-receipt.has-toggle > .xlc-discovery-receipt-toggle {
       display: inline-flex;
       order: 3;
-      flex: 0 0 auto;
+      flex: 0 0 44px;
       align-items: center;
       justify-content: center;
-      min-height: 28px;
+      width: 44px;
+      min-width: 44px;
+      height: 44px;
+      min-height: 44px;
       margin-left: auto;
       padding: 0 var(--xlc-space-1);
       border: 0;
@@ -8210,23 +8220,27 @@
       white-space: nowrap;
       cursor: pointer;
     }
-    .xlc-discovery-receipt.is-expanded {
+    .xlc-discovery-receipt.has-toggle > .xlc-discovery-receipt-toggle:focus-visible {
+      outline: 2px solid var(--xlc-accent);
+      outline-offset: -2px;
+    }
+    .xlc-discovery-receipt.has-toggle.is-expanded {
       display: block;
-      max-height: 110px;
+      max-height: none;
       padding: var(--xlc-space-2) var(--xlc-space-3);
-      overflow: auto;
+      overflow: visible;
       white-space: pre-wrap;
       text-overflow: clip;
     }
-    .xlc-discovery-receipt.is-expanded > strong {
+    .xlc-discovery-receipt.has-toggle.is-expanded > strong {
       display: inline;
       margin-right: var(--xlc-space-1);
     }
-    .xlc-discovery-receipt.is-expanded > .xlc-discovery-receipt-toggle {
+    .xlc-discovery-receipt.has-toggle.is-expanded > .xlc-discovery-receipt-toggle {
       float: right;
       margin: 0 0 0 var(--xlc-space-1);
     }
-    .xlc-discovery-receipt.is-expanded > div {
+    .xlc-discovery-receipt.has-toggle.is-expanded > div {
       display: block;
       clear: both;
       overflow: visible;
@@ -8234,7 +8248,7 @@
       text-overflow: clip;
       overflow-wrap: anywhere;
     }
-    .xlc-discovery-receipt.is-expanded > .b3-button {
+    .xlc-discovery-receipt.has-toggle.is-expanded > .b3-button {
       display: inline-flex;
       margin-top: var(--xlc-space-2);
     }

@@ -857,7 +857,7 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             return;
         }
     });
-    const mobileInitialFocus = isMobileModal ? fieldsWrap : null;
+    const mobileInitialFocus = isMobileModal ? (headCloseBtn ?? cancelBtn) : null;
     focusTrap = createFocusTrap(dialog.element, {
         initialFocus: isMobileModal ? mobileInitialFocus : (inputs[0] ?? root),
         restoreFocus: true,
