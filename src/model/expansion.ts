@@ -155,14 +155,15 @@ export function matchInlineShortcodeAtCaret(
     if (isInsideInlineCodeOrMathText(textBeforeCaret)) return null;
 
     const tail = cleanExpansionBuffer(textBeforeCaret, 48);
-    const m = tail.match(/(?:^|\s)([:;][a-zA-Z0-9_-]{1,32})$/);
+    const m = tail.match(/(?:^|\s)([:;；][a-zA-Z0-9_-]{1,32})$/);
     if (!m || !m[1]) return null;
-    const token = m[1].toLowerCase();
+    const token = m[1].replace(/^；/, ";").toLowerCase();
 
     let matchedEntry: ExpansionDictionaryItem | null = null;
     let matchCount = 0;
     for (const entry of dictionary) {
-        const trig = entry.trigger.trim().toLowerCase();
+        const rawTrig = entry.trigger.trim().toLowerCase();
+        const trig = rawTrig.startsWith("；") ? ";" + rawTrig.slice(1) : rawTrig;
         if (!trig || trig.length < 2) continue;
         if (trig === token) {
             matchCount++;

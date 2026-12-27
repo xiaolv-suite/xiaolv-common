@@ -175,8 +175,13 @@ export function cleanShortcode(v: unknown): string {
     if (typeof v !== "string") return "";
     let s = v.trim();
     if (!s) return "";
-    if (s.startsWith("；")) s = ";" + s.slice(1);
-    if (!s.startsWith(":") && !s.startsWith(";")) s = ":" + s;
+    const prefix = s.match(/^[:;；]+/);
+    if (prefix) {
+        const last = prefix[0].charAt(prefix[0].length - 1);
+        s = (last === "；" ? ";" : last) + s.slice(prefix[0].length);
+    } else {
+        s = ":" + s;
+    }
     return cleanString(s.toLowerCase(), LIMITS.shortcode);
 }
 

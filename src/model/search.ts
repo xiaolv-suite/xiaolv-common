@@ -621,22 +621,35 @@ export function calculateAliasBoost(entry: SearchEntry, rawQuery: string, tokens
  * 1. 简码完全吻合（支持直接输入 :code 或忽略首冒号输入 code）：+500（最高优先级，确立绝对首位）
  * 2. 简码前缀吻合：+250
  */
+/** 显式简码前缀查询标识：`:`→`:`，`;`/全角`；`→`;`；无前缀返回空串。 */
+function explicitShortcodePrefix(raw: string): ":" | ";" | "" {
+    const t = normalizeText(raw);
+    if (t.startsWith(":")) return ":";
+    if (t.startsWith(";") || t.startsWith("；")) return ";";
+    return "";
+}
+
 export function calculateShortcodeBoost(entry: SearchEntry, rawQuery: string, tokens: readonly string[]): number {
     const sc = normalizeText(entry.shortcode);
     if (!sc) return 0;
     const cleanQuery = normalizeText(rawQuery);
     const cleanTokens = tokens.map(normalizeText).filter(Boolean);
     if (!cleanQuery && cleanTokens.length === 0) return 0;
+    // X-04：显式写了 : / ; / ； 前缀时只按带前缀的整词匹配短码，绝不回退到剥离前缀后的裸 token，
+    // 否则 ";meet" 被 SEARCH_TOKEN_DELIMITER 切成 ["meet"] 会把 ":meet" 也加满 500 分造成串台打平。
+    const explicitPrefix = explicitShortcodePrefix(cleanQuery);
 
     const matchExact = (target: string): boolean => {
         if (!target) return false;
         if (cleanQuery && matchesShortcodeQuery(target, cleanQuery)) return true;
+        if (explicitPrefix) return false;
         return cleanTokens.some((t) => matchesShortcodeQuery(target, t));
     };
 
     const matchPrefix = (target: string): boolean => {
         if (!target) return false;
         if (cleanQuery && shortcodeMatchesPrefix(target, cleanQuery)) return true;
+        if (explicitPrefix) return false;
         return cleanTokens.some((t) => shortcodeMatchesPrefix(target, t));
     };
 
@@ -657,6 +670,14 @@ export function calculateShortcodeBoost(entry: SearchEntry, rawQuery: string, to
 export function matchEntry(entry: SearchEntry, rawQuery: string): Omit<ScoredResult, "order"> | null {
     const tokens = splitSearchTokens(rawQuery);
     if (tokens.length === 0) return null;
+    // X-04：显式简码前缀查询只允许命中同前缀简码条目；避免 `;`/`；` 被分隔符剥离后
+    // 用裸 token 串到 `:meet` 或普通标题/正文上，反之亦然。
+    const explicitPrefix = explicitShortcodePrefix(rawQuery ?? "");
+    if (explicitPrefix) {
+        let sc = (entry.shortcode ?? "").trim().toLowerCase();
+        if (sc.startsWith("；")) sc = ";" + sc.slice(1);
+        if (!sc || sc.charAt(0) !== explicitPrefix) return null;
+    }
 
     let totalScore = 0;
     let matchedBy = "none";

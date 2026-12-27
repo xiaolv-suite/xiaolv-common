@@ -14,6 +14,12 @@ test("X-04a: ; 前缀简码规范化、唯一命中与两前缀区分", () => {
     assert.equal(item.cleanShortcode("  ;BUG  "), ";bug");
     assert.equal(item.cleanShortcode("wk"), ":wk");
     assert.equal(item.cleanShortcode(":wk"), ":wk");
+    // 重复前缀收紧：保留最后一个前缀（全角；归一为 ;）
+    assert.equal(item.cleanShortcode("::wk"), ":wk");
+    assert.equal(item.cleanShortcode(";;meet"), ";meet");
+    assert.equal(item.cleanShortcode(":;meet"), ";meet");
+    assert.equal(item.cleanShortcode("；；meet"), ";meet");
+    assert.equal(item.cleanShortcode(":；meet"), ";meet");
 
     const meet = {
         id: "xlc-meet000001",
@@ -34,13 +40,53 @@ test("X-04a: ; 前缀简码规范化、唯一命中与两前缀区分", () => {
     assert.equal(search.calculateShortcodeBoost(meet, ";meet", [";meet"]), search.SHORTCODE_EXACT_MATCH_BOOST);
     assert.equal(search.calculateShortcodeBoost(meet, "meet", ["meet"]), search.SHORTCODE_EXACT_MATCH_BOOST);
     assert.equal(search.calculateShortcodeBoost(meet, ";me", [";me"]), search.SHORTCODE_PREFIX_MATCH_BOOST);
+    assert.equal(search.calculateShortcodeBoost(meet, "；meet", ["meet"]), search.SHORTCODE_EXACT_MATCH_BOOST);
+    assert.equal(search.calculateShortcodeBoost(colonMeet, ";meet", ["meet"]), 0);
+    assert.equal(search.calculateShortcodeBoost(colonMeet, "；meet", ["meet"]), 0);
     assert.equal(search.calculateShortcodeBoost(meet, ":meet", [":meet"]), 0);
 
     assert.equal(search.findExactShortcodeMatch([meet], ";meet")?.id, "xlc-meet000001");
+    assert.equal(search.findExactShortcodeMatch([meet], "；meet")?.id, "xlc-meet000001");
     assert.equal(search.findExactShortcodeMatch([meet], "meet")?.id, "xlc-meet000001");
     assert.equal(search.findExactShortcodeMatch([meet, colonMeet], ";meet")?.id, "xlc-meet000001");
+    assert.equal(search.findExactShortcodeMatch([meet, colonMeet], "；meet")?.id, "xlc-meet000001");
     assert.equal(search.findExactShortcodeMatch([meet, colonMeet], ":meet")?.id, "xlc-meet000002");
     assert.equal(search.findExactShortcodeMatch([meet, colonMeet], "meet"), null);
+
+    // 端到端匹配/排序隔离：;meet 与 ；meet 不得命中或打平 :meet，反向同理；裸词 meet 仍双命中
+    const semiExact = search.matchEntry(meet, ";meet");
+    assert.ok(semiExact);
+    assert.equal(semiExact.matchedBy, "shortcode");
+    assert.equal(semiExact.score, 510); // 简码含词 10 + 精确简码加权 500
+    const semiFullwidth = search.matchEntry(meet, "；meet");
+    assert.ok(semiFullwidth);
+    assert.equal(semiFullwidth.matchedBy, "shortcode");
+    assert.equal(semiFullwidth.score, 510);
+    assert.equal(search.matchEntry(colonMeet, ";meet"), null);
+    assert.equal(search.matchEntry(colonMeet, "；meet"), null);
+    assert.equal(search.matchEntry(colonMeet, ";me"), null);
+    assert.equal(search.matchEntry(meet, ":meet"), null);
+    assert.equal(search.matchEntry(meet, ";me")?.score, 260); // 10 + 前缀简码加权 250
+    assert.equal(search.matchEntry(colonMeet, ":meet")?.score, 519); // 19 + 500
+    assert.equal(search.matchEntry(colonMeet, ":me")?.score, 265); // 15 + 250
+    assert.equal(search.matchEntry(meet, "meet")?.score, 510);
+    assert.equal(search.matchEntry(colonMeet, "meet")?.score, 510);
+
+    const ctx = {favorites: new Set(), recents: new Map(), now: Date.now()};
+    const both = [meet, colonMeet];
+    const semiOnly = search.searchEntries(both, {text: ";meet"}, ctx);
+    assert.deepEqual(semiOnly.map((r) => [r.entry.id, r.score]), [["xlc-meet000001", 510]]);
+    const semiFullOnly = search.searchEntries(both, {text: "；meet"}, ctx);
+    assert.deepEqual(semiFullOnly.map((r) => [r.entry.id, r.score]), [["xlc-meet000001", 510]]);
+    const colonOnly = search.searchEntries(both, {text: ":meet"}, ctx);
+    assert.deepEqual(colonOnly.map((r) => [r.entry.id, r.score]), [["xlc-meet000002", 519]]);
+    const semiPrefixOnly = search.searchEntries(both, {text: ";me"}, ctx);
+    assert.deepEqual(semiPrefixOnly.map((r) => [r.entry.id, r.score]), [["xlc-meet000001", 260]]);
+    const colonPrefixOnly = search.searchEntries(both, {text: ":me"}, ctx);
+    assert.deepEqual(colonPrefixOnly.map((r) => [r.entry.id, r.score]), [["xlc-meet000002", 265]]);
+    const bareBoth = search.searchEntries(both, {text: "meet"}, ctx);
+    assert.deepEqual(bareBoth.map((r) => r.entry.id).sort(), ["xlc-meet000001", "xlc-meet000002"]);
+    assert.ok(bareBoth.every((r) => r.score === 510));
 
     const matched = expansion.matchInlineShortcodeAtCaret("安排 ;meet", [
         {trigger: ";meet", item: {id: meet.id, title: meet.title, varCount: 2}},
@@ -48,6 +94,16 @@ test("X-04a: ; 前缀简码规范化、唯一命中与两前缀区分", () => {
     assert.ok(matched);
     assert.equal(matched.trigger, ";meet");
     assert.equal(matched.matchLength, 5);
+    // 全角分号由中文输入法敲出时同样触发（归一为 ; 后按 trigger 匹配）
+    const fullwidthMatched = expansion.matchInlineShortcodeAtCaret("安排 ；meet", [
+        {trigger: ";meet", item: {id: meet.id, title: meet.title, varCount: 2}},
+    ]);
+    assert.ok(fullwidthMatched);
+    assert.equal(fullwidthMatched.trigger, ";meet");
+    assert.equal(fullwidthMatched.matchLength, 5);
+    assert.equal(expansion.matchInlineShortcodeAtCaret("安排 ；meet", [
+        {trigger: ":meet", item: {id: colonMeet.id, title: colonMeet.title, varCount: 2}},
+    ]), null);
     assert.equal(expansion.matchInlineShortcodeAtCaret("代码 `;meet", [{trigger: ";meet", item: {id: meet.id, title: meet.title}}]), null);
 });
 
