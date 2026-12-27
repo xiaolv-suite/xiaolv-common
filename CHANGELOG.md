@@ -12,6 +12,8 @@
 - **i18n 兜底文案与裸中文清零**：兜底回执改走中英文 i18n 键（缺词安全回落），剩余 5 处裸中文清零（5→0）。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.50；README 仅最新版本直显、v2026.12.48 移入唯一历史折叠区，中英对齐；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:budget`、`pnpm check:package`、`pnpm check:changelog`、`pnpm check:errors`、`pnpm check:ui`、`pnpm check:viewport`、`pnpm check:i18n-literals`、`pnpm scan`、`pnpm test:ecosystem:reliability` 通过；预算 JSON 未改。
 
+- **本地构建（2026-12-27）**：`dist/index.js` 699392 B（gzip 216417 B）、`dist/index.css` 534229 B；`package.zip` 1509177 B / SHA-256 `6d83c6ab1316f393d78f78cec8df94d80c11ff7942d982340c611bd179032bf8`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（dist/index.css 534229 B 接近棘轮上限 535265 B，仍在预算内；package.zip 1509177 B ≤ 棘轮上限）。
+
 ## [2026.12.48] — 2026-12-27
 
 ### 2026.12.48 · UI 现代化试点与 T0 实拍小修、共享 lv-kit T0 同步（常用）
