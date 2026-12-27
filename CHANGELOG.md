@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.50] — 2026-12-27
+
+### 2026.12.50 · X-04 分号行内简码与冒号前缀双向隔离、裸中文 5→0（常用）
+> 承接 v2026.12.48。本版为 v2026.12.50 统一发版之常用仓：新增 `;` / 全角 `；` 行内简码，兼容变量表单并实现 `:` / `;` 前缀双向隔离（显式简码前缀只按带前缀整词匹配，避免 `;meet` 与 `:meet` 串台打平）；补齐 i18n 兜底文案并清零剩余 5 处裸中文；不改用户 Markdown、预算 JSON 与共享 kit。
+
+- **X-04 行内简码与变量表单**：`;code` 与全角 `；code` 均可触发简码展开，带变量表单时正常求值并回填。
+- **冒号/分号前缀隔离**：显式 `:` 前缀只匹配冒号简码/查询，`;` / `；` 前缀只匹配分号简码/查询，不再回退裸 token 造成串台打平。
+- **i18n 兜底文案与裸中文清零**：兜底回执改走中英文 i18n 键（缺词安全回落），剩余 5 处裸中文清零（5→0）。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.50；README 仅最新版本直显、v2026.12.48 移入唯一历史折叠区，中英对齐；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:budget`、`pnpm check:package`、`pnpm check:changelog`、`pnpm check:errors`、`pnpm check:ui`、`pnpm check:viewport`、`pnpm check:i18n-literals`、`pnpm scan`、`pnpm test:ecosystem:reliability` 通过；预算 JSON 未改。
+
 ## [2026.12.48] — 2026-12-27
 
 ### 2026.12.48 · UI 现代化试点与 T0 实拍小修、共享 lv-kit T0 同步（常用）
