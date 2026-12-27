@@ -883,7 +883,7 @@ export class LexiconView {
         try {
             const result = await this.deps.onApplyMetaEdit(entry, patch, this.diffToken);
             if (!result.ok) {
-                this.notify(result.message || "写入未完成", "error");
+                this.notify(result.message || this.tr("lexiconConfirmFailed", "写入未完成，请重试。"), "error");
                 return;
             }
             this.notify(result.message || this.tr("lexiconUpdated", "已更新元信息"));

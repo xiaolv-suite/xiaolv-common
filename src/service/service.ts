@@ -3,7 +3,7 @@
 import {CAPABILITIES, ActionResult, CapabilityDescriptor, CommonItemRef, ProviderDescriptor, envelope, failureEnvelope, negotiateProtocol, normalizeSaveInput, successEnvelope, type CaptureQuoteInput} from "../model/protocol";
 import {SearchQuery, SearchContext, SearchEntry, searchEntries, listByScope} from "../model/search";
 import {InsertMode} from "../model/actions";
-import {CommonItem, cleanShortcode, isItemType} from "../model/item";
+import {CommonItem, cleanShortcode, isItemType, matchesShortcodeQuery} from "../model/item";
 import {formatLocalDate} from "../model/date-utils";
 import {toErrorMessage} from "../model/errors";
 import {PluginState} from "../model/storage";
@@ -281,12 +281,10 @@ export class XiaolvCommonService {
             return failureEnvelope("kernel-error", toErrorMessage(err));
         }
 
-        // 0. 查找简码 (:shortcode) 完全匹配项（支持带或不带前导冒号）
-        const cleanSc = key.startsWith(":") ? key : ":" + key;
+        // 0. 查找简码（:shortcode / ;shortcode）完全匹配项（支持带或不带前导前缀）
         const exactShortcodeMatches: SearchEntry[] = [];
         for (const entry of idx.entries) {
-            const sc = (entry.shortcode ?? "").trim().toLowerCase();
-            if (sc && (sc === cleanSc || sc === key)) {
+            if (matchesShortcodeQuery(entry.shortcode, key)) {
                 exactShortcodeMatches.push(entry);
             }
         }

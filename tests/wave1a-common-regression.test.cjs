@@ -993,7 +993,7 @@ test("Wave1A-P2-11..15: 悬浮窗/快编Tab/导出转义/变体刷新与tag-proj
     assert.equal(html.includes("var fallback = it.content"), false, "渲染进程不得抢写截断摘要");
     const floatSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "desktop-float-window.ts"), "utf8");
     assert.match(floatSrc, /remote\.clipboard\.write\(\{text: res\.text, html: res\.html\}\)/);
-    assert.match(floatSrc, /notifyToast\("复制失败，请稍后重试"\)/);
+    assert.match(floatSrc, /notifyToast\(tr\("floatCopyFailed"\)\)/);
 
     // P2-12: quick-edit Tab 循环含 previewToggleBtn
     const quickEditSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "quick-edit.ts"), "utf8");

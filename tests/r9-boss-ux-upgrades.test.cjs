@@ -486,6 +486,7 @@ test("老板实机升级 6: Electron 独立系统置顶悬浮窗参数 (alwaysOn
             isDark: true,
             resolveAndCopyItem: async (id) => ({ok: true, text: `resolved:${id}`}),
             copyPlainText: async (t) => { copiedTexts.push(`fallback:${t}`); return true; },
+            t: (k) => ({floatCopied: "已复制，可直接 Ctrl+V 粘贴到微信等外部窗口", floatCopyFailed: "复制失败，请稍后重试"}[k] ?? k),
         });
         assert.ok(handle);
         assert.equal(createdWindows.length, 1);

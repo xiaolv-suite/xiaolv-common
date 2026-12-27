@@ -1091,5 +1091,7 @@
   "categoryTreeFilterPlaceholder": "筛选分组…",
   "categoryTreeFilterAria": "实时筛选分组",
   "categoryTreeExpandAll": "全部展开",
-  "categoryTreeCollapseAll": "全部收起"
+  "categoryTreeCollapseAll": "全部收起",
+  "floatCopied": "已复制，可直接 Ctrl+V 粘贴到微信等外部窗口",
+  "floatCopyFailed": "复制失败，请稍后重试"
 }
