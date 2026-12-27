@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.50** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.51** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,21 +25,21 @@
 
 ---
 
-## 🚀 What's New in v2026.12.50 (X-04 Semicolon Inline Shortcodes, Prefix Isolation & Bare-Chinese Zero)
+## 🚀 What's New in v2026.12.51 (Mobile Dialog/Capture Fixes & Shared lv-kit Hardening Sync)
 
-> Follows the previous release. The v2026.12.50 unified release for Lv Common adds `;` / full-width `；` inline shortcode triggers with variable-form support and bidirectional `:` / `;` prefix isolation; fills i18n fallback copy and zeroes the remaining 5 bare Chinese literals (5→0); user Markdown, budget JSON and shared kit are unchanged.
+> Follows the previous release. The v2026.12.51 unified release for Lv Common adds mobile/coarse-pointer dialog autofocus guards, a safe-area single-line toast for the personal lexicon, and capture mobile fixes (single bottom safe-area owner and single-line fold bar without clipping); also syncs the shared lv-kit hardening projection (PR #10). User Markdown, budget JSON and test gates remain unchanged.
 
-### Highlights in v2026.12.50
+### Highlights in v2026.12.51
 
-- **X-04 inline shortcodes and variable forms**: `;code` and full-width `；code` trigger shortcode expansion; variable-form templates evaluate and fill normally.
-- **Colon/semicolon prefix isolation**: an explicit `:` prefix matches only colon shortcodes/queries while `;` / `；` matches only semicolon ones; explicit prefixes no longer fall back to bare tokens and collide in scoring.
-- **i18n fallback copy and bare-Chinese zero**: fallback toasts now resolve through zh-CN/en i18n keys with safe fallback, and the remaining 5 bare Chinese literals are zeroed (5→0).
-- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.50; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON untouched.
-- **Release**: v2026.12.50 published as GitHub Release (release id 499502940, published 2026-12-27T12:00:07Z; tag CI Linux `package.zip` 1509072 B / SHA-256 `20512ce1b723d3bb5c5b9731be7b840dffe06385ba6310a189a8ff950deffa8e`; local Windows snapshot 1509177 B / `6d83c6ab1316f393d78f78cec8df94d80c11ff7942d982340c611bd179032bf8` differs in size and digest; Release is authoritative; `package.zip.sha256` 78 B asset digest `90ad49da…`, `release-provenance.json` 10850 B / `9495f553…`).
+- **Mobile dialogs & lexicon toast**: dialogs no longer autofocus inputs on mobile/coarse pointers; the lexicon toast keeps a bottom safe area and single-line ellipsis while ancestors do not stack another safe area; receipt touch target and contrast are closed out.
+- **Capture mobile walkthrough fixes**: the bottom safe area is owned only by the outer host; the fold bar switches to single-line ellipsis (`height: auto; line-height: 1.4`) with tighter mobile spacing so it stays fully above the sticky action bar at 390×844.
+- **Shared lv-kit hardening sync**: `lv-kernel-mcp.ts` / `lv-ui.ts` and `.lv-kit.lock.json` sync the root PR #10 projection.
+- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.51; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON untouched.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.50 (2026-12-27)**: X-04 semicolon inline shortcodes (`;` / full-width `；`) and bidirectional colon/semicolon prefix isolation, i18n fallback copy and bare-Chinese zero (5→0); version metadata and test literals synced, budget JSON and shared kit unchanged.
 - **v2026.12.48 (2026-12-27)**: UI modernization pilot (equivalent cascade cleanup, single action primary color, linear icon protection and heavy-blur reduction) plus T0 real-shot fixes (mobile clipboard notice no longer squeezed, legacy surface contrast close-out), and shared lv-kit T0 sync (real-time `getDoc()` slimming for document plus kernel MCP wrapper); user Markdown, budget JSON and shared kit untouched.
 - **v2026.12.43 (2026-12-25)**: Wave 1 core UX for Lv Common: full-library true counts and uncategorized view in the category tree with persisted collapse, filter tools (search/favorites/recent) and desktop load-more; constants and test literals synced, budget JSON and shared kit untouched.
 - **v2026.12.42 (2026-12-25)**: maintenance patch (8-repo unified): maintenance version sync only, no feature changes; version metadata and release-doc baseline synced.
