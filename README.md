@@ -36,6 +36,7 @@
 - **冒号/分号前缀隔离**：显式 `:` 前缀只匹配冒号简码/查询，`;` / `；` 前缀只匹配分号简码/查询，不再回退裸 token 造成串台打平。
 - **i18n 兜底文案与裸中文清零**：兜底回执改走中英文 i18n 键（缺词安全回落），剩余 5 处裸中文清零（5→0）。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.50；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 未改。
+- **发行**：v2026.12.50 已发布 GitHub Release（release id 499502940，published 2026-12-27T12:00:07Z，tag CI Linux 实测 `package.zip` 1509072 B / SHA-256 `20512ce1b723d3bb5c5b9731be7b840dffe06385ba6310a189a8ff950deffa8e`；本地 Windows 快照 1509177 B / `6d83c6ab1316f393d78f78cec8df94d80c11ff7942d982340c611bd179032bf8` 字节不同、散列不同，以 Release 为准；`package.zip.sha256` 78 B asset digest `90ad49da…`、`release-provenance.json` 10850 B / `9495f553…`）。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>

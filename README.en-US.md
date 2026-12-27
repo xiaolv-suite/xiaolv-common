@@ -35,6 +35,7 @@
 - **Colon/semicolon prefix isolation**: an explicit `:` prefix matches only colon shortcodes/queries while `;` / `；` matches only semicolon ones; explicit prefixes no longer fall back to bare tokens and collide in scoring.
 - **i18n fallback copy and bare-Chinese zero**: fallback toasts now resolve through zh-CN/en i18n keys with safe fallback, and the remaining 5 bare Chinese literals are zeroed (5→0).
 - **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.50; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON untouched.
+- **Release**: v2026.12.50 published as GitHub Release (release id 499502940, published 2026-12-27T12:00:07Z; tag CI Linux `package.zip` 1509072 B / SHA-256 `20512ce1b723d3bb5c5b9731be7b840dffe06385ba6310a189a8ff950deffa8e`; local Windows snapshot 1509177 B / `6d83c6ab1316f393d78f78cec8df94d80c11ff7942d982340c611bd179032bf8` differs in size and digest; Release is authoritative; `package.zip.sha256` 78 B asset digest `90ad49da…`, `release-provenance.json` 10850 B / `9495f553…`).
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
