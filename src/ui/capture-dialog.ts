@@ -1315,11 +1315,14 @@ export function openCaptureFormDialog(
     actions.appendChild(footBtns);
     form.appendChild(actions);
     body.appendChild(form);
+    const mobileInitialFocus = isMobileModal
+        ? (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancelBtn)
+        : null;
     focusTrap = createFocusTrap(dialog.element, {
-        initialFocus: contentEl as HTMLElement,
+        initialFocus: isMobileModal ? mobileInitialFocus : (contentEl as HTMLElement),
         restoreFocus: true,
         capture: true,
     });
     focusTrap.activate();
-    (contentEl as HTMLTextAreaElement).focus();
+    if (!isMobileModal) (contentEl as HTMLTextAreaElement).focus();
 }

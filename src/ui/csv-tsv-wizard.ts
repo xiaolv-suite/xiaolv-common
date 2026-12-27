@@ -492,5 +492,9 @@ export function openCsvTsvImportWizard(
         release();
     });
 
-    ta.focus();
+    if (isMobileModal) {
+        (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancelBtn).focus();
+    } else {
+        ta.focus();
+    }
 }

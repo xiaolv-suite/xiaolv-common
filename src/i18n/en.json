@@ -687,6 +687,8 @@
   "discoveryReceiptAlready": "Already in the library: %s",
   "discoveryReceiptFailed": "Add failed: %s",
   "discoveryReceiptBatch": "Batch complete: added %s, skipped %s, failed %s",
+  "discoveryReceiptExpand": "Expand receipt",
+  "discoveryReceiptCollapse": "Collapse receipt",
   "discoverySessionExpired": "The discovery session expired and candidate content was released. Scan again.",
   "discoveryScanFailed": "Scan failed: %s",
   "discoveryUnknown": "Unknown error",
