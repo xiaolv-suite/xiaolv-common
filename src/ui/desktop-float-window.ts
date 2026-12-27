@@ -30,6 +30,8 @@ export interface DesktopFloatOptions {
     isDark: boolean;
     resolveAndCopyItem: (itemId: string) => Promise<{ok: boolean; text?: string; html?: string}>;
     copyPlainText: (text: string) => Promise<boolean>;
+    /** i18n 取词（悬浮窗复制回执；缺失时回退键名） */
+    t?: (key: string, ...args: string[]) => string;
     onClosed?: () => void;
 }
 
@@ -652,6 +654,7 @@ export function openDesktopFloatWindow(options: DesktopFloatOptions): DesktopFlo
         try { win.setAlwaysOnTop?.(true); } catch {}
     }
 
+    const tr = (key: string) => options.t?.(key) ?? key;
     const notifyToast = (msg: string) => {
         try {
             if (win?.isDestroyed?.()) return;
@@ -684,16 +687,16 @@ export function openDesktopFloatWindow(options: DesktopFloatOptions): DesktopFlo
                     try { remote.clipboard?.writeText(res.text); } catch {}
                 }
                 if (res.ok) {
-                    notifyToast("已复制，可直接 Ctrl+V 粘贴到微信等外部窗口");
+                    notifyToast(tr("floatCopied"));
                 } else {
-                    notifyToast("复制失败，请稍后重试");
+                    notifyToast(tr("floatCopyFailed"));
                 }
             } else if (action.type === "copy-clip" && typeof action.text === "string") {
                 const ok = await writeSystemClipboard(action.text);
                 if (ok) {
-                    notifyToast("已复制，可直接 Ctrl+V 粘贴到微信等外部窗口");
+                    notifyToast(tr("floatCopied"));
                 } else {
-                    notifyToast("复制失败，请稍后重试");
+                    notifyToast(tr("floatCopyFailed"));
                 }
             } else if (action.type === "toggle-pin") {
                 const pin = Boolean(action.pinned);

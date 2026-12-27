@@ -323,7 +323,7 @@ export function openCaptureFormDialog(
         const sc = (shortcodeEl as HTMLInputElement).value.trim();
         if (sc) {
             shortcodeFeedback.className = "xlc-gm-alias-feedback xlc-gm-alias-feedback--ok";
-            shortcodeFeedback.textContent = `简码可用，搜索输入 ${sc.startsWith(":") ? sc : ":" + sc} 即可置顶直达`;
+            shortcodeFeedback.textContent = `简码可用，搜索输入 ${sc.startsWith(":") || sc.startsWith(";") || sc.startsWith("；") ? sc : ":" + sc} 即可置顶直达`;
         } else {
             shortcodeFeedback.className = "xlc-gm-alias-feedback";
             shortcodeFeedback.textContent = "可填简短字母组合（如 :zb），日后输入即秒搜";

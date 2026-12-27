@@ -1091,5 +1091,7 @@
   "categoryTreeFilterPlaceholder": "Filter groups…",
   "categoryTreeFilterAria": "Filter groups in real time",
   "categoryTreeExpandAll": "Expand all",
-  "categoryTreeCollapseAll": "Collapse all"
+  "categoryTreeCollapseAll": "Collapse all",
+  "floatCopied": "Copied. Press Ctrl+V to paste into WeChat or another window.",
+  "floatCopyFailed": "Copy failed. Please try again later."
 }

@@ -175,8 +175,42 @@ export function cleanShortcode(v: unknown): string {
     if (typeof v !== "string") return "";
     let s = v.trim();
     if (!s) return "";
-    if (!s.startsWith(":")) s = ":" + s;
+    if (s.startsWith("；")) s = ";" + s.slice(1);
+    if (!s.startsWith(":") && !s.startsWith(";")) s = ":" + s;
     return cleanString(s.toLowerCase(), LIMITS.shortcode);
+}
+
+/** 简码查询归一化（支持 : 与 ; 两种行内触发前缀，全角；归一为 ;） */
+function normalizeShortcodeForMatch(v: unknown): string {
+    let s = typeof v === "string" ? v.trim().toLowerCase() : "";
+    if (s.startsWith("；")) s = ";" + s.slice(1);
+    return s;
+}
+
+/** X-04：判断查询词是否精确命中简码（带/不带前缀均可，前缀 : 与 ; 各自保持区分） */
+export function matchesShortcodeQuery(stored: unknown, query: unknown): boolean {
+    const s = normalizeShortcodeForMatch(stored);
+    const q = normalizeShortcodeForMatch(query);
+    if (!s || !q) return false;
+    const sBare = s.replace(/^[:;]/, "");
+    const qBare = q.replace(/^[:;]/, "");
+    if (!sBare || sBare !== qBare) return false;
+    const sHas = s.startsWith(":") || s.startsWith(";");
+    const qHas = q.startsWith(":") || q.startsWith(";");
+    return !sHas || !qHas || s[0] === q[0];
+}
+
+/** X-04：判断查询词是否前缀命中简码（支持 ;meet 行内触发与裸词检索） */
+export function shortcodeMatchesPrefix(stored: unknown, query: unknown): boolean {
+    const s = normalizeShortcodeForMatch(stored);
+    const q = normalizeShortcodeForMatch(query);
+    if (!s || !q) return false;
+    const sBare = s.replace(/^[:;]/, "");
+    const qBare = q.replace(/^[:;]/, "");
+    if (!sBare || !qBare) return false;
+    const qHas = q.startsWith(":") || q.startsWith(";");
+    if (qHas) return s.startsWith(q.charAt(0)) && s.slice(1).startsWith(qBare);
+    return sBare.startsWith(qBare);
 }
 
 /**

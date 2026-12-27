@@ -1,6 +1,6 @@
 // 搜索模型：纯函数过滤打分。索引条目（SearchEntry）由 library 服务构建，可丢弃可重建。
 import {LIMITS} from "../constants";
-import {CommonItem, ItemType} from "./item";
+import {CommonItem, ItemType, matchesShortcodeQuery, shortcodeMatchesPrefix} from "./item";
 import {getPinyinAdapter} from "./pinyin";
 import {matchesHierarchicalCategory, matchesHierarchicalTag} from "./hierarchy";
 
@@ -630,18 +630,14 @@ export function calculateShortcodeBoost(entry: SearchEntry, rawQuery: string, to
 
     const matchExact = (target: string): boolean => {
         if (!target) return false;
-        if (cleanQuery && (target === cleanQuery || target === ":" + cleanQuery || ":" + target === cleanQuery)) return true;
-        return cleanTokens.some((t) => t === target || ":" + t === target || target === ":" + t);
+        if (cleanQuery && matchesShortcodeQuery(target, cleanQuery)) return true;
+        return cleanTokens.some((t) => matchesShortcodeQuery(target, t));
     };
 
     const matchPrefix = (target: string): boolean => {
         if (!target) return false;
-        if (cleanQuery && cleanQuery.length > 0) {
-            if (target.startsWith(cleanQuery)) return true;
-            if (target.startsWith(":" + cleanQuery)) return true;
-            if (cleanQuery.startsWith(":") && (":" + target).startsWith(cleanQuery)) return true;
-        }
-        return cleanTokens.some((t) => t.length > 0 && (target.startsWith(t) || target.startsWith(":" + t)));
+        if (cleanQuery && shortcodeMatchesPrefix(target, cleanQuery)) return true;
+        return cleanTokens.some((t) => shortcodeMatchesPrefix(target, t));
     };
 
     if (matchExact(sc)) {
@@ -959,12 +955,10 @@ export function findExactShortcodeMatch(
 ): SearchEntry | null {
     const raw = (queryText ?? "").trim().toLowerCase();
     if (!raw) return null;
-    const clean = raw.startsWith(":") ? raw : ":" + raw;
     let matched: SearchEntry | null = null;
     let matchCount = 0;
     for (const entry of entries) {
-        const sc = (entry.shortcode ?? "").trim().toLowerCase();
-        if (sc && (sc === clean || sc === raw)) {
+        if (matchesShortcodeQuery(entry.shortcode, raw)) {
             matchCount++;
             if (matchCount === 1) {
                 matched = entry;
