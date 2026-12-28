@@ -1,5 +1,6 @@
 node_modules/
 dist/
+.kernel-build/
 package.zip
 package-*.zip
 dist-backup*/

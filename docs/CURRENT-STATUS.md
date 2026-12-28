@@ -66,3 +66,9 @@
 - 真机/Android 模拟器：软键盘、返回键、旋转/安全区、位图剪贴板、`(hover:none)`、真实触摸惯性未验收（AVD `coolapk` 可用，Chrome 访问评审内核待试）。
 - 真实服务与多端：真实 AI provider/额度、真实高德 Key（按既有裁定暂缓）、跨设备同步冲突、双物理设备同步、宿主全局快捷键未验收；B-005 隔离事故边界仍有效，不能从浏览器 fixture 解除。
 - `X-01` 的 `tag:/#标签/cat:` 已在全库检索实现：`tag:`/`#标签` 按 SiYuan 块 `tag` 字段（inline `#标签#`）后过滤，`cat:` 按 hPath 目录/末级分类匹配；无标签数据的文档/命中安全返回空，不报错不伪造命中；常用库本地搜索沿用既有 `tag:/cat:` 语义。仅本地单测/浏览器行为验证，真实思源宿主走查仍待验证。
+
+## 内核只读 MCP（lv_common，2026-12-28 12.52 开发中）
+
+- 新增 `src/kernel.ts` / `src/api/kernel-mcp.ts` / `src/api/kernel-readonly.ts`，注册只读 capability `lv_common`（`stats` / `list_items` / `search_items` / `get_item`），复用共享 `lv-kernel-mcp`；`kernel.js` 由 `scripts/build-kernel.cjs` 构建并随 `package.zip` 发布（不写入 `publish.resources`），`plugin.json` 增加 `kernels`。
+- 仅返回元数据（标题/别名/简码/标签/分类/变量数量/来源 ID），不返回正文/摘要/变量值/URL/剪贴板/密钥；按 `config.json` 的库范围与 `lsNotebooks` 访问守卫 fail-closed 剔除关闭/加密/已解锁/锁定/越界笔记本；配置缺失/无效/未来版本安全空态。
+- 验证：单测 `tests/lv-common-mcp.test.cjs`；隔离 SiYuan 3.9.1 `/mcp` E2E `scripts/mcp-common-e2e.mjs`（现代 2026-07-28 + 传统 2025-11-25/2025-03-26、关闭/加密本隔离、只读模式拒绝、敏感字段/Token 无泄露）全部通过；本机 Windows 构建 `package.zip` 1,522,442 B。
