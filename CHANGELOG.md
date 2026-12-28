@@ -12,6 +12,9 @@
 - **共享 lv-kit 加固同步**：`lv-kernel-mcp.ts` / `lv-ui.ts` 与 `.lv-kit.lock.json` 同步根仓 PR #10 投影。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.51；README 仅最新版本直显、v2026.12.50 移入唯一历史折叠区；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:budget`、`pnpm check:package`、`pnpm check:changelog`、`r301-dialog-version-alignment` 与集市 `bazaar-check` 通过；预算 JSON 未改。
 
+- **本地构建（2026-12-28）**：`dist/index.js` 699459 B、`dist/index.css` 497073 B；`package.zip` 1509908 B / SHA-256 `fbafb8660306f761a87a1b5b533f1b474197cf76149c77c7e3660fe26ff39ff6`（本地 Windows 快照留档；发行校验以 Release 实际资产为准）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 31 项齐全）。
+- **发行**：v2026.12.51（GitHub Release id `500171802`，published `2026-12-28T00:35:08Z`）Linux CI `package.zip` **1509908 B** / SHA-256 `e6ef0296701ca5fad01249e77abadd19bb1ebf95c758db214508ba24218a40c5`；本地 Windows 快照 1509908 B / `fbafb8660306f761a87a1b5b533f1b474197cf76149c77c7e3660fe26ff39ff6`（字节数相同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `f96a05763ea986ee4c5258020bfc84141b9d29b16e30270e0e20c3471c85ad45`、`release-provenance.json` 10850 B / asset digest `c78fd3d416be6950640eb8c18e3752effeecfe5bde7e87a231b38d428d1a2235`。
+
 ## [2026.12.50] — 2026-12-27
 
 ### 2026.12.50 · X-04 分号行内简码与冒号前缀双向隔离、裸中文 5→0（常用）
