@@ -2,13 +2,14 @@
   "name": "xiaolv-common",
   "author": "xiaolv-suite",
   "url": "https://github.com/xiaolv-suite/xiaolv-common",
-  "version": "2026.12.36",
+  "version": "2026.12.51",
   "minAppVersion": "3.8.4",
   "settingsWindow": true,
   "disabledInPublish": false,
   "publish": {
     "resources": [
       "capture-dialog.js",
+      "category-tree-controls.js",
       "csv-tsv-import.js",
       "data-backup.js",
       "discovery-dialog.js",
@@ -17,6 +18,7 @@
       "help-dialogs.js",
       "import-markdown.js",
       "importer.js",
+    "initial-doc.js",
       "lv-ai-router.js",
       "lv-kit-ai-hub.js",
       "lv-kit-ba-store.js",

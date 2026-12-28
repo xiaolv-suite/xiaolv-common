@@ -29,7 +29,7 @@ test("UI/UX Pro Max · 指标横带与面板折叠国际化字典与 ARIA 规范
 
 test("UI/UX Pro Max · 设置中心吸顶胶囊导航 Tablist / Tab 语义与状态对齐", () => {
     assert.match(settingsTs, /navBar\.setAttribute\("role",\s*"tablist"\);/);
-    assert.match(settingsTs, /navBar\.setAttribute\("aria-label",\s*"设置分区导航"\);/);
+    assert.match(settingsTs, /navBar\.setAttribute\("aria-label",\s*t\("settingsNavAria"\)\);/);
     assert.match(settingsTs, /pill\.setAttribute\("role",\s*"tab"\);/);
     assert.match(settingsTs, /pill\.setAttribute\("aria-selected",\s*isActive \? "true" : "false"\);/);
     assert.match(settingsTs, /pill\.setAttribute\("aria-controls",\s*tab\.id\);/);

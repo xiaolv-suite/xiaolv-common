@@ -211,6 +211,8 @@ const FALLBACKS: Record<string, string> = {
     discoveryReceiptAlready: "已在常用库中：%s",
     discoveryReceiptFailed: "收录失败：%s",
     discoveryReceiptBatch: "批量收录完成：新增 %s，跳过 %s，失败 %s",
+    discoveryReceiptExpand: "Expand receipt",
+    discoveryReceiptCollapse: "Collapse receipt",
     discoverySessionExpired: "发现会话已失效，候选正文已释放，请重新扫描。",
     discoveryScanFailed: "扫描失败：%s",
     discoveryUnknown: "未知错误",
@@ -1397,7 +1399,8 @@ export class DiscoveryDialog implements DiscoveryDialogController {
 
     private showRetryReceipt(message = this.tx("discoverySessionExpired")): void {
         if (!this.receipt || !this.scanButton) return;
-        this.receipt.style.display = "block";
+        this.receipt.style.display = "";
+        this.receipt.classList.remove("is-expanded", "has-toggle");
         this.receipt.textContent = "";
         const text = document.createElement("span");
         text.textContent = message;
@@ -1799,8 +1802,13 @@ export class DiscoveryDialog implements DiscoveryDialogController {
             this.setReceipt(this.tx("discoverySaveViewDone", name));
             dialog.destroy();
         });
+        const isMobileSaveView = isMobileDialogViewport();
         requestAnimationFrame(() => {
             if (settled || this.closed || this.saveViewDialog !== dialog) return;
+            if (isMobileSaveView) {
+                (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancel).focus();
+                return;
+            }
             input.focus();
             input.select();
         });
@@ -1838,8 +1846,9 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         if (this.saveViewButton) this.saveViewButton.disabled = this.scanState === "scanning" || this.actionBusy || !this.filter.tag
             || (this.scope !== "document" && this.scope !== "notebook" && this.scope !== "tree");
         this.updateCategoryResetState();
-        this.receipt?.querySelectorAll<HTMLButtonElement>("button")
+        this.receipt?.querySelectorAll<HTMLButtonElement>("button:not([data-xlc-discovery-action='toggle-receipt'])")
             .forEach((button) => { button.disabled = this.actionBusy; });
+        this.syncReceiptToggle();
     }
 
     private getCategory(key: string): string {
@@ -2053,6 +2062,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         });
         this.receipt.appendChild(document.createTextNode(" "));
         this.receipt.appendChild(force);
+        this.expandReceipt();
     }
 
     private handleFailure(result: {ok: false; reason?: string; message: string}, candidateKey?: string, previewFailure = false): void {
@@ -2090,6 +2100,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
             retry.disabled = this.actionBusy;
             retry.addEventListener("click", () => void this.selectCandidate(candidateKey));
             this.receipt.appendChild(retry);
+            this.expandReceipt();
         }
         this.deps.notify?.("error", message);
     }
@@ -2179,19 +2190,50 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         this.setReceipt(result.alreadyUndone ? this.tx("discoveryUndoAlreadyDone") : lines.join("\n"), false, retryable ? [result.batchId] : [], "discoveryUndoReceiptTitle");
     }
 
+    private syncReceiptToggle(): void {
+        const toggle = this.receipt?.querySelector<HTMLButtonElement>(".xlc-discovery-receipt-toggle");
+        if (!toggle) return;
+        const expanded = this.receipt?.classList.contains("is-expanded") === true;
+        const label = this.tx(expanded ? "discoveryReceiptCollapse" : "discoveryReceiptExpand");
+        toggle.textContent = label;
+        toggle.setAttribute("aria-label", label);
+        toggle.setAttribute("aria-expanded", expanded ? "true" : "false");
+    }
+
+    private expandReceipt(): void {
+        if (!this.receipt || !this.receipt.classList.contains("has-toggle")) return;
+        this.receipt.classList.add("is-expanded");
+        this.syncReceiptToggle();
+    }
+
     private setReceipt(message: string, error = false, undoBatchIds: string[] = [], titleKey = "discoveryReceiptTitle"): void {
         if (!this.receipt) return;
-        this.receipt.style.display = message ? "block" : "none";
+        this.receipt.style.display = message ? "" : "none";
+        this.receipt.classList.remove("is-expanded", "has-toggle");
         this.receipt.textContent = "";
         if (!message) return;
         const title = document.createElement("strong");
         title.textContent = this.tx(titleKey);
         this.receipt.appendChild(title);
+        const toggle = document.createElement("button");
+        toggle.type = "button";
+        toggle.className = "xlc-discovery-receipt-toggle";
+        toggle.dataset.xlcDiscoveryAction = "toggle-receipt";
+        toggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            this.receipt?.classList.toggle("is-expanded");
+            this.syncReceiptToggle();
+        });
         const body = document.createElement("div");
         body.className = error ? "xlc-status--error" : "";
         body.textContent = message;
+        this.receipt.appendChild(toggle);
         this.receipt.appendChild(body);
-        for (const batchId of new Set([...this.undoableBatchIds, ...undoBatchIds])) {
+        const batches = new Set([...this.undoableBatchIds, ...undoBatchIds]);
+        if (batches.size > 0) this.receipt.classList.add("is-expanded");
+        this.receipt.classList.add("has-toggle");
+        this.syncReceiptToggle();
+        for (const batchId of batches) {
             const undo = document.createElement("button");
             undo.type = "button";
             undo.className = "b3-button xlc-btn-ghost";

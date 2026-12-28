@@ -408,9 +408,30 @@ export class LexiconView {
         }
         if (entries.length === 0) {
             const empty = el(this.doc, "div", "xlc-lexicon-empty");
-            empty.appendChild(el(this.doc, "b", "", this.tr("lexiconEmptyTitle", "没有匹配的词库条目")));
-            empty.appendChild(el(this.doc, "span", "", this.tr("lexiconEmptyHint", "换个筛选，或回到思源文档新增一条。")));
-            if (this.deps.getEntries().length === 0 && !this.deps.isBound?.() && (this.deps.onBindDoc || this.deps.onCreateDoc)) {
+            const filteredEmpty = all.length > 0;
+            empty.appendChild(el(this.doc, "b", "", filteredEmpty
+                ? this.tr("lexiconNoMatchTitle", "")
+                : this.tr("lexiconEmptyTitle", "没有匹配的词库条目")));
+            empty.appendChild(el(this.doc, "span", "", filteredEmpty
+                ? this.tr("lexiconNoMatchHint", "")
+                : this.tr("lexiconEmptyHint", "换个筛选，或回到思源文档新增一条。")));
+            if (filteredEmpty) {
+                const actions = el(this.doc, "div", "xlc-lexicon-empty-actions");
+                const clear = el(this.doc, "button", "xlc-lexicon-btn xlc-lexicon-btn--primary", this.tr("clearFilters", ""));
+                clear.type = "button";
+                clear.addEventListener("click", () => {
+                    this.state = {scope: "all", query: ""};
+                    const input = this.root.querySelector<HTMLInputElement>(".xlc-lexicon-search-input");
+                    if (input) input.value = "";
+                    this.resetPaging();
+                    this.renderChips();
+                    this.emitFilter();
+                    this.renderList();
+                    this.renderDetail();
+                });
+                actions.appendChild(clear);
+                empty.appendChild(actions);
+            } else if (this.deps.getEntries().length === 0 && !this.deps.isBound?.() && (this.deps.onBindDoc || this.deps.onCreateDoc)) {
                 const actions = el(this.doc, "div", "xlc-lexicon-empty-actions");
                 if (this.deps.onBindDoc) {
                     const bind = el(this.doc, "button", "xlc-lexicon-btn", this.tr("lexiconBindDoc", "绑定当前文档"));
@@ -862,7 +883,7 @@ export class LexiconView {
         try {
             const result = await this.deps.onApplyMetaEdit(entry, patch, this.diffToken);
             if (!result.ok) {
-                this.notify(result.message || "写入未完成", "error");
+                this.notify(result.message || this.tr("lexiconConfirmFailed", "写入未完成，请重试。"), "error");
                 return;
             }
             this.notify(result.message || this.tr("lexiconUpdated", "已更新元信息"));

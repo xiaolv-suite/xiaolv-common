@@ -33,7 +33,7 @@ test("T-0727 · 主搜索空状态 (Empty State) 状态播报、推荐操作按�
     // 1. 空态容器 status 角色、实时播报与说明
     assert.match(dialogTs, /empty\.setAttribute\("role",\s*"status"\);/);
     assert.match(dialogTs, /empty\.setAttribute\("aria-live",\s*"polite"\);/);
-    assert.match(dialogTs, /empty\.setAttribute\("aria-label",\s*"搜索结果为空提示"\);/);
+    assert.match(dialogTs, /empty\.setAttribute\("aria-label",\s*this\.deps\.t\("gm\.emptyAria"\)\);/);
 
     // 2. 空态推荐动作按键漫游
     assert.match(dialogTs, /empty\.addEventListener\("keydown",\s*\(e:\s*any\)\s*=>\s*\{[\s\S]*?button\.xlc-empty-action:not\(\[disabled\]\)/);

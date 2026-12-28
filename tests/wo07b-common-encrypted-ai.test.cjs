@@ -150,7 +150,7 @@ test("WO07B-ENC-02: gate 命中加密本时返回命中 ID，普通本放行（�
     assert.deepEqual(blocks.blockedBlockIDs, [ENC_DOC]);
 });
 
-test("WO07B-ENC-03: 本仓薄适配对加密本 fail-closed，对普通本/未知块放行", async () => {
+test("WO07B-ENC-03: 本仓薄适配对加密本与未确认块 fail-closed，对普通本放行", async () => {
     const kernel = makeKernel();
     await assert.rejects(
         () => adapter.assertNotebookWritable(kernel, ENC_NB, "新建库文档"),
@@ -160,8 +160,12 @@ test("WO07B-ENC-03: 本仓薄适配对加密本 fail-closed，对普通本/未�
         () => adapter.assertBlockWritable(kernel, ENC_DOC, "写入条目"),
         (err) => err.name === "EncryptedNotebookError" && /加密笔记本/.test(err.message),
     );
+    // 2026.12.43 共享底座强化：工作区存在加密本时，尚未写入 blocks 索引/查不到归属的块 fail-closed 等待重试。
+    await assert.rejects(
+        () => adapter.assertBlockWritable(kernel, UNKNOWN_DOC, "写入条目"),
+        (err) => err.name === "EncryptedNotebookError" && /加密笔记本|尚未完成索引|无法确认/.test(err.message),
+    );
     await assert.doesNotReject(() => adapter.assertNotebookWritable(kernel, PLAIN_NB, "写入条目"));
-    await assert.doesNotReject(() => adapter.assertBlockWritable(kernel, UNKNOWN_DOC, "写入条目"));
 });
 
 test("WO07B-ENC-04: 读取笔记本清单失败时保持旧行为放行（fail-open，不缓存坏结果）", async () => {

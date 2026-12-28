@@ -1,6 +1,6 @@
 // 搜索模型：纯函数过滤打分。索引条目（SearchEntry）由 library 服务构建，可丢弃可重建。
 import {LIMITS} from "../constants";
-import {CommonItem, ItemType} from "./item";
+import {CommonItem, ItemType, matchesShortcodeQuery, shortcodeMatchesPrefix} from "./item";
 import {getPinyinAdapter} from "./pinyin";
 import {matchesHierarchicalCategory, matchesHierarchicalTag} from "./hierarchy";
 
@@ -22,6 +22,10 @@ export interface SearchQuery {
     scope?: "all" | "favorites" | "recent" | "clipboard" | "current-doc" | "all-notes";
     dateRange?: DateRangeFilter;
     excludeTokens?: string[];
+    /** 仅保留未分类条目（空分类），用于分类树「未分类」系统视图 */
+    uncategorizedOnly?: boolean;
+    /** 结果上限；缺省 100（兼容旧行为），0/负数表示不设上限（桌面端放开 100 条硬上限） */
+    limit?: number;
 }
 
 export interface SearchContext {
@@ -617,27 +621,36 @@ export function calculateAliasBoost(entry: SearchEntry, rawQuery: string, tokens
  * 1. 简码完全吻合（支持直接输入 :code 或忽略首冒号输入 code）：+500（最高优先级，确立绝对首位）
  * 2. 简码前缀吻合：+250
  */
+/** 显式简码前缀查询标识：`:`→`:`，`;`/全角`；`→`;`；无前缀返回空串。 */
+function explicitShortcodePrefix(raw: string): ":" | ";" | "" {
+    const t = normalizeText(raw);
+    if (t.startsWith(":")) return ":";
+    if (t.startsWith(";") || t.startsWith("；")) return ";";
+    return "";
+}
+
 export function calculateShortcodeBoost(entry: SearchEntry, rawQuery: string, tokens: readonly string[]): number {
     const sc = normalizeText(entry.shortcode);
     if (!sc) return 0;
     const cleanQuery = normalizeText(rawQuery);
     const cleanTokens = tokens.map(normalizeText).filter(Boolean);
     if (!cleanQuery && cleanTokens.length === 0) return 0;
+    // X-04：显式写了 : / ; / ； 前缀时只按带前缀的整词匹配短码，绝不回退到剥离前缀后的裸 token，
+    // 否则 ";meet" 被 SEARCH_TOKEN_DELIMITER 切成 ["meet"] 会把 ":meet" 也加满 500 分造成串台打平。
+    const explicitPrefix = explicitShortcodePrefix(cleanQuery);
 
     const matchExact = (target: string): boolean => {
         if (!target) return false;
-        if (cleanQuery && (target === cleanQuery || target === ":" + cleanQuery || ":" + target === cleanQuery)) return true;
-        return cleanTokens.some((t) => t === target || ":" + t === target || target === ":" + t);
+        if (cleanQuery && matchesShortcodeQuery(target, cleanQuery)) return true;
+        if (explicitPrefix) return false;
+        return cleanTokens.some((t) => matchesShortcodeQuery(target, t));
     };
 
     const matchPrefix = (target: string): boolean => {
         if (!target) return false;
-        if (cleanQuery && cleanQuery.length > 0) {
-            if (target.startsWith(cleanQuery)) return true;
-            if (target.startsWith(":" + cleanQuery)) return true;
-            if (cleanQuery.startsWith(":") && (":" + target).startsWith(cleanQuery)) return true;
-        }
-        return cleanTokens.some((t) => t.length > 0 && (target.startsWith(t) || target.startsWith(":" + t)));
+        if (cleanQuery && shortcodeMatchesPrefix(target, cleanQuery)) return true;
+        if (explicitPrefix) return false;
+        return cleanTokens.some((t) => shortcodeMatchesPrefix(target, t));
     };
 
     if (matchExact(sc)) {
@@ -657,6 +670,14 @@ export function calculateShortcodeBoost(entry: SearchEntry, rawQuery: string, to
 export function matchEntry(entry: SearchEntry, rawQuery: string): Omit<ScoredResult, "order"> | null {
     const tokens = splitSearchTokens(rawQuery);
     if (tokens.length === 0) return null;
+    // X-04：显式简码前缀查询只允许命中同前缀简码条目；避免 `;`/`；` 被分隔符剥离后
+    // 用裸 token 串到 `:meet` 或普通标题/正文上，反之亦然。
+    const explicitPrefix = explicitShortcodePrefix(rawQuery ?? "");
+    if (explicitPrefix) {
+        let sc = (entry.shortcode ?? "").trim().toLowerCase();
+        if (sc.startsWith("；")) sc = ";" + sc.slice(1);
+        if (!sc || sc.charAt(0) !== explicitPrefix) return null;
+    }
 
     let totalScore = 0;
     let matchedBy = "none";
@@ -709,6 +730,7 @@ export function passesFilters(entry: SearchEntry, query: SearchQuery, ctx: Searc
         }
     }
     if (query.category && !matchesHierarchicalCategory(entry.category, query.category)) return false;
+    if (query.uncategorizedOnly && String(entry.category || "").trim().length > 0) return false;
     if (query.scope === "favorites" && !ctx.favorites.has(entry.id)) return false;
     if (query.scope === "recent" && !ctx.recents.has(entry.id)) return false;
     if (query.excludeTokens && query.excludeTokens.length > 0) {
@@ -731,8 +753,8 @@ export function passesFilters(entry: SearchEntry, query: SearchQuery, ctx: Searc
 }
 
 /** 仅筛选不过滤打分（`?` 语义找的候选预过滤用——语义找忽略文本但必须尊重类型/标签/收藏/时间范围） */
-export function applyBasicFilters(entries: readonly SearchEntry[], query: Pick<SearchQuery, "itemType" | "tag" | "category" | "scope" | "dateRange">, ctx: SearchContext): SearchEntry[] {
-    return entries.filter((e) => passesFilters(e, {text: "", itemType: query.itemType, tag: query.tag, category: query.category, scope: query.scope, dateRange: query.dateRange}, ctx));
+export function applyBasicFilters(entries: readonly SearchEntry[], query: Pick<SearchQuery, "itemType" | "tag" | "category" | "scope" | "dateRange" | "uncategorizedOnly">, ctx: SearchContext): SearchEntry[] {
+    return entries.filter((e) => passesFilters(e, {text: "", itemType: query.itemType, tag: query.tag, category: query.category, scope: query.scope, dateRange: query.dateRange, uncategorizedOnly: query.uncategorizedOnly}, ctx));
 }
 
 /**
@@ -954,12 +976,10 @@ export function findExactShortcodeMatch(
 ): SearchEntry | null {
     const raw = (queryText ?? "").trim().toLowerCase();
     if (!raw) return null;
-    const clean = raw.startsWith(":") ? raw : ":" + raw;
     let matched: SearchEntry | null = null;
     let matchCount = 0;
     for (const entry of entries) {
-        const sc = (entry.shortcode ?? "").trim().toLowerCase();
-        if (sc && (sc === clean || sc === raw)) {
+        if (matchesShortcodeQuery(entry.shortcode, raw)) {
             matchCount++;
             if (matchCount === 1) {
                 matched = entry;

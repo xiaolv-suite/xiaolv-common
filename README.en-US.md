@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.36** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.51** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,20 +25,30 @@
 
 ---
 
-## 🚀 What's New in v2026.12.36 (Shared-Base Batch 0 Security Hotfixes & Release Gates)
+## 🚀 What's New in v2026.12.51 (Mobile Dialog/Capture Fixes & Shared lv-kit Hardening Sync)
 
-> Follows the previous release. Unified eight-plugin CalVer `2026.12.36` release: syncs shared-base batch 0 security hotfixes (cross-year backup, reconcile cleanup, block assistant / Compass / AI, notice center and release gates); user Markdown, budget JSON and existing English key semantics stay unchanged.
+> Follows the previous release. The v2026.12.51 unified release for Lv Common adds mobile/coarse-pointer dialog autofocus guards, a safe-area single-line toast for the personal lexicon, and capture mobile fixes (single bottom safe-area owner and single-line fold bar without clipping); also syncs the shared lv-kit hardening projection (PR #10). User Markdown, budget JSON and test gates remain unchanged.
 
-### Highlights in v2026.12.36
+### Highlights in v2026.12.51
 
-- **Backup & vault**: 2026↔2027 cross-year joint backup compatibility; shard read errors fail closed instead of clearing the whole month, with bad/multi-row entries isolated into quarantine; backup/restore copy honestly states lossless behavior; danger confirm defaults fail-closed.
-- **Reconcile cleanup**: log-directory empty-shell cleanup no longer truncates at 300 entries; verifies in batches of ≤250 with a strict per-item empty-shell re-check before deletion; SQL errors fail closed.
-- **Block Assistant / Compass / AI**: Block Assistant writes in 3.9 encrypted notebooks fail closed across the chain (read-only, preserved attributes and layout rollback); Compass confirm/input z-index fallback 1350 and Enter only submits in inputs/confirms; AI official-ID exact allowlist, cache source isolation, secret writes fail closed, Tier2 Key allowedHosts binding, URL/private-network/redirect/path-traversal validation; ai-hub external links are http(s) only, public-pool `expectedOrigin` binds actual outbound requests, and external-channel relative paths / router fallback backslashes regressions are rejected.
-- **Notice center**: native SiYuan / third-party `#message` snackbars keep displaying at the top-right while the XiaoLv notice center archives quietly (no longer hides native notices or replaces capsules); errors/upgrades stay unread; SiYuan filters include official/upgrade/error; third-party reminder popups collapse only when their receipt is visible.
-- **Gates & verification**: root CI fixture fix with negative counter-proofs; `release-gate` Common budget semantics fixed to files-schema `hardBytes`/ratchet; i18n baseline refreshed downward only; full shared-kit regression 629 pass / 0 fail / 1 skip (pre-existing). This repo syncs `lv-kit-*` / `src/libs/lv-*` and rebuilds with budget JSON unchanged; README release notes also show only the latest version with history merged into a single `<details>`.
+- **Mobile dialogs & lexicon toast**: dialogs no longer autofocus inputs on mobile/coarse pointers; the lexicon toast keeps a bottom safe area and single-line ellipsis while ancestors do not stack another safe area; receipt touch target and contrast are closed out.
+- **Capture mobile walkthrough fixes**: the bottom safe area is owned only by the outer host; the fold bar switches to single-line ellipsis (`height: auto; line-height: 1.4`) with tighter mobile spacing so it stays fully above the sticky action bar at 390×844.
+- **Shared lv-kit hardening sync**: `lv-kernel-mcp.ts` / `lv-ui.ts` and `.lv-kit.lock.json` sync the root PR #10 projection.
+- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.51; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON untouched.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
+
+- **v2026.12.50 (2026-12-27)**: X-04 semicolon inline shortcodes (`;` / full-width `；`) and bidirectional colon/semicolon prefix isolation, i18n fallback copy and bare-Chinese zero (5→0); version metadata and test literals synced, budget JSON and shared kit unchanged.
+- **v2026.12.48 (2026-12-27)**: UI modernization pilot (equivalent cascade cleanup, single action primary color, linear icon protection and heavy-blur reduction) plus T0 real-shot fixes (mobile clipboard notice no longer squeezed, legacy surface contrast close-out), and shared lv-kit T0 sync (real-time `getDoc()` slimming for document plus kernel MCP wrapper); user Markdown, budget JSON and shared kit untouched.
+- **v2026.12.43 (2026-12-25)**: Wave 1 core UX for Lv Common: full-library true counts and uncategorized view in the category tree with persisted collapse, filter tools (search/favorites/recent) and desktop load-more; constants and test literals synced, budget JSON and shared kit untouched.
+- **v2026.12.42 (2026-12-25)**: maintenance patch (8-repo unified): maintenance version sync only, no feature changes; version metadata and release-doc baseline synced.
+- **v2026.12.41 (2026-12-25)**: Wave1 budget slimming: lazy `initial-doc.js` chunk for the initial library document template; main entry raw 708,021→700,728 B / gzip 219,264→215,961 B.
+- **v2026.12.40 (2026-12-24)**: UI detail polish P1: 30-day usage heatmap single roving tab stop, multi-source sync dialog card rows at ≤640px with 44px/16px search, denser desktop floating window and ≥44px mobile/coarse touch targets, `transition: all`/100dvh cleanup; constants/test literals synced, budget JSON and shared kit unchanged.
+- **v2026.12.39 (2026-12-24)**: English main paths completed (menus/settings/capture/empty states with key parity), local-first search with parallel external merge, and filter-aware sidebar badges with "match N / total M" counts; constants/test literals synced, budget JSON and shared kit unchanged.
+- **v2026.12.38 (2026-12-24)**: Experience first-batch polish: danger confirmation before clearing clipboard history or the paste queue, unified favorites wording with inline ☆ and Alt+F hint, zero-result/favorites/load-error empty states with retry, and a one-click clear-filters state for a filtered personal lexicon; constants/test literals synced, budget JSON and shared kit unchanged.
+- **v2026.12.37 (2026-12-23)**: Shared security fixes and WP-11 legacy zero: syncs 4 AI security fixes, rebuilds all 8 legacy chunks deterministically from TS, ships the B-01 capture security fix and focus-trap fix, and switches `release.yml` to the organization's reusable-plugin-release template.
+- **v2026.12.36 (2026-12-22)**: Shared-base batch 0 security hotfix and release gates: cross-year backup / reconcile fail-closed, Block Assistant / Compass / AI hardening, silent notice archiving and third-party popup collapse; release-gate files-schema budget semantics, i18n baseline refresh and shared-kit regression.
 
 - **v2026.12.34 (2026-12-21)**: WP2 contrast close-out and i18n literal gate: light text/semantic colors reach AA, dark stats-card numbers switch to mint, 20 `dialog.ts` literals move to 16 `gm.*` bilingual keys, and the Chinese-literal scan baseline drops 3647→3627 (decrease-only).
 - **v2026.12.33 (2026-12-20)**: Mobile Space & Density Spec v1 batch 2 (≤640px only): top bar 48px, 44px search/history strip with single-row horizontal scroll, 32px visual buttons with real 44px hit areas, first list item y551→497; pixel-identical desktop 1440×900 regression.

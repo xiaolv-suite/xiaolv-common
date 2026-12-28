@@ -38,7 +38,7 @@ function captureFixture(css, {width, height, expanded = false, tallTextarea = 0}
 <body class="b3-theme-light"><div class="b3-dialog xlc-sovereign-dialog xlc-gm-surface">
 <div class="b3-dialog__container xlc-form-host xlc-capture-host xlc-gm-surface" style="width:${width};height:${height};">
  <div class="b3-dialog__header xlc-dialog-header--has-close">
-  <div class="b3-dialog__title"><div class="lv-dialog-title-wrap" role="heading" aria-level="1"><span class="lv-dialog-title-icon"><svg><use href="#iconXlcCommon"></use></svg></span><span class="lv-dialog-title-text">新建常用语</span><span class="lv-dialog-title-pill" role="status">2026.12.36</span></div></div>
+  <div class="b3-dialog__title"><div class="lv-dialog-title-wrap" role="heading" aria-level="1"><span class="lv-dialog-title-icon"><svg><use href="#iconXlcCommon"></use></svg></span><span class="lv-dialog-title-text">新建常用语</span><span class="lv-dialog-title-pill" role="status">2026.12.51</span></div></div>
   <button type="button" class="xlc-dialog-close-btn" aria-label="关闭">×</button>
  </div>
  <div class="b3-dialog__body">
@@ -157,6 +157,86 @@ test("常用-12 真实计算：1440×900 采集弹窗内容驱动高度、长内
         await mobile.close();
         assert.ok(m.container.height >= 840 && m.container.height <= 846, `390 移动采集弹窗应保持满高 100dvh，实际 ${Math.round(m.container.height)}px`);
         assert.equal(m.docOverflow, false, "390 移动采集弹窗不得横向溢出");
+    } finally {
+        await browser.close();
+    }
+});
+
+test("v2026.12.51 走查返修：移动采集弹窗底部安全区单一拥有者 + 折叠栏单行不裁切", {timeout: 90_000}, async () => {
+    const css = compileCss();
+    // 内部粘底操作栏不得再消费 safe-area-inset-bottom，底部安全区只由外层宿主（form-host / mobile-modal）消费。
+    const captureActionsRules = [...css.matchAll(/\.xlc-capture\s*>\s*\.xlc-form-actions\s*\{([^}]*)\}/g)];
+    assert.ok(captureActionsRules.length >= 2, "应同时存在基础与矮屏两条 .xlc-capture > .xlc-form-actions 规则");
+    for (const [, body] of captureActionsRules) {
+        assert.doesNotMatch(body, /safe-area-inset-bottom/, "嵌套的 .xlc-capture > .xlc-form-actions 不得再消费底部安全区");
+    }
+    assert.match(css, /\.b3-dialog__container\.xlc-mobile-modal\s*\{[^}]*padding-bottom:\s*env\(safe-area-inset-bottom,\s*0px\)\s*!important/);
+
+    const browser = await chromium.launch({headless: true});
+    try {
+        const mobile = await browser.newContext({
+            viewport: {width: 390, height: 844},
+            isMobile: true,
+            hasTouch: true,
+            deviceScaleFactor: 3,
+            userAgent: "Mozilla/5.0 (Linux; Android 14; Pixel 8) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0 Mobile Safari/537.36",
+        });
+        const withMobileModal = (input) => input.replace(
+            'class="b3-dialog__container xlc-form-host xlc-capture-host xlc-gm-surface"',
+            'class="b3-dialog__container xlc-mobile-modal xlc-form-host xlc-capture-host xlc-gm-surface"',
+        );
+
+        // 1) 默认 390×844：折叠栏单行省略，整块位于粘底操作栏上方，文本不被裁切。
+        const page = await mobile.newPage();
+        await page.setContent(withMobileModal(captureFixture(css, {width: "100vw", height: "100dvh"})), {waitUntil: "load"});
+        await page.waitForTimeout(100);
+        const mobileLayout = await page.evaluate(() => {
+            const foldBox = document.querySelector(".xlc-gm-fold-box");
+            const btn = document.querySelector(".xlc-gm-fold-btn");
+            const title = btn.children[0];
+            const arrow = btn.children[1];
+            const actions = document.querySelector(".xlc-capture > .xlc-form-actions");
+            const titleStyle = getComputedStyle(title);
+            const arrowStyle = getComputedStyle(arrow);
+            const titleRect = title.getBoundingClientRect();
+            const btnRect = btn.getBoundingClientRect();
+            return {
+                foldBoxBottom: foldBox.getBoundingClientRect().bottom,
+                actionsTop: actions.getBoundingClientRect().top,
+                titleWhiteSpace: titleStyle.whiteSpace,
+                titleOverflow: titleStyle.overflow,
+                titleTextOverflow: titleStyle.textOverflow,
+                titleClientHeight: title.clientHeight,
+                titleScrollHeight: title.scrollHeight,
+                titleInsideButton: titleRect.top >= btnRect.top && titleRect.bottom <= btnRect.bottom,
+                arrowWhiteSpace: arrowStyle.whiteSpace,
+                arrowInsideButton: arrow.getBoundingClientRect().right <= btnRect.right + 0.5,
+            };
+        });
+        await page.close();
+        assert.ok(mobileLayout.foldBoxBottom <= mobileLayout.actionsTop + 0.5, `折叠栏不得被粘底操作栏遮挡（foldBottom=${mobileLayout.foldBoxBottom}, actionsTop=${mobileLayout.actionsTop}）`);
+        assert.equal(mobileLayout.titleWhiteSpace, "nowrap");
+        assert.equal(mobileLayout.titleOverflow, "hidden");
+        assert.equal(mobileLayout.titleTextOverflow, "ellipsis");
+        assert.ok(mobileLayout.titleScrollHeight <= mobileLayout.titleClientHeight + 1, "折叠栏标题必须保持单行，不得纵向裁切");
+        assert.equal(mobileLayout.titleInsideButton, true, "折叠栏标题必须完整落在按钮高度内");
+        assert.equal(mobileLayout.arrowWhiteSpace, "nowrap");
+        assert.equal(mobileLayout.arrowInsideButton, true, "「展开 ▾」箭头不得被挤出按钮");
+
+        // 2) 模拟底部安全区 34px：仅外层宿主获得 34px，内部操作栏保持 0，不叠加。
+        const css34 = css.replace(/env\(safe-area-inset-bottom,\s*0px\)/g, "34px");
+        const safePage = await mobile.newPage();
+        await safePage.setContent(withMobileModal(captureFixture(css34, {width: "100vw", height: "100dvh"})), {waitUntil: "load"});
+        await safePage.waitForTimeout(100);
+        const safeArea = await safePage.evaluate(() => {
+            const host = document.querySelector(".b3-dialog__container");
+            const actions = document.querySelector(".xlc-capture > .xlc-form-actions");
+            return {hostPaddingBottom: getComputedStyle(host).paddingBottom, actionsPaddingBottom: getComputedStyle(actions).paddingBottom};
+        });
+        await safePage.close();
+        await mobile.close();
+        assert.equal(safeArea.hostPaddingBottom, "34px", "底部安全区应由外层宿主唯一消费");
+        assert.equal(safeArea.actionsPaddingBottom, "0px", "内部操作栏不得重复消费底部安全区");
     } finally {
         await browser.close();
     }

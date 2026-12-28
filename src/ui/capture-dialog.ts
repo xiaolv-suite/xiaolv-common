@@ -233,11 +233,11 @@ export function openCaptureFormDialog(
         typeSelect.appendChild(opt);
     }
 
-    const chipDefs: Array<{key: string; label: string; targetType: ItemType; matches: ItemType[]}> = [
-        {key: "snippet", label: "片段模板", targetType: "text", matches: ["text", "markdown"]},
-        {key: "block", label: "文档与块", targetType: overrides?.targetBlockId ? "blockref" : "structure", matches: ["blockref", "structure", "image", "asset"]},
-        {key: "url", label: "常用网址", targetType: "url", matches: ["url"]},
-        {key: "command", label: "快捷命令", targetType: "code", matches: ["code"]},
+    const chipDefs: Array<{key: string; labelKey: string; targetType: ItemType; matches: ItemType[]}> = [
+        {key: "snippet", labelKey: "captureChipSnippet", targetType: "text", matches: ["text", "markdown"]},
+        {key: "block", labelKey: "captureChipBlock", targetType: overrides?.targetBlockId ? "blockref" : "structure", matches: ["blockref", "structure", "image", "asset"]},
+        {key: "url", labelKey: "captureChipUrl", targetType: "url", matches: ["url"]},
+        {key: "command", labelKey: "captureChipCommand", targetType: "code", matches: ["code"]},
     ];
     let contentLabelTextEl: HTMLElement | null = null;
     const syncTypeUi = (): void => {
@@ -250,8 +250,8 @@ export function openCaptureFormDialog(
         });
         if (contentLabelTextEl) {
             contentLabelTextEl.textContent = curType === "url"
-                ? "目标网址链接"
-                : (curType === "blockref" || curType === "structure" ? "关联文档 / 块内容" : t("contentLabel"));
+                ? t("captureTargetUrl")
+                : (curType === "blockref" || curType === "structure" ? t("captureTargetDocBlock") : t("contentLabel"));
         }
     };
     let userExplicitlySetType = Boolean(defaultType && defaultType !== "text");
@@ -263,7 +263,7 @@ export function openCaptureFormDialog(
         chipBtn.dataset.matches = def.matches.join(",");
         chipBtn.dataset.xlcControl = `capture.type.${def.key}`;
         chipBtn.setAttribute("role", "radio");
-        chipBtn.textContent = def.label;
+        chipBtn.textContent = t(def.labelKey);
         chipBtn.addEventListener("click", () => {
             userExplicitlySetType = true;
             typeSelect.value = def.targetType;
@@ -323,7 +323,7 @@ export function openCaptureFormDialog(
         const sc = (shortcodeEl as HTMLInputElement).value.trim();
         if (sc) {
             shortcodeFeedback.className = "xlc-gm-alias-feedback xlc-gm-alias-feedback--ok";
-            shortcodeFeedback.textContent = `简码可用，搜索输入 ${sc.startsWith(":") ? sc : ":" + sc} 即可置顶直达`;
+            shortcodeFeedback.textContent = `简码可用，搜索输入 ${sc.startsWith(":") || sc.startsWith(";") || sc.startsWith("；") ? sc : ":" + sc} 即可置顶直达`;
         } else {
             shortcodeFeedback.className = "xlc-gm-alias-feedback";
             shortcodeFeedback.textContent = "可填简短字母组合（如 :zb），日后输入即秒搜";
@@ -1315,11 +1315,14 @@ export function openCaptureFormDialog(
     actions.appendChild(footBtns);
     form.appendChild(actions);
     body.appendChild(form);
+    const mobileInitialFocus = isMobileModal
+        ? (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancelBtn)
+        : null;
     focusTrap = createFocusTrap(dialog.element, {
-        initialFocus: contentEl as HTMLElement,
+        initialFocus: isMobileModal ? mobileInitialFocus : (contentEl as HTMLElement),
         restoreFocus: true,
         capture: true,
     });
     focusTrap.activate();
-    (contentEl as HTMLTextAreaElement).focus();
+    if (!isMobileModal) (contentEl as HTMLTextAreaElement).focus();
 }

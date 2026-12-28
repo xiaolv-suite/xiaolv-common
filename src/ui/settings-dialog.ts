@@ -272,18 +272,18 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     const navBar = document.createElement("div");
     navBar.className = "xlc-settings-nav-bar";
     navBar.setAttribute("role", "tablist");
-    navBar.setAttribute("aria-label", "设置分区导航");
+    navBar.setAttribute("aria-label", t("settingsNavAria"));
     const navTabs = [
-        {id: "xlc-settings-lib", label: "库配置"},
-        {id: "xlc-settings-lexicon", label: "个人词库"},
-        {id: "xlc-settings-ai", label: "AI 模型"},
-        {id: "xlc-settings-prefs", label: "偏好设置"},
-        {id: "xlc-settings-search", label: "搜索配置"},
-        {id: "xlc-settings-saved-views", label: "常用视图"},
-        {id: "xlc-settings-health", label: "健康体检"},
-        {id: "xlc-settings-ext", label: "外部联动"},
-        {id: "xlc-settings-providers", label: "其他插件内容"},
-        {id: "xlc-settings-data", label: "导入导出"},
+        {id: "xlc-settings-lib", label: t("settingsTabLibrary")},
+        {id: "xlc-settings-lexicon", label: t("settingsTabLexicon")},
+        {id: "xlc-settings-ai", label: t("settingsTabAi")},
+        {id: "xlc-settings-prefs", label: t("settingsTabPrefs")},
+        {id: "xlc-settings-search", label: t("settingsTabSearch")},
+        {id: "xlc-settings-saved-views", label: t("settingsTabSavedViews")},
+        {id: "xlc-settings-health", label: t("settingsTabHealth")},
+        {id: "xlc-settings-ext", label: t("settingsTabExt")},
+        {id: "xlc-settings-providers", label: t("settingsTabProviders")},
+        {id: "xlc-settings-data", label: t("settingsTabData")},
     ];
     // 激活态统一入口：点击导航与滚动感知（scroll-spy）共用，避免两处口径漂移。
     const setActiveNav = (id: string) => {
@@ -1379,20 +1379,43 @@ function buildInsertSection(ctx: SettingsUiContext, root: HTMLElement): void {
 
         const heatmapGrid = document.createElement("div");
         heatmapGrid.className = "xlc-heatmap-grid";
-        heatmapGrid.setAttribute("role", "grid");
+        heatmapGrid.setAttribute("role", "list");
         heatmapGrid.setAttribute("aria-label", "30天每日活跃热力格");
 
-        for (const day of heatmap.days) {
+        const heatmapCells: HTMLElement[] = [];
+        const setActiveHeatmapCell = (index: number, focus = false): void => {
+            if (heatmapCells.length === 0) return;
+            const next = Math.max(0, Math.min(heatmapCells.length - 1, index));
+            heatmapCells.forEach((cell, i) => { cell.tabIndex = i === next ? 0 : -1; });
+            const target = heatmapCells[next];
+            if (focus && target) target.focus();
+        };
+        for (const [index, day] of heatmap.days.entries()) {
             const cell = document.createElement("div");
             cell.className = `xlc-heatmap-cell xlc-heatmap-cell--l${day.level}`;
             cell.dataset.date = day.date;
             cell.dataset.count = String(day.count);
             cell.dataset.level = String(day.level);
             cell.title = `${day.date}：${day.count} 次复用`;
+            cell.setAttribute("role", "listitem");
             cell.setAttribute("aria-label", cell.title);
-            cell.tabIndex = 0;
+            cell.tabIndex = -1;
+            cell.addEventListener("focus", () => setActiveHeatmapCell(index));
+            cell.addEventListener("keydown", (event: KeyboardEvent) => {
+                const key = event.key;
+                let next = index;
+                if (key === "ArrowRight" || key === "ArrowDown") next = index + 1;
+                else if (key === "ArrowLeft" || key === "ArrowUp") next = index - 1;
+                else if (key === "Home") next = 0;
+                else if (key === "End") next = heatmapCells.length - 1;
+                else return;
+                event.preventDefault();
+                setActiveHeatmapCell(next, true);
+            });
+            heatmapCells.push(cell);
             heatmapGrid.appendChild(cell);
         }
+        setActiveHeatmapCell(heatmapCells.length - 1);
 
         const heatmapFoot = document.createElement("div");
         heatmapFoot.className = "xlc-heatmap-foot";

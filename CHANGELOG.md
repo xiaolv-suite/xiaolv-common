@@ -2,6 +2,118 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.51] — 2026-12-28
+
+### 2026.12.51 · 移动端弹窗/采集体验修复与共享 lv-kit 加固同步（常用）
+> 承接 v2026.12.50。本版为 v2026.12.51 统一发版之常用仓：补齐移动/粗指针弹窗自动聚焦守卫与词库提示条底部安全区/单行省略，修复捕获弹窗移动端双倍底部安全区与折叠栏文字折行裁切；同步共享 lv-kit 加固投影（PR #10）。不改用户 Markdown、预算 JSON 与测试门禁。
+
+- **移动端弹窗与词库提示**：移动/粗指针下弹窗初始焦点不再落到输入框；词库提示条底部安全区单行省略，父容器不重复叠加安全区；回执触控目标与对比度收口。
+- **捕获弹窗走查返修**：移动底部安全区仅由外层宿主单点消费；折叠栏改为单行省略（`height: auto; line-height: 1.4`）并调整移动端间距，390×844 下完整位于粘底操作栏上方。
+- **共享 lv-kit 加固同步**：`lv-kernel-mcp.ts` / `lv-ui.ts` 与 `.lv-kit.lock.json` 同步根仓 PR #10 投影。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.51；README 仅最新版本直显、v2026.12.50 移入唯一历史折叠区；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:budget`、`pnpm check:package`、`pnpm check:changelog`、`r301-dialog-version-alignment` 与集市 `bazaar-check` 通过；预算 JSON 未改。
+
+- **本地构建（2026-12-28）**：`dist/index.js` 699459 B、`dist/index.css` 497073 B；`package.zip` 1509908 B / SHA-256 `fbafb8660306f761a87a1b5b533f1b474197cf76149c77c7e3660fe26ff39ff6`（本地 Windows 快照留档；发行校验以 Release 实际资产为准）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 31 项齐全）。
+- **发行**：v2026.12.51（GitHub Release id `500171802`，published `2026-12-28T00:35:08Z`）Linux CI `package.zip` **1509908 B** / SHA-256 `e6ef0296701ca5fad01249e77abadd19bb1ebf95c758db214508ba24218a40c5`；本地 Windows 快照 1509908 B / `fbafb8660306f761a87a1b5b533f1b474197cf76149c77c7e3660fe26ff39ff6`（字节数相同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `f96a05763ea986ee4c5258020bfc84141b9d29b16e30270e0e20c3471c85ad45`、`release-provenance.json` 10850 B / asset digest `c78fd3d416be6950640eb8c18e3752effeecfe5bde7e87a231b38d428d1a2235`。
+
+## [2026.12.50] — 2026-12-27
+
+### 2026.12.50 · X-04 分号行内简码与冒号前缀双向隔离、裸中文 5→0（常用）
+> 承接 v2026.12.48。本版为 v2026.12.50 统一发版之常用仓：新增 `;` / 全角 `；` 行内简码，兼容变量表单并实现 `:` / `;` 前缀双向隔离（显式简码前缀只按带前缀整词匹配，避免 `;meet` 与 `:meet` 串台打平）；补齐 i18n 兜底文案并清零剩余 5 处裸中文；不改用户 Markdown、预算 JSON 与共享 kit。
+
+- **X-04 行内简码与变量表单**：`;code` 与全角 `；code` 均可触发简码展开，带变量表单时正常求值并回填。
+- **冒号/分号前缀隔离**：显式 `:` 前缀只匹配冒号简码/查询，`;` / `；` 前缀只匹配分号简码/查询，不再回退裸 token 造成串台打平。
+- **i18n 兜底文案与裸中文清零**：兜底回执改走中英文 i18n 键（缺词安全回落），剩余 5 处裸中文清零（5→0）。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.50；README 仅最新版本直显、v2026.12.48 移入唯一历史折叠区，中英对齐；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:budget`、`pnpm check:package`、`pnpm check:changelog`、`pnpm check:errors`、`pnpm check:ui`、`pnpm check:viewport`、`pnpm check:i18n-literals`、`pnpm scan`、`pnpm test:ecosystem:reliability` 通过；预算 JSON 未改。
+
+- **本地构建（2026-12-27）**：`dist/index.js` 699392 B（gzip 216417 B）、`dist/index.css` 534229 B；`package.zip` 1509177 B / SHA-256 `6d83c6ab1316f393d78f78cec8df94d80c11ff7942d982340c611bd179032bf8`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（dist/index.css 534229 B 接近棘轮上限 535265 B，仍在预算内；package.zip 1509177 B ≤ 棘轮上限）。
+- **发行**：v2026.12.50（GitHub Release id `499502940`，published `2026-12-27T12:00:07Z`）Linux CI `package.zip` **1509072 B** / SHA-256 `20512ce1b723d3bb5c5b9731be7b840dffe06385ba6310a189a8ff950deffa8e`；本地 Windows 快照 1509177 B / `6d83c6ab1316f393d78f78cec8df94d80c11ff7942d982340c611bd179032bf8`（字节不同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `90ad49da7d9ff740e2ceba4ac000a785716f3e63f9973601cf7522560909b0c3`、`release-provenance.json` 10850 B / asset digest `9495f553c50de6021ea24f6af0d67af496a386b42a87a4580760308f2c7b2f7b`。
+
+## [2026.12.48] — 2026-12-27
+
+### 2026.12.48 · UI 现代化试点与 T0 实拍小修、共享 lv-kit T0 同步（常用）
+> 承接 v2026.12.43。本版为 v2026.12.48 统一发版之常用仓：完成 UI 现代化缩范围试点（级联等价去重、单一操作主色、图标线性防护与重模糊收敛）与 T0 实拍小修（移动端剪贴板提示不再挤压、旧表面对比度收口），并同步 lv-kit T0（document 实时 getDoc 瘦身约 3KB、新增 lv-kernel-mcp 封装，lock 30 项，sourceCommit 保持 `2397956b…`）；不改用户 Markdown、预算 JSON 与测试门禁。
+
+- **UI 现代化 P0/P1**：等价重复级联去重、统一操作主色为单一语义令牌；图标线性防护与重模糊收敛，保留外壳玻璃与 reduced-motion。
+- **T0 实拍小修**：移动端剪贴板提示两行不再被挤压，旧表面对比度收口。
+- **共享 lv-kit T0**：`lv-notice-kit.ts` 实时 `getDoc()` 瘦身投影与 `lv-kernel-mcp.ts` 封装同步完成，`.lv-kit.lock.json` generated 29→30。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.48；README 仅最新版本直显、v2026.12.43 移入唯一历史折叠区，中英对齐；`pnpm check`、`pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 通过；预算 JSON 未改。
+
+- **本地构建（2026-12-27）**：`dist/index.js` 698683 B（gzip 216193 B）、`dist/index.css` 534229 B；`package.zip` 1508659 B / SHA-256 `4b3197698a6dde51ec1fa458310531a57cb3bb83dbd52b08a61f6cd2921d6e67`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（dist/index.css 534229 B 接近棘轮上限 535265 B，仍在预算内）。
+- **发行**：v2026.12.48（GitHub Release id `499215387`，published `2026-12-27T05:34:21Z`）Linux CI `package.zip` **1508550 B** / SHA-256 `b280597b3663141173a5e4231dc6878fda24dc0fa1d346e99648790e02cbca39`；本地 Windows 快照 1508659 B / `4b3197698a6dde51ec1fa458310531a57cb3bb83dbd52b08a61f6cd2921d6e67`（字节不同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `7b8d14f66fd96557c956d9873f06848e5e95d0201c1370f6078c9952682ffa48`、`release-provenance.json` 10850 B / asset digest `d49f1470f3e152d4192e58de2576fb5b557bfa924ef053afebc25ec68e68aea8`。
+
+## [2026.12.43] — 2026-12-25
+
+### 2026.12.43 · 第一波核心流程打磨：分类树全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多（常用）
+> 承接 v2026.12.42。本版为 2026.12.43 第一波核心流程打磨之常用仓：分类树显示全库真计数与未分类视图、折叠状态持久化、筛选工具（搜索/收藏/最近）与桌面加载更多；不改行为语义边界的光标/搜索基础、用户 Markdown、预算 JSON、测试门禁与共享 kit。
+
+- **分类树与视图**：`src/ui/category-tree-controls.ts` / `src/ui/dialog.ts` 全库真计数、未分类节点可筛选、分类折叠状态持久化到本地偏好。
+- **筛选与加载**：`src/model/search.ts` / `src/service/search-coordinator.ts` 增加筛选工具与桌面加载更多，结果计数与筛选态保持一致。
+- **回归测试**：新增 `tests/12343-wave1-common.test.cjs` 覆盖全库真计数、未分类视图、折叠持久化、筛选工具与桌面加载更多。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量升至 2026.12.43；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径；`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 结果见 `docs/CURRENT-STATUS.md`。
+- **本地构建（2026-12-25）**：`dist/index.js` 701733 B（gzip 216255 B）、`dist/index.css` 534257 B；`package.zip` 1508465 B / SHA-256 `c1bf53d7b3a513cd2f6f251506fac923e4ead964629d5d39d624da5e00f2640c`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（raw 棘轮余 6878 B）。
+- **发行**：v2026.12.43（GitHub Release id `496884697`，published `2026-12-25T03:24:09Z`）Linux CI `package.zip` **1508465 B** / SHA-256 `792bef3eab33a61a1c676bd7218c6b27b5b47ba7506c6f73878f9d7fd4c20438`；本地 Windows 快照 1508465 B / `c1bf53d7…`（字节一致、散列不同，以 Release 资产为准）；`package.zip.sha256` 78 B asset digest `fb942066…`、`release-provenance.json` 10850 B / asset digest `0f819e17…`。
+
+## [2026.12.42] — 2026-12-25
+
+### 2026.12.42 · 维护补丁（8 仓统一）：维护性版本同步，无功能改动（常用）
+> 承接 v2026.12.41。本版为 2026.12.42 维护补丁（8 仓统一）之常用仓：维护性版本同步，无功能改动；同步版本号与发布文档基线，不改行为、用户 Markdown、预算 JSON、测试门禁与共享 kit。
+
+- **版本同步**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量升至 2026.12.42；README、CHANGELOG 与 `docs/CURRENT-STATUS.md` 同步本版口径。
+- **范围边界**：无用户功能与交互改动；不改预算 JSON、门禁脚本与共享 kit。
+- **文档与验证**：`pnpm check`、全量 `pnpm test`、`pnpm build`、`pnpm check:package`、`pnpm check:budget`、`pnpm check:changelog` 通过；README 仅最新 v2026.12.42 直显、v2026.12.41 移入唯一历史折叠区，中英对齐。
+- **发行**：v2026.12.42（GitHub Release id `496753456`，published 2026-12-25T00:18:35Z）Linux CI `package.zip` **1500904 B** / SHA-256 `c9844638e109b4cb6eb3a2066e7c8c4afd192b1688f49bb3dc52538773a92671`；本地 Windows 快照 1500904 B / `44798788…`（字节一致、散列不同，以 Release 资产为准）；`package.zip.sha256` 78 B asset digest `a66c8f2f…`、`release-provenance.json` 10577 B / asset digest `7c4e5275…`。
+
+## [2026.12.41] — 2026-12-25
+
+### 2026.12.41 · 预算瘦身：初始库文档模板懒加载分包，恢复主入口余量（常用）
+> 承接 v2026.12.40。本版为 2026.12.41 Wave1 预算瘦身之常用仓：将仅在首次创建库文档时使用的初始文档模板（新手指南与大文本）从主包拆为 `initial-doc.js` 动态分包，按需 `import()` 加载；主入口 raw 708,021→700,728 B、gzip 219,264→215,961 B（ratchet 708,611 余 7,883 B）；不改行为、预算 JSON、测试门禁与共享 kit。
+
+- **初始文档懒加载**：`src/service/library.ts` 去掉对 `service/initial-doc.ts` 的静态 import，`createLibraryDoc` 的 `seedInitialDoc` 分支内按需加载 `initial-doc.js`；非 seed 创建路径与既有缓存/失败回执语义不变。
+- **分包登记与预算**：`plugin.json.publish.resources` 登记 `initial-doc.js`（30 项）；主入口还原为既有打包面，未改 `bundle-budget.json`、预算棘轮与测试门禁。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与测试字面量同步 2026.12.41；`pnpm check`、全量 `pnpm test`（1906/1906）、`pnpm build`、`pnpm check:package`、`pnpm check:budget` 通过；README 仅最新 v2026.12.41 直显、旧版摘要并入唯一历史折叠区，中英对齐。
+- **发行**：v2026.12.41（GitHub Release id `496457503`，published 2026-12-24T18:10:18Z）Linux CI `package.zip` **1501273 B** / SHA-256 `d594fe0cb31f55317669f57a43474e611060554c959c861c5cd713a7606b5073`；本地 Windows 快照 1501273 B / `06ebba5a…`（字节一致、散列不同，以 Release 资产为准）；`package.zip.sha256` 78 B asset digest `0aef50f4…`。
+
+## [2026.12.40] — 2026-12-24
+
+### 2026.12.40 · 全插件 UI 细节优化专项：常用 P1（热力格 roving、同步比对移动卡片、浮窗密度与触控、动效/视口收尾）
+> 承接上一版。本版为 2026.12.40 UI 细节优化专项之常用仓 P1：消除 30 天热力格 30 个死焦点，改单停靠点 roving 键盘；多源同步比对弹窗在 ≤640px 改卡片行并放大搜索框至 44px/16px；置顶悬浮窗桌面密度收紧、移动/粗指针触控热区 ≥44px；清理 `transition: all` 与 100vh 回退并用 transition mixin 抵消 CSS 预算增量；不改用户 Markdown、预算 JSON、测试门禁与共享 kit。
+
+- **热力格键盘可达**：近 30 天资产复用热力格改 `role=list/listitem`，整组仅 1 个 Tab 停靠点（末格），方向键/Home/End 移动焦点并同步 `tabindex`，保留 aria-label 与可见焦点环。
+- **同步比对移动端**：≤640px 启用卡片行（隐藏表头、由表头运行时回填 `data-label`，标题/状态/字段徽标/动作上下排列，零横向滚动），搜索框覆盖为 44px/16px 全宽；桌面表格与策略控件保持原有布局。
+- **置顶悬浮窗密度与触控**：桌面分类 chip 28px、箭头 28px、复制/图标按钮 30px、字号 12.5-13px、圆角统一 8/10px；≤640px 或粗指针下主要操作 ≥44px、搜索输入 44px/16px、列表行高 ≥48px。
+- **样式卫生与预算**：3 处 `transition: all` 改显式属性列表；核实并补齐 `100dvh` 的 `100vh` 回退；将 20 处重复卡片 transition 声明收敛为等价的 `@mixin xlc-transition-card`，在不改预算 JSON 的前提下守住产物预算。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与测试字面量同步 2026.12.40；README 仅最新 v2026.12.40 直显、旧版摘要并入唯一历史折叠区，中英对齐；预算 JSON 与共享 kit 未改。
+
+## [2026.12.39] — 2026-12-24
+
+### 2026.12.39 · 英文主路径补齐、搜索本地先出与筛选态徽标匹配计数（常用）
+> 承接上一版。本版为 2026.12.39 体验二包，无共享底座代码变更：英文界面主路径补齐（菜单/设置/捕获/空态等）；搜索本地结果先显示，外部来源并行且约 1 秒内自动补入、超时静默收尾，连续输入旧结果不覆盖；筛选时侧栏徽标不再归零，列表头显示「匹配 N / 共 M」；不改用户 Markdown、预算 JSON 与共享 kit。
+
+- **英文主路径补齐**：菜单、设置、捕获与空态等主路径英文文案补齐，中英 i18n 键对齐。
+- **搜索本地先出与外部并行**：本地命中先显示，外部来源并行请求并在约 1 秒内自动补入；超时静默收尾，连续输入时旧结果不覆盖新输入。
+- **筛选态徽标与匹配计数**：启用筛选时侧栏徽标不再归零，列表头展示「匹配 N / 共 M」。
+- **文档与验证**：`src/constants.ts` 与相关测试字面量同步 2026.12.39；README 仅最新 v2026.12.39 直显、v2026.12.38 移入唯一历史折叠区，中英对齐；预算 JSON 未改。
+
+## [2026.12.38] — 2026-12-24
+
+### 2026.12.38 · 体验首包：清空确认、收藏术语/行内 ☆、空态与错误重试、词库筛选空态（常用）
+> 承接上一版。本版为 2026.12.38 体验首包打磨，无共享底座代码变更：清空暂存/队列前统一危险确认，收藏术语统一并补行内 ☆/Alt+F 提示，零结果/收藏空态收口与加载错误重试，个人词库筛选无命中可一键清除；不改用户 Markdown、预算 JSON 与共享 kit。
+
+- **防误触**：剪贴板历史条「清空暂存」与连续取用队列「清空」统一走危险确认框（初始焦点在取消），取消不丢数据；不再一键清空全部暂存。
+- **收藏与术语统一**：导航/标题/空态/菜单统一使用「收藏 / 新建常用 / 收藏常用（一键直达）」；条目行新增 ☆ 收藏开关（同步 `aria-pressed` 与行状态）、「更多」菜单收藏动作、Alt+F 键帽提示与底部提示；空态指引与实际按钮一致。
+- **空态与错误反馈**：零结果（搜索/筛选/收藏/最近/剪贴板等）统一进入 solo 空态，隐藏死预览栏与禁用底栏；加载失败展示错误说明与主按钮「重试」，点击重新检索；个人词库区分整库为空与筛选无命中，后者提供「清除筛选」一键恢复列表。
+- **文档与验证**：`src/constants.ts` 与测试夹具版本字面量同步 2026.12.38；README 仅最新 v2026.12.38 直显、v2026.12.37 移入唯一 `<details>` 并清理残留空标签，中英对齐；预算 JSON 未改。
+
+## [2026.12.37] — 2026-12-23
+
+### 2026.12.37 · 共享安全修复、WP-11 legacy 清零与发布工作流同构（常用）
+> 承接上一版。八仓统一 CalVer `2026.12.37` 发版：同步 AI 安全修复 4 条、WP-11 legacy 分包全清零（ai-hub / compass-settings / compass-dock / compass 主包由 TS 确定性重建）、B-01 capture 安全修复与 focus-trap 修复，并将 `release.yml` 切到组织 reusable-plugin-release 模板；不改用户 Markdown、预算 JSON 与既有英文键语义。
+
+- **AI 安全修复（4 条）**：P2-4 所有显式/共享 API Key 必须通过已授权 source 白名单（移除私有 Key 绕过）；P2-5 模型原始响应不进错误文案，错误脱敏 Bearer/sk-/手机号/邮箱/身份证/URL query；P2-6 AI 等待浮层每实例唯一 id、只清自身栈层，并发不互拆；P2-7 浮层焦点记录→初始焦点→Tab 焦点陷阱→关闭恢复（`lv-kit-ai-hub` 重建）。
+- **WP-11 legacy 全清零**：8 个 legacy 分包全部由 TS 重建；本仓同步 `public/lv-kit-*.js` 与 `.lv-kit.lock.json`（`legacyPatches: []`）；compass 主包对齐 B-02 toast 只隐藏不代点并修复 C-08 的 51 处多余右括号，恢复边框/背景/阴影声明。
+- **capture / focus-trap**：B-01 `lv-kit-capture` 的 title/data-doc-id HTML 转义与上传扩展名白名单清洗；`mountPortalOverlay` 用 `parentNode` 判重，避免无 parentElement DOM 重复挂载，ai-hub 同步重建。
+- **发布工程与文档**：`release.yml` 迁移到 reusable-plugin-release 模板，Linux preflight 与 caller Node 24 对齐；README 仅最新 v2026.12.37 直显、v2026.12.36 移入唯一 `<details>`，中英对齐；`src/constants.ts` 与相关契约/测试字面量同步 2026.12.37；预算 JSON 未改。
+
 ## [2026.12.36] — 2026-12-22
 
 ### 2026.12.36 · 共享底座批次 0 安全热修与发布门禁（常用）

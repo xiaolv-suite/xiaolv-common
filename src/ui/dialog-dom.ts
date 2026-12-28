@@ -171,7 +171,7 @@ export function getDialogBody(root: HTMLElement | Document): HTMLElement | null 
 
 /**
  * 给思源原生 Dialog 标题栏装配统一的品牌标题栏规范（.lv-dialog-title-wrap）。
- * 包含 22×22 帝王紫底白标 + 标题 + 版本胶囊，重复调用保持幂等。
+ * 包含 22×22 主色底（--xlc-accent）配对比色图标（--xlc-accent-contrast）+ 标题 + 版本胶囊，重复调用保持幂等。
  */
 export function mountPlatformDialogTitleWrap(
     dialogElement: HTMLElement | null | undefined,
@@ -350,16 +350,21 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
         options.onConfirm(val);
     });
     body.appendChild(form);
+    const mobileInitialFocus = isMobile
+        ? (dialog.element.querySelector<HTMLElement>(".xlc-dialog-close-btn") ?? cancelBtn)
+        : null;
     focusTrap = createFocusTrap(dialog.element, {
-        initialFocus: input,
+        initialFocus: isMobile ? mobileInitialFocus : input,
         restoreFocus: true,
         fallbackToContainer: true,
     });
     focusTrap.activate();
-    setTimeout(() => {
-        input.focus();
-        if (typeof input.select === "function") input.select();
-    }, 0);
+    if (!isMobile) {
+        setTimeout(() => {
+            input.focus();
+            if (typeof input.select === "function") input.select();
+        }, 0);
+    }
     return dialog;
 }
 

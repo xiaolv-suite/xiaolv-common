@@ -21,8 +21,8 @@ test("doc#68 小驴常用 (1-4): commands-setup / settings-dialog 导航、取�
 
     const settingsSrc = readFile("src/ui/settings-dialog.ts");
     assert.match(settingsSrc, /cancelBtn\.dataset\.xlcControl\s*=\s*"settings\.pack-export\.cancel"[\s\S]*?cancelBtn\.addEventListener\("click",\s*\(\)\s*=>\s*dialog\.destroy\(\)\)/);
-    assert.match(settingsSrc, /id:\s*"xlc-settings-saved-views",\s*label:\s*"常用视图"/);
-    assert.match(settingsSrc, /id:\s*"xlc-settings-providers",\s*label:\s*"其他插件内容"/);
+    assert.match(settingsSrc, /id:\s*"xlc-settings-saved-views",\s*label:\s*t\("settingsTabSavedViews"\)/);
+    assert.match(settingsSrc, /id:\s*"xlc-settings-providers",\s*label:\s*t\("settingsTabProviders"\)/);
     assert.match(settingsSrc, /sec\.id\s*=\s*"xlc-settings-saved-views"/);
     assert.match(settingsSrc, /provSec\.id\s*=\s*"xlc-settings-providers"/);
     assert.match(settingsSrc, /doneBtn\.dataset\.xlcControl\s*=\s*"settings\.import\.done"[\s\S]*?doneBtn\.addEventListener\("click",\s*\(\)\s*=>\s*dialog\.destroy\(\)\)/);

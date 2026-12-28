@@ -10,7 +10,7 @@ const tokensScss = fs.readFileSync(path.join(root, "src", "styles", "tokens-r187
 const indexScss = fs.readFileSync(path.join(root, "src", "styles", "index.scss"), "utf8");
 
 test("设计令牌 · 两色分工机制：显式声明数据语义色与操作语义色解耦", () => {
-    assert.match(tokensScss, /--xlc-accent:\s*#5e59cb;/);
+    assert.match(tokensScss, /--xlc-accent:\s*#5B6AD0;/);
     assert.match(tokensScss, /--xlc-data-accent:\s*#047b56;/);
     assert.match(tokensScss, /--xlc-data-soft:\s*#edf7f2;/);
 });

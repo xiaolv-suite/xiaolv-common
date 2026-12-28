@@ -813,41 +813,40 @@ export function openSearchModal(
             },
             openSetup: () => (plugin.config ? plugin.openSettings() : plugin.openSetup()),
             providerSearch: async (query: string) => {
-                const rows: Array<{providerId: string; providerName: string; title: string; payload: string}> = [];
-                for (const provider of plugin.registry.listExecutable()) {
-                    if (!provider.runtime?.search) continue;
-                    try {
-                        let timeoutTimer: ReturnType<typeof setTimeout> | undefined;
-                        const hits = await Promise.race([
-                            provider.runtime.search(query),
-                            new Promise<never>((_, reject) => {
-                                timeoutTimer = setTimeout(() => reject(new Error("provider timeout")), 3000);
-                            }),
-                        ]).finally(() => {
-                            if (timeoutTimer) clearTimeout(timeoutTimer);
-                        });
-                        for (const hit of hits ?? []) {
-                            rows.push({
-                                providerId: provider.record.pluginId,
-                                providerName: provider.record.displayName,
-                                title: String(hit?.title ?? ""),
-                                payload: String(hit?.payload ?? ""),
-                            });
-                        }
-                    } catch {}
-                }
-                try {
-                    const ecoHits = await queryEcosystemItems(query);
-                    for (const hit of ecoHits) {
-                        rows.push({
-                            providerId: "xiaolv-family-ecosystem",
-                            providerName: hit.providerName,
-                            title: hit.title,
-                            payload: hit.payload,
-                        });
-                    }
-                } catch {}
-                return buildProviderRows(rows);
+                const PROVIDER_BUDGET_MS = 900;
+                const withBudget = <T>(promise: Promise<T>, fallback: T): Promise<T> => new Promise((resolve) => {
+                    let settled = false;
+                    const finish = (value: T) => {
+                        if (settled) return;
+                        settled = true;
+                        clearTimeout(timer);
+                        resolve(value);
+                    };
+                    const timer = setTimeout(() => finish(fallback), PROVIDER_BUDGET_MS);
+                    promise.then((value) => finish(value), () => finish(fallback));
+                });
+                const providers = plugin.registry.listExecutable().filter((provider) => Boolean(provider.runtime?.search));
+                const providerTasks: Array<Promise<Array<{providerId: string; providerName: string; title: string; payload: string}>>> = providers.map((provider) => {
+                    const search = provider.runtime?.search;
+                    if (!search) return Promise.resolve([]);
+                    return withBudget(Promise.resolve().then(() => search(query)), []).then((hits) => (hits ?? []).map((hit) => ({
+                        providerId: provider.record.pluginId,
+                        providerName: provider.record.displayName,
+                        title: String(hit?.title ?? ""),
+                        payload: String(hit?.payload ?? ""),
+                    })));
+                });
+                const ecosystemTask = withBudget(Promise.resolve().then(() => queryEcosystemItems(query)), []).then((hits) => (hits ?? []).map((hit) => ({
+                    providerId: "xiaolv-family-ecosystem",
+                    providerName: hit.providerName,
+                    title: hit.title,
+                    payload: hit.payload,
+                })));
+                const [providerGroups, ecoHits] = await Promise.all([
+                    Promise.all(providerTasks),
+                    ecosystemTask.catch(() => []),
+                ]);
+                return buildProviderRows([...providerGroups.flat(), ...ecoHits]);
             },
             insertProviderPayload: (payload: any, target: any) => withEditorTarget("insert", async (snapshot) => {
                 const trimmed = (payload ?? "").trim();
