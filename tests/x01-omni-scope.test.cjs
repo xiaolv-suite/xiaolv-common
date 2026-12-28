@@ -9,6 +9,9 @@ const {
     filterDocHitsByScope,
     filterBlockHitsByScope,
     matchesOmniPathScope,
+    matchesOmniCategoryScope,
+    extractOmniHitTags,
+    matchesOmniHitTag,
     searchAllNotesDocuments,
     searchAllNotesBlocks,
     searchAllNotesUnified,
@@ -25,15 +28,15 @@ const BLK_DIARY = "20260101000013-blk0003";
 function makeKernel() {
     const calls = [];
     const docs = [
-        {path: `/${DOC_WORK}.sy`, hPath: "/工作/项目/预算", box: "nb-work"},
-        {path: `/${DOC_DIARY}.sy`, hPath: "/日记/2026", box: "nb-diary"},
-        {path: `/${DOC_SIMILAR}.sy`, hPath: "/工作台/杂项", box: "nb-work"},
+        {path: `/${DOC_WORK}.sy`, hPath: "/工作/项目/预算", box: "nb-work", tag: "#财务# #预算#"},
+        {path: `/${DOC_DIARY}.sy`, hPath: "/日记/2026", box: "nb-diary", tag: "#日记#"},
+        {path: `/${DOC_SIMILAR}.sy`, hPath: "/工作台/杂项", box: "nb-work", tag: "#工作#"},
         {path: `/${DOC_DIARY2}.sy`, hPath: "/日记/其他", box: "nb-diary"},
     ];
     const blocks = [
-        {id: BLK_H, rootID: DOC_WORK, content: "<mark>预算</mark>说明", hPath: "/工作/项目/预算", type: "h", subType: "h2"},
-        {id: BLK_P, rootID: DOC_WORK, content: "预算明细", hPath: "/工作/项目/预算", type: "p"},
-        {id: BLK_DIARY, rootID: DOC_DIARY, content: "预算与工作", hPath: "/日记/2026", type: "p"},
+        {id: BLK_H, rootID: DOC_WORK, content: "<mark>预算</mark>说明", hPath: "/工作/项目/预算", type: "h", subType: "h2", tag: "#财务#"},
+        {id: BLK_P, rootID: DOC_WORK, content: "预算明细", hPath: "/工作/项目/预算", type: "p", tag: "#行政#"},
+        {id: BLK_DIARY, rootID: DOC_DIARY, content: "预算与工作", hPath: "/日记/2026", type: "p", tag: "#日记#"},
     ];
     return {
         calls,
@@ -49,7 +52,7 @@ function makeKernel() {
     };
 }
 
-test("X-01 parseOmniQueryScope：未支持/非法 token 显式记录并从关键词剔除", () => {
+test("X-01 parseOmniQueryScope：tag:/#标签/cat: 解析为范围，未支持/非法 token 显式记录并从关键词剔除", () => {
     const badType = parseOmniQueryScope("type:image 发票");
     assert.equal(badType.keyword, "发票");
     assert.deepEqual(badType.unsupportedTokens, ["type:image"]);
@@ -58,15 +61,30 @@ test("X-01 parseOmniQueryScope：未支持/非法 token 显式记录并从关键
     const tag = parseOmniQueryScope("tag:财务 发票");
     assert.equal(tag.keyword, "发票");
     assert.equal(tag.tag, "财务");
-    assert.deepEqual(tag.unsupportedTokens, ["tag:财务"]);
+    assert.equal(tag.unsupportedTokens, undefined);
 
     const hashTag = parseOmniQueryScope("#财务 发票");
     assert.equal(hashTag.keyword, "发票");
-    assert.deepEqual(hashTag.unsupportedTokens, ["#财务"]);
+    assert.equal(hashTag.tag, "财务");
+    assert.equal(hashTag.unsupportedTokens, undefined);
+
+    const hashTagClosed = parseOmniQueryScope("#财务# 发票");
+    assert.equal(hashTagClosed.keyword, "发票");
+    assert.equal(hashTagClosed.tag, "财务");
+    assert.equal(hashTagClosed.unsupportedTokens, undefined);
 
     const cat = parseOmniQueryScope("cat:模板 发票");
     assert.equal(cat.keyword, "发票");
-    assert.deepEqual(cat.unsupportedTokens, ["cat:模板"]);
+    assert.equal(cat.category, "模板");
+    assert.equal(cat.unsupportedTokens, undefined);
+
+    const emptyTag = parseOmniQueryScope("tag: 发票");
+    assert.equal(emptyTag.keyword, "发票");
+    assert.deepEqual(emptyTag.unsupportedTokens, ["tag:"]);
+
+    const emptyCat = parseOmniQueryScope("cat: 发票");
+    assert.equal(emptyCat.keyword, "发票");
+    assert.deepEqual(emptyCat.unsupportedTokens, ["cat:"]);
 
     const emptyIn = parseOmniQueryScope("in: 发票");
     assert.equal(emptyIn.keyword, "发票");
@@ -91,6 +109,7 @@ test("X-01 只有范围语法没有关键词：不调用内核、返回空并给
     const t = (key, ...args) => {
         const dict = {
             omniScopeNeedKeyword: "范围语法后还需要输入关键词",
+            omniScopeFiltered: "已按标签/分类过滤，仅显示可验证命中的结果",
             omniScopeUnsupported: "已忽略暂不支持的范围语法：%s",
         };
         let text = dict[key] || key;
@@ -99,9 +118,11 @@ test("X-01 只有范围语法没有关键词：不调用内核、返回空并给
     };
     assert.equal(buildOmniScopeNotice(parsed, t), "范围语法后还需要输入关键词");
     const notice = buildOmniScopeNotice(parseOmniQueryScope("tag:财务 type:image 发票"), t);
+    assert.match(notice, /已按标签\/分类过滤/);
     assert.match(notice, /已忽略暂不支持的范围语法/);
-    assert.match(notice, /tag:财务/);
+    assert.doesNotMatch(notice, /tag:财务/);
     assert.match(notice, /type:image/);
+    assert.equal(buildOmniScopeNotice(parseOmniQueryScope("cat:模板 发票"), t), "已按标签/分类过滤，仅显示可验证命中的结果");
     assert.equal(buildOmniScopeNotice(parseOmniQueryScope("发票"), t), "");
 });
 
@@ -182,6 +203,53 @@ test("X-01 统一搜索：范围语法同时约束块与文档，book 名称只�
     assert.deepEqual(nbUnified.map((e) => e.blockId), [BLK_DIARY, DOC_DIARY2]);
 });
 
+test("X-01 tag:/#标签 在全库块与文档结果按 SiYuan 标签后过滤，无标签数据安全返回空", async () => {
+    assert.deepEqual(extractOmniHitTags({tag: "#财务# #预算#"}), ["财务", "预算"]);
+    assert.equal(matchesOmniHitTag({content: "预算 #财务/报销# 说明"}, "财务"), true);
+    const kernel = makeKernel();
+    const blocks = await searchAllNotesBlocks(kernel, "tag:财务 预算");
+    assert.deepEqual(blocks.map((e) => e.blockId), [BLK_H], "块按 tag 字段过滤，不命中无该标签的块");
+    assert.equal(kernel.calls.find((c) => c.endpoint === "fullTextSearchBlock").payload.query, "预算");
+
+    const docs = await searchAllNotesDocuments(kernel, "tag:财务 预算");
+    assert.deepEqual(docs.map((e) => e.blockId), [DOC_WORK]);
+    const docOnly = await searchAllNotesDocuments(kernel, "type:doc tag:日记 预算");
+    assert.deepEqual(docOnly.map((e) => e.blockId), [DOC_DIARY], "无 tag 字段的文档不伪造命中");
+    const noTag = await searchAllNotesDocuments(kernel, "tag:不存在 预算");
+    assert.deepEqual(noTag, []);
+
+    const hashBlocks = await searchAllNotesBlocks(kernel, "#财务# 预算");
+    assert.deepEqual(hashBlocks.map((e) => e.blockId), [BLK_H]);
+    const inlineBlocks = await searchAllNotesBlocks(kernel, "#行政# 预算");
+    assert.deepEqual(inlineBlocks.map((e) => e.blockId), [BLK_P]);
+    const unified = await searchAllNotesUnified(kernel, "tag:财务 预算");
+    assert.deepEqual(unified.map((e) => e.blockId), [BLK_H], "统一检索同样按标签过滤且不重复文档");
+
+    const filtered = filterBlockHitsByScope([
+        {id: "20260101000021-blk0021", rootId: DOC_WORK, content: "预算 #财务/报销# 说明", hPath: "/工作/项目/预算", type: "p"},
+        {id: "20260101000022-blk0022", rootId: DOC_WORK, content: "预算 #行政# 说明", hPath: "/工作/项目/预算", type: "p"},
+    ], parseOmniQueryScope("tag:财务 预算"));
+    assert.deepEqual(filtered.map((h) => h.id), ["20260101000021-blk0021"], "正文成对 #标签# 回退与层级父标签匹配");
+});
+
+test("X-01 cat: 按 hPath 目录/末级分类匹配（目录边界，不匹配文档标题）", async () => {
+    const kernel = makeKernel();
+    const docs = await searchAllNotesDocuments(kernel, "cat:工作 预算");
+    assert.deepEqual(docs.map((e) => e.blockId), [DOC_WORK], "cat:工作 不得命中 /工作台 且必须匹配 /工作/项目");
+    const projectDocs = await searchAllNotesDocuments(kernel, "cat:项目 预算");
+    assert.deepEqual(projectDocs.map((e) => e.blockId), [DOC_WORK]);
+    const pathDocs = await searchAllNotesDocuments(kernel, "cat:工作/项目 预算");
+    assert.deepEqual(pathDocs.map((e) => e.blockId), [DOC_WORK]);
+    const leafDocs = await searchAllNotesDocuments(kernel, "cat:预算 预算");
+    assert.deepEqual(leafDocs, [], "文档标题不是分类");
+    const blocks = await searchAllNotesBlocks(kernel, "cat:项目 预算");
+    assert.deepEqual(blocks.map((e) => e.blockId).sort(), [BLK_H, BLK_P].sort());
+    assert.equal(matchesOmniCategoryScope("/工作/项目/预算", "工作"), true);
+    assert.equal(matchesOmniCategoryScope("/工作台/杂项", "工作"), false);
+    assert.equal(matchesOmniCategoryScope("/工作/项目/预算", "/工作/项目"), true);
+    assert.equal(matchesOmniCategoryScope("/工作台/杂项", "工作/项目"), false);
+});
+
 test("X-01 纯函数过滤：filterDocHitsByScope / filterBlockHitsByScope 直接覆盖无关键词/无命中分支", () => {
     const parsed = parseOmniQueryScope("in:工作 -杂项 预算");
     const docHits = [
@@ -190,10 +258,15 @@ test("X-01 纯函数过滤：filterDocHitsByScope / filterBlockHitsByScope 直�
     ];
     assert.deepEqual(filterDocHitsByScope(docHits, parsed), [docHits[0]]);
     assert.deepEqual(filterDocHitsByScope(docHits, parseOmniQueryScope("type:h 预算")), []);
+    assert.deepEqual(filterDocHitsByScope(docHits, parseOmniQueryScope("tag:财务 预算")), []);
+    assert.deepEqual(filterDocHitsByScope(docHits, parseOmniQueryScope("cat:工作 预算")), [docHits[0]]);
     const blockHits = [
         {id: BLK_H, rootId: DOC_WORK, content: "预算说明", hPath: "/工作/项目", type: "h"},
         {id: BLK_P, rootId: DOC_WORK, content: "预算杂项", hPath: "/工作/项目", type: "p"},
         {id: BLK_DIARY, rootId: DOC_DIARY, content: "预算", hPath: "/日记", type: "p"},
     ];
     assert.deepEqual(filterBlockHitsByScope(blockHits, parsed).map((h) => h.id), [BLK_H]);
+    assert.deepEqual(filterBlockHitsByScope(blockHits, parseOmniQueryScope("tag:财务 预算")), []);
+    assert.deepEqual(filterBlockHitsByScope(blockHits, parseOmniQueryScope("cat:工作 预算")).map((h) => h.id).sort(), [BLK_H, BLK_P].sort());
+    assert.deepEqual(filterBlockHitsByScope(blockHits, parseOmniQueryScope("cat:项目 预算")), [], "文档标题不作为分类命中");
 });

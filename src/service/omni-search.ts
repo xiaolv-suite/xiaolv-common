@@ -13,6 +13,7 @@ import {bodyWriteRestriction, guardEmbedLines, normalizeKramdownIal, storedKramd
 import {getPinyinAdapter} from "../model/pinyin";
 import {formatKernelErrorForUser} from "../model/errors";
 import {safeDocTitleFromHPath} from "../libs/lv-notice-kit";
+import {matchesHierarchicalTag} from "../model/hierarchy";
 import {assertBlockWritable} from "./encrypted-notebook";
 
 export interface OmniSearchOptions {
@@ -50,11 +51,69 @@ function stripOmniQuotes(value: string): string {
     return value.trim().replace(/^['"]|['"]$/g, "");
 }
 
+function normalizeOmniTagValue(value: string): string {
+    return String(value ?? "").trim().replace(/^#+|#+$/g, "").trim();
+}
+
+/**
+ * 纯函数：从块/文档命中的 tag 字段或正文片段中提取 SiYuan 标签（#标签# 或 tag 字段的无井号 token）。
+ * 优先读取内核 blocks.tag 字段；无 tag 字段时回退正文中的成对 #标签#，避免把普通正文里的 # 错当标签。
+ */
+export function extractOmniHitTags(hit: {tag?: string; content?: string}): string[] {
+    const out: string[] = [];
+    const push = (raw: string): void => {
+        const value = normalizeOmniTagValue(raw);
+        if (!value) return;
+        if (/^[0-9a-fA-F]{3,8}$/.test(value)) return;
+        if (!out.includes(value)) out.push(value);
+    };
+    const fromPaired = (raw: string | undefined): void => {
+        if (!raw) return;
+        const text = cleanSearchHighlight(raw);
+        for (const m of text.matchAll(/#([^#\s<>]+)#/g)) push(m[1] || "");
+    };
+    if (hit.tag) {
+        fromPaired(hit.tag);
+        if (out.length === 0) {
+            const text = cleanSearchHighlight(hit.tag);
+            for (const token of text.split(/[\s,，、;；]+/)) push(token);
+        }
+    }
+    if (hit.content) fromPaired(hit.content);
+    return out;
+}
+
+/** 纯函数：全库块命中的标签过滤（层级语义与常用库本地搜索一致：父标签命中子标签）。 */
+export function matchesOmniHitTag(hit: {tag?: string; content?: string}, tag: string | undefined): boolean {
+    const expected = normalizeOmniTagValue(tag || "");
+    if (!expected) return true;
+    const tags = extractOmniHitTags(hit);
+    if (tags.length === 0) return false;
+    return matchesHierarchicalTag(tags, expected);
+}
+
+/**
+ * 纯函数：全库命中的分类过滤（按 hPath 目录/末级分类匹配）。
+ * - 含斜杠的分类值按 hPath 路径边界匹配（如 cat:工作/项目 命中 /工作/项目/预算）；
+ * - 单段分类值匹配 hPath 中任一目录段（不含最后的文档标题），不匹配 /工作台 这类前缀污染；
+ * - 无目录段的根文档不命中单段分类。
+ */
+export function matchesOmniCategoryScope(hPath: string, category: string | undefined): boolean {
+    const query = String(category ?? "").trim().replace(/^\/+|\/+$/g, "");
+    if (!query) return true;
+    const hp = normalizeScopePath(hPath || "");
+    if (query.includes("/")) return matchesOmniPathScope(hp, `/${query}`);
+    const segments = hp.split("/").filter(Boolean);
+    const dirs = segments.length > 1 ? segments.slice(0, -1) : [];
+    const needle = query.toLowerCase();
+    return dirs.some((segment) => segment.toLowerCase() === needle);
+}
+
 /**
  * 纯函数：从搜索输入中解析范围限定语法（in:路径 / path:路径 / book:笔记本 / type:块类型 / tag:标签 / #标签 / cat:分类 / -排除词）
- * - in:/path:、book:/box:、type:、-排除词 在全库块/文档检索中消费；
- * - tag:/#标签、cat: 当前全库检索不支持，保留解析字段并记入 unsupportedTokens 供 UI 明确提示；
- * - 非法/空值 token（如 type:image、in:）同样不进入关键词且记入 unsupportedTokens，不再静默失效。
+ * - in:/path:、book:/box:、type:、tag:/#标签、cat:category/、-排除词 在全库块/文档检索中消费；
+ * - tag: 按块 tag 字段（inline #标签#）后过滤；cat: 按 hPath 目录/末级分类匹配；
+ * - 非法/空值 token（如 type:image、in:、tag:、cat:）不进入关键词且记入 unsupportedTokens，不再静默失效。
  */
 export function parseOmniQueryScope(query: string): ParsedOmniQuery {
     const raw = query.trim();
@@ -85,26 +144,19 @@ export function parseOmniQueryScope(query: string): ParsedOmniQuery {
             else unsupportedTokens.push(token);
         } else if ((m = token.match(/^tag:(.*)$/i))) {
             sawScope = true;
-            const value = stripOmniQuotes(m[1] || "");
-            if (value) {
-                tag = value;
-                unsupportedTokens.push(token);
-            } else {
-                unsupportedTokens.push(token);
-            }
-        } else if (/^#([^\s#]+)$/.test(token) && token.length > 1) {
+            const value = normalizeOmniTagValue(stripOmniQuotes(m[1] || ""));
+            if (value) tag = value;
+            else unsupportedTokens.push(token);
+        } else if ((m = token.match(/^#([^\s#]+)#?$/)) && token.length > 1) {
             sawScope = true;
-            tag = token.slice(1).trim();
-            unsupportedTokens.push(token);
+            const value = normalizeOmniTagValue(m[1] || "");
+            if (value) tag = value;
+            else unsupportedTokens.push(token);
         } else if ((m = token.match(/^(?:cat|category):(.*)$/i))) {
             sawScope = true;
-            const value = stripOmniQuotes(m[1] || "");
-            if (value) {
-                category = value;
-                unsupportedTokens.push(token);
-            } else {
-                unsupportedTokens.push(token);
-            }
+            const value = stripOmniQuotes(m[1] || "").replace(/^\/+|\/+$/g, "");
+            if (value) category = value;
+            else unsupportedTokens.push(token);
         } else if (/^-(.+)$/.test(token) && token.length > 1) {
             sawScope = true;
             excludeTokens.push(token.slice(1).trim().toLowerCase());
@@ -137,6 +189,7 @@ export function parseOmniQueryScope(query: string): ParsedOmniQuery {
 export function buildOmniScopeNotice(parsed: ParsedOmniQuery, t: (key: string, ...args: string[]) => string): string {
     const parts: string[] = [];
     if (parsed.missingKeyword) parts.push(t("omniScopeNeedKeyword"));
+    if (parsed.tag || parsed.category) parts.push(t("omniScopeFiltered"));
     const unsupported = parsed.unsupportedTokens || [];
     if (unsupported.length > 0) parts.push(t("omniScopeUnsupported", unsupported.join(" ")));
     return parts.join(" ");
@@ -157,7 +210,7 @@ export function matchesOmniPathScope(hPath: string, scopePath: string): boolean 
     return hp === sp || hp.startsWith(`${sp}/`);
 }
 
-/** 纯函数：文档检索结果按 in:/book:/type:/排除词 二次过滤（在内核返回后强制生效） */
+/** 纯函数：文档检索结果按 in:/book:/type:/tag:/cat:/排除词 二次过滤（在内核返回后强制生效） */
 export function filterDocHitsByScope(hits: IDocSearchHit[], parsed: ParsedOmniQuery, resolvedNotebook?: string): IDocSearchHit[] {
     const hasTypes = Boolean(parsed.types && Object.keys(parsed.types).length > 0);
     if (hasTypes && !parsed.types?.d) return [];
@@ -167,6 +220,8 @@ export function filterDocHitsByScope(hits: IDocSearchHit[], parsed: ParsedOmniQu
     return hits.filter((hit) => {
         if (paths.length > 0 && !paths.some((p) => matchesOmniPathScope(hit.hPath, p))) return false;
         if (notebookNeedle && hit.box.trim().toLowerCase() !== notebookNeedle) return false;
+        if (parsed.tag && !matchesOmniHitTag({tag: hit.tag}, parsed.tag)) return false;
+        if (parsed.category && !matchesOmniCategoryScope(hit.hPath, parsed.category)) return false;
         if (excludes.length > 0) {
             const hay = `${hit.hPath}\n${hit.name}`.toLowerCase();
             if (excludes.some((token) => hay.includes(token))) return false;
@@ -175,7 +230,7 @@ export function filterDocHitsByScope(hits: IDocSearchHit[], parsed: ParsedOmniQu
     });
 }
 
-/** 纯函数：块检索结果按 in:/type:/排除词 二次过滤（守卫端点忽略范围参数或返回越界命中） */
+/** 纯函数：块检索结果按 in:/type:/tag:/cat:/排除词 二次过滤（守卫端点忽略范围参数或返回越界命中） */
 export function filterBlockHitsByScope(hits: IBlockSearchHit[], parsed: ParsedOmniQuery): IBlockSearchHit[] {
     const types = parsed.types && Object.keys(parsed.types).length > 0 ? parsed.types : null;
     const paths = parsed.paths || [];
@@ -183,6 +238,8 @@ export function filterBlockHitsByScope(hits: IBlockSearchHit[], parsed: ParsedOm
     return hits.filter((hit) => {
         if (paths.length > 0 && !paths.some((p) => matchesOmniPathScope(hit.hPath, p))) return false;
         if (types && !types[hit.type]) return false;
+        if (parsed.tag && !matchesOmniHitTag({tag: hit.tag, content: hit.content}, parsed.tag)) return false;
+        if (parsed.category && !matchesOmniCategoryScope(hit.hPath, parsed.category)) return false;
         if (excludes.length > 0) {
             const hay = cleanSearchHighlight(`${hit.content}\n${hit.hPath}`).toLowerCase();
             if (excludes.some((token) => hay.includes(token))) return false;
