@@ -406,6 +406,8 @@ export interface IDocSearchHit {
     hPath: string;
     box: string;
     name: string;
+    /** 可选：searchDocs 若返回文档标签（#标签# 形式）则保留，用于全库 tag: 过滤。 */
+    tag?: string;
 }
 
 /**
@@ -422,12 +424,14 @@ export function parseDocSearch(data: unknown): IDocSearchHit[] {
         const path = typeof obj.path === "string" ? obj.path : "";
         const m = path.match(/(\d{14}-[0-9a-z]{7})\.sy$/);
         if (!m) continue;
-        out.push({
+        const hit: IDocSearchHit = {
             id: m[1] ?? "",
             hPath: typeof obj.hPath === "string" ? obj.hPath : "",
             box: typeof obj.box === "string" ? obj.box : "",
             name: typeof obj.name === "string" ? obj.name : "",
-        });
+        };
+        if (typeof obj.tag === "string" && obj.tag) hit.tag = obj.tag;
+        out.push(hit);
         if (out.length >= 30) break;
     }
     return out;
@@ -441,6 +445,8 @@ export interface IBlockSearchHit {
     hPath: string;
     type: string;
     subType?: string;
+    /** 可选：内核块标签字段（SiYuan blocks.tag，可能为 #标签# 文本或高亮片段）。 */
+    tag?: string;
     updated?: string;
 }
 
@@ -460,7 +466,7 @@ export function parseFullTextSearch(data: unknown): IBlockSearchHit[] {
         const id = typeof b.id === "string" ? b.id : "";
         if (!/^\d{14}-[0-9a-z]{7}$/.test(id)) continue;
         const rootId = typeof b.rootID === "string" ? b.rootID : (typeof b.rootId === "string" ? b.rootId : id);
-        out.push({
+        const hit: IBlockSearchHit = {
             id,
             rootId,
             parentId: typeof b.parentID === "string" ? b.parentID : (typeof b.parentId === "string" ? b.parentId : undefined),
@@ -469,7 +475,9 @@ export function parseFullTextSearch(data: unknown): IBlockSearchHit[] {
             type: typeof b.type === "string" ? b.type : "p",
             subType: typeof b.subType === "string" ? b.subType : undefined,
             updated: typeof b.updated === "string" ? b.updated : undefined,
-        });
+        };
+        if (typeof b.tag === "string" && b.tag) hit.tag = b.tag;
+        out.push(hit);
         if (out.length >= 60) break;
     }
     return out;
