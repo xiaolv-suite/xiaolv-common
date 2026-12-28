@@ -12,6 +12,8 @@
 - **依赖维护**：合并 Dependabot Actions 工作流、npm minor/patch 与 siyuan 1.2.9→1.3.0 开发依赖升级；无 major 破坏、预算与门禁未调整。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.52；README 仅最新版本直显、v2026.12.51 移入唯一历史折叠区；隔离 SiYuan 3.9.1 `/mcp` E2E 全通过。
 
+- **本地构建（2026-12-28）**：`dist/index.js` 700604 B（gzip 216801 B）、`dist/index.css` 497073 B；`package.zip` 1523319 B / SHA-256 `79238f4381e76e45b6276626bd6f3658e52876a37ae4d9d246e76261e11a875c`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 31 项齐全）。
+
 ## [2026.12.51] — 2026-12-28
 
 ### 2026.12.51 · 移动端弹窗/采集体验修复与共享 lv-kit 加固同步（常用）
