@@ -13,6 +13,7 @@
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.52；README 仅最新版本直显、v2026.12.51 移入唯一历史折叠区；隔离 SiYuan 3.9.1 `/mcp` E2E 全通过。
 
 - **本地构建（2026-12-28）**：`dist/index.js` 700604 B（gzip 216801 B）、`dist/index.css` 497073 B；`package.zip` 1523319 B / SHA-256 `79238f4381e76e45b6276626bd6f3658e52876a37ae4d9d246e76261e11a875c`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 31 项齐全）。
+- **发行**：v2026.12.52（GitHub Release id `500409397`，published `2026-12-28T05:44:52Z`）Linux CI `package.zip` **1523319 B** / SHA-256 `cd4a9a0b3b8aea8d6f7ea5ca96f95f860a95a6f3d4c1acc2d61a8ae32f2143aa`；本地 Windows 快照 1523319 B / `79238f4381e76e45b6276626bd6f3658e52876a37ae4d9d246e76261e11a875c`（字节数相同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `248badc26c25afb3acfbc98a8738b2e7253e7ec9f5546a84602dd12a391bbb22`、`release-provenance.json` 11093 B / asset digest `e2b656552a65ecdab337a5778031200292dfb1ae2538949ec8ef438a51c57abe`。
 
 ## [2026.12.51] — 2026-12-28
 
