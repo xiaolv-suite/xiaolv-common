@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.51** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.52** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,20 +25,21 @@
 
 ---
 
-## 🚀 What's New in v2026.12.51 (Mobile Dialog/Capture Fixes & Shared lv-kit Hardening Sync)
+## 🚀 What's New in v2026.12.52 (All-Notes tag:/cat: Filtering & lv_common Read-Only Kernel MCP)
 
-> Follows the previous release. The v2026.12.51 unified release for Lv Common adds mobile/coarse-pointer dialog autofocus guards, a safe-area single-line toast for the personal lexicon, and capture mobile fixes (single bottom safe-area owner and single-line fold bar without clipping); also syncs the shared lv-kit hardening projection (PR #10). User Markdown, budget JSON and test gates remain unchanged.
+> Follows the previous release. The v2026.12.52 unified release for Lv Common completes all-notes `tag:/#tag/cat:` post-filtering, adds the read-only `lv_common` kernel MCP (metadata only; fail-closed for out-of-scope, encrypted and closed notebooks), and merges npm minor/patch, GitHub Actions and siyuan dev-dependency upgrades; user Markdown, budget JSON and test gates remain unchanged.
 
-### Highlights in v2026.12.51
+### Highlights in v2026.12.52
 
-- **Mobile dialogs & lexicon toast**: dialogs no longer autofocus inputs on mobile/coarse pointers; the lexicon toast keeps a bottom safe area and single-line ellipsis while ancestors do not stack another safe area; receipt touch target and contrast are closed out.
-- **Capture mobile walkthrough fixes**: the bottom safe area is owned only by the outer host; the fold bar switches to single-line ellipsis (`height: auto; line-height: 1.4`) with tighter mobile spacing so it stays fully above the sticky action bar at 390×844.
-- **Shared lv-kit hardening sync**: `lv-kernel-mcp.ts` / `lv-ui.ts` and `.lv-kit.lock.json` sync the root PR #10 projection.
-- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.51; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON untouched.
+- **X-01 all-notes tag:/cat: filtering**: all-notes `tag:`/`#tag` post-filters by the block `tag` field (with inline paired `#tag#` fallback) using hierarchical matching; `cat:` matches hPath directories/leaf categories; missing tag data safely returns empty while default queries without tag/cat stay unchanged.
+- **lv_common read-only kernel MCP**: adds the read-only `stats` / `list_items` / `search_items` / `get_item` actions returning metadata only (title/alias/shortcode/tags/category/variable count/source IDs), never Markdown body, summaries, variable values, URLs, clipboard or secrets; scoped by library config and notebook access guards with fail-closed behavior, shipping `kernel.js` inside `package.zip` (not listed in `publish.resources`).
+- **Dependency maintenance**: merges npm minor/patch updates, GitHub Actions workflow upgrades and siyuan 1.2.9→1.3.0 dev-dependency upgrade.
+- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.52; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit untouched.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.51 (2026-12-28)**: mobile dialog/capture polish and shared lv-kit hardening sync: adds mobile/coarse-pointer dialog autofocus guards and a safe-area single-line lexicon toast, fixes the double bottom safe area and fold-bar clipping in the capture dialog on mobile, and syncs the shared lv-kit hardening projection (PR #10); budget JSON untouched.
 - **v2026.12.50 (2026-12-27)**: X-04 semicolon inline shortcodes (`;` / full-width `；`) and bidirectional colon/semicolon prefix isolation, i18n fallback copy and bare-Chinese zero (5→0); version metadata and test literals synced, budget JSON and shared kit unchanged.
 - **v2026.12.48 (2026-12-27)**: UI modernization pilot (equivalent cascade cleanup, single action primary color, linear icon protection and heavy-blur reduction) plus T0 real-shot fixes (mobile clipboard notice no longer squeezed, legacy surface contrast close-out), and shared lv-kit T0 sync (real-time `getDoc()` slimming for document plus kernel MCP wrapper); user Markdown, budget JSON and shared kit untouched.
 - **v2026.12.43 (2026-12-25)**: Wave 1 core UX for Lv Common: full-library true counts and uncategorized view in the category tree with persisted collapse, filter tools (search/favorites/recent) and desktop load-more; constants and test literals synced, budget JSON and shared kit untouched.
