@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.52] — 2026-12-28
+
+### 2026.12.52 · 全库 tag:/cat: 过滤、lv_common 只读内核 MCP 与依赖升级（常用）
+> 承接 v2026.12.51。本版为 v2026.12.52 统一发版之常用仓：补全全库检索 `tag:/#标签/cat:` 后过滤；新增只读 `lv_common` 内核 MCP（元数据 only、越界/加密/关闭本 fail-closed）；合入 npm minor/patch、Actions 与 siyuan 1.2.9→1.3.0 开发依赖升级。不改用户 Markdown、预算 JSON 与测试门禁。
+
+- **X-01 全库 tag:/cat: 过滤**：all-notes 检索 `tag:`/`#标签` 按块 `tag` 字段（含正文成对 `#标签#` 回退）层级匹配；`cat:` 按 hPath 目录/末级分类匹配；无标签数据安全返回空；默认检索行为不变。
+- **lv_common 只读内核 MCP**：新增只读 `stats` / `list_items` / `search_items` / `get_item`，仅返回元数据（标题/别名/简码/标签/分类/变量数量/来源 ID），不返回正文/摘要/变量值/URL/剪贴板/密钥；库范围 + 笔记本访问守卫 fail-closed；`kernel.js` 随 `package.zip` 发布（不写入 `publish.resources`）。
+- **依赖维护**：合并 Dependabot Actions 工作流、npm minor/patch 与 siyuan 1.2.9→1.3.0 开发依赖升级；无 major 破坏、预算与门禁未调整。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.52；README 仅最新版本直显、v2026.12.51 移入唯一历史折叠区；隔离 SiYuan 3.9.1 `/mcp` E2E 全通过。
+
 ## [2026.12.51] — 2026-12-28
 
 ### 2026.12.51 · 移动端弹窗/采集体验修复与共享 lv-kit 加固同步（常用）
