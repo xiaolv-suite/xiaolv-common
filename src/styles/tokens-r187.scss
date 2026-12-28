@@ -1,7 +1,8 @@
 // R187 · 小驴常用视觉基座。
 // 配色取自小驴闪卡 R54 原型；变量别名参考小驴打卡的局部主题适配。
 // 只向本插件的根与已标记弹窗提供变量，不重定义宿主全局主题。
-$roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-quick-popover, .xlc-menu, .xlc-copy-format-menu, .xlc-mini-preview-popover, .b3-dialog__container.xlc-dialog-host, .b3-dialog__container.xlc-form-host, .b3-dialog__container.xlc-varform-host, .b3-dialog__container.xlc-sheet, .b3-dialog__container.xlc-sync-diff-modal, .b3-dialog__container.xlc-mobile-modal";
+// 嵌套 :is() 保持与原 15 项并集完全相同的匹配范围与 (0,2,0) 优先级，避免每个派生选择器重复 .b3-dialog__container 前缀。
+$roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-quick-popover, .xlc-menu, .xlc-copy-format-menu, .xlc-mini-preview-popover, .b3-dialog__container:is(.xlc-dialog-host, .xlc-form-host, .xlc-varform-host, .xlc-sheet, .xlc-sync-diff-modal, .xlc-mobile-modal)";
 
 @mixin light-palette {
   // ① 底色关系：以主题色色相(243°)为基准，L=97.6%、S=4.5%的极浅同族底色，与纯白卡片明度差仅2.4%
@@ -15,8 +16,8 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-line-strong: rgba(44, 43, 62, 0.12);
 
   // ② 两色分工：主题色承担操作语义，数据语义色承担使用频次/命中率/连续性
-  --xlc-accent: #5e59cb; // 核心操作语义色 (紫罗兰基准色，契约保留)
-  --xlc-accent-text: #504abd;
+  --xlc-accent: #5B6AD0; // 单一操作主色（与 Graphite Mist live 表面一致；文本请用 --xlc-accent-text）
+  --xlc-accent-text: #4756BC;
   --xlc-accent-contrast: #ffffff;
   --xlc-data-accent: #047b56; // 数据语义色 (色轮向青绿偏移25°，正向翡翠绿；加深至浅底 ≥4.5:1)
   --xlc-data-soft: #edf7f2;
@@ -33,9 +34,9 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-info: #27667a;
   --xlc-info-soft: #eaf4f8;
   --xlc-favorite: #e8a020;
-  --xlc-lilac: #6c63ff;
-  --xlc-lilac-soft: rgba(108, 99, 255, 0.12);
-  --xlc-lilac-ink: #4e46e5;
+  --xlc-lilac: var(--xlc-accent);
+  --xlc-lilac-soft: color-mix(in srgb, var(--xlc-accent) 12%, transparent);
+  --xlc-lilac-ink: var(--xlc-accent-text);
   --xlc-mango: #945800;
   --xlc-mango-soft: rgba(255, 152, 0, 0.14);
   --xlc-mango-ink: #b45309;
@@ -45,9 +46,9 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-dark-card-ink: #f1f0f8;
   --xlc-dark-card-sub: #9e9cb4;
 
-  --lv-brand: #9333EA; /* 托斯卡纳帝王紫 */
+  --lv-brand: var(--xlc-accent); /* 统一操作主色别名（兼容旧引用） */
   --lv-brand-soft: color-mix(in srgb, var(--lv-brand) 12%, transparent);
-  --lv-accent-mint: #10B981; /* 赛博薄荷绿点缀 */
+  --lv-accent-mint: #10B981; /* 深色对比卡数据薄荷绿（保留） */
   --xlc-radius-pill: 9999px;
   --xlc-radius-bento: 16px;
   --xlc-control-knob: #ffffff;
@@ -79,8 +80,8 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-line-strong: rgba(240, 238, 248, 0.14);
 
   // ② 两色分工
-  --xlc-accent: #b5afff;
-  --xlc-accent-text: #c3beff;
+  --xlc-accent: #8492EA;
+  --xlc-accent-text: #A6B1F4;
   --xlc-accent-contrast: #161522;
   --xlc-data-accent: #34d399; // 数据语义高亮 (青绿薄荷)
   --xlc-data-soft: #1a2e24;
@@ -97,9 +98,9 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-info: #a0d6e6;
   --xlc-info-soft: #273840;
   --xlc-favorite: #f4c78a;
-  --xlc-lilac: #8a84ff;
-  --xlc-lilac-soft: rgba(138, 132, 255, 0.22);
-  --xlc-lilac-ink: #c7c4ff;
+  --xlc-lilac: var(--xlc-accent);
+  --xlc-lilac-soft: color-mix(in srgb, var(--xlc-accent) 22%, transparent);
+  --xlc-lilac-ink: var(--xlc-accent-text);
   --xlc-mango: #ffa726;
   --xlc-mango-soft: rgba(255, 167, 38, 0.22);
   --xlc-mango-ink: #ffd599;
@@ -109,9 +110,9 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --xlc-dark-card-ink: #f1f0f8;
   --xlc-dark-card-sub: #aca8c2;
 
-  --lv-brand: #A855F7; /* 托斯卡纳帝王紫（暗色模式） */
+  --lv-brand: var(--xlc-accent); /* 统一操作主色别名（暗色模式兼容旧引用） */
   --lv-brand-soft: color-mix(in srgb, var(--lv-brand) 18%, transparent);
-  --lv-accent-mint: #34D399; /* 赛博薄荷绿（暗色模式） */
+  --lv-accent-mint: #34D399; /* 深色对比卡数据薄荷绿（暗色模式，保留） */
   --xlc-radius-pill: 9999px;
   --xlc-radius-bento: 16px;
   --xlc-control-knob: #ffffff;
@@ -266,7 +267,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   --b3-theme-on-background: var(--xlc-ink);
   --b3-theme-on-surface: var(--xlc-muted);
   --b3-theme-on-surface-light: var(--xlc-muted);
-  --b3-theme-primary: var(--xlc-accent);
+  --b3-theme-primary: var(--xlc-accent-text);
   --b3-theme-on-primary: var(--xlc-accent-contrast);
   --b3-theme-primary-light: var(--xlc-line);
   --b3-theme-primary-lightest: color-mix(in srgb, var(--xlc-accent) 5%, transparent);
@@ -1520,7 +1521,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
     z-index: 4;
     background: var(--xlc-canvas);
     padding-top: var(--xlc-space-3);
-    padding-bottom: max(var(--xlc-space-1), env(safe-area-inset-bottom, 0px));
+    padding-bottom: var(--xlc-space-1);
   }
 }
 
@@ -1572,7 +1573,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
       z-index: 4;
       background: var(--xlc-canvas);
       padding-top: var(--xlc-space-2);
-      padding-bottom: max(var(--xlc-space-1), env(safe-area-inset-bottom, 0px));
+      padding-bottom: var(--xlc-space-1);
     }
   }
 

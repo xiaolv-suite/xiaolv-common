@@ -1,13 +1,11 @@
 /* ══════════ 小驴常用主权弹窗外壳防护 (Sovereign Modal Shell Defense) ══════════ */
 .b3-dialog.xlc-sovereign-dialog:not(.xlc-dialog-mask--passthrough):not(.xlc-dialog--mini):not(.xlc-dialog--pinned) {
-  backdrop-filter: blur(5px);
-  -webkit-backdrop-filter: blur(5px);
   transition: opacity 0.2s cubic-bezier(0.16, 1, 0.3, 1);
 
+  // 外壳仅保留低透明 scrim（去掉 mask 5px + scrim 8px 双层全屏 backdrop-filter），
+  // 过渡动画由下方 prefers-reduced-motion 块兜底。
   .b3-dialog__scrim {
     background: rgba(18, 19, 28, 0.42);
-    backdrop-filter: blur(8px);
-    -webkit-backdrop-filter: blur(8px);
   }
 }
 
@@ -95,6 +93,10 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .b3-dialog.xlc-sovereign-dialog {
+    transition: none !important;
+  }
+
   .b3-dialog.xlc-sovereign-dialog .b3-dialog__container {
     animation: none !important;
     transform: none !important;

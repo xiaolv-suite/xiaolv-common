@@ -93,7 +93,10 @@ export interface AiChatResult {
 export interface UserCustomConfig {
     enabled?: boolean;
     baseUrl?: string;    // 如 "https://api.siliconflow.cn/v1" 或 "https://api.deepseek.com/v1"
-    /** 仅允许在内存/运行时传入；持久化到 localStorage 前必须剥离并通过 /api/setting/setSecrets 存入思源密钥库 */
+    /**
+     * 共享配置遗留明文 Key 字段：只按共享 Key 白名单授权使用（source 未授权/为空一律拒绝）；
+     * 持久化前必须剥离并迁移到宿主密钥库。
+     */
     apiKey?: string;
     /** 脱敏状态标记：密钥是否已安全存入思源密钥库 */
     hasSecret?: boolean;
@@ -552,22 +555,7 @@ function encodeUtf8Bytes(str: string): Uint8Array {
     if (typeof TextEncoder === "function") {
         return new TextEncoder().encode(str);
     }
-    const bytes: number[] = [];
-    for (let i = 0; i < str.length; i++) {
-        const code = str.charCodeAt(i);
-        if (code < 0x80) {
-            bytes.push(code);
-        } else if (code < 0x800) {
-            bytes.push(0xc0 | (code >> 6), 0x80 | (code & 0x3f));
-        } else if (code >= 0xd800 && code <= 0xdbff && i + 1 < str.length) {
-            const next = str.charCodeAt(++i);
-            const cp = 0x10000 + (((code - 0xd800) << 10) | (next - 0xdc00));
-            bytes.push(0xf0 | (cp >> 18), 0x80 | ((cp >> 12) & 0x3f), 0x80 | ((cp >> 6) & 0x3f), 0x80 | (cp & 0x3f));
-        } else {
-            bytes.push(0xe0 | (code >> 12), 0x80 | ((code >> 6) & 0x3f), 0x80 | (code & 0x3f));
-        }
-    }
-    return new Uint8Array(bytes);
+    return Uint8Array.from(unescape(encodeURIComponent(str)), (c) => c.charCodeAt(0));
 }
 
 export function sha256Hex(input: string): string {
@@ -758,7 +746,9 @@ export function cleanAndParseJson<T = any>(rawText: string, fallback?: T): T {
         return fallback;
     }
 
-    throw new Error(`无法从大模型响应中解析合规 JSON: ${rawText.slice(0, 120)}...`);
+    // P2-5：错误消息严禁携带原始模型输出（可能含 PII/密钥），只报长度与形态类别便于排障。
+    const t = String(rawText ?? ""), c = t.trim();
+    throw new Error(`无法从大模型响应中解析合规 JSON length=${t.length} shape=${!c ? "empty" : /^[{[]/.test(c) ? "json_invalid" : "non_json_text"}`);
 }
 
 /* ========================================================================= */
@@ -1528,56 +1518,39 @@ function resolveAiGateBridge(): {
     };
 }
 
+/** KIT-08：显式/共享 apiKey 一律必须通过 source 共享白名单；无/空/未知/禁用 source 拒绝，不读取共享/宿主槽。 */
 export function resolveTier2ApiKey(explicitKey?: string, source?: string): string {
-    const direct = typeof explicitKey === "string" ? explicitKey.trim() : "";
+    const direct = String(explicitKey || "").trim();
+    const src = String(source || "").trim();
+    if (!src || !resolveAiGateBridge().isLvPluginSharedKeyAllowed(src)) return "";
     if (direct) return direct;
-    // KIT-08：无 source/空 source 不读取共享/宿主槽位，与 gate 默认拒绝及 describeAiRoute 一致。
-    const sourceText = typeof source === "string" ? source.trim() : "";
-    if (!sourceText) return "";
-    if (!resolveAiGateBridge().isLvPluginSharedKeyAllowed(sourceText)) {
-        return "";
-    }
     if (inMemoryTier2ApiKey && inMemoryTier2ApiKey.trim()) return inMemoryTier2ApiKey.trim();
+    return readTier2HostSecret();
+}
+
+function readTier2HostSecret(min = 0): string {
     try {
         const w = typeof window !== "undefined" ? (window as any) : (typeof globalThis !== "undefined" ? (globalThis as any) : null);
         const pluginReader = w?.__LV_SECRET_PLUGIN__ || w?.__LV_HOST_API__?.plugin;
         if (pluginReader && typeof pluginReader.getSecret === "function") {
             const val = String(pluginReader.getSecret(LV_AI_TIER2_SECRET_SLOT) || "").trim();
-            if (val) return val;
+            if (val.length > min) return val;
         }
         const items = w?.siyuan?.config?.secrets?.items;
         if (Array.isArray(items)) {
             const hit = items.find((it: any) => it && (it.name === LV_AI_TIER2_SECRET_SLOT || it.key === LV_AI_TIER2_SECRET_SLOT));
-            if (hit && typeof hit.value === "string" && hit.value.trim()) {
-                return hit.value.trim();
-            }
+            if (hit && typeof hit.value === "string" && hit.value.trim().length > min) return hit.value.trim();
         }
     } catch { /* ignore */ }
     return "";
 }
 
 export function hasPersistedTier2SecretInHost(): boolean {
-    try {
-        const w = typeof window !== "undefined" ? (window as any) : (typeof globalThis !== "undefined" ? (globalThis as any) : null);
-        const pluginReader = w?.__LV_SECRET_PLUGIN__ || w?.__LV_HOST_API__?.plugin;
-        if (pluginReader && typeof pluginReader.getSecret === "function") {
-            const val = String(pluginReader.getSecret(LV_AI_TIER2_SECRET_SLOT) || "").trim();
-            if (val.length > 3) return true;
-        }
-        const items = w?.siyuan?.config?.secrets?.items;
-        if (Array.isArray(items)) {
-            const hit = items.find((it: any) => it && (it.name === LV_AI_TIER2_SECRET_SLOT || it.key === LV_AI_TIER2_SECRET_SLOT));
-            if (hit && typeof hit.value === "string" && hit.value.trim().length > 3) {
-                return true;
-            }
-        }
-    } catch { /* ignore */ }
-    return false;
+    return readTier2HostSecret(3).length > 3;
 }
 
 export function hasTier2SecretConfigured(explicitKey?: string): boolean {
-    const direct = typeof explicitKey === "string" ? explicitKey.trim() : "";
-    if (direct.length > 3) return true;
+    if (String(explicitKey || "").trim().length > 3) return true;
     return hasPersistedTier2SecretInHost();
 }
 
@@ -1673,12 +1646,12 @@ export class UserCustomAiProvider {
         if (!rawEndpoint.endsWith("/chat/completions")) {
             rawEndpoint = `${rawEndpoint}/chat/completions`;
         }
-        const usesSharedKey = !(typeof this.config.apiKey === "string" && this.config.apiKey.trim().length > 3);
+        // 共享配置 userCustom.apiKey 与请求级 Key 都只按共享 Key 白名单授权（source 必须通过白名单）。
         resolveAiGateBridge().assertLvAiChannelAllowed({
             source: payload.source,
             channel: "user_custom",
             endpoint: rawEndpoint,
-            usesSharedKey,
+            usesSharedKey: true,
             expectedOrigin: payload.expectedOrigin,
         });
         const resolvedKey = resolveTier2ApiKey(this.config.apiKey, payload.source);
@@ -2422,13 +2395,22 @@ export class LvAiRouter {
                 stats.activeRequests = Math.max(0, stats.activeRequests - 1);
             }
         };
+        const resolveBlockAssistantSourcePlugin = (): string => {
+            try {
+                const w = typeof window !== "undefined" ? (window as unknown as Record<string, any>) : null;
+                const g = typeof globalThis !== "undefined" ? (globalThis as unknown as Record<string, any>) : null;
+                const leader = String(w?.__LV_BLOCK_ASSISTANT_HUB__?.leaderPlugin ?? g?.__LV_BLOCK_ASSISTANT_HUB__?.leaderPlugin ?? "").trim();
+                if (leader && ["siyuan-checkin", "siyuan-home", "siyuan-contacts", "siyuan-glean", "siyuan-lv-cards", "siyuan-exam", "xiaolv-common", "siyuan-speed-switch"].includes(leader)) return leader;
+            } catch { /* ignore */ }
+            return "siyuan-lv-cards";
+        };
         const api = {
             protocol: 200,
             runTask,
             runBlockSkill: async (skillOpts: any) => runTask({
                 requestId: `blk-${skillOpts?.blockId || "0"}-${Date.now()}`,
                 generationNonce: 1,
-                sourcePlugin: skillOpts?.sourcePlugin || "lv-block-assistant",
+                sourcePlugin: skillOpts?.sourcePlugin || resolveBlockAssistantSourcePlugin(),
                 capability: skillOpts?.capability || "L3",
                 taskType: "block_skill",
                 promptId: `block-skill:${skillOpts?.skillId || "default"}`,
@@ -2650,8 +2632,7 @@ export class LvAiRouter {
             };
         }
         if (!this.userCustomProvider.isConfigured(source)) {
-            const explicit = typeof this.config.userCustom?.apiKey === "string" && this.config.userCustom.apiKey.trim().length > 3;
-            const denied = Boolean(source) && !explicit && !resolveAiGateBridge().isLvPluginSharedKeyAllowed(source);
+            const denied = Boolean(source) && !resolveAiGateBridge().isLvPluginSharedKeyAllowed(source);
             return {
                 provider: "user_custom",
                 tier: 2,
@@ -2860,7 +2841,6 @@ export class LvAiRouter {
         const gateBridge = resolveAiGateBridge();
         const aiSiyuanOnly = gateBridge.getLvEcosystemToggles().aiSiyuanOnly === true;
         const normalizedSource = gateBridge.normalizeLvPluginId ? gateBridge.normalizeLvPluginId(payload.source) : String(payload.source || "").trim().toLowerCase();
-        const hasExplicitPrivateKey = !!(this.config.userCustom?.apiKey && this.config.userCustom.apiKey.trim().length > 3);
         const preferredEndpoint =
             effectivePreferred === "user_custom" ? (this.config.userCustom?.baseUrl || "https://api.siliconflow.cn/v1") :
             effectivePreferred === "ollama" ? (this.config.ollama?.baseUrl || "http://127.0.0.1:11434") :
@@ -2871,7 +2851,7 @@ export class LvAiRouter {
             try {
                 gateBridge.assertLvAiChannelAllowed({
                     source: payload.source, channel: effectivePreferred, endpoint: preferredEndpoint,
-                    usesSharedKey: effectivePreferred === "user_custom" && !hasExplicitPrivateKey,
+                    usesSharedKey: effectivePreferred === "user_custom",
                     expectedOrigin: payload.expectedOrigin,
                 });
             } catch (err) {
@@ -2892,7 +2872,7 @@ export class LvAiRouter {
             source: normalizedSource + (effectivePreferred === "public_free" || allowPublicFreeForReq ? "|" + boundFreeOrigin() : ""),
         });
         const sharedAllowed = gateBridge.isLvPluginSharedKeyAllowed(payload.source);
-        if (!payload.stream && !preCachePolicyError && (hasExplicitPrivateKey || sharedAllowed)) {
+        if (!payload.stream && !preCachePolicyError && sharedAllowed) {
             const curEpoch = getRouterKnownEpoch();
             if (curEpoch !== this.lastKnownEpoch) {
                 this.cache.clear();
@@ -3234,7 +3214,6 @@ function buildRouteHop(
         case "user_custom": {
             const endpoint = resolveUserCustomChatEndpoint(config.userCustom?.baseUrl);
             const egress = classifyRouteEgress(endpoint, "third_party");
-            const explicitKey = typeof config.userCustom?.apiKey === "string" ? config.userCustom.apiKey.trim() : "";
             const hasKey = resolveTier2ApiKey(config.userCustom?.apiKey, query.source).length > 3;
             return {
                 ...base,
@@ -3244,8 +3223,8 @@ function buildRouteHop(
                 leavesDevice: egress === "third_party",
                 configured: hasKey,
                 requiresKey: true,
-                sharedKey: hasKey && explicitKey.length <= 3,
-                note: hasKey ? undefined : "未配置 API Key，会快速失败后继续降级",
+                sharedKey: hasKey,
+                note: hasKey ? undefined : "未配置 API Key 或未授权，会快速失败后继续降级",
             };
         }
         case "ollama": {

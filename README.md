@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.36** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.51** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,20 +26,30 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.36 · 共享底座批次 0 安全热修与发布门禁）
+## 🚀 本次更新要点（v2026.12.51 · 移动端弹窗/采集体验修复与共享 lv-kit 加固同步）
 
-> 承接上一版。本版为八仓统一 CalVer `2026.12.36` 发版：同步共享底座批次 0 安全热修（跨年备份、对账清理、块助手/罗盘/AI、通知中心与发布门禁），不改用户 Markdown、预算 JSON 与既有英文键语义。
+> 承接上一版。本版为 2026.12.51 统一发版之常用仓：补齐移动/粗指针弹窗自动聚焦守卫与词库提示条底部安全区/单行省略，修复捕获弹窗移动端双倍底部安全区与折叠栏文字折行裁切；同步共享 lv-kit 加固投影（PR #10）。不改用户 Markdown、预算 JSON 与测试门禁。
 
-### 2026.12.36 本版要点
+### 2026.12.51 本版要点
 
-- **备份与容灾（vault）**：2026↔2027 跨年联合备份兼容；分片读错 fail-closed 不再清空整月，多行/坏行隔离到 quarantine；备份/恢复文案诚实说明无损；危险确认框 fail-closed。
-- **对账清理（reconcile）**：日志目录空壳清理移除 300 篇截断，改为 ≤250 篇分批核验、删除前逐篇严格空壳复验；SQL 异常 fail-closed。
-- **块助手 / 罗盘 / AI**：块助手全链路在 3.9 加密本 fail-closed 写入/只读、保留属性与排版回滚；罗盘确认/输入框 z-index fallback 1350、Enter 仅输入/确认提交；AI 官方 ID 精确白名单、缓存源隔离、secret 写入 fail-closed、Tier2 Key allowedHosts 绑定及 URL/私网/重定向/路径穿越校验；ai-hub 外链仅 http(s)、公共池 `expectedOrigin` 绑定实际外发，并修复外部 channel 相对路径与 router fallback 反斜杠回归。
-- **通知中心**：思源官方/第三方 `#message` 右上角 snackbar 保留原样显示，小驴通知中心静默归档（不再隐藏原生或替代胶囊）；error/升级未读，思源筛选纳入官方/升级/错误；第三方提醒弹窗仅在回执可见时收拢。
-- **门禁与验证**：根仓 CI 夹具修复 + 负向反证；`release-gate` 常用预算口径按 files-schema `hardBytes`/棘轮修复；i18n 基线纯向下刷新；共享 kit 全量回归 629 pass / 0 fail / 1 skip（既有 skip）。本仓同步 `lv-kit-*` 与 `src/libs/lv-*` 后重建，预算 JSON 未改；README 更新日志亦按规范只显最新、历史合并单 `<details>`。
+- **移动端弹窗与词库提示**：移动/粗指针下弹窗初始焦点不再落到输入框；词库提示条底部安全区单行省略，父容器不重复叠加安全区；回执触控目标与对比度收口。
+- **捕获弹窗走查返修**：移动底部安全区仅由外层宿主单点消费；折叠栏改为单行省略（`height: auto; line-height: 1.4`）并调整移动端间距，390×844 下完整位于粘底操作栏上方。
+- **共享 lv-kit 加固同步**：`lv-kernel-mcp.ts` / `lv-ui.ts` 与 `.lv-kit.lock.json` 同步根仓 PR #10 投影。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.51；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 未改。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
+
+- **v2026.12.50（2026-12-27）**：X-04 分号行内简码（`;`/全角 `；`）与冒号/分号前缀双向隔离、i18n 兜底文案与裸中文清零（5→0）；同步版本号与测试字面量，预算 JSON 与共享 kit 未改。
+- **v2026.12.48（2026-12-27）**：UI 现代化试点（级联等价去重、单一操作主色、图标线性防护与重模糊收敛）与 T0 实拍小修（移动端剪贴板提示不再挤压、旧表面对比度收口），同步共享 lv-kit T0（document 实时 getDoc 瘦身与内核 MCP 封装）；不改用户 Markdown、预算 JSON 与共享 kit。
+- **v2026.12.43（2026-12-25）**：第一波核心流程打磨之常用仓：分类树全库真计数、未分类视图与折叠持久化，筛选工具（搜索/收藏/最近）与桌面加载更多；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
+- **v2026.12.42（2026-12-25）**：维护补丁（8 仓统一）：维护性版本同步，无功能改动；同步版本号与发布文档基线，不改行为、预算 JSON、测试门禁与共享 kit。
+- **v2026.12.41（2026-12-25）**：Wave1 预算瘦身：初始库文档模板懒加载分包 `initial-doc.js`，主入口 raw 708,021→700,728 B / gzip 219,264→215,961 B。
+- **v2026.12.40（2026-12-24）**：全插件 UI 细节优化专项·常用 P1：近 30 天热力格单停靠点 roving 键盘、多源同步比对弹窗 ≤640px 卡片行与搜索框 44px/16px、置顶悬浮窗桌面密度收紧与移动/粗指针触控 ≥44px、`transition: all`/100dvh 收尾；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
+- **v2026.12.39（2026-12-24）**：英文主路径补齐（菜单/设置/捕获/空态与 i18n 键对齐）、搜索本地结果先出与外部来源并行补入、筛选态侧栏徽标与「匹配 N / 共 M」计数；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
+- **v2026.12.38（2026-12-24）**：体验首包打磨：清空暂存/队列危险确认、收藏术语统一与行内 ☆/Alt+F 提示、零结果/收藏/加载错误空态与重试、个人词库筛选无命中一键清除筛选；`src/constants.ts` 与测试字面量同步，预算 JSON 与共享 kit 未改。
+- **v2026.12.37（2026-12-23）**：共享安全修复与 WP-11 legacy 清零：同步 AI 安全修复 4 条、8 个 legacy 分包由 TS 确定性重建、B-01 capture 安全修复与 focus-trap 修复、`release.yml` 切到组织 reusable-plugin-release 模板。
+- **v2026.12.36（2026-12-22）**：共享底座批次 0 安全热修与发布门禁：跨年备份/对账 fail-closed、块助手/罗盘/AI 安全收口、通知中心静默归档与第三方弹窗收拢；release-gate files-schema 预算口径、i18n 基线刷新与共享 kit 回归。
 
 - **v2026.12.34（2026-12-21）**：WP2 对比度收口与 i18n 字面量基线门禁：浅色文本/语义色达 AA、深色统计卡数值改 mint、`dialog.ts` 20 处文案迁入 16 个 `gm.*` 双语键、中文字面量扫描基线 3647→3627（只降不增）。
 - **v2026.12.33（2026-12-20）**：移动端空间与密度规范 v1 第二批（≤640px）：顶栏 48px、搜索/历史条 44px 单行横滚、操作按钮 32px 视觉 + 44px 真热区，首条清单 y551→497；桌面 1440×900 像素一致。

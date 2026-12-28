@@ -143,11 +143,11 @@ export function parseEspansoYaml(text: string, now = Date.now()): EspansoImportR
             itemType = "markdown";
         }
 
-        const sc = trigger.trim().startsWith(":") ? cleanShortcode(trigger) : "";
+        const sc = /^[:;；]/.test(trigger.trim()) ? cleanShortcode(trigger) : "";
         items.push({
             id: espansoLogicalId(trigger),
             itemType,
-            title: trigger.replace(/^:+/, "").trim() || trigger,
+            title: trigger.replace(/^[:;；]+/, "").trim() || trigger,
             alias: trigger,
             ...(sc ? {shortcode: sc} : {}),
             tags: ["espanso"],

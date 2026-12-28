@@ -71,12 +71,18 @@ function setupMockDom() {
                 textContent: "",
                 style: {},
                 attributes: new Map(),
+                parentNode: null,
                 setAttribute(k, v) { this.attributes.set(k, String(v)); },
                 getAttribute(k) { return this.attributes.has(k) ? this.attributes.get(k) : null; },
                 removeAttribute(k) { this.attributes.delete(k); },
-                appendChild(c) { this.children.push(c); return c; },
+                appendChild(c) { c.parentNode = this; this.children.push(c); return c; },
                 remove() {
-                    elements.delete(this.id);
+                    const p = this.parentNode;
+                    if (p && Array.isArray(p.children)) {
+                        const i = p.children.indexOf(this);
+                        if (i >= 0) p.children.splice(i, 1);
+                    }
+                    if (this.id) elements.delete(this.id);
                 },
                 querySelector() { return null; },
                 querySelectorAll() { return []; },

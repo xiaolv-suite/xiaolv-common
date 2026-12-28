@@ -8,7 +8,7 @@
  * 五项一起识别发布产物。任一不符即退出码 1。
  *
  * 用法：
- *   node scripts/release-provenance.mjs record [--root <dir>] [--tag <tag>] [--commit <sha>]
+ *   node scripts/release-provenance.mjs record [--root <dir>] [--tag <tag>] [--commit <sha>] [--no-sidecar]
  *   node scripts/release-provenance.mjs verify [--root <dir>] [--tag <tag>] [--commit <sha>]
  *   node scripts/release-provenance.mjs selftest
  *
@@ -17,6 +17,8 @@
  *   { schema, version, tag, commit, generatedAt,
  *     packageZip: { bytes, sha256, entries: [{path,bytes,crc32}] },
  *     dist:       [{path,bytes,sha256}] }
+ * 默认同时刷新 tracked 的 package.zip.sha256（与构建记录同源）；传 --no-sidecar 时只更新
+ * .artifacts/release-provenance.json，绝不改写/创建 package.zip.sha256。
  * entries 来自 ZIP 中央目录（不依赖解压），dist 为全量哈希；verify 逐项反查，
  * 因而「只改文件时间」仍通过，「错提交 / 旧包 / 漏分包 / 校验文件不匹配」都会失败。
  */
@@ -34,12 +36,13 @@ const ZIP_REL = "package.zip";
 const SIDECAR_REL = "package.zip.sha256";
 
 function parseArgs(argv) {
-    const opts = { command: argv[0] || "", root: DEFAULT_ROOT, tag: "", commit: "" };
+    const opts = { command: argv[0] || "", root: DEFAULT_ROOT, tag: "", commit: "", noSidecar: false };
     for (let i = 1; i < argv.length; i++) {
         const arg = argv[i];
         if (arg === "--root") opts.root = path.resolve(argv[++i] || DEFAULT_ROOT);
         else if (arg === "--tag") opts.tag = String(argv[++i] || "");
         else if (arg === "--commit") opts.commit = String(argv[++i] || "");
+        else if (arg === "--no-sidecar") opts.noSidecar = true;
     }
     return opts;
 }
@@ -168,7 +171,7 @@ function resolveTag(root, explicit) {
     return gitValue(root, ["describe", "--tags", "--exact-match", "HEAD"]);
 }
 
-function buildRecord(root, { tag = "", commit = "" } = {}) {
+function buildRecord(root, { tag = "", commit = "", noSidecar = false } = {}) {
     const plugin = readJson(path.join(root, "plugin.json"));
     const pkg = readJson(path.join(root, "package.json"));
     if (plugin.version !== pkg.version) {
@@ -191,9 +194,12 @@ function buildRecord(root, { tag = "", commit = "" } = {}) {
     const target = path.join(root, RECORD_REL);
     fs.mkdirSync(path.dirname(target), { recursive: true });
     fs.writeFileSync(target, `${JSON.stringify(record, null, 2)}\n`, "utf8");
-    // sidecar 与构建记录同源生成，避免「包已重建、校验文件还是旧的」。
-    fs.writeFileSync(path.join(root, SIDECAR_REL), `${record.packageZip.sha256}  package.zip\n`, "utf8");
-    console.log(`release provenance: v${record.version} tag=${record.tag || "(无)"} commit=${record.commit.slice(0, 12)} zip=${record.packageZip.sha256.slice(0, 12)} assets=${record.dist.length} -> ${RECORD_REL}`);
+    // sidecar 与构建记录同源生成，避免「包已重建、校验文件还是旧的」；
+    // --no-sidecar 用于只刷新 ignored provenance 记录，避免把平台差异 zip 写回 tracked sidecar。
+    if (!noSidecar) {
+        fs.writeFileSync(path.join(root, SIDECAR_REL), `${record.packageZip.sha256}  package.zip\n`, "utf8");
+    }
+    console.log(`release provenance: v${record.version} tag=${record.tag || "(无)"} commit=${record.commit.slice(0, 12)} zip=${record.packageZip.sha256.slice(0, 12)} assets=${record.dist.length} sidecar=${noSidecar ? "skipped(--no-sidecar)" : "updated"} -> ${RECORD_REL}`);
     return record;
 }
 
@@ -556,17 +562,20 @@ function selftest() {
 
 const opts = parseArgs(process.argv.slice(2));
 try {
-    if (opts.command === "record") buildRecord(opts.root, { tag: opts.tag, commit: opts.commit });
+    if (opts.command === "record") buildRecord(opts.root, { tag: opts.tag, commit: opts.commit, noSidecar: opts.noSidecar });
     else if (opts.command === "verify") {
+        if (opts.noSidecar) throw new Error("--no-sidecar 仅支持 record 命令");
         const result = verifyRelease(opts.root, { tag: opts.tag, commit: opts.commit });
         if (!result.ok) {
             console.error(`\nGH2 发布溯源校验未通过：${result.failures.length} 项`);
             process.exit(1);
         }
         console.log(`\nGH2 发布溯源校验通过：${result.passes.length} 项`);
-    } else if (opts.command === "selftest") selftest();
-    else {
-        console.error("用法: node scripts/release-provenance.mjs <record|verify|selftest> [--root <dir>] [--tag <tag>] [--commit <sha>]");
+    } else if (opts.command === "selftest") {
+        if (opts.noSidecar) throw new Error("--no-sidecar 仅支持 record 命令");
+        selftest();
+    } else {
+        console.error("用法: node scripts/release-provenance.mjs <record|verify|selftest> [--root <dir>] [--tag <tag>] [--commit <sha>] (record 可加 --no-sidecar)");
         process.exit(1);
     }
 } catch (err) {
