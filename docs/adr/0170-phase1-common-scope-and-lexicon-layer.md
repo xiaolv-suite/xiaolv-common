@@ -17,7 +17,7 @@
 - `book:/box:` 先经 `lsNotebooks` 把名称或 ID 解析为笔记本 ID（名称大小写不敏感），再约束 `searchDocs` 的 `box` 与 `fullTextSearchBlock` 的 `notebook`；统一检索只解析一次。
 - `type:` 支持 code/heading/quote/math/table/list/paragraph/doc 及既有中文/单字母别名；文档分支仅在含 `d` 时返回，块分支对返回命中按 `hit.type` 二次守卫。
 - `-排除词` 对块（正文+hPath）与文档（hPath+name）都做剔除。
-- `tag:`/`#标签`/`cat:` 及非法/空值 token（如 `type:image`、`in:`）从关键词剥离并记入 `unsupportedTokens`，由搜索框状态区用 `buildOmniScopeNotice` 明确提示；只有范围语法没有关键词时不发内核请求并提示补关键词。
+- `tag:`/`#标签`/`cat:` 及非法/空值 token（如 `type:image`、`in:`）从关键词剥离；原阶段 1 将 `tag:/cat:` 记入 `unsupportedTokens`，2026-12-28（12.52）已补齐全库过滤：`tag:`/`#标签` 按 SiYuan 块 `tag` 字段（inline `#标签#`）层级匹配后过滤，`cat:` 按 hPath 目录/末级分类匹配；无标签数据的文档/命中安全返回空；`type:image`、空值 `tag:`/`cat:` 等仍记入 `unsupportedTokens`，由搜索框状态区用 `buildOmniScopeNotice` 提示；只有范围语法没有关键词时不发内核请求并提示补关键词。
 - `searchAllNotesUnified` 共享一次解析与笔记本解析，块/文档过滤语义完全一致。
 
 ### X-02 词库模态层级
