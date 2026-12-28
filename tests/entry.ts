@@ -50,6 +50,7 @@ import * as emptyState from "../src/ui/empty-state";
 import * as previewRenderer from "../src/ui/preview-renderer";
 import * as hierarchy from "../src/model/hierarchy";
 import * as omniSearch from "../src/service/omni-search";
+import * as kernelMcp from "../src/api/kernel-mcp";
 import * as quickEdit from "../src/ui/quick-edit";
 import * as clipboard from "../src/model/clipboard";
 import * as calculator from "../src/model/calculator";
@@ -149,6 +150,7 @@ export {
     previewRenderer,
     hierarchy,
     omniSearch,
+    kernelMcp,
     quickEdit,
     clipboard,
     calculator,

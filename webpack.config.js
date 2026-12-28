@@ -36,6 +36,8 @@ module.exports = (env, argv) => {
                 {from: "public/lv-sponsor-card.png", to: "./[name][ext]"},
                 // i18n 只输出思源 3.9 内核优先读取的 zh-CN.json / en.json 权威词典，不再生成下划线别名副本。
                 {from: "src/i18n", to: "./i18n"},
+                // 内核插件产物由 scripts/build-kernel.cjs 先写入 .kernel-build/，此处复制进 dist 并随 zip 打包。
+                {from: ".kernel-build/kernel.js", to: "./kernel.js", noErrorOnMissing: true},
             ],
         }),
     ];
