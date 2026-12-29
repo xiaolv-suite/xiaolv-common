@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.57** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.60** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,21 +25,22 @@
 
 ---
 
-## 🚀 What's New in v2026.12.57 (Wave 1 Lazy Chunks, Security & Data Close-out)
+## 🚀 What's New in v2026.12.60 (Wave 2 Hotkey Trim, Shared Core & Unified IME Guard)
 
-> Follows the previous release v2026.12.56. This 2026.12.57 unified release for Lv Common splits `discovery` / `lexicon` / `omni` lazy chunks and closes out budget/expansion/axe gates; `uninstall` now preserves user config and state (config.json / state.json); syncs lv-kit 2026.12.57 and the `check-redlines` gate, and adds Issue/PR templates. User Markdown, budget ceilings and shared-kit behavior remain unchanged.
+> Follows the previous release. This 2026.12.60 unified release for Lv Common trims default global hotkeys to 3 high-frequency bindings (open / save current block / quick capture) with UI hints derived from registered commands; adds a direct "New item" action when opening a library doc with an empty notebook-mode library; treats an empty/whitespace config sidecar as first-run no-config; syncs the lv-kit 2026.12.60 shared foundation (36 items, 6 core primitives) and `check-redlines` gate; unifies search/input Enter and Space guards on shared `isImeComposing`; clears residual Chinese literals from the English dictionary and adds `CONTRIBUTING.md`. User Markdown, budget JSON and local storage formats remain unchanged.
 
-### Highlights in v2026.12.57
+### Highlights in v2026.12.60
 
-- **Three named lazy chunks (PR #45)**: webpack adds `discovery` / `lexicon` / `omni` named cache groups, emits `discovery.js`, `lexicon.js`, `omni.js` and registers them in `plugin.json publish.resources`; the entry loads them on demand so the main `dist/index.js` shrinks substantially (see build records), while budget JSON ceilings stay untouched.
-- **Security/boundary close-out (PR #45)**: HostBridge `dispose` releases the last selection Range and cancels pending rAF; snippet expansion adds a hard `maxDepth` cap, output cap truncation and collision-free positional replacement; Espanso YAML import rejects oversized input; removes leftover root `rel-024.zip` and stale top-level `hardMaxBytes`; wires `pnpm test:a11y` into the axe-core harness with only 0 critical/serious allowed.
-- **Zero-data-loss uninstall (PR #46)**: `uninstall()` in `src/index.ts` only calls `onunload()` to release runtime resources and no longer calls `removeData` to delete `config.json` / `state.json`; adds `.github/ISSUE_TEMPLATE/` and `PULL_REQUEST_TEMPLATE.md`.
-- **lv-kit sync & red-line gate (PR #47)**: syncs `.lv-kit.lock.json`, `lv-encrypted-notebook` (shared `sqlAll` / `sqlChunked` explicit LIMIT ≤64 paging, fail-closed block lookup with encrypted notebooks), `lv-ui` cleanup and `lv-kit-vault.js`, and adds `scripts/check-redlines.mjs` with Node 24 CI alignment.
-- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.57; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON ceilings and shared-kit behavior untouched.
+- **Hotkey trim & empty-library action (PR #50)**: keeps only 3 high-frequency default hotkeys — open workbench (`Alt/Option+Shift+A`), quick capture clipboard (`V`) and save current block (`S`); UI keycap hints now read the actual registered bindings instead of hardcoding removed hotkeys; an empty notebook-mode library document shows a direct "New item" action button; README shortcut tables follow the trim.
+- **Config sidecar & i18n close-out (PR #50)**: `StorageManager` treats an empty or whitespace-only `config.json` as first-run no-config, avoiding a bogus `sidecarReadOnly` warning on fresh installs; 4 residual Chinese literals in `en.json` move to `%s` tag-name placeholders with a new `COMMON_TAG_NAME` constant; CI runs `check:changelog` and adds `CONTRIBUTING.md`.
+- **Shared core & red-line gate (PR #51)**: Stage B `sync-kit` 36 items add `src/libs/core/lv-sync-safe-persist.ts`, `lv-concurrency.ts`, `lv-storage-layers.ts`, `lv-ime.ts`, `lv-lunar.ts` and `lv-kernel-readonly.ts`; syncs shared lv-kit assets; pins 4 GitHub Actions to SHAs and aligns Node 24 preflight; wires `scripts/check-redlines.mjs`; release metadata sets `disabledInPublish: true` and adds the `MCP` keyword.
+- **Shared IME primitive wiring (PR #52 / T-W2-16)**: search modal, quick popover, capture dialog, new/settings/variable forms and CSV/TSV wizard Enter/Space guards now all use `isImeComposing(e)`, replacing inline `isComposing || keyCode===229` checks.
+- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.60; README shows only the latest release directly while older summaries fold into the single history collapsible; local verification is recorded in `docs/CURRENT-STATUS.md`.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.57 (2026-12-29)**: Wave 1 three named lazy chunks (`discovery` / `lexicon` / `omni`), security/budget/axe close-out, zero-data-loss uninstall (keeps `config.json` / `state.json`) and shared lv-kit / `check-redlines` sync; user Markdown, budget ceilings and shared-kit behavior unchanged.
 - **v2026.12.56 (2026-12-29)**: AXE-CT-01 accessible-name fix for Embed/Ref buttons in the desktop content library pane (2 serious `label-content-name-mismatch` findings cleared; `aria-label` starts with the visible label while keeping the original description); reuses existing i18n keys and titles; budget JSON and shared kit unchanged.
 - **v2026.12.52 (2026-12-28)**: completes all-notes `tag:/#tag/cat:` post-filtering; adds the read-only `lv_common` kernel MCP (metadata only; fail-closed for out-of-scope, encrypted and closed notebooks); merges npm minor/patch, GitHub Actions and siyuan 1.2.9→1.3.0 dev-dependency upgrades; budget JSON and gates unchanged.
 - **v2026.12.51 (2026-12-28)**: mobile dialog/capture polish and shared lv-kit hardening sync: adds mobile/coarse-pointer dialog autofocus guards and a safe-area single-line lexicon toast, fixes the double bottom safe area and fold-bar clipping in the capture dialog on mobile, and syncs the shared lv-kit hardening projection (PR #10); budget JSON untouched.

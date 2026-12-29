@@ -2,6 +2,20 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.60] — 2026-12-29
+
+### 2026.12.60 · Wave 2 热键收敛、共享底座与 IME 守卫统一（常用）
+> 承接 v2026.12.57。本版为 2026.12.60 统一发版之常用仓：默认全局热键收敛为打开/保存当前块/快速捕获 3 个高频绑定，界面键帽提示从实际注册结果动态生成；笔记本模式空库打开库文档时直达「新建条目」；空/纯空白配置侧车按首次无配置处理；同步 lv-kit 2026.12.60 共享底座 36 项（6 个 core 原语）与 `check-redlines` 门禁；搜索/输入框 Enter 与空格统一接入共享 `isImeComposing`；清空英文词典残留中文并补齐 `CONTRIBUTING.md`。不改用户 Markdown、预算 JSON 与本地存储格式。
+
+- **热键收敛与空库直达（PR #50）**：`src/model/command-hotkeys.ts` 与 `commands-setup.ts` 仅保留 `open`（`⌥⇧A`）/ `quickCapture`（`⌥⇧V`）/ `captureBlock`（`⌥⇧S`）3 个默认热键，UI 键帽提示统一由 `getCommandHotkeyLabel` 动态读取；`openLibraryDocument` 在空库笔记本模式下通过 `lvNotify.capsule` 提供「新建条目」动作按钮直达 `newManual()`；README 快捷键表与选区包裹说明同步收敛。
+- **配置侧车与 i18n 收口（PR #50）**：`StorageManager` 将空串/纯空白 `config.json` 视为首次无配置（不再误报 `sidecarReadOnly`），非空非法载荷仍保持只读保护；`en.json` 4 处残留中文改为 `%s` 标签名占位并新增 `COMMON_TAG_NAME`；CI 增跑 `check:changelog`；新增 `CONTRIBUTING.md` 并补 `tests/commands-registration.test.cjs` 等回归。
+- **共享底座与红线门禁（PR #51）**：Stage B `sync-kit` 36 项，新增 `src/libs/core/lv-sync-safe-persist.ts`、`lv-concurrency.ts`、`lv-storage-layers.ts`、`lv-ime.ts`、`lv-lunar.ts`、`lv-kernel-readonly.ts`；同步 lv-encrypted-notebook / lv-notice-kit 与共享 lv-kit 资产；4 个 GitHub Action 固定 SHA 并统一 `linux-zip-preflight.yml` Node 24 预检；接入 `scripts/check-redlines.mjs`；`plugin.json` 设 `disabledInPublish: true`、关键词补 `MCP`。
+- **共享 IME 原语接入（PR #52 / T-W2-16）**：`src/service/search-modal.ts`、`src/ui/capture-dialog.ts`、`capture.ts`、`dialog.ts`、`discovery-dialog.ts`、`settings-dialog.ts`、`variable-form.ts`、`csv-tsv-wizard.ts` 等搜索/输入框的 Enter/空格守卫统一改为共享 `isImeComposing(e)`，替换旧 `isComposing || keyCode===229` 散写；同步 `tests/ime-input-guards.test.cjs` 等回归。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.60；README 仅最新版本直显、`v2026.12.57` 及历史摘要并入唯一折叠区；预算 JSON 上限与共享 kit 行为未改。
+- **本地构建（2026-12-29）**：`dist/index.js` 608671 B（gzip 189731 B）、`dist/index.css` 497068 B、`dist/kernel.js` 31593 B、`dist/plugin.json` 3719 B（version 2026.12.60）；`package.zip` 1527806 B / SHA-256 `5d74a38090c48e372b9ad3fa8660e60d2ac7f1c2b777de5f5773a4b30df30155`（本地 Windows 快照留档；`package.zip.sha256` 保持 v2026.12.57 官方 sidecar 不动）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 34 项齐全）。
+- **本地验证（2026-12-29）**：`pnpm check` PASS；`pnpm run check:errors` PASS；`pnpm run scan` PASS；完整 `pnpm test` PASS（1947/1947）；`pnpm build` PASS；`check:budget` PASS；`check:package` PASS（45 条目根相对、版本 2026.12.60、CSS 零 `:has()`）；`check:changelog` PASS；`node scripts/check-redlines.mjs` 0 违规（baseline 18，audit 1）；`bazaar-release-preflight --tag v2026.12.60` `BAZAAR_PREFLIGHT_OK`（listed=2026.12.57，zip=1527806B）；devkit `bazaar-check` `BAZAAR_GATE_OK`（issues 0，entries 45）；`test:ui` / `test:a11y` 由 CI 复验。
+- **验证与发布**：最终发行资产以 `v2026.12.60` tag CI Release 为准；发布后回写 `docs/CURRENT-STATUS.md` 与 sidecar。
+
 ## [2026.12.57] — 2026-12-29
 
 ### 2026.12.57 · Wave 1 三路懒分包、卸载零丢数与共享底座同步（常用）
