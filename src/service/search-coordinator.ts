@@ -2,7 +2,7 @@
 // 统筹 SWR 索引加载调度、全生态/当前文档多源检索、来源健康度探测与预览 LRU 缓存交互。
 import {SearchQuery, SearchEntry, SearchContext, searchEntriesDetailed} from "../model/search";
 import {LibraryService} from "./library";
-import {OmniSearchService} from "./omni-search";
+import type {OmniSearchService} from "./omni-search";
 import {PreviewCacheService} from "./preview-cache";
 
 export interface SearchCoordinatorDeps {

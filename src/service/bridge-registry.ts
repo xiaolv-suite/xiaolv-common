@@ -6,7 +6,7 @@ import {registerRaikiriModuleSafely} from "../ecosystem-bridge-kit";
 import {outputNextPasteQueueItem} from "./paste-queue";
 import {HostBridge} from "./commands";
 import {LibraryService} from "./library";
-import {DiscoveryService} from "./discovery";
+import type {DiscoveryService} from "./discovery";
 import {toErrorMessage} from "../model/errors";
 import {IDisposable} from "../model/disposer";
 

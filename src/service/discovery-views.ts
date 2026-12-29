@@ -1,6 +1,6 @@
 // 发现视图与保存规则助手（DiscoveryViewsHelper · S10）
-import {DiscoveryReceipt, DiscoveryService, DiscoverySessionView} from "./discovery";
-import {DiscoveryDialogController} from "../ui/discovery-dialog";
+import type {DiscoveryReceipt, DiscoveryService, DiscoverySessionView} from "./discovery";
+import type {DiscoveryDialogController} from "../ui/discovery-dialog";
 import {SavedDiscoveryView, normalizeSavedDiscoveryViews} from "../model/storage";
 import {isBlockId} from "../model/item";
 import {toErrorMessage} from "../model/errors";

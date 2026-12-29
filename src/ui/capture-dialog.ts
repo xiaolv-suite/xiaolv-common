@@ -4,7 +4,7 @@ import {adaptSecondaryDialogForMobile, bindMobileKeyboardViewport, getDialogBody
 import {ItemType, cleanShortcode, extractKramdownNativeTags, inferTypeFromText, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
 import {formatAiError, formatKernelErrorForUser} from "../model/errors";
 import {LIMITS} from "../constants";
-import {deriveOmniItemMetadata} from "../service/omni-search";
+import {deriveOmniItemMetadata} from "../model/omni-metadata";
 import {resolveCommonAiDestination} from "../service/ai";
 import {itemBodyRestriction} from "../model/kramdown";
 import {newWriteKey, type CaptureDeps, type ICaptureDialogHost} from "./capture-types";

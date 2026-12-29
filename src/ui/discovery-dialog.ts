@@ -1037,9 +1037,11 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         this.root?.setAttribute("aria-busy", String(scanning || this.actionBusy));
         if (this.scanButton) {
             this.scanButton.disabled = this.actionBusy || (scanning ? this.cancelRequested : locked || this.missingScopeTarget());
-            this.scanButton.textContent = scanning
+            const scanLabel = scanning
                 ? this.tx(this.cancelRequested ? "discoveryStopping" : "discoveryCancelScan")
                 : this.tx("discoveryRetry");
+            this.scanButton.textContent = scanLabel;
+            this.scanButton.setAttribute("aria-label", scanLabel);
             this.scanButton.dataset.xlcDiscoveryAction = scanning ? "cancel-scan" : "retry-scan";
         }
         if (this.filterStatus) this.filterStatus.disabled = scanning || this.actionBusy;

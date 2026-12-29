@@ -2417,9 +2417,9 @@
     }
 
     .xlc-pane-reading-metrics {
-      color: var(--xlc-muted);
+      color: var(--xlc-ink);
       font-size: var(--xlc-font-2xs);
-      opacity: 0.85;
+      opacity: 1;
       margin-left: auto;
       font-variant-numeric: tabular-nums;
       letter-spacing: -0.01em;
@@ -2516,7 +2516,7 @@
       padding: 1px 6px;
       border-radius: var(--xlc-radius-sm);
       background: var(--xlc-line);
-      color: var(--xlc-muted);
+      color: var(--xlc-ink);
       font-variant-numeric: tabular-nums;
 
       &--live {
@@ -3029,8 +3029,8 @@
     display: block;
     text-align: right;
     font-size: var(--xlc-font-2xs);
-    color: var(--b3-theme-on-surface);
-    opacity: 0.65;
+    color: var(--b3-theme-on-background);
+    opacity: 1;
     margin-top: 2px;
     font-variant-numeric: tabular-nums;
 

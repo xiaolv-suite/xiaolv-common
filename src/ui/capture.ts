@@ -14,7 +14,7 @@ export type {CaptureDraft};
 import {itemBodyRestriction} from "../model/kramdown";
 import {LIMITS} from "../constants";
 import type {SearchEntry} from "../model/search";
-import {deriveOmniItemMetadata} from "../service/omni-search";
+import {deriveOmniItemMetadata} from "../model/omni-metadata";
 import {safeDocTitleFromHPath} from "../libs/lv-notice-kit";
 
 /** 块引用目标校验（官方 data-id 属性值） */

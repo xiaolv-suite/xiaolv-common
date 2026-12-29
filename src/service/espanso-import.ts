@@ -11,9 +11,13 @@
 // TextExpander 专有格式（.textexpander plist）不在本轮：格式封闭，留待后续（README 如实说明）。
 
 import {load as loadYaml} from "js-yaml";
+import {LIMITS} from "../constants";
 import {ExportedItem} from "../model/transfer";
 import {toErrorMessage} from "../model/errors";
 import {cleanShortcode, isSafeHttpUrl, ItemType} from "../model/item";
+
+/** Espanso YAML 导入上限（字节）：避免超大粘贴内容在 js-yaml 解析阶段阻塞渲染线程。 */
+export const ESPANSO_MAX_YAML_BYTES = LIMITS.maxImportBytes;
 
 export interface EspansoImportResult {
     items: ExportedItem[];
@@ -86,12 +90,29 @@ export function espansoLogicalId(trigger: string): string {
     return `xlc-e${hash}`;
 }
 
-export function parseEspansoYaml(text: string, now = Date.now()): EspansoImportResult {
+export function parseEspansoYaml(text: string, now = Date.now(), translate?: (key: string, ...args: string[]) => string): EspansoImportResult {
     const issues: string[] = [];
     const items: ExportedItem[] = [];
+    const sourceText = typeof text === "string" ? text : "";
+    let exceedsSizeLimit = sourceText.length > ESPANSO_MAX_YAML_BYTES;
+    if (!exceedsSizeLimit && typeof TextEncoder !== "undefined") {
+        try {
+            exceedsSizeLimit = new TextEncoder().encode(sourceText).length > ESPANSO_MAX_YAML_BYTES;
+        } catch {
+            // 编码探测失败时回退到字符数上限判断，绝不放过超长输入
+            exceedsSizeLimit = sourceText.length > ESPANSO_MAX_YAML_BYTES;
+        }
+    }
+    if (exceedsSizeLimit) {
+        const limitMb = String(Math.round(ESPANSO_MAX_YAML_BYTES / (1024 * 1024)));
+        const message = typeof translate === "function"
+            ? translate("espansoYamlTooLarge", limitMb)
+            : `YAML size limit exceeded (max ${limitMb} MB); please shorten the input`;
+        return {items: [], issues: [message]};
+    }
     let doc: unknown;
     try {
-        doc = loadYaml(text);
+        doc = loadYaml(sourceText);
     } catch (err) {
         return {items: [], issues: [`YAML 解析失败：${toErrorMessage(err).slice(0, 120)}`]};
     }

@@ -547,8 +547,11 @@ export function renderSafePreview(
 
     // 模式 B：富文本 Markdown / 结构化渲染
     const blocks = parseMarkdownBlocks(safeText);
+    let listContainer: HTMLElement | null = null;
 
     for (const block of blocks) {
+        const isListItem = block.type === "list-bullet" || block.type === "list-ordered" || block.type === "task-item";
+        if (!isListItem) listContainer = null;
         if (block.type === "hr") {
             const hr = doc.createElement("hr");
             hr.className = "xlc-md-hr";
@@ -720,6 +723,14 @@ export function renderSafePreview(
         }
 
         let el: HTMLElement;
+        if (isListItem && !listContainer) {
+            listContainer = doc.createElement("div");
+            listContainer.className = "xlc-md-list";
+            if (typeof listContainer.setAttribute === "function") {
+                listContainer.setAttribute("role", "list");
+            }
+            container.appendChild(listContainer);
+        }
         if (block.type === "h1") {
             el = doc.createElement("div");
             el.className = "xlc-md-h xlc-md-h1";
@@ -826,7 +837,7 @@ export function renderSafePreview(
             el.appendChild(doc.createTextNode("\u00A0"));
         }
 
-        container.appendChild(el);
+        (isListItem && listContainer ? listContainer : container).appendChild(el);
     }
 
     if (isTruncated) {
