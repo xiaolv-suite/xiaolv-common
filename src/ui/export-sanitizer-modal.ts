@@ -1,5 +1,6 @@
 // 导出安全脱敏配置弹窗（ADR 0083 / G31 / T-0143）
 // 支持在打包导出 (JSON bundle) 或导出 Markdown 时微调脱敏策略
+import { isImeComposing } from "../libs/core/lv-ime";
 
 import type {SanitizerOptions, SanitizeMode} from "../model/export-sanitizer";
 import {escapeHtml} from "../model/clipboard";
@@ -175,7 +176,7 @@ export function renderSanitizerOptionsModal(props: SanitizerModalProps): Sanitiz
         confirmBtn?.addEventListener("click", doConfirm);
 
         container.addEventListener("keydown", (e) => {
-            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
                 if (e.repeat) return;
                 e.preventDefault();

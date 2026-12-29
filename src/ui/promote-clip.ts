@@ -1,5 +1,6 @@
 // 剪贴板历史晋升常用语片段微弹窗（断点消除战役 · Promote Clipboard to Snippet）
 // 核心使命：剪贴板里闪现的好代码好文案，一键"转正"为永久常用片段——进入 frecency 排序与 :简码 直达
+import { isImeComposing } from "../libs/core/lv-ime";
 import {Dialog} from "siyuan";
 import {lvLaunchpad, lvSurfaceStack} from "../libs/lv-notice-kit";
 import {cleanShortcode, parseSnippetAnnotations} from "../model/item";
@@ -261,7 +262,7 @@ export function openPromoteClipDialog(options: PromoteClipDialogOptions): Dialog
 
     // 键盘监听：IME 合成期全局让路；Ctrl+Enter 快捷提交与 Esc 关闭
     form.addEventListener("keydown", (ev: KeyboardEvent) => {
-        if (ev.isComposing || ev.keyCode === 229) {
+        if (isImeComposing(ev)) {
             ev.stopPropagation();
             return;
         }

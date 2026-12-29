@@ -1,3 +1,4 @@
+import { isImeComposing } from "../libs/core/lv-ime";
 import {Dialog} from "siyuan";
 import {LIMITS} from "../constants";
 import {lvSurfaceStack} from "../libs/lv-notice-kit";
@@ -488,7 +489,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         actions.setAttribute("role", "toolbar");
         actions.setAttribute("aria-label", "关闭确认操作栏");
         actions.addEventListener("keydown", (e: any) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 const btns = Array.from(actions.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
                 if (!btns.length) return;
@@ -533,11 +534,11 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         form.append(warning, error, actions);
         body.appendChild(form);
         form.addEventListener("keydown", (event) => {
-            if (event.key === "Escape" && !event.isComposing && event.keyCode !== 229) {
+            if (event.key === "Escape" && !isImeComposing(event)) {
                 event.preventDefault();
                 cancelClose();
             }
-            if (event.key === "Enter" && (event.isComposing || event.keyCode === 229)) event.preventDefault();
+            if (event.key === "Enter" && (isImeComposing(event))) event.preventDefault();
             event.stopPropagation();
         });
         form.addEventListener("submit", (event) => {
@@ -931,7 +932,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         footer.setAttribute("role", "toolbar");
         footer.setAttribute("aria-label", "发现操作栏");
         footer.addEventListener("keydown", (e: any) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 const btns = Array.from(footer.querySelectorAll<HTMLElement>("button:not([disabled]):not([style*='display: none']), input[type='checkbox']"));
                 if (!btns.length) return;
@@ -990,7 +991,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         root.appendChild(this.receipt);
 
         root.addEventListener("keydown", (e) => {
-            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
                 if (e.repeat || this.actionBusy || !this.addSelectedButton || this.addSelectedButton.disabled) return;
                 e.preventDefault();
@@ -1502,7 +1503,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
                 void this.selectCandidate(candidate.key);
             });
             row.addEventListener("keydown", (event) => {
-                if (event.isComposing || event.keyCode === 229) return;
+                if (isImeComposing(event)) return;
                 if (event.key === "ArrowDown" || event.key === "ArrowUp") {
                     const rows = Array.from(list.querySelectorAll<HTMLElement>(".xlc-discovery-row"));
                     if (!rows.length) return;
@@ -1648,7 +1649,7 @@ export class DiscoveryDialog implements DiscoveryDialogController {
                 this.filterTag?.focus();
             });
             button.addEventListener("keydown", (e) => {
-                if (e.isComposing || e.keyCode === 229) return;
+                if (isImeComposing(e)) return;
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                     e.preventDefault();
                     e.stopPropagation();
@@ -1773,8 +1774,8 @@ export class DiscoveryDialog implements DiscoveryDialogController {
         input.addEventListener("compositionstart", () => { composing = true; });
         input.addEventListener("compositionend", () => { composing = false; });
         form.addEventListener("keydown", (event) => {
-            if (event.key === "Enter" && (event.isComposing || composing || event.keyCode === 229)) event.preventDefault();
-            if (event.key === "Escape" && !event.isComposing && !composing) {
+            if (event.key === "Enter" && (composing || isImeComposing(event))) event.preventDefault();
+            if (event.key === "Escape" && !isImeComposing(event) && !composing) {
                 event.preventDefault();
                 cancelNaming();
             }
