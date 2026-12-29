@@ -35,22 +35,26 @@ export function normalizeShortcutKey(keyStr: string): string {
 export function formatPlatformShortcut(shortcut: string, isApple?: boolean): string {
     const apple = isApple ?? (typeof navigator !== "undefined" ? /Mac|iPhone|iPad/i.test(navigator.platform || "") : false);
     if (!shortcut) return "";
+    // 统一拆分为按键令牌，兼容 "⌥⇧A"、"Alt + Shift + Enter" 等符号/英文混写。
+    const tokens = shortcut
+        .replace(/⌥/g, " Alt ")
+        .replace(/⌘/g, " Ctrl ")
+        .replace(/⇧/g, " Shift ")
+        .split(/[+\s]+/)
+        .map((token) => token.trim())
+        .filter(Boolean);
+    if (tokens.length === 0) return "";
 
     if (apple) {
-        return shortcut
-            .replace(/\bAlt\b/gi, "⌥")
-            .replace(/\bCtrl\b/gi, "⌘")
-            .replace(/\bShift\b/gi, "⇧")
-            .replace(/\s*\+\s*/g, " ")
-            .trim();
+        return tokens
+            .map((token) => token
+                .replace(/^Alt$/i, "⌥")
+                .replace(/^Ctrl$/i, "⌘")
+                .replace(/^Shift$/i, "⇧"))
+            .join(" ");
     }
 
-    return shortcut
-        .replace(/⌥/g, "Alt")
-        .replace(/⌘/g, "Ctrl")
-        .replace(/⇧/g, "Shift")
-        .replace(/\s*\+\s*/g, " + ")
-        .trim();
+    return tokens.join(" + ");
 }
 
 /**

@@ -15,7 +15,7 @@
     "scope: only src/ui, src/service, src/index.ts .ts/.tsx; shared src/libs, src/model, src/kernel and test/fixture paths are not scanned",
     "regex: regular-expression literals are skipped and never treated as string literals"
   ],
-  "total": 3552,
+  "total": 3548,
   "files": {
     "src/index.ts": 6,
     "src/service/ai.ts": 73,
@@ -60,7 +60,7 @@
     "src/ui/csv-tsv-wizard.ts": 28,
     "src/ui/desktop-float-window.ts": 2,
     "src/ui/dialog-dom.ts": 24,
-    "src/ui/dialog.ts": 1036,
+    "src/ui/dialog.ts": 1032,
     "src/ui/discovery-dialog.ts": 159,
     "src/ui/dock-view.ts": 88,
     "src/ui/export-sanitizer-modal.ts": 4,

@@ -21,6 +21,7 @@ import {parseSnippetAnnotations} from "../model/item";
 import {buildHierarchyTree, HierarchyNode} from "../model/hierarchy";
 import {applyCustomOrder, reorderItem} from "../model/storage";
 import {createGmSvg} from "./gm-icons";
+import {appendCommandHotkeyHint} from "../model/command-hotkeys";
 
 function escapeDockHtml(raw: string): string {
     return String(raw ?? "")
@@ -206,7 +207,7 @@ export class DockView {
         const newBtn = document.createElement("button");
         newBtn.type = "button";
         newBtn.className = "b3-button b3-button--text xlc-dock-btn-icon";
-        newBtn.title = (this.deps.t("newItemAction") || "新建常用语") + " (Alt+Shift+N)";
+        newBtn.title = appendCommandHotkeyHint(this.deps.t("newItemAction") || "新建常用语", "newItem");
         if (typeof newBtn.setAttribute === "function") newBtn.setAttribute("aria-label", newBtn.title);
         newBtn.appendChild(createGmSvg("plus", "xlc-gm-svg xlc-gm-svg--sm"));
         newBtn.addEventListener("click", () => this.deps.newItem());

@@ -64,9 +64,9 @@ test("A-CM-02 · 一步收藏与从剪贴板预填命名区分且快捷键可见
     assert.notEqual(zhCn.saveClipboard, zhCn.quickCapture);
     assert.match(zhCn.saveClipboard, /从剪贴板/);
     assert.match(zhCn.quickCapture, /一步收藏剪贴板/);
-    assert.match(zhCn.quickCapture, /⌥⇧V/);
+    assert.equal(/⌥⇧|Alt\s*\+?\s*Shift/i.test(zhCn.quickCapture), false, "快捷键提示不得写死在词典中，应由命令真实绑定动态提供");
     assert.notEqual(enUs.saveClipboard, enUs.quickCapture);
-    assert.match(enUs.quickCapture, /⌥⇧V/);
+    assert.equal(/⌥⇧|Alt\s*\+?\s*Shift/i.test(enUs.quickCapture), false, "en 词典不得写死快捷键提示");
     for (const key of ["quickCaptureSavedTitle", "quickCaptureView", "quickCaptureUndo", "quickCaptureUndone", "quickCaptureUndoFailed"]) {
         assert.ok(zhCn[key], `zh-CN 缺少 ${key}`);
         assert.ok(enUs[key], `en 缺少 ${key}`);

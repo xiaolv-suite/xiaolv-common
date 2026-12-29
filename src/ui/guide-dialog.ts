@@ -1,6 +1,7 @@
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
 import {lvSurfaceStack} from "../libs/lv-notice-kit";
+import {getCommandHotkeyLabel} from "../model/command-hotkeys";
 
 export interface GuideDialogDeps {
     t: (key: string, ...args: string[]) => string;
@@ -171,6 +172,7 @@ export function openStepByStepGuideDialog(deps: GuideDialogDeps): void {
 
     // Step 1: 随时呼出与闪电检索
     function renderStep1(container: HTMLElement): void {
+        const safeOpenShortcut = getCommandHotkeyLabel("open") || "—";
         container.innerHTML = `
             <div class="xlc-guide-card">
                 <div class="xlc-guide-card-head">
@@ -182,9 +184,9 @@ export function openStepByStepGuideDialog(deps: GuideDialogDeps): void {
                 </p>
                 <div class="xlc-guide-feature-grid">
                     <div class="xlc-guide-feature-box">
-                        <span class="xlc-guide-kbd">Alt + Shift + A</span>
+                        <span class="xlc-guide-kbd">${safeOpenShortcut}</span>
                         <div class="xlc-guide-box-title">打开检索</div>
-                        <div class="xlc-guide-box-desc">默认快捷键，可在思源快捷键设置中修改。跨应用迷你条默认使用 Alt + Shift + M。</div>
+                        <div class="xlc-guide-box-desc">默认快捷键，可在思源快捷键设置中修改；未绑定时可从命令面板或顶栏入口打开。</div>
                     </div>
                     <div class="xlc-guide-feature-box">
                         <span class="xlc-guide-kbd">/常用</span>

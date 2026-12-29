@@ -268,7 +268,8 @@ test("V31-COMMON-04: dialog.ts / capture-dialog.ts 移动端剥离桌面快捷�
     assert.ok(dialogSrc.includes('isMobile ? "复制块引用语法" : "复制块引用语法 (Alt+R)"'));
     assert.ok(dialogSrc.includes('isMobile ? "复制纯文本" : "复制纯文本 (Alt+Shift+R)"'));
     assert.ok(dialogSrc.includes('isMobile ? "一键沉淀为常用语" : "一键沉淀为常用语 (Alt+S)"'));
-    assert.ok(dialogSrc.includes('isMobile ? "加入连续取用队列" : "加入连续取用队列 (⌥⇧Q)"'));
+    assert.ok(dialogSrc.includes('isMobile ? addQueueLabel : appendCommandHotkeyHint(addQueueLabel, "pasteQueueNext")'));
+    assert.equal(dialogSrc.includes("加入连续取用队列 (⌥⇧Q)"), false, "队列菜单不得写死已移除的默认快捷键");
     assert.ok(dialogSrc.includes('this.deps.isMobile() ? "退出多选" : "退出多选 (Esc)"'));
     const capSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "capture-dialog.ts"), "utf8");
     assert.ok(capSrc.includes("isMobileModal") && capSrc.includes("误关弹窗将自动保留防丢"));

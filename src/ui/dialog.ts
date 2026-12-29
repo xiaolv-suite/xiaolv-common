@@ -47,6 +47,8 @@ import {renderSafePreview, renderDualMacroPreview} from "./preview-renderer";
 import {buildHierarchyTree, flattenHierarchyTree, HierarchyNode} from "../model/hierarchy";
 import {loadLocalUiLayoutPrefs, saveLocalUiLayoutPrefs} from "../model/local-ui-prefs";
 import {formatPlatformShortcut, detectShortcutConflicts} from "../model/hotkeys";
+import {appendCommandHotkeyHint, getCommandHotkeyLabel} from "../model/command-hotkeys";
+import {COMMON_TAG_NAME} from "../constants";
 import {calculateVirtualScrollWindow} from "./performance-utils";
 import {buildBundle, serializeCompactBundle, deserializeCompactBundle, COMPACT_BUNDLE_PREFIX, ExportBundle} from "../model/transfer";
 import {renderWechatArticleHtml, writeRichClipboard, formatItemContent, ItemCopyFormat, mergeTrayContents, TraySeparatorKind, isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} from "../model/clipboard";
@@ -1828,8 +1830,10 @@ export class CommonSearchDialog {
             const count = queue.size();
             if (count > 0) {
                 queueChip.style.display = "inline-flex";
-                queueChip.textContent = `📋 队列: ${count}项 (⌥⇧Q) · [清空]`;
-                queueChip.title = `连续取用队列中还有 ${count} 项，按 ⌥⇧Q 依次粘贴输出。点击可一键清空队列。`;
+                const queueHotkey = getCommandHotkeyLabel("pasteQueueNext");
+                const queueHotkeySuffix = queueHotkey ? this.deps.t("pasteQueueChipHotkey", queueHotkey) : this.deps.t("pasteQueueChipNoHotkey");
+                queueChip.textContent = this.deps.t("pasteQueueChip", String(count), queueHotkey ? ` (${queueHotkey})` : "");
+                queueChip.title = this.deps.t("pasteQueueChipTitle", String(count), queueHotkeySuffix);
             } else {
                 queueChip.style.display = "none";
             }
@@ -4292,7 +4296,7 @@ export class CommonSearchDialog {
             const originBadge = document.createElement("span");
             originBadge.className = "xlc-gm-pill-badge xlc-badge--tagproj";
             originBadge.textContent = this.dualT("badgeTagProjection", "🏷️ 标签收录");
-            originBadge.title = this.dualT("badgeTagProjectionTip", "来自全库 #常用语# 标签只读投影，修改原笔记自动同步");
+            originBadge.title = this.dualT("badgeTagProjectionTip", "来自全库 #常用语# 标签只读投影，修改原笔记自动同步").replace(/%s/g, COMMON_TAG_NAME);
             title.appendChild(originBadge);
         } else if (entry.origin === "doc-section") {
             const originBadge = document.createElement("span");
@@ -8873,7 +8877,8 @@ export class CommonSearchDialog {
                     }, "xlc-menu-item", this.deps.t("resetItemUsage", String(useCount)));
                 }
                 // 加入连续取用队列（解决单条必须进多选的断点）
-                addSilent("📋", isMobile ? "加入连续取用队列" : "加入连续取用队列 (⌥⇧Q)", async () => {
+                const addQueueLabel = "加入连续取用队列";
+                addSilent("📋", isMobile ? addQueueLabel : appendCommandHotkeyHint(addQueueLabel, "pasteQueueNext"), async () => {
                     const content = await this.resolveEntryFullText(entry);
                     const queue = getActivePasteQueue();
                     queue.add({
@@ -8884,7 +8889,7 @@ export class CommonSearchDialog {
                     });
                     this.syncQueueChipRef?.();
                     this.deps.notify?.("info", `已加入连续取用队列（当前共 ${queue.size()} 项）`);
-                }, "xlc-menu-item", isMobile ? "加入连续取用队列，可在菜单中依次取用" : "加入连续取用队列，随后按 ⌥⇧Q 依次出栈粘贴");
+                }, "xlc-menu-item", appendCommandHotkeyHint("加入连续取用队列，可在菜单中依次取用", "pasteQueueNext"));
                 // 删除 = 危险动作，固定语义红（样式层区分；确认弹窗不变）
                 addSilent("🗑", this.deps.t("delete"), () => this.deps.deleteItem(entry.id), "xlc-menu-item xlc-menu-item--danger", isMobile ? this.deps.t("delete") : `${this.deps.t("delete")} (Alt+Delete)`);
             }
@@ -11468,7 +11473,10 @@ export class CommonSearchDialog {
                 queue.setQueue(resolved);
                 this.syncQueueChipRef?.();
                 this.exitMultiSelectMode();
-                this.deps.notify?.("info", this.deps.t("setPasteQueueSuccess", String(selectedItems.length)));
+                const queueHotkey = getCommandHotkeyLabel("pasteQueueNext");
+                const queueNotice = this.deps.t("setPasteQueueSuccess", String(selectedItems.length))
+                    + (queueHotkey ? this.deps.t("setPasteQueueSuccessHint", queueHotkey) : "");
+                this.deps.notify?.("info", queueNotice);
             } finally {
                 queueBtn.disabled = false;
                 queueBtn.removeAttribute("aria-busy");

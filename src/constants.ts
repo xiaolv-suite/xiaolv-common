@@ -6,6 +6,9 @@ export const PLUGIN_DISPLAY_VERSION = `v${PLUGIN_VERSION}`;
 export const PROTOCOL_NAME = "xiaolv-common";
 export const PROTOCOL_VERSION = 1;
 
+// 全库标签投影使用的思源原生标签名（中英文界面均投递到同一标签，避免英文词典残留中文）。
+export const COMMON_TAG_NAME = "常用语";
+
 // 块属性前缀（思源自定义属性形如 custom-xxx，用户可在属性面板查看编辑）
 export const ATTR_PREFIX = "custom-xlc-";
 export const ATTR = {

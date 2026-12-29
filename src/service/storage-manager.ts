@@ -155,7 +155,9 @@ export class StorageManager {
             return {ok: false, config: null, readFailed: true, failureReason: res.reason};
         }
         const raw = res.value;
-        if (raw === null || raw === undefined) {
+        // SiYuan Plugin.loadData 对不存在的侧车文件返回 ""；空串/纯空白等同于首次无配置，
+        // 不应当成损坏配置触发 sidecarReadOnly。非空但非法载荷仍进入只读保护。
+        if (raw === null || raw === undefined || (typeof raw === "string" && raw.trim() === "")) {
             this.configWritable = true;
             return {ok: true, config: null};
         }

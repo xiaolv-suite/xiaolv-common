@@ -24,6 +24,7 @@ import {applyAskDefaults, expandAsks, LiteralVault, stripCursorToken} from "../m
 import {storedKramdownToBody} from "../model/kramdown";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 import {createGmSvg, getGmTypeLabel, mapItemTypeToIconKind} from "../ui/gm-icons";
+import {COMMON_TAG_NAME} from "../constants";
 
 function shortTitle(title: string): string {
     return title.length > 48 ? `${title.slice(0, 48)}…` : title;
@@ -1330,7 +1331,7 @@ export function openSearchModal(
                     return;
                 }
                 if (got.data.origin === "tag-projection") {
-                    plugin.notify("info", plugin.i18nFn()("tagProjectionDeleteTip"));
+                    plugin.notify("info", plugin.i18nFn()("tagProjectionDeleteTip", COMMON_TAG_NAME));
                     return;
                 }
                 if (got.data.origin === "doc-section") {

@@ -350,3 +350,40 @@ test("StorageManager · 状态读取首次抛错退避重读成功；真未来�
     assert.equal(corruptMgr.isConfigWritable(), false);
     assert.equal(await corruptMgr.saveConfig({configVersion: 1, mode: "doc", containerDocIds: ["20240101120001-hijklmn"]}), false);
 });
+
+test("StorageManager · 空串/纯空白配置等同首次无配置：不判损坏、可写可保存", async () => {
+    for (const raw of ["", "   ", "\n\t "]) {
+        let saves = 0;
+        const notes = [];
+        const mgr = new StorageManager({
+            backend: {
+                loadData: async () => raw,
+                saveData: async () => { saves++; return {code: 0}; },
+            },
+            onNotify: (kind, msg) => notes.push({kind, msg}),
+        });
+        const res = await mgr.loadConfig();
+        assert.equal(res.ok, true, `raw=${JSON.stringify(raw)} 应读取成功`);
+        assert.equal(res.config, null);
+        assert.equal(res.corrupt, undefined, "空串不得判 corrupt");
+        assert.equal(res.futureVersion, undefined);
+        assert.equal(res.readFailed, undefined);
+        assert.equal(mgr.isConfigWritable(), true, "空串配置必须可写");
+        assert.deepEqual(notes, []);
+        assert.equal(await mgr.saveConfig({configVersion: 1, mode: "doc", containerDocIds: ["20240101120001-hijklmn"]}), true);
+        assert.equal(saves, 1);
+    }
+});
+
+test("StorageManager · 非空非法配置仍保持损坏只读保护", async () => {
+    for (const raw of ["not-a-config", "{}", {configVersion: 1, mode: "doc", containerDocIds: []}]) {
+        const mgr = new StorageManager({
+            backend: {loadData: async () => raw, saveData: async () => ({code: 0})},
+        });
+        const res = await mgr.loadConfig();
+        assert.equal(res.ok, true);
+        assert.equal(res.config, null);
+        assert.equal(res.corrupt, true, `raw=${JSON.stringify(raw)} 仍应判损坏`);
+        assert.equal(mgr.isConfigWritable(), false, "非法配置仍应保持只读保护");
+    }
+});
