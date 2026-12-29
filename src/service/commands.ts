@@ -185,8 +185,31 @@ export class HostBridge implements IHostBridge {
     private lastSelectionDocId: string | null = null;
     private selectionSeq = 0;
     private editorByElement = new WeakMap<HTMLElement, Protyle>();
+    private disposed = false;
+    private pendingCursorFrames = new Set<number>();
 
     constructor(private readonly app: App, private readonly owner: Plugin) {}
+
+    /** 释放选区 Range / 编辑器引用，并取消尚未执行的光标投送 rAF，防止卸载后滞留。 */
+    public dispose(): void {
+        if (this.disposed) return;
+        this.disposed = true;
+        if (typeof cancelAnimationFrame === "function") {
+            for (const id of this.pendingCursorFrames) {
+                try { cancelAnimationFrame(id); } catch {}
+            }
+        }
+        this.pendingCursorFrames.clear();
+        this.lastSelectionRange = null;
+        this.lastSelectionDocId = null;
+        this.lastActiveEditor = null;
+        this.editorByElement = new WeakMap<HTMLElement, Protyle>();
+        this.selectionSeq += 1;
+    }
+
+    public isDisposed(): boolean {
+        return this.disposed;
+    }
 
     getSelectionInfo(): SelectionInfo {
         return getSelectionInfo();
@@ -280,6 +303,7 @@ export class HostBridge implements IHostBridge {
     }
 
     public recordSelectionFromDOM(): boolean {
+        if (this.disposed) return false;
         const found = this.findEditableRangeFromSelection();
         if (!found) return false;
         const matched = found.protyleEl ? this.matchEditorForProtyleElement(found.protyleEl) : null;
@@ -437,6 +461,7 @@ export class HostBridge implements IHostBridge {
     }
 
     captureInsertTarget(): EditorInsertTargetSnapshot {
+        if (this.disposed) return {editor: null, handle: null, docId: null};
         let editor: Protyle | null = null;
         let docId: string | null = null;
         try {
@@ -562,8 +587,10 @@ export class HostBridge implements IHostBridge {
      * 计算展开后的字符偏移并自动定位 DOM 光标，零手动位移摩擦。
      */
     private positionCursorAtOffset(editor: Protyle, cursorOffset: number): void {
+        if (this.disposed) return;
         if (typeof document === "undefined" || typeof window === "undefined") return;
         const place = () => {
+            if (this.disposed) return;
             try {
                 const sel = window.getSelection();
                 if (!sel) return;
@@ -610,12 +637,17 @@ export class HostBridge implements IHostBridge {
         };
 
         place();
-        if (typeof requestAnimationFrame === "function") {
-            requestAnimationFrame(place);
+        if (!this.disposed && typeof requestAnimationFrame === "function") {
+            const frameId = requestAnimationFrame(() => {
+                this.pendingCursorFrames.delete(frameId);
+                place();
+            });
+            this.pendingCursorFrames.add(frameId);
         }
     }
 
     insertMarkdown(markdown: string, target?: EditorInsertTargetSnapshot | null, cursorOffset?: number | null): boolean {
+        if (this.disposed) return false;
         try {
             const editor = target === undefined ? this.resolveActiveEditor() : target?.editor;
             if (!editor) return false;

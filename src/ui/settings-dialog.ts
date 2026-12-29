@@ -4024,7 +4024,7 @@ function openEspansoImportDialog(ctx: SettingsUiContext, onClose?: () => void): 
         }
         // 输入等待期间可能已经变化；旧解析结果不能覆盖最新文本。
         if (sourceText !== ta.value || !dialog.element.isConnected) return;
-        const result = parser.parseEspansoYaml(sourceText);
+        const result = parser.parseEspansoYaml(sourceText, Date.now(), ctx.t);
         if (result.items.length === 0) {
             preview.textContent = result.issues.length ? result.issues.slice(0, 5).join("\n") : t("espansoNone");
             return;

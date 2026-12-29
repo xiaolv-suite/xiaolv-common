@@ -1,6 +1,6 @@
 // 发现与收录流程协调器（DiscoveryCoordinator）
 // 统筹资产发现会话、当前文档/笔记本候选扫描、批量收录与 4 秒超时关机补偿。
-import {DiscoveryService} from "./discovery";
+import type {DiscoveryService} from "./discovery";
 import {LibraryService} from "./library";
 import {IDisposable} from "../model/disposer";
 

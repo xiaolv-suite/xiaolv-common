@@ -9,10 +9,10 @@ import {SearchContext} from "./model/search"; import {formatLocalDate} from "./m
 import {getPinyinAdapter, setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library"; import {ActionExecutor, HostBridge, getSelectionText, parseDocPath} from "./service/commands";
 import {AiAssistant, disposeCommonSharedAiRouterRuntime, type TemplateExpansionContext} from "./service/ai"; import {ProviderRegistry} from "./service/providers"; import {XiaolvCommonService} from "./service/service"; import {StorageManager} from "./service/storage-manager";
-import {LexiconBridge} from "./service/lexicon-bridge";
+import type {LexiconBridge} from "./service/lexicon-bridge";
 import {ClipboardMonitor} from "./service/clipboard-monitor"; import {PreviewCacheService} from "./service/preview-cache"; import {SearchCoordinator} from "./service/search-coordinator"; import {CaptureCoordinator} from "./service/capture-coordinator";
-import {DiscoveryCoordinator} from "./service/discovery-coordinator"; import {DiscoveryReceipt, DiscoveryService, DiscoverySessionView} from "./service/discovery";
-import {OmniSearchService} from "./service/omni-search"; import type {CommonSearchDialog} from "./ui/dialog"; import type {SearchScope} from "./ui/empty-state"; import type {DiscoveryDialogController} from "./ui/discovery-dialog";
+import {DiscoveryCoordinator} from "./service/discovery-coordinator"; import type {DiscoveryReceipt, DiscoveryService, DiscoverySessionView} from "./service/discovery";
+import type {OmniSearchService} from "./service/omni-search"; import type {CommonSearchDialog} from "./ui/dialog"; import type {SearchScope} from "./ui/empty-state"; import type {DiscoveryDialogController} from "./ui/discovery-dialog";
 import {CaptureDialog} from "./ui/capture"; import {safePerfMark, safePerfMeasure} from "./model/perf"; import {BridgeRegistry} from "./service/bridge-registry"; import type {DockView, DockViewDeps} from "./ui/dock-view";
 import type {StarterPackMeta} from "./service/prompt-pack"; import {installLvNoticeRuntime, lvNotify, lvSnapshotVault} from "./libs/lv-notice-kit"; import {DiscoveryViewsHelper} from "./service/discovery-views";
 import {installLvAiGateRuntime} from "./libs/lv-ai-gate";
@@ -38,6 +38,66 @@ type TFn = (key: string, ...args: string[]) => string;
 
 const setPluginChunkPath = (name: string): void => { if (typeof __webpack_public_path__ !== "undefined") __webpack_public_path__ = `/plugins/${encodeURIComponent(name)}/`; };
 export const hostSyncPost: SyncPost = async (url, data, ctx) => fetchSyncPost(url, data, undefined, undefined, ctx?.signal) as Promise<{ code?: number; msg?: string; data?: unknown }>;
+
+interface LazyService<T extends object> {
+    proxy: T;
+    ensure: () => Promise<T>;
+    peek: () => T | null;
+}
+
+/**
+ * 懒加载服务代理：入口主包不静态携带 discovery / lexicon / omni 重型实现；
+ * 首次访问方法时按需加载对应命名 chunk，加载后保持单例，卸载阶段对未加载装配的
+ * skipUnloaded 方法直接返回安全空结果（避免卸载时反向拉取异步 chunk）。
+ */
+function createLazyService<T extends object>(
+    loader: () => Promise<T>,
+    skipUnloaded: Record<string, (...args: unknown[]) => unknown> = {},
+): LazyService<T> {
+    let instance: T | null = null;
+    let loading: Promise<T> | null = null;
+    const ensure = (): Promise<T> => {
+        if (instance) return Promise.resolve(instance);
+        if (!loading) {
+            loading = loader().then((loaded) => {
+                instance = loaded;
+                return loaded;
+            }).catch((error) => {
+                loading = null;
+                throw error;
+            });
+        }
+        return loading;
+    };
+    const target: Record<PropertyKey, unknown> = {};
+    const proxy = new Proxy(target, {
+        get(obj, prop, receiver) {
+            if (prop === "__xlcLazyEnsure") return ensure;
+            if (prop === "then") return undefined;
+            if (typeof prop === "symbol") return Reflect.get(obj, prop, receiver);
+            if (Reflect.has(obj, prop)) return Reflect.get(obj, prop, receiver);
+            if (instance) {
+                const value = (instance as unknown as Record<string, unknown>)[prop];
+                return typeof value === "function" ? (value as (...args: unknown[]) => unknown).bind(instance) : value;
+            }
+            if (Object.prototype.hasOwnProperty.call(skipUnloaded, prop)) {
+                return skipUnloaded[prop];
+            }
+            return (...args: unknown[]) => ensure().then((loaded) => {
+                const value = (loaded as unknown as Record<string, unknown>)[prop];
+                if (typeof value !== "function") return value;
+                return (value as (...params: unknown[]) => unknown).apply(loaded, args);
+            });
+        },
+        set(obj, prop, value, receiver) {
+            return Reflect.set(obj, prop, value, receiver);
+        },
+        has(obj, prop) {
+            return Reflect.has(obj, prop) || !!instance || prop !== "then";
+        },
+    }) as unknown as T;
+    return {proxy, ensure, peek: () => instance};
+}
 
 export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPluginContext {
     static readonly safePerfMark = safePerfMark;
@@ -70,6 +130,9 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
 
     private clipboardTrackingTimer: ReturnType<typeof setTimeout> | null = null;
     private clipboardReadDeniedNotified = false;
+    private lexiconLazy?: LazyService<LexiconBridge>;
+    private omniLazy?: LazyService<OmniSearchService>;
+    private discoveryDialogLoading = false;
     private menuHandler: ((e: any) => void) | null = null;
     public linkMenuHandler: any = null; public imageMenuHandler: any = null; public docTreeMenuHandler: any = null;
     public blockIconMenuHandler: any = null; public editorTitleMenuHandler: any = null; public switchProtyleHandler: any = null;
@@ -191,29 +254,45 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
             }),
         });
         if (this.config) this.library.setConfig(this.config);
-        this.discovery = new DiscoveryService(kernel, this.library);
+        const discoveryLazy = createLazyService<DiscoveryService>(async () => {
+            const {DiscoveryService} = await import("./service/discovery");
+            return new DiscoveryService(kernel, this.library);
+        }, {
+            shutdown: () => Promise.resolve({compensatedItemIds: [], unresolved: []}),
+        });
+        this.discovery = discoveryLazy.proxy;
         this.discoveryCoordinator = new DiscoveryCoordinator({ discovery: this.discovery, library: this.library, notify: (k, m) => this.notify(k, m) });
         this.disposer.add(this.discoveryCoordinator);
         this.host = new HostBridge(this.app, this);
-        this.lexiconBridge = new LexiconBridge({
-            kernel,
-            library: this.library,
-            getDocId: () => this.state?.lexiconDocId,
-            setDocId: (docId) => {
-                if (docId) this.state.lexiconDocId = docId;
-                else delete this.state.lexiconDocId;
-            },
-            getUsage: (id) => this.state?.usage?.[id]?.count ?? 0,
-            getActiveDocId: () => this.host.currentDocId() ?? undefined,
-            getBaseline: () => this.state?.lexiconExportBaseline,
-            setBaseline: (baseline) => { this.state.lexiconExportBaseline = baseline; },
-            openDoc: (docId, blockId) => this.host.openDoc(docId, blockId),
-            persist: () => this.persistSoon(),
-            notify: (kind, message) => this.notify(kind, message),
+        const lexiconLazy = createLazyService<LexiconBridge>(async () => {
+            const {LexiconBridge} = await import("./service/lexicon-bridge");
+            return new LexiconBridge({
+                kernel,
+                library: this.library,
+                getDocId: () => this.state?.lexiconDocId,
+                setDocId: (docId) => {
+                    if (docId) this.state.lexiconDocId = docId;
+                    else delete this.state.lexiconDocId;
+                },
+                getUsage: (id) => this.state?.usage?.[id]?.count ?? 0,
+                getActiveDocId: () => this.host.currentDocId() ?? undefined,
+                getBaseline: () => this.state?.lexiconExportBaseline,
+                setBaseline: (baseline) => { this.state.lexiconExportBaseline = baseline; },
+                openDoc: (docId, blockId) => this.host.openDoc(docId, blockId),
+                persist: () => this.persistSoon(),
+                notify: (kind, message) => this.notify(kind, message),
+            });
         });
+        this.lexiconLazy = lexiconLazy;
+        this.lexiconBridge = lexiconLazy.proxy;
         this.captureCoordinator = new CaptureCoordinator({ library: this.library, host: this.host, notify: (k, m) => this.notify(k, m), onItemCreated: (item) => { this.service?.touchRecent(item.id); this.recordUsage(item.id); }, getOrCreateDialog: () => this.getCapture() });
         this.disposer.add(this.captureCoordinator);
-        this.omniSearch = new OmniSearchService(kernel, () => this.host.currentDocInfo());
+        const omniLazy = createLazyService<OmniSearchService>(async () => {
+            const {OmniSearchService} = await import("./service/omni-search");
+            return new OmniSearchService(kernel, () => this.host.currentDocInfo());
+        });
+        this.omniLazy = omniLazy;
+        this.omniSearch = omniLazy.proxy;
         this.searchCoordinator = new SearchCoordinator({ library: this.library, omniSearch: this.omniSearch, previewCache: this.previewCacheService, getSearchContext: () => this.searchContext(), prefetchSourceHealth: (entries) => prefetchSourceHealth(this, entries), onFirstIndexLoaded: () => { void this.updateProtyleSlash(); } });
         this.executor = new ActionExecutor(this.library, this.host, this.notify, (item) => {
             this.service.touchRecent(item.id);
@@ -251,8 +330,24 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         return this.capture;
     }
     private settingsHelperInstance: any = null;
+    private async ensureLexiconBridge(): Promise<LexiconBridge> {
+        if (!this.lexiconLazy) return this.lexiconBridge;
+        const instance = await this.lexiconLazy.ensure();
+        if (this.lexiconBridge !== instance) this.lexiconBridge = instance;
+        return instance;
+    }
+    private async ensureOmniSearch(): Promise<OmniSearchService> {
+        if (!this.omniLazy) return this.omniSearch;
+        const instance = await this.omniLazy.ensure();
+        if (this.omniSearch !== instance) this.omniSearch = instance;
+        return instance;
+    }
+    private warmSearchDependencies(): Promise<[LexiconBridge, OmniSearchService]> {
+        return Promise.all([this.ensureLexiconBridge(), this.ensureOmniSearch()]);
+    }
     private async getSettingsHelper(): Promise<any> {
         if (this.settingsHelperInstance) return this.settingsHelperInstance;
+        await this.ensureLexiconBridge().catch(() => undefined);
         if (isNonWebpackNode) { try { const mod = nodeRequire("./service/settings-helper"); if (mod?.SettingsHelper) { this.settingsHelperInstance = new mod.SettingsHelper(this); return this.settingsHelperInstance; } } catch {} }
         const {SettingsHelper} = await import(/* webpackChunkName: "settings-dialog" */ "./service/settings-helper");
         this.settingsHelperInstance ??= new SettingsHelper(this);
@@ -268,14 +363,22 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         if (this.searchModalOpening) return;
         if (isNonWebpackNode) { try { const mod = nodeRequire("./service/search-modal"); if (mod?.openSearchModal) return mod.openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options); } catch {} }
         this.searchModalOpening = true;
-        void import(/* webpackChunkName: "search-modal" */ "./service/search-modal").then(({openSearchModal}) => {
+        void Promise.all([
+            this.warmSearchDependencies(),
+            import(/* webpackChunkName: "search-modal" */ "./service/search-modal"),
+        ]).then((results) => {
+            const {openSearchModal} = results[1];
             this.searchModalOpening = false;
             if (!this.unloading) openSearchModal(this, insertTarget, initialQuery, surroundText, defaultAction, initialScope, options);
         }).catch((e) => { this.searchModalOpening = false; this.notify("error", toErrorMessage(e)); });
     }
     public async openQuickAccessPopover(e?: MouseEvent): Promise<void> {
         if (isNonWebpackNode) { try { const mod = nodeRequire("./service/search-modal"); if (mod?.openQuickAccessPopover) return mod.openQuickAccessPopover(this, e); } catch {} }
-        const {openQuickAccessPopover} = await import(/* webpackChunkName: "search-modal" */ "./service/search-modal");
+        const results = await Promise.all([
+            this.warmSearchDependencies(),
+            import(/* webpackChunkName: "search-modal" */ "./service/search-modal"),
+        ]);
+        const {openQuickAccessPopover} = results[1];
         if (!this.unloading) await openQuickAccessPopover(this, e);
     }
     public openSetup(): void { void this.getSettingsHelper().then((h) => h.openSetup()); } public openSetting(): void { this.openSettings(); } public openSettings(): void { void this.getSettingsHelper().then((h) => h.openSettings()); }
@@ -318,21 +421,39 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
             });
             return;
         }
-        const openDialog = (openFn: any) => {
-            this.discoveryDialog = openFn({
-                t: this.i18nFn(), service: this.discovery, notify: (k: any, m: any) => this.notify(k, m),
-                listNotebooks: async () => { const r = await this.library.listNotebooks(); if (!r.ok) throw new Error(r.message); return r.data; },
-                searchDocs: async (k: string) => { const r = await this.library.searchDocs(k); if (!r.ok) throw new Error(r.message); return r.data; },
-                onAdded: () => this.notifyExternalDataChange(),
-                savedViews: this.state.search.savedDiscoveryViews ?? [], onSaveView: (v: any) => this.saveDiscoveryView(v),
-            }, { docId, sourcePath, scope, initialTreeRootId, title: scope === "tree" ? this.i18nFn()("discoveryTitleTree") : undefined, ...preset });
+        const openWithService = (service: DiscoveryService) => {
+            const openDialog = (openFn: any) => {
+                this.discoveryDialog = openFn({
+                    t: this.i18nFn(), service, notify: (k: any, m: any) => this.notify(k, m),
+                    listNotebooks: async () => { const r = await this.library.listNotebooks(); if (!r.ok) throw new Error(r.message); return r.data; },
+                    searchDocs: async (k: string) => { const r = await this.library.searchDocs(k); if (!r.ok) throw new Error(r.message); return r.data; },
+                    onAdded: () => this.notifyExternalDataChange(),
+                    savedViews: this.state.search.savedDiscoveryViews ?? [], onSaveView: (v: any) => this.saveDiscoveryView(v),
+                }, { docId, sourcePath, scope, initialTreeRootId, title: scope === "tree" ? this.i18nFn()("discoveryTitleTree") : undefined, ...preset });
+            };
+            if (typeof __webpack_require__ === "undefined") {
+                try { const m = require("./ui/discovery-dialog"); if (m?.openDiscoveryDialog) return openDialog(m.openDiscoveryDialog); } catch {}
+            }
+            void import(/* webpackChunkName: "discovery-dialog" */ "./ui/discovery-dialog").then(({openDiscoveryDialog}) => {
+                if (!this.unloading) openDialog(openDiscoveryDialog);
+            }).catch((err) => this.notify("error", this.discoveryLoadFailedMessage(err)));
         };
-        if (typeof __webpack_require__ === "undefined") {
-            try { const m = require("./ui/discovery-dialog"); if (m?.openDiscoveryDialog) return openDialog(m.openDiscoveryDialog); } catch {}
+        const lazy = this.discovery as unknown as {__xlcLazyEnsure?: () => Promise<DiscoveryService>} | undefined;
+        if (lazy && typeof lazy.__xlcLazyEnsure === "function") {
+            if (this.discoveryDialogLoading) return;
+            this.discoveryDialogLoading = true;
+            void lazy.__xlcLazyEnsure().then((service) => {
+                if (!this.unloading && !this.discoveryDialog) openWithService(service);
+            }).catch((err) => {
+                if (!this.unloading) this.notify("error", this.discoveryLoadFailedMessage(err));
+            }).finally(() => { this.discoveryDialogLoading = false; });
+            return;
         }
-        void import(/* webpackChunkName: "discovery-dialog" */ "./ui/discovery-dialog").then(({openDiscoveryDialog}) => {
-            if (!this.unloading) openDialog(openDiscoveryDialog);
-        }).catch((err) => this.notify("error", (this.i18nFn()("dynamicLoadFailed") || "加载发现模块失败") + ": " + toErrorMessage(err)));
+        openWithService(this.discovery);
+    }
+
+    private discoveryLoadFailedMessage(err: unknown): string {
+        return (this.i18nFn()("dynamicLoadFailed") || "加载发现模块失败") + ": " + toErrorMessage(err);
     }
 
     public i18nFn(): TFn {
@@ -566,6 +687,8 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.capture = null;
         if (this.storageManager) { await this.storageManager.flushWithBudget(1500); this.storageManager.dispose(); }
         if (this.discoveryCoordinator) await this.discoveryCoordinator.shutdownWithCompensation(discoveryWaitBudgetMs);
+        try { this.host?.dispose?.(); } catch {}
+        this.discoveryDialogLoading = false;
     }
 
     async uninstall(): Promise<void> {

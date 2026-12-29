@@ -9,7 +9,7 @@ import {buildBlockRef, buildEmbedBlock} from "../model/actions";
 import {collectDefaults, rememberValues} from "../model/variable-memory";
 import {formatAiError, toErrorMessage} from "../model/errors";
 import {getPinyinAdapter} from "../model/pinyin";
-import {deriveOmniItemMetadata} from "./omni-search";
+import {deriveOmniItemMetadata} from "../model/omni-metadata";
 import {PromoteClipPayload} from "../ui/promote-clip";
 import {lvActivity, lvSurfaceStack, showDocTreeNativeMenu, safeDocTitleFromHPath, withDocLock} from "../libs/lv-notice-kit";
 import {confirmDelete} from "../ui/dialog-dom";

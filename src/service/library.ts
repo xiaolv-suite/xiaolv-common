@@ -88,7 +88,14 @@ export interface SnippetExpansionDetail {
     hasCycles: boolean;
     /** 是否有超出 maxDepth 的过深嵌套未展开 */
     exceededMaxDepth: boolean;
+    /** 是否因深度硬上限 / 字符预算 / 展开工作量上限被截断 */
+    truncated: boolean;
 }
+
+export const SNIPPET_DEFAULT_MAX_DEPTH = 3;
+export const SNIPPET_HARD_MAX_DEPTH = 8;
+export const SNIPPET_MAX_EXPANSION_CHARS = LIMITS.contentChars;
+export const SNIPPET_MAX_EXPANSION_WORK = LIMITS.contentChars * 4;
 
 export type IndependentLibraryStep = "creating-notebook" | "creating-doc" | "rolling-back";
 
@@ -1267,7 +1274,10 @@ export class LibraryService {
 
     /** 展开片段引用并返回完整展开度量与诊断（可观测性与层级检测用）。 */
     async expandSnippetRefsDetailed(text: string, opts?: {maxDepth?: number}): Promise<SnippetExpansionDetail> {
-        const maxDepth = opts?.maxDepth ?? 3;
+        const requestedDepth = opts?.maxDepth;
+        const maxDepth = typeof requestedDepth === "number" && Number.isFinite(requestedDepth)
+            ? Math.max(0, Math.min(SNIPPET_HARD_MAX_DEPTH, Math.floor(requestedDepth)))
+            : SNIPPET_DEFAULT_MAX_DEPTH;
         if (!text || !text.includes("{{xlc:snippet:")) {
             return {
                 text: text || "",
@@ -1276,6 +1286,7 @@ export class LibraryService {
                 maxDepthReached: 0,
                 hasCycles: false,
                 exceededMaxDepth: false,
+                truncated: false,
             };
         }
         const idx = await this.ensureIndex();
@@ -1288,11 +1299,31 @@ export class LibraryService {
         let maxDepthReached = 0;
         let hasCycles = false;
         let exceededMaxDepth = false;
+        let truncated = false;
+        let workChars = 0;
 
         const expand = async (input: string, level: number, seen: Set<string>): Promise<string> => {
             if (!input || !input.includes("{{xlc:snippet:")) return input;
-            let out = input;
+            workChars += input.length;
+            if (workChars > SNIPPET_MAX_EXPANSION_WORK) {
+                truncated = true;
+                return "__XLC_SNIPPET_LIMIT__";
+            }
+            let out = "";
+            let lastIndex = 0;
+            let stop = false;
             for (const match of input.matchAll(SNIPPET_PATTERN)) {
+                const index = match.index ?? 0;
+                if (index > lastIndex) {
+                    const literal = input.slice(lastIndex, index);
+                    if (out.length + literal.length > SNIPPET_MAX_EXPANSION_CHARS) {
+                        out += literal.slice(0, Math.max(0, SNIPPET_MAX_EXPANSION_CHARS - out.length));
+                        truncated = true;
+                        stop = true;
+                        break;
+                    }
+                    out += literal;
+                }
                 const token = match[0];
                 const title = (match[1] ?? "").trim().slice(0, LIMITS.title);
                 const marker = `__片段：${title || "?"}__`;
@@ -1319,7 +1350,23 @@ export class LibraryService {
                         }
                     }
                 }
-                out = out.split(token).join(replacement);
+                if (out.length + replacement.length > SNIPPET_MAX_EXPANSION_CHARS) {
+                    out += replacement.slice(0, Math.max(0, SNIPPET_MAX_EXPANSION_CHARS - out.length));
+                    truncated = true;
+                    stop = true;
+                    break;
+                }
+                out += replacement;
+                lastIndex = index + token.length;
+            }
+            if (!stop && lastIndex < input.length) {
+                const tail = input.slice(lastIndex);
+                if (out.length + tail.length > SNIPPET_MAX_EXPANSION_CHARS) {
+                    out += tail.slice(0, Math.max(0, SNIPPET_MAX_EXPANSION_CHARS - out.length));
+                    truncated = true;
+                } else {
+                    out += tail;
+                }
             }
             return out;
         };
@@ -1332,6 +1379,7 @@ export class LibraryService {
             maxDepthReached,
             hasCycles,
             exceededMaxDepth,
+            truncated,
         };
     }
 

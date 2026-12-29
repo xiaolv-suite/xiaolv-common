@@ -2246,6 +2246,11 @@ export class CommonSearchDialog {
             const paneVars = document.createElement("div");
             paneVars.className = "xlc-pane-vars";
             paneVars.style.display = "none";
+            paneVars.tabIndex = 0;
+            if (typeof paneVars.setAttribute === "function") {
+                paneVars.setAttribute("role", "region");
+                paneVars.setAttribute("aria-label", this.deps.t("paneVarsRegionLabel"));
+            }
             pane.appendChild(paneVars);
             const warn = document.createElement("div");
             warn.className = "xlc-pane-warn";
@@ -9978,7 +9983,11 @@ export class CommonSearchDialog {
         const containerEl = dialogWrap.querySelector<HTMLElement>(".b3-dialog__container");
         if (containerEl) {
             containerEl.classList.toggle("xlc-dialog--pinned", this.pinWindow);
-            containerEl.setAttribute?.("aria-modal", passthrough ? "false" : "true");
+            if (typeof containerEl.setAttribute === "function") {
+                if (!containerEl.getAttribute?.("role")) containerEl.setAttribute("role", "dialog");
+                if (!containerEl.getAttribute?.("aria-label")) containerEl.setAttribute("aria-label", this.deps.t("pluginName"));
+                containerEl.setAttribute?.("aria-modal", passthrough ? "false" : "true");
+            }
         }
         // 非模态下临时摘除宿主原生 Dialog.trapFocus，避免 Tab 在编辑器中被宿主拉回浮窗或被首尾锁死
         try {

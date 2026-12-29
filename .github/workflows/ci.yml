@@ -33,4 +33,5 @@ jobs:
       post-test-commands: |-
         pnpm run check:package
         pnpm run test:ui
+        pnpm run test:a11y
       run-provenance-check: true

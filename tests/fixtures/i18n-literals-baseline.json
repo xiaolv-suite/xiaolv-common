@@ -15,7 +15,7 @@
     "scope: only src/ui, src/service, src/index.ts .ts/.tsx; shared src/libs, src/model, src/kernel and test/fixture paths are not scanned",
     "regex: regular-expression literals are skipped and never treated as string literals"
   ],
-  "total": 3559,
+  "total": 3552,
   "files": {
     "src/index.ts": 6,
     "src/service/ai.ts": 73,
@@ -47,7 +47,7 @@
     "src/service/lexicon-export/types.ts": 1,
     "src/service/library.ts": 23,
     "src/service/menu-handlers.ts": 13,
-    "src/service/omni-search.ts": 29,
+    "src/service/omni-search.ts": 22,
     "src/service/prompt-pack.ts": 475,
     "src/service/search-context.ts": 2,
     "src/service/search-modal.ts": 34,

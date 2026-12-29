@@ -134,6 +134,24 @@ module.exports = (env, argv) => {
             splitChunks: {
                 chunks: "async",
                 cacheGroups: {
+                    discovery: {
+                        test: /src[\\/]service[\\/]discovery\.ts$/,
+                        name: "discovery",
+                        enforce: true,
+                        priority: 20,
+                    },
+                    omni: {
+                        test: /src[\\/]service[\\/]omni-search\.ts$/,
+                        name: "omni",
+                        enforce: true,
+                        priority: 20,
+                    },
+                    lexicon: {
+                        test: /src[\\/](?:service|model)[\\/]lexicon-[^/\\]+(?:[\\/][^/\\]+)*\.ts$/,
+                        name: "lexicon",
+                        enforce: true,
+                        priority: 20,
+                    },
                     previewRenderer: {
                         test: /src[\\/]ui[\\/]preview-renderer\.ts$/,
                         name: "preview-renderer",
