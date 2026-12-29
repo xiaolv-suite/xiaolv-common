@@ -1,5 +1,6 @@
 // 多源内容库同步比对与冲突合并策略可视化模态框（ADR 0085 / G33 / T-0145）
 // 支持桌面端 DOM 渲染与 Headless / Node 测试环境
+import { isImeComposing } from "../libs/core/lv-ime";
 
 import {
     LibraryDiffReport,
@@ -602,7 +603,7 @@ export function openSyncDiffModal(props: SyncDiffModalProps): SyncDiffModalInsta
         });
 
         container.addEventListener("keydown", (e) => {
-            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
                 if (e.repeat || applying) return;
                 e.preventDefault();

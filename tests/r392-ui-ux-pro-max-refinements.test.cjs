@@ -61,8 +61,8 @@ test("UI/UX Pro Max · 指标横带自适应微阴影、字距排版与减弱动
 
 test("UI/UX Pro Max · 捕获表单按键长按防并发与提供方互斥锁", () => {
     // capture.ts submitOnEnter 与 form keydown repeat 阻断
-    assert.match(captureTs, /ev\.isComposing \|\| ev\.keyCode === 229 \|\| ev\.repeat/);
-    assert.match(captureTs, /ev\.isComposing \|\| \(ev as KeyboardEvent\)\.keyCode === 229 \|\| \(ev as KeyboardEvent\)\.repeat/);
+    assert.match(captureTs, /isImeComposing\(ev\) \|\| ev\.repeat/);
+    assert.match(captureTs, /isImeComposing\(ev\) \|\| \(ev as KeyboardEvent\)\.repeat/);
 
     // dialog.ts activeProvider 互斥锁
     assert.match(dialogTs, /if \(this\.activeProvider >= 0\) \{\s*if \(this\.primaryBusy\) return;\s*this\.primaryBusy = true;/);

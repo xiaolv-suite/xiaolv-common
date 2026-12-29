@@ -2,6 +2,7 @@
 // 含 {{xlc:ask:…}} 的条目在插入前弹出轻量表单——Enter 插入 / Tab 切字段 / Esc 取消。
 // 填充值仅作用于本次插入（草稿不回写库）；同名重复变量只询问一次（listAskFields 已去重）。
 // 安全：字段名/选项一律 textContent 注入，绝不 innerHTML。
+import { isImeComposing } from "../libs/core/lv-ime";
 import {Dialog} from "siyuan";
 import {bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, markSovereignDialog, openTextPromptDialog} from "./dialog-dom";
 import {AskField, askFieldTag, expandAsks, LiteralVault, stripCursorToken} from "../model/variables";
@@ -447,7 +448,7 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             pillsWrap.setAttribute("role", "toolbar");
             pillsWrap.setAttribute("aria-label", "快捷候选项");
             pillsWrap.addEventListener("keydown", (e: any) => {
-                if (e.isComposing || e.keyCode === 229) return;
+                if (isImeComposing(e)) return;
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                     const btns = Array.from(pillsWrap.querySelectorAll<HTMLButtonElement>("button.xlc-quick-option-pill"));
                     if (!btns.length) return;
@@ -568,7 +569,7 @@ export function openVariableFillCard(options: VariableFillOptions): void {
     presetWrap.setAttribute("role", "toolbar");
     presetWrap.setAttribute("aria-label", "预设方案操作栏");
     presetWrap.addEventListener("keydown", (e: any) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const btns = Array.from(presetWrap.querySelectorAll<HTMLElement>("select, button"));
             if (!btns.length) return;
@@ -694,7 +695,7 @@ export function openVariableFillCard(options: VariableFillOptions): void {
     foot.setAttribute("role", "toolbar");
     foot.setAttribute("aria-label", "变量卡操作栏");
     foot.addEventListener("keydown", (e: any) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const btns = Array.from(foot.querySelectorAll<HTMLButtonElement>("button:not([disabled]):not([style*='display: none'])"));
             if (!btns.length) return;
@@ -790,14 +791,14 @@ export function openVariableFillCard(options: VariableFillOptions): void {
     insertBtn.addEventListener("click", confirm);
     cancelBtn.addEventListener("click", doCancel);
     dialog.element.addEventListener?.("keydown", (ev: KeyboardEvent) => {
-        if (ev.isComposing || ev.keyCode === 229) {
+        if (isImeComposing(ev)) {
             ev.stopPropagation();
         }
     });
     // Enter=插入（焦点在输入框时）；焦点在按钮上时由原生激活该按钮（取消=取消）
     root.addEventListener("keydown", (ev) => {
         // IME 组合态（中文组词候选未上屏）：Enter/Esc 属输入法内部操作，不得触发插入或关闭
-        if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229) {
+        if (isImeComposing(ev)) {
             ev.stopPropagation();
             return;
         }
@@ -874,7 +875,7 @@ export function buildVariableBar(t: (key: string, ...args: string[]) => string, 
     bar.setAttribute("role", "toolbar");
     bar.setAttribute("aria-label", t("insertVariable"));
     bar.addEventListener("keydown", (e) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const btns = Array.from(bar.querySelectorAll<HTMLButtonElement>("button")).filter((b) => !b.hidden && !b.closest("[hidden]"));
             if (!btns.length) return;
@@ -1108,7 +1109,7 @@ export function buildVariableBar(t: (key: string, ...args: string[]) => string, 
         }
     });
     toolsSearch.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+        if (isImeComposing(e)) {
             e.stopPropagation();
             return;
         }

@@ -776,7 +776,7 @@ test("P1-R9-COMMON-3a & 3b & 3c & 3e: i18n dynamicLoadFailed + 设置弹窗 Esc 
 
     const settingsSrc = fs.readFileSync(path.join(ROOT, "src", "ui", "settings-dialog.ts"), "utf8");
     assert.ok(settingsSrc.includes("closedOnEsc: true"));
-    assert.equal((settingsSrc.match(/e\.isComposing \|\| e\.keyCode === 229/g) || []).length >= 2, true);
+    assert.equal((settingsSrc.match(/isImeComposing\(e\)/g) || []).length >= 2, true);
     assert.equal(settingsSrc.includes("AV 数据库块"), false);
     assert.equal(settingsSrc.includes("复制 AV 收集规则说明"), false);
     assert.equal(settingsSrc.includes("(AV 数据库)"), false);

@@ -1,6 +1,7 @@
 // 全域块就地快编弹窗（Omni Block Quick Edit · G14）：
 // 在搜索全域结果时，支持快捷就地微调思源块内容；
 // 写入前遵循单块边界（单行正文或完整代码围栏），原地更新不拆块、不破坏排版层级。
+import { isImeComposing } from "../libs/core/lv-ime";
 
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
@@ -286,7 +287,7 @@ export function openQuickEditDialog(
 
     saveBtn.addEventListener("click", () => void doSave());
     textarea.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+        if (isImeComposing(e)) {
             e.stopPropagation();
             return;
         }
@@ -303,7 +304,7 @@ export function openQuickEditDialog(
     });
 
     container.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+        if (isImeComposing(e)) {
             e.stopPropagation();
             return;
         }

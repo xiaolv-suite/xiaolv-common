@@ -1,4 +1,5 @@
 // 主搜索弹窗与极速气泡卡片服务（SearchModal · S10）
+import { isImeComposing } from "../libs/core/lv-ime";
 import type {SearchScope} from "../ui/empty-state";
 import {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover, isEntrySourceMissing, openOrEditCommonItem} from "./search-context";
 export {searchContext, receiptText, resetItemUsage, closeQuickAccessPopover};
@@ -162,7 +163,7 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
             item.setAttribute("aria-label", `${titleStr}${subParts ? ` (${subParts})` : ""}`);
             item.innerHTML = `<span class="xlc-quick-popover-num">${escapeHtml(String(numKey))}</span><span class="xlc-gm-type-ic-box xlc-gm-type-ic-box--sm" aria-hidden="true"></span><span class="xlc-quick-popover-main"><span class="xlc-quick-popover-title">${escapeHtml(titleStr)}</span><span class="xlc-quick-popover-sub">${escapeHtml(subParts)}</span></span><button type="button" class="xlc-quick-popover-copy" aria-label="复制">复制</button>`;
             item.addEventListener("keydown", (ev) => {
-                if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229) return;
+                if (isImeComposing(ev)) return;
                 if (ev.target !== item) return;
                 if (ev.key === "Enter" || ev.key === " ") {
                     ev.preventDefault();
@@ -262,7 +263,7 @@ export async function openQuickAccessPopover(plugin: XiaolvCommonPluginContext, 
     };
     const onKeydown = (ev: KeyboardEvent) => {
         if (dismissed) return;
-        if (ev.isComposing || ev.keyCode === 229) {
+        if (isImeComposing(ev)) {
             ev.stopPropagation?.();
             return;
         }

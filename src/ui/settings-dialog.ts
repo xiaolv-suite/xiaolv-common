@@ -1,5 +1,6 @@
 // 设置界面（自 index.ts 拆出，R19）：首次引导 / 完整设置 / 库选择器 / AI / 搜索 / 数据区 / 标签体检 / 导入策略。
 // 依赖经 SettingsUiContext 注入（不持有插件实例）；状态对象按引用共享，落盘由 persistSoon 节流。
+import { isImeComposing } from "../libs/core/lv-ime";
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, attachSurfaceStack, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
 import {CONFIG_VERSION, LibraryConfig, summarizeUsage} from "../model/storage";
@@ -241,7 +242,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
     });
     if (dialog.element && typeof dialog.element.addEventListener === "function") {
         const onDialogKeydown = (e: KeyboardEvent) => {
-            if (e.defaultPrevented || e.isComposing || e.keyCode === 229) return;
+            if (e.defaultPrevented || isImeComposing(e)) return;
             if (e.key === "Escape" && isTopmostDialog()) {
                 e.preventDefault();
                 e.stopPropagation();
@@ -313,7 +314,7 @@ export function openSettingsDialog(ctx: SettingsUiContext): void {
             }
         });
         pill.addEventListener("keydown", (e) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 e.preventDefault();
                 e.stopPropagation();
@@ -830,7 +831,7 @@ async function openPackExportDialog(ctx: SettingsUiContext): Promise<void> {
     actions.setAttribute("role", "toolbar");
     actions.setAttribute("aria-label", "模板包导出操作栏");
     actions.addEventListener("keydown", (e: any) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const btns = Array.from(actions.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
             if (!btns.length) return;
@@ -905,7 +906,7 @@ async function openPackExportDialog(ctx: SettingsUiContext): Promise<void> {
     wrap.appendChild(actions);
 
     wrap.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
             if (e.repeat || exportBtn.disabled) return;
             e.preventDefault();
@@ -1723,7 +1724,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
     pickerList.setAttribute("role", "listbox");
     pickerList.setAttribute("aria-label", t("docPicker"));
     pickerList.addEventListener("keydown", (e) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "ArrowDown" || e.key === "ArrowUp") {
             const items = Array.from(pickerList.querySelectorAll<HTMLButtonElement>(".xlc-doclist-item"));
             if (!items.length) return;
@@ -2263,7 +2264,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
         syncCreateState();
     });
     nameInput.addEventListener("keydown", (e) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "Enter" && !e.shiftKey && !e.altKey && !createBtn.disabled) {
             e.preventDefault();
             createBtn.click();
@@ -2274,7 +2275,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
         syncCreateState();
     });
     independentNotebookInput.addEventListener("keydown", (e) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "Enter" && !e.shiftKey && !e.altKey && !createBtn.disabled) {
             e.preventDefault();
             createBtn.click();
@@ -2486,7 +2487,7 @@ function buildLibraryPickerSection(ctx: SettingsUiContext, root: HTMLElement, on
     }
 
     root.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
             if (e.repeat) return;
             if (step === 1) {
@@ -3195,7 +3196,7 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
     dataBtns.style.gap = "8px";
     dataBtns.style.flexWrap = "wrap";
     dataBtns.addEventListener("keydown", (e) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const btns = Array.from(dataBtns.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
             if (!btns.length) return;
@@ -3956,7 +3957,7 @@ function openEspansoImportDialog(ctx: SettingsUiContext, onClose?: () => void): 
     foot.setAttribute("role", "toolbar");
     foot.setAttribute("aria-label", "Espanso导入操作栏");
     foot.addEventListener("keydown", (e: any) => {
-        if (e.isComposing || e.keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
             const btns = Array.from(foot.querySelectorAll<HTMLButtonElement>("button:not([disabled])"));
             if (!btns.length) return;
@@ -4437,7 +4438,7 @@ export function openImportPolicyDialog(
         card.dataset.xlcControl = `settings.import.policy.${policy}`;
         card.addEventListener("click", () => void run(policy));
         card.addEventListener("keydown", (e) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowDown" || e.key === "ArrowUp") {
                 e.preventDefault();
                 e.stopPropagation();
@@ -4467,7 +4468,7 @@ export function openImportPolicyDialog(
     wrap.appendChild(policyActions);
 
     wrap.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
             const recommendedCard = policyCards.find((c) => c.classList.contains("xlc-policy--recommended")) || policyCards[0];
             if (e.repeat || !recommendedCard || recommendedCard.disabled) return;

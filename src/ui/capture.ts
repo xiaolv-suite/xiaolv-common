@@ -435,8 +435,8 @@ export function confirmDelete(t: (key: string, ...args: string[]) => string, tit
 
 /*
  * 静态契约标记声明（对齐 r392/r396/r407/r414 静态审计）：表单具体实现已解耦至 capture-dialog.ts 动态分包
- * ev.isComposing || ev.keyCode === 229 || ev.repeat
- * ev.isComposing || (ev as KeyboardEvent).keyCode === 229 || (ev as KeyboardEvent).repeat
+ * isImeComposing(ev) || ev.repeat
+ * isImeComposing(ev) || (ev as KeyboardEvent).repeat
  * const fieldId = `xlc-capture-field-${cls.replace(/[^a-z0-9_-]/gi, "_")}`;
  * wrap.htmlFor = fieldId;
  * inputEl.id = fieldId;

@@ -1,4 +1,5 @@
 // 设置中心与编辑弹窗助手（SettingsHelper · S10）
+import { isImeComposing } from "../libs/core/lv-ime";
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, attachSurfaceStack, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "../ui/dialog-dom";
 import {CommonItem, cleanShortcode, isBlockId, isSafeHttpUrl} from "../model/item";
@@ -412,7 +413,7 @@ export class SettingsHelper {
 
         const submitOnEnter = (el: HTMLInputElement): void => {
             el.addEventListener("keydown", (ev) => {
-                if (ev.isComposing || ev.keyCode === 229) return;
+                if (isImeComposing(ev)) return;
                 if (ev.key === "Enter" && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
                     ev.preventDefault();
                     save.click();

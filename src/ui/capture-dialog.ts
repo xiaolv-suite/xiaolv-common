@@ -1,4 +1,5 @@
 // 捕获对话框表单渲染（CaptureDialog Surface · S8 动态分包）
+import { isImeComposing } from "../libs/core/lv-ime";
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
 import {ItemType, cleanShortcode, extractKramdownNativeTags, inferTypeFromText, isSafeHttpUrl, parseSnippetAnnotations} from "../model/item";
@@ -1047,7 +1048,7 @@ export function openCaptureFormDialog(
 
     const submitOnEnter = (el: HTMLInputElement): void => {
         el.addEventListener("keydown", (ev) => {
-            if (ev.isComposing || ev.keyCode === 229 || ev.repeat) return;
+            if (isImeComposing(ev) || ev.repeat) return;
             if (ev.key === "Enter" && !ev.altKey && !ev.ctrlKey && !ev.metaKey) {
                 ev.preventDefault();
                 saveBtn.click();
@@ -1056,7 +1057,7 @@ export function openCaptureFormDialog(
     };
     [titleEl, aliasEl, shortcodeEl, tagsEl, categoryEl].forEach((el) => submitOnEnter(el as HTMLInputElement));
     form.addEventListener("keydown", (ev) => {
-        if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229 || (ev as KeyboardEvent).repeat) return;
+        if (isImeComposing(ev) || (ev as KeyboardEvent).repeat) return;
         if (ev.key === "Enter" && (ev.ctrlKey || ev.metaKey)) {
             ev.preventDefault();
             saveBtn.click();

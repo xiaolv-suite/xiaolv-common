@@ -1,3 +1,4 @@
+import { isImeComposing } from "../libs/core/lv-ime";
 import * as siyuan from "siyuan";
 import {Dialog, confirm} from "siyuan";
 import {PLUGIN_DISPLAY_VERSION} from "../constants";
@@ -329,7 +330,7 @@ export function openTextPromptDialog(options: TextPromptDialogOptions): Dialog {
 
     form.append(field, actions);
     form.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+        if (isImeComposing(e)) {
             e.stopPropagation();
             return;
         }

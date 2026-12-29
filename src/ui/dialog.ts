@@ -4,6 +4,7 @@
 // 键盘：↑↓ 选择（预览跟随）、Enter 插入、Ctrl+Enter 复制、Esc 关闭；搜索框首焦点。
 // 触控：44px 命中区、长按 550ms（移动 <10px 判定）弹动作菜单；不依赖 hover、不做坐标猜测。
 // AI：? 前缀语义找条目（默认仅元数据出域）；动作菜单 AI 变换（预览后选插入，原文永不被改写）。
+import { isImeComposing } from "../libs/core/lv-ime";
 import {Dialog, Menu} from "siyuan";
 import {lvEcosystem, lvLaunchpad, lvNotify, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
 import {adaptSecondaryDialogForMobile, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog, openTextPromptDialog, resolveItemTypeLabel} from "./dialog-dom";
@@ -541,7 +542,7 @@ export class CommonSearchDialog {
         });
         this.dialog = dialog;
         dialog.element.addEventListener("keydown", (e) => {
-            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+            if (isImeComposing(e)) {
                 e.stopPropagation();
                 return;
             }
@@ -1419,7 +1420,7 @@ export class CommonSearchDialog {
         const historyBar = document.createElement("div");
         historyBar.className = "xlc-search-history-bar lv-cy3-history";
         historyBar.addEventListener("keydown", (e) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 const btns = Array.from(historyBar.querySelectorAll<HTMLButtonElement>("button"));
                 if (!btns.length) return;
@@ -1944,7 +1945,7 @@ export class CommonSearchDialog {
         quickPillsHost.className = "xlc-quick-filter-pills";
         quickPillsHost.style.display = "none";
         quickPillsHost.addEventListener("keydown", (e) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 const btns = Array.from(quickPillsHost.querySelectorAll<HTMLButtonElement>(".xlc-quick-pill"));
                 if (!btns.length) return;
@@ -2301,7 +2302,7 @@ export class CommonSearchDialog {
         footer.setAttribute("role", "toolbar");
         footer.setAttribute("aria-label", "主弹窗底栏工具栏");
         footer.addEventListener("keydown", (e: any) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 const btns = Array.from(footer.querySelectorAll<HTMLButtonElement>("button:not([disabled]):not([style*='display: none'])"));
                 if (!btns.length) return;
@@ -2785,7 +2786,7 @@ export class CommonSearchDialog {
         foot.setAttribute("role", "toolbar");
         foot.setAttribute("aria-label", "详情动作操作栏");
         foot.addEventListener("keydown", (e) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 const btns = Array.from(foot.querySelectorAll<HTMLButtonElement>("button:not([disabled]):not([style*='display: none'])"));
                 if (!btns.length) return;
@@ -4710,7 +4711,7 @@ export class CommonSearchDialog {
             empty.setAttribute("aria-live", "polite");
             empty.setAttribute("aria-label", this.deps.t("gm.emptyAria"));
             empty.addEventListener("keydown", (e: any) => {
-                if (e.isComposing || e.keyCode === 229) return;
+                if (isImeComposing(e)) return;
                 if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                     const btns = Array.from(empty.querySelectorAll<HTMLButtonElement>("button.xlc-empty-action:not([disabled])"));
                     if (!btns.length) return;
@@ -5637,7 +5638,7 @@ export class CommonSearchDialog {
         document.addEventListener("pointerdown", dismiss, true);
         // Esc 关闭提供方菜单（隔离宿主全局 Esc，防整弹窗连带关闭；R112）
         menu.addEventListener("keydown", (e) => {
-            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+            if (isImeComposing(e)) {
                 e.stopPropagation();
                 return;
             }
@@ -5924,7 +5925,7 @@ export class CommonSearchDialog {
         document.addEventListener("pointerdown", dismiss, true);
         // 键盘无障碍漫游：Esc 关闭、↑↓ 项间循环切换、Home/End 直达首尾
         menu.addEventListener("keydown", (e) => {
-            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+            if (isImeComposing(e)) {
                 e.stopPropagation();
                 return;
             }
@@ -6957,7 +6958,7 @@ export class CommonSearchDialog {
             }
         };
         const onDocKey = (ev: KeyboardEvent) => {
-            if (ev.isComposing || ev.keyCode === 229) return;
+            if (isImeComposing(ev)) return;
             if (ev.key === "Escape") {
                 this.menuDismiss?.();
             }
@@ -7375,7 +7376,7 @@ export class CommonSearchDialog {
                 textToolsSearch.placeholder = "搜索文本工具…";
                 textToolsSearch.setAttribute("aria-label", "搜索文本工具");
                 textToolsSearch.addEventListener("keydown", (ev) => {
-                    if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229) {
+                    if (isImeComposing(ev)) {
                         ev.stopPropagation();
                         return;
                     }
@@ -8913,7 +8914,7 @@ export class CommonSearchDialog {
                 // Enter 选第一个命中；↑↓ 在输入框内移动光标不被菜单级 keydown 劫持（R138）
                 input.addEventListener("keydown", (ev) => {
                     ev.stopPropagation();
-                    if (ev.isComposing || (ev as KeyboardEvent).keyCode === 229) return;
+                    if (isImeComposing(ev)) return;
                     if (ev.key === "Enter") {
                         ev.preventDefault();
                         if (docDebounce) {
@@ -9153,7 +9154,7 @@ export class CommonSearchDialog {
         // Esc 关闭动作菜单（键盘可达性）；stopPropagation 隔离宿主 Dialog 的全局 Esc，
         // 防止「只想关菜单」时整个弹窗被连带关闭（R112）
         const escHandler = (e: KeyboardEvent) => {
-            if (e.isComposing || e.keyCode === 229) {
+            if (isImeComposing(e)) {
                 e.stopPropagation();
                 return;
             }
@@ -9175,7 +9176,7 @@ export class CommonSearchDialog {
             next?.focus();
         };
         menu.addEventListener("keydown", (e) => {
-            if (e.isComposing || (e as KeyboardEvent).keyCode === 229) {
+            if (isImeComposing(e)) {
                 e.stopPropagation();
                 return;
             }
@@ -9224,7 +9225,7 @@ export class CommonSearchDialog {
 
     private async onKeydown(e: KeyboardEvent): Promise<void> {
         // IME 组合态（中文组词）：Enter/Esc/方向键属选词与候选导航，不得触发插入、关闭或移动选中（R138）
-        if (e.isComposing || e.keyCode === 229) {
+        if (isImeComposing(e)) {
             e.stopPropagation();
             return;
         }
@@ -11295,7 +11296,7 @@ export class CommonSearchDialog {
         const actions = document.createElement("div");
         actions.className = "xlc-batch-actions";
         actions.addEventListener("keydown", (e) => {
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowRight" || e.key === "ArrowLeft") {
                 const btns = Array.from(actions.querySelectorAll<HTMLButtonElement>("button:not([style*='display: none'])"));
                 if (btns.length === 0) return;

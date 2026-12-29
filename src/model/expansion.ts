@@ -2,6 +2,8 @@
 // 对标 Espanso / TextExpander 工业标准：
 // 纯函数、零副作用、纯内存匹配。用户在编辑器键入以特定前导符开头的简码时自动识别替换。
 
+import { isImeComposing } from "../libs/core/lv-ime";
+
 export interface ExpansionDictionaryItem {
     /** 触发简码（如 ":sjh"、";phone"、":tax"） */
     trigger: string;
@@ -73,8 +75,8 @@ export function cleanExpansionBuffer(buffer: string, maxLen = 32): string {
 /**
  * 纯函数：判断键盘事件是否处于 IME 输入法组合态（中文/日韩组词未上屏时必须让路，严禁抢插）
  */
-export function isImeComposingEvent(ev: {isComposing?: boolean; keyCode?: number} | null | undefined): boolean {
-    return Boolean(ev && (ev.isComposing === true || ev.keyCode === 229));
+export function isImeComposingEvent(ev: {isComposing?: boolean; keyCode?: number; which?: number; key?: string} | null | undefined): boolean {
+    return isImeComposing(ev);
 }
 
 export interface MinimalElementLike {

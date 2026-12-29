@@ -8,6 +8,7 @@
  * 5. 原生拖拽支持 (HTML5 Drag & Drop)：支持按住条目直接拖拽到思源编辑器任意段落落块
  * 6. 底部微型抽屉：选中条目即时轻量预览与主操作
  */
+import { isImeComposing } from "../libs/core/lv-ime";
 
 import {SearchEntry, SearchQuery, findExactAliasMatch, findExactShortcodeMatch} from "../model/search";
 import {InsertMode, buildBlockRef, buildEmbedBlock} from "../model/actions";
@@ -301,7 +302,7 @@ export class DockView {
         });
         this.searchInput.addEventListener("keydown", (e) => {
             /* IME 合成期让路：ArrowUp/Down 属候选导航，Enter 属确认选字，误触会误插切片。 */
-            if (e.isComposing || e.keyCode === 229) return;
+            if (isImeComposing(e)) return;
             if (e.key === "ArrowDown") {
                 e.preventDefault();
                 if (this.visibleEntries.length > 0) {

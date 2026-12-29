@@ -2,6 +2,7 @@
 // 粘贴表格文本后自动检测列数并展示「标题/正文/分类/标签/别名/链接」映射下拉框；
 // 支持拖拽重排、一键「智能推断」（基于表头关键词匹配）；
 // 实时预览前 5 行解析结果，确认后再进入导入策略对话框。
+import { isImeComposing } from "../libs/core/lv-ime";
 
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, attachSurfaceStack, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "./dialog-dom";
@@ -357,7 +358,7 @@ export function openCsvTsvImportWizard(
     });
 
     root.addEventListener("keydown", (e) => {
-        if (e.isComposing || (e as KeyboardEvent).keyCode === 229) return;
+        if (isImeComposing(e)) return;
         if ((e.ctrlKey || e.metaKey) && e.key === "Enter") {
             if (e.repeat || nextBtn.disabled) return;
             e.preventDefault();
