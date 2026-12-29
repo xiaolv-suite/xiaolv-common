@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.60** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.61** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,21 +26,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.60 · Wave 2 热键收敛、共享底座与 IME 守卫统一）
+## 🚀 本次更新要点（v2026.12.61 · Wave 3：dialog 域拆分、共享底座 Stage B 与确定性打包）
 
-> 承接上一版。本版为 2026.12.60 统一发版之常用仓：默认全局热键收敛为 3 个高频绑定（打开/保存当前块/快速捕获），界面提示统一从注册结果动态生成；空库笔记本模式打开库文档时提供直达「新建条目」动作按钮；空/纯空白配置侧车按首次无配置处理；同步 lv-kit 2026.12.60 共享底座 36 项（6 个 core 原语）与 `check-redlines` 门禁；搜索与输入框 Enter/空格统一接入共享 `isImeComposing` 守卫；清空英文词典残留中文并补齐 `CONTRIBUTING.md`。不改用户 Markdown、预算 JSON 与本地存储格式。
+> 承接上一版。本版为 2026.12.61 统一发版之常用仓：将 `src/ui/dialog.ts` 巨石拆分为 dialog-domains 域模块（action-menu / category-tree / chrome-integrations / clipboard-tools / mini-mode / preview-pane / search-list / shared / runtime）并保持懒加载分包边界；剪贴板清理懒加载与库健康三态状态收口；替换为确定性 jszip 打包（`SOURCE_DATE_EPOCH` / CalVer 固定 mtime）并同步 Wave 3 Stage B lv-kit 42 项 lock、`check-redlines.mjs` 与 `important-baseline.json`。不改用户 Markdown、预算 JSON 与本地存储格式。
 
-### 2026.12.60 本版要点
-
-- **热键收敛与空库直达（PR #50）**：默认热键仅保留打开主工作台（`Alt/Option+Shift+A`）、快速捕获剪贴板（`V`）与保存当前块（`S`）3 个高频绑定；所有 UI 键帽提示改为读取实际注册绑定，不再写死已移除热键；笔记本模式空库打开库文档时显示「新建条目」动作按钮直达新建；README 快捷键表同步收敛。
-- **配置侧车与 i18n 收口（PR #50）**：`StorageManager` 将空串/纯空白 `config.json` 视为首次无配置，避免新装误报 `sidecarReadOnly`；`en.json` 4 处残留中文字面量改走 `%s` 标签名占位并新增 `COMMON_TAG_NAME`；CI 增跑 `check:changelog` 并补齐 `CONTRIBUTING.md`。
-- **共享底座与红线门禁（PR #51）**：Stage B `sync-kit` 36 项，新增 `src/libs/core/lv-sync-safe-persist.ts`、`lv-concurrency.ts`、`lv-storage-layers.ts`、`lv-ime.ts`、`lv-lunar.ts`、`lv-kernel-readonly.ts`；同步共享 lv-kit 资产；4 个 GitHub Action 固定 SHA 并统一 Node 24 预检；接入 `scripts/check-redlines.mjs`；发布元数据 `disabledInPublish: true`、关键词补 `MCP`。
-- **共享 IME 原语接入（PR #52 / T-W2-16）**：搜索弹窗、快速气泡、捕获弹窗、新建/设置/变量表单、CSV/TSV 向导等搜索/输入框 Enter 与空格守卫统一改为 `isImeComposing(e)`，删除旧 `isComposing || keyCode===229` 散写。
-- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.60；README 仅最新版本直显、历史摘要并入唯一折叠区；本地验证见 `docs/CURRENT-STATUS.md`。
-
+- **dialog 域拆分（T-W3-09）**：将 `src/ui/dialog.ts` 按职责拆到 `src/ui/dialog-domains/` 9 个模块（动作菜单、分类树、浏览器集成、剪贴板工具、迷你模式、预览面板、搜索列表、共享与运行时），保持既有 UI/快捷键/搜索行为并由现有回归测试守门；剪贴板清理路径按需加载，库健康状态改为三态展示。
+- **确定性打包与 Stage B（T-W3-03 / Stage B）**：新增 `scripts/release-zip-mtime.cjs` 与 repack 逻辑，`package.zip` 条目 mtime 按 `SOURCE_DATE_EPOCH` 或 CalVer 固定锚点，连续构建字节一致；同步 lv-kit 42 项 lock/code 原语、原样同步 `scripts/check-redlines.mjs` 与 `scripts/important-baseline.json`。
+- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、`bazaar-release-preflight --tag v2026.12.61` 与 devkit `bazaar-check --version 2026.12.61` 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.61` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.60**：Wave 2 默认全局热键收敛为 3 个高频绑定、键帽提示动态读取、空库直达新建、空/纯空白配置侧车按首次无配置、共享 IME 守卫统一、Stage B 共享底座 36 项与 `check-redlines`。
 - **v2026.12.57（2026-12-29）**：Wave 1 三路命名懒分包（`discovery` / `lexicon` / `omni`）、安全与预算/axe 收口、卸载零丢数（保留 `config.json` / `state.json`）与共享 lv-kit/`check-redlines` 同步；不改用户 Markdown、预算上限与共享 kit 行为。
 - **v2026.12.56（2026-12-29）**：桌面内容库面板嵌入/引用按钮可访问名称修复 AXE-CT-01（`aria-label` 以可见文案开头并保留原说明，2 处 serious `label-content-name-mismatch` 清零）；复用既有 i18n key 与 title，预算 JSON 与共享 kit 未改。
 - **v2026.12.52（2026-12-28）**：补全全库检索 `tag:/#标签/cat:` 后过滤；新增只读 `lv_common` 内核 MCP（元数据 only、越界/加密/关闭本 fail-closed）；合入 npm minor/patch、Actions 与 siyuan 1.2.9→1.3.0 开发依赖升级；预算 JSON 与门禁未调整。

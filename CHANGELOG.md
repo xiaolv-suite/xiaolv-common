@@ -2,6 +2,15 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.61] — 2026-12-30
+
+### 2026.12.61 · Wave 3 dialog 域拆分、Stage B 共享底座与确定性打包（常用）
+> 承接 v2026.12.60。本版为 2026.12.61 统一发版之常用仓：将 `src/ui/dialog.ts` 巨石拆分为 dialog-domains 域模块并保持懒加载分包边界；剪贴板清理懒加载与库健康三态收口；替换为确定性 jszip 打包（`scripts/release-zip-mtime.cjs` + repack）；同步 Wave 3 Stage B lv-kit 42 项 lock、`check-redlines.mjs` 与 `important-baseline.json`。不改用户 Markdown、预算 JSON 与本地存储格式。
+
+- **dialog 域拆分（T-W3-09）**：`src/ui/dialog.ts` 按职责拆到 `src/ui/dialog-domains/` 9 个模块（action-menu / category-tree / chrome-integrations / clipboard-tools / mini-mode / preview-pane / search-list / shared / runtime），既有 UI/快捷键/搜索行为由回归测试守门；剪贴板清理按需加载，库健康状态改为三态展示。
+- **确定性打包与 Stage B（T-W3-03 / Stage B）**：新增 `scripts/release-zip-mtime.cjs`，`package.zip` 条目 mtime 按 `SOURCE_DATE_EPOCH` 或 CalVer 固定锚点，连续构建字节一致；同步 lv-kit 42 项 lock/code 原语、原样同步 `scripts/check-redlines.mjs` 与 `scripts/important-baseline.json`。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.61；README 仅最新 `v2026.12.61` 直显、`v2026.12.60` 及历史摘要并入唯一折叠区；本地构建与全量门禁（check:errors / scan / test / build / check:budget / check:package / check:changelog / check-redlines / bazaar preflight / bazaar-check）结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.61` tag CI Release 为准。
+
 ## [2026.12.60] — 2026-12-29
 
 ### 2026.12.60 · Wave 2 热键收敛、共享底座与 IME 守卫统一（常用）
