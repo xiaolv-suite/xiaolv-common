@@ -321,10 +321,18 @@ export interface NewItemInput {
     source?: Partial<ISourceRef>;
 }
 
+export type SourceHealthStatus = "ok" | "missing" | "unverified";
+
 export interface SourceHealth {
     blockMissing: boolean;
     docMissing: boolean;
     assetMissing: boolean;
+    /** 诚实三态：ok=已确认存在；missing=已确认失效；unverified=本次探测失败/无证据，不伪造健康 */
+    blockStatus: SourceHealthStatus;
+    docStatus: SourceHealthStatus;
+    assetStatus: SourceHealthStatus;
+    /** 汇总：任一 missing → missing；否则任一 unverified → unverified；全部确认 ok 才 ok */
+    status: SourceHealthStatus;
 }
 
 export interface LibraryServiceOptions {
@@ -1431,12 +1439,23 @@ export class LibraryService {
                 : [item.blockId];
             try {
                 let kdMap: Record<string, string> = {};
+                let batchFailed = false;
+                let fallbackFailed = 0;
+                let fallbackAttempted = 0;
+                let lastFallbackError: unknown = null;
                 try {
                     kdMap = parseBatchKramdowns(await this.kernel.request("getBlockKramdowns", {ids, mode: "md"}));
                 } catch {
+                    batchFailed = true;
                     for (const bid of ids) {
-                        const single = parseKramdown(await this.kernel.request("getBlockKramdown", {id: bid}));
-                        if (single?.kramdown) kdMap[bid] = single.kramdown;
+                        fallbackAttempted += 1;
+                        try {
+                            const single = parseKramdown(await this.kernel.request("getBlockKramdown", {id: bid}));
+                            if (single?.kramdown) kdMap[bid] = single.kramdown;
+                        } catch (err) {
+                            fallbackFailed += 1;
+                            lastFallbackError = err;
+                        }
                     }
                 }
                 const parts: string[] = [];
@@ -1446,7 +1465,14 @@ export class LibraryService {
                     const body = storedKramdownToBody(normalizeKramdownIal(raw)).trim();
                     if (body) parts.push(body);
                 }
-                if (parts.length === 0) return fail("not-found", `doc-section ${item.id} blocks unavailable`);
+                if (parts.length === 0) {
+                    // 诚实三态：ok / missing / unverified。批量读取成功且确实为空才确认 missing；
+                    // 批量失败后单块回读也失败属于探测失败 unverified，不得伪装成 not-found。
+                    if (batchFailed && (fallbackFailed > 0 || fallbackAttempted === 0)) {
+                        return toFailureReceipt(lastFallbackError, `doc-section ${item.id} blocks unverified`);
+                    }
+                    return fail("not-found", `doc-section ${item.id} blocks unavailable`);
+                }
                 let joined = parts.join("\n\n").slice(0, LIMITS.contentChars);
                 if (item.itemType !== "code") {
                     const anno = parseSnippetAnnotations(joined);
@@ -1477,43 +1503,86 @@ export class LibraryService {
 
     // ---- 失效检测 ----
 
-    /** 来源块 / 来源文档 / 资源三态检测。检查失败时如实返回 unknown=false 侧并附错误。 */
+    /** 来源块 / 来源文档 / 资源诚实三态检测：ok / missing / unverified。探测失败不得伪装为健康。 */
     async checkSourceHealth(item: CommonItem): Promise<Receipt<SourceHealth>> {
-        const health: SourceHealth = {blockMissing: false, docMissing: false, assetMissing: false};
+        const health: SourceHealth = {
+            blockMissing: false,
+            docMissing: false,
+            assetMissing: false,
+            blockStatus: "ok",
+            docStatus: "ok",
+            assetStatus: "ok",
+            status: "ok",
+        };
+        const finalize = (): SourceHealth => {
+            health.status = health.blockMissing || health.docMissing || health.assetMissing
+                ? "missing"
+                : (health.blockStatus === "unverified" || health.docStatus === "unverified" || health.assetStatus === "unverified")
+                    ? "unverified"
+                    : "ok";
+            return health;
+        };
         try {
             const docCandidate = item.source.sourceDocId || "";
             const blockCandidate = item.itemType === "blockref"
                 ? resolveBlockRefTarget(item)
                 : (item.source.sourceBlockId || "");
-            const ids = [docCandidate, blockCandidate].filter((id) => isBlockId(id));
+            const docId = isBlockId(docCandidate) ? docCandidate : "";
+            const blockId = isBlockId(blockCandidate) ? blockCandidate : "";
+            const ids = [docId, blockId].filter(Boolean);
             if (ids.length > 0) {
-                const existMap = parseExistingMap(await this.kernel.request("checkBlocksExist", {ids}));
-                if (docCandidate && existMap[docCandidate] === false) health.docMissing = true;
-                if (blockCandidate && existMap[blockCandidate] === false) health.blockMissing = true;
+                try {
+                    const existMap = parseExistingMap(await this.kernel.request("checkBlocksExist", {ids}));
+                    if (docId) {
+                        const found = existMap[docId];
+                        if (found === true) health.docStatus = "ok";
+                        else if (found === false) { health.docMissing = true; health.docStatus = "missing"; }
+                        else health.docStatus = "unverified";
+                    }
+                    if (blockId) {
+                        const found = existMap[blockId];
+                        if (found === true) health.blockStatus = "ok";
+                        else if (found === false) { health.blockMissing = true; health.blockStatus = "missing"; }
+                        else health.blockStatus = "unverified";
+                    }
+                } catch {
+                    if (docId) health.docStatus = "unverified";
+                    if (blockId) health.blockStatus = "unverified";
+                }
             }
             if (item.itemType === "image" || item.itemType === "asset") {
                 const kramdown = await this.getItemKramdown(item);
-                // 内核读取失败 ≠ 资源缺失：不伪造三态，保持全 false 由打开来源实时探测兜底（R139）
-                if (kramdown.ok) {
+                if (!kramdown.ok) {
+                    // 内核读取失败 ≠ 资源缺失：明确记为 unverified，不伪造 ok/missing。
+                    health.assetStatus = "unverified";
+                } else {
                     const path = kramdown.data.match(/\]\((assets\/[^)\s]+)[^)]*\)/)?.[1] ?? "";
                     if (!path) {
                         health.assetMissing = true;
+                        health.assetStatus = "missing";
                     } else if (this.options.probeAsset) {
                         try {
-                            health.assetMissing = !(await this.options.probeAsset(path));
+                            const exists = await this.options.probeAsset(path);
+                            if (exists) health.assetStatus = "ok";
+                            else { health.assetMissing = true; health.assetStatus = "missing"; }
                         } catch {
-                            health.assetMissing = true;
+                            // 探针异常：无法确认，不得当成资源缺失或健康。
+                            health.assetStatus = "unverified";
                         }
                     } else {
-                        // 没有注入二进制探针时不能把信封请求当作资源存在性证据。
-                        // 保留 unknown 为 false，调用方不会伪造“资源缺失”；生产装配应注入 probeAsset。
-                        health.assetMissing = false;
+                        // 没有注入二进制探针时没有存在性证据：unverified，而不是伪造 ok。
+                        health.assetStatus = "unverified";
                     }
                 }
             }
-            return ok(health);
-        } catch (err) {
-            return toFailureReceipt(err);
+            return ok(finalize());
+        } catch {
+            if (isBlockId(item.source.sourceDocId || "")) health.docStatus = "unverified";
+            if (isBlockId(item.itemType === "blockref" ? resolveBlockRefTarget(item) : (item.source.sourceBlockId || ""))) {
+                health.blockStatus = "unverified";
+            }
+            if (item.itemType === "image" || item.itemType === "asset") health.assetStatus = "unverified";
+            return ok(finalize());
         }
     }
 
