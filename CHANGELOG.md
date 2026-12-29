@@ -15,6 +15,7 @@
 - **本地构建（2026-12-29）**：`dist/index.js` 604957 B（gzip 187762 B）、`dist/index.css` 497068 B、`dist/kernel.js` 31593 B；`package.zip` 1528522 B / SHA-256 `3c7d4c1ca3341d413e76b0383013d703fc87e80b78d517ec1067991345e01f1a`（本地 Windows 快照留档）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 34 项齐全）。
 - **本地验证（2026-12-29）**：`pnpm check` PASS；完整 `pnpm test` PASS（1939/1939）；`pnpm build` PASS；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 34 项齐全）；`check:package` PASS（45 条目根相对、版本 2026.12.57、CSS 零 `:has()`）；`check:changelog` PASS；`node scripts/check-redlines.mjs` 0 违规；`bazaar-release-preflight --tag v2026.12.57` `BAZAAR_PREFLIGHT_OK`（listed=2026.12.56，zip=1528522B）；devkit `bazaar-check` `BAZAAR_GATE_OK`（issues 0，entries 45）。
 - **发布口径**：最终发行资产以 `v2026.12.57` tag CI Release 为准；发布后回写 `docs/CURRENT-STATUS.md` 与 sidecar。
+- **发行**：v2026.12.57（GitHub Release id `502146093`，published `2026-12-29T09:26:32Z`）Linux CI `package.zip` **1528522 B** / SHA-256 `5e1dd7bd1498960c6d14925b2890e77379b636d914b68449b1477b5f30462e93`；本地 Windows 快照 1528522 B / `3c7d4c1ca3341d413e76b0383013d703fc87e80b78d517ec1067991345e01f1a`（字节数相同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `c8806d28950b849a6d29980bded7adf4efd2e7be5875258d71123f4907e1f519`、`release-provenance.json` 11826 B / asset digest `bb3bd841ca8636f5550cd4ee12dad0cf766d2cc01eed514c622f7d417be0d6eb`。
 
 ## [2026.12.56] — 2026-12-29
 
