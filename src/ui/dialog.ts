@@ -2906,7 +2906,7 @@ export class CommonSearchDialog {
         embedBtn.title = "作为思源原生嵌入块插入（源变动时多处自动同步更新，Shift+Enter）";
         embedBtn.dataset.xlcPaneAct = "embed";
         embedBtn.dataset.xlcControl = "preview.embed";
-        embedBtn.setAttribute("aria-label", embedBtn.title);
+        embedBtn.setAttribute("aria-label", `${embedBtn.textContent}: ${embedBtn.title}`);
         embedBtn.addEventListener("click", () => {
             const entry = this.results[this.activeIndex];
             if (entry) void this.insertEntryEmbedOrRef(entry, "embed");
@@ -2920,7 +2920,7 @@ export class CommonSearchDialog {
         refBtn.title = "作为思源原生块引用插入（Alt+Enter）";
         refBtn.dataset.xlcPaneAct = "ref";
         refBtn.dataset.xlcControl = "preview.ref";
-        refBtn.setAttribute("aria-label", refBtn.title);
+        refBtn.setAttribute("aria-label", `${refBtn.textContent}: ${refBtn.title}`);
         refBtn.addEventListener("click", () => {
             const entry = this.results[this.activeIndex];
             if (entry) void this.insertEntryEmbedOrRef(entry, "ref");

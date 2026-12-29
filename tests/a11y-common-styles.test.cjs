@@ -59,3 +59,12 @@ test("小驴常用 · 声明 prefers-contrast: more 强化聚焦轮廓与粗体�
     assert.match(tokensScss, /outline-offset:\s*2px;/);
     assert.match(tokensScss, /font-weight:\s*700;/);
 });
+
+test("小驴常用 · 桌面内容库面板嵌入/引用按钮 aria-label 以可见文案开头 (AXE-CT-01)", () => {
+    const dialogTs = fs.readFileSync(path.join(root, "src", "ui", "dialog.ts"), "utf8");
+    assert.match(dialogTs, /embedBtn\.textContent\s*=\s*"⊞ "\s*\+\s*\(this\.deps\.t\("insertEmbed"\)\s*\|\|\s*"同步嵌入"\);/);
+    assert.match(dialogTs, /refBtn\.textContent\s*=\s*"＋ "\s*\+\s*\(this\.deps\.t\("insertRef"\)\s*\|\|\s*"插入引用"\);/);
+    assert.match(dialogTs, /embedBtn\.setAttribute\("aria-label",\s*`\$\{embedBtn\.textContent\}:\s*\$\{embedBtn\.title\}`\);/);
+    assert.match(dialogTs, /refBtn\.setAttribute\("aria-label",\s*`\$\{refBtn\.textContent\}:\s*\$\{refBtn\.title\}`\);/);
+    assert.doesNotMatch(dialogTs, /(?:embedBtn|refBtn)\.setAttribute\("aria-label",\s*(?:embedBtn|refBtn)\.title\);/);
+});
