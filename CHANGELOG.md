@@ -11,6 +11,8 @@
 - **回归守门**：`tests/a11y-common-styles.test.cjs` 新增定向静态断言（可见文案来自现有 i18n、`aria-label` 以 `textContent` 开头、禁止回退为仅 title）。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.56；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 与共享 kit 未改。
 
+- **本地构建（2026-12-29）**：`dist/index.js` 700604 B（gzip 216801 B）、`dist/index.css` 497073 B；`package.zip` 1523417 B / SHA-256 `0eddfe7731d9982631c3c2f3b3000f2289a46cc363cffb44c1317a0f13d90021`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 31 项齐全）。
+
 ## [2026.12.52] — 2026-12-28
 
 ### 2026.12.52 · 全库 tag:/cat: 过滤、lv_common 只读内核 MCP 与依赖升级（常用）
