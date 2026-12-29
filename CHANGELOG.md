@@ -2,6 +2,15 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.56] — 2026-12-29
+
+### 2026.12.56 · 桌面内容库面板嵌入/引用按钮可访问名称修复 AXE-CT-01（常用）
+> 承接 v2026.12.52。本版为 v2026.12.56 统一发版之常用仓：桌面内容库面板 `data-xlc-pane-act="embed"`（可见「插入嵌入块」）与 `data-xlc-pane-act="ref"`（可见「插入引用」）按钮补 `aria-label` 并使其以可见文案开头，修复 2 处 serious `label-content-name-mismatch`；复用既有 i18n key 与既有 title 说明。不改用户 Markdown、预算 JSON、测试门禁与共享 kit。
+
+- **AXE-CT-01 嵌入/引用按钮可访问名称（PR #42）**：`src/ui/dialog.ts` 两个按钮 `aria-label` 改为 `` `${按钮.textContent}: ${按钮.title}` ``，以可见文案 `⊞ 插入嵌入块` / `＋ 插入引用` 开头，保留原说明（title 提示不变）；不新增功能、不引入新裸中文。
+- **回归守门**：`tests/a11y-common-styles.test.cjs` 新增定向静态断言（可见文案来自现有 i18n、`aria-label` 以 `textContent` 开头、禁止回退为仅 title）。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.56；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 与共享 kit 未改。
+
 ## [2026.12.52] — 2026-12-28
 
 ### 2026.12.52 · 全库 tag:/cat: 过滤、lv_common 只读内核 MCP 与依赖升级（常用）

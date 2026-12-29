@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.52** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.56** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,20 +25,20 @@
 
 ---
 
-## 🚀 What's New in v2026.12.52 (All-Notes tag:/cat: Filtering & lv_common Read-Only Kernel MCP)
+## 🚀 What's New in v2026.12.56 (Accessible Name Fix for Embed/Ref Buttons in the Desktop Content Library Pane)
 
-> Follows the previous release. The v2026.12.52 unified release for Lv Common completes all-notes `tag:/#tag/cat:` post-filtering, adds the read-only `lv_common` kernel MCP (metadata only; fail-closed for out-of-scope, encrypted and closed notebooks), and merges npm minor/patch, GitHub Actions and siyuan dev-dependency upgrades; user Markdown, budget JSON and test gates remain unchanged.
+> Follows the previous release. The v2026.12.56 unified release for Lv Common fixes two serious `label-content-name-mismatch` findings on the desktop content library pane Embed/Ref icon buttons: `aria-label` now starts with the visible label (`⊞ 插入嵌入块` / `＋ 插入引用`) and keeps the original description, reusing existing i18n keys and titles with no new features. User Markdown, budget JSON, test gates and shared kit remain unchanged.
 
-### Highlights in v2026.12.52
+### Highlights in v2026.12.56
 
-- **X-01 all-notes tag:/cat: filtering**: all-notes `tag:`/`#tag` post-filters by the block `tag` field (with inline paired `#tag#` fallback) using hierarchical matching; `cat:` matches hPath directories/leaf categories; missing tag data safely returns empty while default queries without tag/cat stay unchanged.
-- **lv_common read-only kernel MCP**: adds the read-only `stats` / `list_items` / `search_items` / `get_item` actions returning metadata only (title/alias/shortcode/tags/category/variable count/source IDs), never Markdown body, summaries, variable values, URLs, clipboard or secrets; scoped by library config and notebook access guards with fail-closed behavior, shipping `kernel.js` inside `package.zip` (not listed in `publish.resources`).
-- **Dependency maintenance**: merges npm minor/patch updates, GitHub Actions workflow upgrades and siyuan 1.2.9→1.3.0 dev-dependency upgrade.
-- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.52; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit untouched.
+- **AXE-CT-01 accessible names for Embed/Ref buttons (PR #42)**: in `src/ui/dialog.ts`, `button[data-xlc-pane-act="embed"]` and `button[data-xlc-pane-act="ref"]` now set `aria-label` to `visible text: original description`; visible text comes from the existing `insertEmbed` / `insertRef` i18n keys and the title tooltip is unchanged; no new bare-Chinese literals.
+- **Regression guard**: `tests/a11y-common-styles.test.cjs` adds a targeted static assertion to prevent falling back to title-only labels.
+- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.56; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit untouched.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.52 (2026-12-28)**: completes all-notes `tag:/#tag/cat:` post-filtering; adds the read-only `lv_common` kernel MCP (metadata only; fail-closed for out-of-scope, encrypted and closed notebooks); merges npm minor/patch, GitHub Actions and siyuan 1.2.9→1.3.0 dev-dependency upgrades; budget JSON and gates unchanged.
 - **v2026.12.51 (2026-12-28)**: mobile dialog/capture polish and shared lv-kit hardening sync: adds mobile/coarse-pointer dialog autofocus guards and a safe-area single-line lexicon toast, fixes the double bottom safe area and fold-bar clipping in the capture dialog on mobile, and syncs the shared lv-kit hardening projection (PR #10); budget JSON untouched.
 - **v2026.12.50 (2026-12-27)**: X-04 semicolon inline shortcodes (`;` / full-width `；`) and bidirectional colon/semicolon prefix isolation, i18n fallback copy and bare-Chinese zero (5→0); version metadata and test literals synced, budget JSON and shared kit unchanged.
 - **v2026.12.48 (2026-12-27)**: UI modernization pilot (equivalent cascade cleanup, single action primary color, linear icon protection and heavy-blur reduction) plus T0 real-shot fixes (mobile clipboard notice no longer squeezed, legacy surface contrast close-out), and shared lv-kit T0 sync (real-time `getDoc()` slimming for document plus kernel MCP wrapper); user Markdown, budget JSON and shared kit untouched.
