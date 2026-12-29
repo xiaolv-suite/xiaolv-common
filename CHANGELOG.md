@@ -11,6 +11,8 @@
 - **确定性打包与 Stage B（T-W3-03 / Stage B）**：新增 `scripts/release-zip-mtime.cjs`，`package.zip` 条目 mtime 按 `SOURCE_DATE_EPOCH` 或 CalVer 固定锚点，连续构建字节一致；同步 lv-kit 42 项 lock/code 原语、原样同步 `scripts/check-redlines.mjs` 与 `scripts/important-baseline.json`。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.61；README 仅最新 `v2026.12.61` 直显、`v2026.12.60` 及历史摘要并入唯一折叠区；本地构建与全量门禁（check:errors / scan / test / build / check:budget / check:package / check:changelog / check-redlines / bazaar preflight / bazaar-check）结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.61` tag CI Release 为准。
 
+- **发行**：v2026.12.61（GitHub Release id `503123030`，published `2026-12-29T22:37:35Z`）Linux CI `package.zip` **1536955 B** / SHA-256 `75ad8c1d85eb5154f596331a78ec72208bcceaa23d2b5448e75f0b20f24c0342`；本地 Windows 快照 1536955 B / `48c62ff7b226128b7831ae16796f1ac3c3353f5a86fa7400bfa5f538201b38c9`（字节数相同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `b484cf1ed6b309173be02e8bd3680e2fe23aaa60b26e407a6a1b5e20b4615503`、`release-provenance.json` 12093 B / asset digest `6216883bdb093b359ac11c754fa7d5f78fbd3bd885a1a2e6d9d05303b39fcb51`。
+
 ## [2026.12.60] — 2026-12-29
 
 ### 2026.12.60 · Wave 2 热键收敛、共享底座与 IME 守卫统一（常用）
