@@ -1078,16 +1078,6 @@ export function buildVariableBar(t: (key: string, ...args: string[]) => string, 
                 }
             }
         };
-        if (typeof (globalThis as any).__webpack_require__ === "undefined") {
-            try {
-                const req = (0, eval)("require");
-                const mod = typeof req === "function" ? req("./variable-format-tools") : null;
-                if (typeof mod?.appendFormatToolButtons === "function") {
-                    finishMount(mod.appendFormatToolButtons);
-                    return Promise.resolve();
-                }
-            } catch {}
-        }
         formatToolsPromise = import(/* webpackChunkName: "variable-format-tools" */ "./variable-format-tools")
             .then((mod) => {
                 if (typeof mod?.appendFormatToolButtons === "function") {

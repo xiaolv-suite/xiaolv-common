@@ -5,6 +5,11 @@ const MiniCssExtractPlugin = require("mini-css-extract-plugin");
 const CopyPlugin = require("copy-webpack-plugin");
 const ZipPlugin = require("zip-webpack-plugin");
 const pluginManifest = require("./plugin.json");
+const {resolveReleaseZipMtime} = require("./scripts/release-zip-mtime.cjs");
+
+// T-W3-03：归档 mtime 必须确定（SOURCE_DATE_EPOCH 优先，否则 CalVer 当天 12:00 UTC）。
+// 不再随构建时刻 / 源文件 mtime 波动，也不回退 1980 纪元。
+const RELEASE_ZIP_MTIME = resolveReleaseZipMtime(pluginManifest.version);
 
 // package.zip 需要的静态文件；缺文件时静默跳过，由 scripts/check-package.cjs 负责报错。
 // 结构约束（R133）：全部产物以 dist/ 为 output.path 根相对落点，package.zip 条目根相对——
@@ -46,6 +51,9 @@ module.exports = (env, argv) => {
             filename: "package.zip",
             path: path.resolve(__dirname),
             include: [/\.js$/, /\.css$/, /\.json$/, /\.md$/, /\.png$/, /\.html$/, /^LICENSE$/],
+            fileOptions: {
+                mtime: RELEASE_ZIP_MTIME,
+            },
         }));
     }
     return {
@@ -173,6 +181,12 @@ module.exports = (env, argv) => {
                     espansoImport: {
                         test: /src[\\/]service[\\/]espanso-import\.ts$/,
                         name: "espanso-import",
+                        enforce: true,
+                        priority: 20,
+                    },
+                    clipboardCleaner: {
+                        test: /src[\\/]model[\\/]clipboard-cleaner\.ts$/,
+                        name: "clipboard-cleaner",
                         enforce: true,
                         priority: 20,
                     },

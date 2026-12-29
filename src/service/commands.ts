@@ -1193,7 +1193,7 @@ export class ActionExecutor {
 
     private async resolveContent(item: CommonItem): Promise<{kramdown: string; sourceMissing: boolean; assetMissing: boolean} | null> {
         const health = await this.library.checkSourceHealth(item);
-        const h: SourceHealth = health.ok ? health.data : {blockMissing: false, docMissing: false, assetMissing: false};
+        const h: SourceHealth = health.ok ? health.data : {blockMissing: false, docMissing: false, assetMissing: false, blockStatus: "unverified", docStatus: "unverified", assetStatus: "unverified", status: "unverified"};
         const sourceMissing = item.itemType === "blockref" ? h.blockMissing : h.blockMissing || h.docMissing;
         if (item.itemType === "blockref" && sourceMissing) {
             return {kramdown: "", sourceMissing: true, assetMissing: false};

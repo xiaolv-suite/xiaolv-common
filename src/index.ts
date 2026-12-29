@@ -33,7 +33,13 @@ declare const __non_webpack_require__: any;
 declare const require: any;
 declare const process: any;
 const isNonWebpackNode = typeof __webpack_require__ === "undefined" && typeof process !== "undefined" && Boolean(process.versions?.node);
-const nodeRequire = (mod: string): any => { try { return typeof __non_webpack_require__ !== "undefined" ? __non_webpack_require__(mod) : (0, eval)("require")(mod); } catch { return null; } };
+const nodeRequire = (mod: string): any => {
+    try {
+        if (typeof __non_webpack_require__ !== "undefined") return __non_webpack_require__(mod);
+        if (typeof require === "function") return require(mod);
+        return null;
+    } catch { return null; }
+};
 type TFn = (key: string, ...args: string[]) => string;
 
 const setPluginChunkPath = (name: string): void => { if (typeof __webpack_public_path__ !== "undefined") __webpack_public_path__ = `/plugins/${encodeURIComponent(name)}/`; };

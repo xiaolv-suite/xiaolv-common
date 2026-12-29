@@ -11,6 +11,10 @@ const zlib = require("node:zlib");
 
 const ROOT = path.resolve(__dirname, "..");
 const zipPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "package.zip");
+const {resolveReleaseZipMtime, dosDateTime} = require("./release-zip-mtime.cjs");
+// T-W3-03：重压阶段统一写回确定性 DOS 时间戳，不信任输入 zip 的条目时间。
+const pluginManifest = require("../plugin.json");
+const releaseDos = dosDateTime(resolveReleaseZipMtime(pluginManifest.version));
 
 const STRATEGIES = [
     zlib.constants.Z_DEFAULT_STRATEGY,
@@ -117,6 +121,8 @@ function repack() {
         locals.push(local, entry.name, entry.localExtra, payload);
 
         const central = Buffer.from(entry.central);
+        central.writeUInt16LE(releaseDos.dosTime, 12);
+        central.writeUInt16LE(releaseDos.dosDate, 14);
         central.writeUInt16LE(flags, 8);
         central.writeUInt16LE(method, 10);
         central.writeUInt32LE(crc, 16);
