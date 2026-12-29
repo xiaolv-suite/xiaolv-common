@@ -1,26 +1,40 @@
 // 常用命令注册器（CommandsSetup · S10）
 import {outputNextPasteQueueItem} from "./paste-queue";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
+import {
+    DEFAULT_COMMAND_HOTKEYS,
+    appendCommandHotkeyHint,
+    getCommandHotkeyLabel,
+    syncRegisteredCommandHotkeys,
+    type RegisteredCommandHotkey,
+} from "../model/command-hotkeys";
+
+type PluginCommand = Parameters<XiaolvCommonPluginContext["addCommand"]>[0];
 
 export function setupPluginCommands(plugin: XiaolvCommonPluginContext): void {
-    plugin.addCommand({
+    const registered: RegisteredCommandHotkey[] = [];
+    const add = (command: PluginCommand): void => {
+        registered.push(command as RegisteredCommandHotkey);
+        plugin.addCommand(command);
+    };
+
+    add({
         langKey: "open",
         langText: plugin.i18nFn()("openSearch"),
-        hotkey: "⌥⇧A",
+        hotkey: DEFAULT_COMMAND_HOTKEYS.open,
         callback: () => plugin.openSearch(),
     });
-    plugin.addCommand({
+    add({
         langKey: "globalQuickMini",
-        hotkey: "⌥⇧M",
         globalCallback: () => plugin.handleGlobalQuickMini(),
         callback: () => plugin.handleGlobalQuickMini(),
     });
-    plugin.addCommand({
+    add({
         langKey: "toggleDock",
-        hotkey: "⌥⇧D",
         callback: () => {
             if (plugin.host?.isMobile?.()) {
-                plugin.notify("info", "移动端模式暂不支持侧边栏，请使用 Alt+Shift+A 呼出搜索面板");
+                const openHint = getCommandHotkeyLabel("open");
+                plugin.notify("info", `移动端模式暂不支持侧边栏，请使用 ${openHint || "…"} 呼出搜索面板`);
                 return;
             }
             const dockBtn = typeof document !== "undefined"
@@ -33,9 +47,8 @@ export function setupPluginCommands(plugin: XiaolvCommonPluginContext): void {
             }
         },
     });
-    plugin.addCommand({
+    add({
         langKey: "pasteQueueNext",
-        hotkey: "⌥⇧Q",
         callback: async () => {
             const result = await outputNextPasteQueueItem(plugin.host);
             if (result.reason === "empty") {
@@ -51,9 +64,8 @@ export function setupPluginCommands(plugin: XiaolvCommonPluginContext): void {
             plugin.notify("info", plugin.i18nFn()("pasteQueuePopped", result.item!.title, String(result.remaining)));
         },
     });
-    plugin.addCommand({
+    add({
         langKey: "surroundSelection",
-        hotkey: "⌥⇧W",
         callback: () => {
             const sel = typeof window !== "undefined" ? window.getSelection()?.toString().trim() : "";
             if (!sel) {
@@ -63,65 +75,64 @@ export function setupPluginCommands(plugin: XiaolvCommonPluginContext): void {
             plugin.openSearch(undefined, undefined, sel);
         },
     });
-    plugin.addCommand({
+    add({
         langKey: "saveSelection",
-        hotkey: "⌥⇧E",
         callback: () => void plugin.captureCoordinator.saveSelection(),
     });
-    plugin.addCommand({
+    add({
         langKey: "saveClipboard",
         callback: () => void plugin.captureCoordinator.captureFromClipboard(),
     });
-    plugin.addCommand({
+    add({
         langKey: "quickCapture",
-        hotkey: "⌥⇧V",
+        langText: appendCommandHotkeyHint(plugin.i18nFn()("quickCapture"), "quickCapture"),
+        hotkey: DEFAULT_COMMAND_HOTKEYS.quickCapture,
         callback: () => void plugin.captureCoordinator.quickCaptureFromClipboard(),
     });
-    plugin.addCommand({
+    add({
         langKey: "newItem",
-        hotkey: "⌥⇧N",
         callback: () => void plugin.captureCoordinator.newManual(),
     });
-    plugin.addCommand({
+    add({
         langKey: "captureBlock",
-        // 避开 ⌥⇧B（思源生态里被第三方插件占用为「复制文档为标准 Markdown」，真机会劫持）。
-        // 改用 ⌥⇧S（Save）：思源原生快捷键表与 8 仓现有默认键均无冲突。
         hotkey: "⌥⇧S",
         callback: () => void plugin.captureCoordinator.captureCurrentBlock(),
     });
-    plugin.addCommand({
+    add({
         langKey: "captureDoc",
         callback: () => void plugin.captureCoordinator.captureCurrentDoc(),
     });
-    plugin.addCommand({
+    add({
         langKey: "insertCmd",
         callback: () => plugin.openSearch(undefined, undefined, undefined, "insert"),
     });
-    plugin.addCommand({
+    add({
         langKey: "copyCmd",
         callback: () => plugin.openSearch(undefined, undefined, undefined, "copy"),
     });
-    plugin.addCommand({
+    add({
         langKey: "openSourceCmd",
         callback: () => plugin.openSearch(undefined, undefined, undefined, "openSource"),
     });
-    plugin.addCommand({
+    add({
         langKey: "openClipboardHistory",
-        hotkey: "⌥⇧H",
         callback: () => plugin.openSearch(undefined, undefined, undefined, undefined, "clipboard"),
     });
-    plugin.addCommand({
+    add({
         langKey: "discoverCurrentDocument",
         callback: () => plugin.openDiscoveryForCurrentDocument(),
     });
-    plugin.addCommand({
+    add({
         langKey: "discoverCurrentNotebook",
         callback: () => plugin.openDiscoveryForCurrentDocument("notebook"),
     });
-    plugin.addCommand({
+    add({
         langKey: "openLibraryDoc",
         callback: () => {
             plugin.openLibraryDocument();
         },
     });
+
+    // 提示文案只读取这里真实注册的 hotkey，未绑定的命令不会继续展示已移除的快捷键。
+    syncRegisteredCommandHotkeys(registered);
 }

@@ -547,7 +547,18 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         if (!this.config) { this.openSetup(); return false; }
         const targetId = this.config.containerDocIds.find((id) => isBlockId(id)) || this.library?.getIndex()?.entries[0]?.libraryDocId;
         if (targetId && isBlockId(targetId)) return this.host.openDoc(targetId);
-        this.notify("info", "当前为笔记本模式且尚无条目，请先新建一条常用内容以定位库文档");
+        const noticeId = lvNotify.capsule({
+            source: this.i18nFn()("pluginName"),
+            message: "当前为笔记本模式且尚无条目，请先新建一条常用内容以定位库文档",
+            duration: 8000,
+            action: {
+                label: this.i18nFn()("newItemAction"),
+                onClick: () => {
+                    try { lvNotify.dismiss(noticeId, "action"); } catch { /* ignore */ }
+                    void this.captureCoordinator?.newManual();
+                },
+            },
+        });
         return false;
     }
 

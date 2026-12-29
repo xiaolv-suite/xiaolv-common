@@ -32,6 +32,7 @@ jobs:
       test-command: pnpm test
       post-test-commands: |-
         pnpm run test:ecosystem:reliability
+        pnpm run check:changelog
         pnpm run check:package
         pnpm run test:ui
         pnpm run test:a11y

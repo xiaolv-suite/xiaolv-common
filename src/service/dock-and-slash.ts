@@ -14,6 +14,7 @@ import {prefetchSourceHealth} from "./kernel-health";
 import {isEntrySourceMissing, openOrEditCommonItem} from "./search-context";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 import type {InlineExpansionControls} from "./inline-expansion";
+import {getCommandHotkeyLabel} from "../model/command-hotkeys";
 
 export class DockAndSlashService {
     constructor(private readonly plugin: XiaolvCommonPluginContext) {}
@@ -389,10 +390,14 @@ export class DockAndSlashService {
     }
 
     async updateProtyleSlash(allowBuild: boolean = false): Promise<void> {
+        const slashMeta = (langKey: string): string => {
+            const label = getCommandHotkeyLabel(langKey);
+            return label ? `<span class=\"b3-list-item__meta\">${label}</span>` : "";
+        };
         const baseSlash = [
             {
                 filter: ["常用", "常用语", "xiaolv", "cy", "changyong", "xlc", "snippet", "snippets"],
-                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("openSearch") || "小驴常用：搜索与插入常用语"}</span><span class=\"b3-list-item__meta\">⌥⇧A</span></div>`,
+                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("openSearch") || "小驴常用：搜索与插入常用语"}</span>${slashMeta("open")}</div>`,
                 id: "xiaolv-common-slash-search",
                 callback: (protyle: any) => {
                     this.plugin.host?.recordActiveEditor(protyle);
@@ -401,7 +406,7 @@ export class DockAndSlashService {
             },
             {
                 filter: ["剪贴板历史", "剪贴板", "jtb", "clip", "clipboard", "lsjtb"],
-                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("openClipboardHistory") || "小驴常用：查看剪贴板历史"}</span><span class=\"b3-list-item__meta\">⌥⇧H</span></div>`,
+                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("openClipboardHistory") || "小驴常用：查看剪贴板历史"}</span>${slashMeta("openClipboardHistory")}</div>`,
                 id: "xiaolv-common-slash-clip-history",
                 callback: (protyle: any) => {
                     this.plugin.host?.recordActiveEditor(protyle);
@@ -410,7 +415,7 @@ export class DockAndSlashService {
             },
             {
                 filter: ["新建常用", "新建常用语", "xjcy", "new-snippet"],
-                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("newItem") || "小驴常用：新建常用语"}</span><span class=\"b3-list-item__meta\">⌥⇧N</span></div>`,
+                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("newItem") || "小驴常用：新建常用语"}</span>${slashMeta("newItem")}</div>`,
                 id: "xiaolv-common-slash-new",
                 callback: (protyle: any) => {
                     this.plugin.host?.recordActiveEditor(protyle);
@@ -419,7 +424,7 @@ export class DockAndSlashService {
             },
             {
                 filter: ["一步收藏剪贴板", "快速保存剪贴板", "保存剪贴板", "ksbz", "jtb", "quick-clip"],
-                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("quickCapture") || "小驴常用：一步收藏剪贴板"}</span><span class=\"b3-list-item__meta\">⌥⇧V</span></div>`,
+                html: `<div class=\"b3-list-item__first\"><span class=\"b3-list-item__text\">${this.plugin.i18nFn()("quickCapture") || "小驴常用：一步收藏剪贴板"}</span>${slashMeta("quickCapture")}</div>`,
                 id: "xiaolv-common-slash-clip",
                 callback: (protyle: any) => {
                     this.plugin.host?.recordActiveEditor(protyle);

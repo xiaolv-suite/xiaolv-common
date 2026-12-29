@@ -133,7 +133,7 @@ In daily computer work, writing, coding, and communication, we repeatedly type t
 
 ### 2. Interactive Parameter Forms & Selection Wrapping
 - **Interactive fill-in forms**: Supports `{{xlc:ask:client_name}}` (text input), `{{xlc:ask:plan|Basic,Pro,VIP}}` (single-select dropdown), `{{xlc:ask:needs|UI,Dev,QA|multi}}` (multi-select pills), `{{xlc:ask:date|date}}` (date picker), and multi-line text.
-- **Selection wrap mode**: Select text in the SiYuan editor and press `⌥⇧W` to wrap the selection in a prompt template or code fence.
+- **Selection wrap mode**: Select text in the SiYuan editor and use the item action menu to wrap the selection in a prompt template or code fence.
 - **Parameter memory and presets**: Locally remembers recent values (LRU 200) and supports "Save as preset" for one-click switching between business parameter sets.
 
 ### 3. 70+ Dynamic Macros & Evaluation Engine
@@ -170,7 +170,7 @@ First launch shows an onboarding card:
 - **Bind an existing document**: Uses any existing document as the storage target.
 
 ### 2. Capture Content Assets
-- **Shortcut**: Press `Alt+Shift+N` to open the creation form;
+- **Shortcut**: Click the top-bar `+` button or run the "New item" command to open the creation form;
 - **Selection capture**: Select text in the editor and click the Lv Common icon in the floating toolbar;
 - **Clipboard promotion**: In the search dialog's "📋 Clipboard" view, select a copied snippet and press `Alt+S`;
 - **Workspace penetration capture**: Search notes across the workspace in the palette and press `Alt+S` to capture any block.
@@ -228,15 +228,8 @@ Open SiYuan `Settings → Plugin Settings → Lv Common`. Core settings take eff
 | Action | Windows / Linux Default | macOS Default | Context |
 | :--- | :--- | :--- | :--- |
 | **Open main workbench / search** | `Alt + Shift + A` (or custom) | `⌥ + ⇧ + A` | Global in SiYuan |
-| **Global mini bar** | `Alt + Shift + M` | `⌥ + ⇧ + M` | System-wide (works when backgrounded) |
-| **Save selection as item** | `Alt + Shift + E` | `⌥ + ⇧ + E` | Editor text selection |
 | **Save current block as item** | `Alt + Shift + S` | `⌥ + ⇧ + S` | Editor block at cursor |
 | **Quick capture clipboard** | `Alt + Shift + V` | `⌥ + ⇧ + V` | Global in SiYuan |
-| **New item** | `Alt + Shift + N` | `⌥ + ⇧ + N` | Global in SiYuan |
-| **Wrap selection in template** | `Alt + Shift + W` | `⌥ + ⇧ + W` | Editor text selection |
-| **Paste next queued item** | `Alt + Shift + Q` | `⌥ + ⇧ + Q` | Global in SiYuan |
-| **Clipboard history** | `Alt + Shift + H` | `⌥ + ⇧ + H` | Global in SiYuan |
-| **Toggle sidebar Dock** | `Alt + Shift + D` | `⌥ + ⇧ + D` | Desktop |
 | **Focus search input** | `/` or `Ctrl + F` | `/` or `⌘ + F` | When the palette is open |
 | **Insert into editor** | `Enter` | `Return` | Item selected in palette |
 | **Copy to clipboard** | `Ctrl + Enter` | `⌘ + Return` | Item selected in palette |

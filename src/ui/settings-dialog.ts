@@ -3,7 +3,7 @@
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, attachSurfaceStack, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
 import {CONFIG_VERSION, LibraryConfig, summarizeUsage} from "../model/storage";
-import {LIMITS} from "../constants";
+import {LIMITS, COMMON_TAG_NAME} from "../constants";
 import {validateImport, ConflictPolicy, ImportIssue, ExportedItem} from "../model/transfer";
 import {buildZip} from "../model/zip";
 import {buildMarkdownExport, ExportIntegrityError} from "../service/export-markdown";
@@ -2755,7 +2755,7 @@ function buildSearchSection(ctx: SettingsUiContext, root: HTMLElement): void {
     searchSec.appendChild(levelRow);
 
     // 补充范式：全库 #常用语 标签只读投影
-    const tagProjRow = buildSwitchRow(t("tagProjectionToggle"), t("tagProjectionToggleSub"), ctx.state.search.tagProjectionEnabled !== false, (value) => {
+    const tagProjRow = buildSwitchRow(t("tagProjectionToggle", COMMON_TAG_NAME), t("tagProjectionToggleSub", COMMON_TAG_NAME, COMMON_TAG_NAME), ctx.state.search.tagProjectionEnabled !== false, (value) => {
         ctx.state.search.tagProjectionEnabled = value;
         ctx.persistSoon();
         void ctx.library.reindex().then(() => ctx.refreshSearch?.()).catch((err) => {
