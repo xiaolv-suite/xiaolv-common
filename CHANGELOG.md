@@ -12,6 +12,7 @@
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.56；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 与共享 kit 未改。
 
 - **本地构建（2026-12-29）**：`dist/index.js` 700604 B（gzip 216801 B）、`dist/index.css` 497073 B；`package.zip` 1523417 B / SHA-256 `0eddfe7731d9982631c3c2f3b3000f2289a46cc363cffb44c1317a0f13d90021`（本地快照留档；`package.zip.sha256` 已回填本地真值）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 31 项齐全）。
+- **发行**：v2026.12.56（GitHub Release id `501754830`，published `2026-12-29T02:17:03Z`）Linux CI `package.zip` **1523417 B** / SHA-256 `54412a0bad2e4f6768436d0f6ae34f1baa3be0ed1f887b49e6b0e73fe8b07d1c`；本地 Windows 快照 1523417 B / `0eddfe7731d9982631c3c2f3b3000f2289a46cc363cffb44c1317a0f13d90021`（字节数相同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `e59a66cbfa79eb66e53c1fd31e73b434ce1e93466ecf80c34bf93a2e0ad05898`、`release-provenance.json` 11093 B / asset digest `edac7845fb18412a7379245fd8c110bd81a14705b49411e14bea6ccdef8cf932`。
 
 ## [2026.12.52] — 2026-12-28
 
