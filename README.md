@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.52** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.56** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,20 +26,20 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.52 · 全库 tag:/cat: 过滤与 lv_common 只读内核 MCP）
+## 🚀 本次更新要点（v2026.12.56 · 桌面内容库面板嵌入/引用按钮可访问名称修复）
 
-> 承接上一版。本版为 2026.12.52 统一发版之常用仓：补全全库检索 `tag:/#标签/cat:` 后过滤，新增 `lv_common` 只读内核 MCP（元数据 only、越界/加密/关闭本 fail-closed），并合入 npm minor/patch、Actions 与 siyuan 开发依赖升级；不改用户 Markdown、预算 JSON 与测试门禁。
+> 承接上一版。本版为 2026.12.56 统一发版之常用仓：修复桌面内容库面板 `嵌入`/`引用` 图标按钮的 2 处 serious `label-content-name-mismatch`，`aria-label` 改为以可见文案（`⊞ 插入嵌入块` / `＋ 插入引用`）开头并保留原说明；复用既有 i18n key 与 title，不新增功能。不改用户 Markdown、预算 JSON、测试门禁与共享 kit。
 
-### 2026.12.52 本版要点
+### 2026.12.56 本版要点
 
-- **X-01 全库 tag:/cat: 过滤**：all-notes 检索 `tag:`/`#标签` 按块 `tag` 字段（含正文成对 `#标签#` 回退）层级匹配；`cat:` 按 hPath 目录/末级分类匹配；无标签数据安全返回空，不带 tag/cat 时默认结果不变。
-- **lv_common 只读内核 MCP**：新增只读 capability `stats` / `list_items` / `search_items` / `get_item`，仅返回元数据（标题/别名/简码/标签/分类/变量数量/来源 ID），不返回正文/摘要/变量值/URL/剪贴板/密钥；按库配置与笔记本访问守卫 fail-closed，随 `package.zip` 发布 `kernel.js`（不写入 `publish.resources`）。
-- **依赖维护**：合并 npm minor/patch、GitHub Actions 工作流及 siyuan 1.2.9→1.3.0 开发依赖升级。
-- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.52；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 与共享 kit 未改。
+- **AXE-CT-01 嵌入/引用按钮可访问名称（PR #42）**：`src/ui/dialog.ts` 中 `button[data-xlc-pane-act="embed"]` 与 `button[data-xlc-pane-act="ref"]` 的 `aria-label` 改为 `可见文案: 原说明`，可见文案取自既有 `insertEmbed` / `insertRef` i18n key，原 title 提示不变；不引入新裸中文。
+- **回归守门**：`tests/a11y-common-styles.test.cjs` 新增定向静态断言，防止回退为仅 title。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.56；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 与共享 kit 未改。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.52（2026-12-28）**：补全全库检索 `tag:/#标签/cat:` 后过滤；新增只读 `lv_common` 内核 MCP（元数据 only、越界/加密/关闭本 fail-closed）；合入 npm minor/patch、Actions 与 siyuan 1.2.9→1.3.0 开发依赖升级；预算 JSON 与门禁未调整。
 - **v2026.12.51（2026-12-28）**：移动端弹窗/采集体验修复与共享 lv-kit 加固同步：补齐移动/粗指针弹窗自动聚焦守卫、词库提示条底部安全区/单行省略，修复捕获弹窗移动端双倍底部安全区与折叠栏裁切，同步共享 lv-kit 加固投影（PR #10）；预算 JSON 未改。
 - **v2026.12.50（2026-12-27）**：X-04 分号行内简码（`;`/全角 `；`）与冒号/分号前缀双向隔离、i18n 兜底文案与裸中文清零（5→0）；同步版本号与测试字面量，预算 JSON 与共享 kit 未改。
 - **v2026.12.48（2026-12-27）**：UI 现代化试点（级联等价去重、单一操作主色、图标线性防护与重模糊收敛）与 T0 实拍小修（移动端剪贴板提示不再挤压、旧表面对比度收口），同步共享 lv-kit T0（document 实时 getDoc 瘦身与内核 MCP 封装）；不改用户 Markdown、预算 JSON 与共享 kit。
