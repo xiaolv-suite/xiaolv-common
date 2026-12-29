@@ -2,6 +2,20 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.57] — 2026-12-29
+
+### 2026.12.57 · Wave 1 三路懒分包、卸载零丢数与共享底座同步（常用）
+> 承接 v2026.12.56。本版为 2026.12.57 统一发版之常用仓：拆分 `discovery` / `lexicon` / `omni` 懒分包并收口预算/展开/axe 门禁；`uninstall` 仅释放运行时、保留 `config.json` / `state.json`；同步 lv-kit 2026.12.57 与 `check-redlines` 门禁并补齐 Issue/PR 模板。不改用户 Markdown、预算上限与共享 kit 行为。
+
+- **三路懒分包与预算收口（PR #45）**：webpack 新增 `discovery` / `lexicon` / `omni` 命名缓存组，产出 `discovery.js` / `lexicon.js` / `omni.js` 并登记 `plugin.json publish.resources`；入口按需动态加载，主入口 `dist/index.js` 由 700,604 B 降至 604,957 B（-95,647 B，预算上限未改）；移除根残留 `rel-024.zip` 与顶层过时 `hardMaxBytes`。
+- **安全与边界收口（PR #45）**：HostBridge `dispose` 释放最后选区 Range 并取消待执行 rAF；片段展开增加 `maxDepth` 硬上限、输出上限截断与无碰撞位置替换；Espanso YAML 导入尺寸上限拒绝超大输入；`pnpm test:a11y` 接入 axe-core harness 并只允许 0 critical/serious；新增 `tests/w1-1257-common-wave1-hardening.test.cjs`。
+- **卸载零丢数与模板（PR #46）**：`src/index.ts` 的 `uninstall()` 仅执行 `onunload()`，不再调用 `removeData` 删除 `config.json` / `state.json`；补齐 `.github/ISSUE_TEMPLATE/`（bug/feature/config）与 `PULL_REQUEST_TEMPLATE.md`；新增 `tests/w1-1257-common-uninstall-preserves-data.test.cjs`。
+- **lv-kit 同步与红线门禁（PR #47）**：同步 `.lv-kit.lock.json`、`lv-encrypted-notebook`（共享 `sqlAll` / `sqlChunked` 显式 LIMIT ≤64 分页与加密本块归属 fail-closed）、`lv-ui` 清理与 `lv-kit-vault.js`，接入 `scripts/check-redlines.mjs` 并统一 linux-zip-preflight Node 24。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.57；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 上限与共享 kit 行为未改。
+- **本地构建（2026-12-29）**：`dist/index.js` 604957 B（gzip 187762 B）、`dist/index.css` 497068 B、`dist/kernel.js` 31593 B；`package.zip` 1528522 B / SHA-256 `3c7d4c1ca3341d413e76b0383013d703fc87e80b78d517ec1067991345e01f1a`（本地 Windows 快照留档）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 34 项齐全）。
+- **本地验证（2026-12-29）**：`pnpm check` PASS；完整 `pnpm test` PASS（1939/1939）；`pnpm build` PASS；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 34 项齐全）；`check:package` PASS（45 条目根相对、版本 2026.12.57、CSS 零 `:has()`）；`check:changelog` PASS；`node scripts/check-redlines.mjs` 0 违规；`bazaar-release-preflight --tag v2026.12.57` `BAZAAR_PREFLIGHT_OK`（listed=2026.12.56，zip=1528522B）；devkit `bazaar-check` `BAZAAR_GATE_OK`（issues 0，entries 45）。
+- **发布口径**：最终发行资产以 `v2026.12.57` tag CI Release 为准；发布后回写 `docs/CURRENT-STATUS.md` 与 sidecar。
+
 ## [2026.12.56] — 2026-12-29
 
 ### 2026.12.56 · 桌面内容库面板嵌入/引用按钮可访问名称修复 AXE-CT-01（常用）

@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.56** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.57** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,19 +26,22 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.56 · 桌面内容库面板嵌入/引用按钮可访问名称修复）
+## 🚀 本次更新要点（v2026.12.57 · Wave 1 分包瘦身、安全与数据收口）
 
-> 承接上一版。本版为 2026.12.56 统一发版之常用仓：修复桌面内容库面板 `嵌入`/`引用` 图标按钮的 2 处 serious `label-content-name-mismatch`，`aria-label` 改为以可见文案（`⊞ 插入嵌入块` / `＋ 插入引用`）开头并保留原说明；复用既有 i18n key 与 title，不新增功能。不改用户 Markdown、预算 JSON、测试门禁与共享 kit。
+> 承接上一版 v2026.12.56。本版为 2026.12.57 统一发版之常用仓：拆分 `discovery` / `lexicon` / `omni` 懒分包并收口预算/展开/axe 门禁；`uninstall` 保留用户配置与状态（config.json / state.json）；同步 lv-kit 2026.12.57 与 `check-redlines` 门禁，补齐 Issue/PR 模板。不改用户 Markdown、预算上限与共享 kit 行为。
 
-### 2026.12.56 本版要点
+### 2026.12.57 本版要点
 
-- **AXE-CT-01 嵌入/引用按钮可访问名称（PR #42）**：`src/ui/dialog.ts` 中 `button[data-xlc-pane-act="embed"]` 与 `button[data-xlc-pane-act="ref"]` 的 `aria-label` 改为 `可见文案: 原说明`，可见文案取自既有 `insertEmbed` / `insertRef` i18n key，原 title 提示不变；不引入新裸中文。
-- **回归守门**：`tests/a11y-common-styles.test.cjs` 新增定向静态断言，防止回退为仅 title。
-- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.56；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 与共享 kit 未改。
+- **三个命名懒分包（PR #45）**：webpack 新增 `discovery` / `lexicon` / `omni` 命名缓存组，新增 `discovery.js`、`lexicon.js`、`omni.js` 并登记到 `plugin.json publish.resources`；入口按需动态加载，主入口 `dist/index.js` 显著瘦身（具体构建数字见发版记录），预算 JSON 上限未改。
+- **安全/边界收口（PR #45）**：HostBridge `dispose` 释放最后选区 Range 并取消待执行 rAF；片段展开增加 `maxDepth` 硬上限与输出上限截断、位置替换无碰撞；Espanso YAML 导入增加尺寸上限拒绝超大输入；移除仓库根残留 `rel-024.zip` 与顶层过时 `hardMaxBytes`；`pnpm test:a11y` 接入 axe-core harness 并仅允许 0 critical/serious。
+- **卸载零丢数（PR #46）**：`src/index.ts` 的 `uninstall()` 仅调用 `onunload()` 释放运行时资源，不再 `removeData` 删除 `config.json` / `state.json`；同步补齐 `.github/ISSUE_TEMPLATE/` 与 `PULL_REQUEST_TEMPLATE.md`。
+- **lv-kit 同步与红线门禁（PR #47）**：同步 `.lv-kit.lock.json`、`lv-encrypted-notebook`（共享 `sqlAll` / `sqlChunked` 显式 LIMIT ≤64 分页，加密本存在时块归属失败 fail-closed）、`lv-ui` 清理与 `lv-kit-vault.js`，接入 `scripts/check-redlines.mjs` 与 Node 24 CI 对齐。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.57；README 仅最新版本直显、历史摘要并入唯一折叠区；预算 JSON 上限与共享 kit 行为未改。
 
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.56（2026-12-29）**：桌面内容库面板嵌入/引用按钮可访问名称修复 AXE-CT-01（`aria-label` 以可见文案开头并保留原说明，2 处 serious `label-content-name-mismatch` 清零）；复用既有 i18n key 与 title，预算 JSON 与共享 kit 未改。
 - **v2026.12.52（2026-12-28）**：补全全库检索 `tag:/#标签/cat:` 后过滤；新增只读 `lv_common` 内核 MCP（元数据 only、越界/加密/关闭本 fail-closed）；合入 npm minor/patch、Actions 与 siyuan 1.2.9→1.3.0 开发依赖升级；预算 JSON 与门禁未调整。
 - **v2026.12.51（2026-12-28）**：移动端弹窗/采集体验修复与共享 lv-kit 加固同步：补齐移动/粗指针弹窗自动聚焦守卫、词库提示条底部安全区/单行省略，修复捕获弹窗移动端双倍底部安全区与折叠栏裁切，同步共享 lv-kit 加固投影（PR #10）；预算 JSON 未改。
 - **v2026.12.50（2026-12-27）**：X-04 分号行内简码（`;`/全角 `；`）与冒号/分号前缀双向隔离、i18n 兜底文案与裸中文清零（5→0）；同步版本号与测试字面量，预算 JSON 与共享 kit 未改。

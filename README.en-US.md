@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.56** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.57** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,19 +25,22 @@
 
 ---
 
-## 🚀 What's New in v2026.12.56 (Accessible Name Fix for Embed/Ref Buttons in the Desktop Content Library Pane)
+## 🚀 What's New in v2026.12.57 (Wave 1 Lazy Chunks, Security & Data Close-out)
 
-> Follows the previous release. The v2026.12.56 unified release for Lv Common fixes two serious `label-content-name-mismatch` findings on the desktop content library pane Embed/Ref icon buttons: `aria-label` now starts with the visible label (`⊞ 插入嵌入块` / `＋ 插入引用`) and keeps the original description, reusing existing i18n keys and titles with no new features. User Markdown, budget JSON, test gates and shared kit remain unchanged.
+> Follows the previous release v2026.12.56. This 2026.12.57 unified release for Lv Common splits `discovery` / `lexicon` / `omni` lazy chunks and closes out budget/expansion/axe gates; `uninstall` now preserves user config and state (config.json / state.json); syncs lv-kit 2026.12.57 and the `check-redlines` gate, and adds Issue/PR templates. User Markdown, budget ceilings and shared-kit behavior remain unchanged.
 
-### Highlights in v2026.12.56
+### Highlights in v2026.12.57
 
-- **AXE-CT-01 accessible names for Embed/Ref buttons (PR #42)**: in `src/ui/dialog.ts`, `button[data-xlc-pane-act="embed"]` and `button[data-xlc-pane-act="ref"]` now set `aria-label` to `visible text: original description`; visible text comes from the existing `insertEmbed` / `insertRef` i18n keys and the title tooltip is unchanged; no new bare-Chinese literals.
-- **Regression guard**: `tests/a11y-common-styles.test.cjs` adds a targeted static assertion to prevent falling back to title-only labels.
-- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.56; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON and shared kit untouched.
+- **Three named lazy chunks (PR #45)**: webpack adds `discovery` / `lexicon` / `omni` named cache groups, emits `discovery.js`, `lexicon.js`, `omni.js` and registers them in `plugin.json publish.resources`; the entry loads them on demand so the main `dist/index.js` shrinks substantially (see build records), while budget JSON ceilings stay untouched.
+- **Security/boundary close-out (PR #45)**: HostBridge `dispose` releases the last selection Range and cancels pending rAF; snippet expansion adds a hard `maxDepth` cap, output cap truncation and collision-free positional replacement; Espanso YAML import rejects oversized input; removes leftover root `rel-024.zip` and stale top-level `hardMaxBytes`; wires `pnpm test:a11y` into the axe-core harness with only 0 critical/serious allowed.
+- **Zero-data-loss uninstall (PR #46)**: `uninstall()` in `src/index.ts` only calls `onunload()` to release runtime resources and no longer calls `removeData` to delete `config.json` / `state.json`; adds `.github/ISSUE_TEMPLATE/` and `PULL_REQUEST_TEMPLATE.md`.
+- **lv-kit sync & red-line gate (PR #47)**: syncs `.lv-kit.lock.json`, `lv-encrypted-notebook` (shared `sqlAll` / `sqlChunked` explicit LIMIT ≤64 paging, fail-closed block lookup with encrypted notebooks), `lv-ui` cleanup and `lv-kit-vault.js`, and adds `scripts/check-redlines.mjs` with Node 24 CI alignment.
+- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.57; README shows only the latest release directly while older summaries fold into the single history collapsible; budget JSON ceilings and shared-kit behavior untouched.
 
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.56 (2026-12-29)**: AXE-CT-01 accessible-name fix for Embed/Ref buttons in the desktop content library pane (2 serious `label-content-name-mismatch` findings cleared; `aria-label` starts with the visible label while keeping the original description); reuses existing i18n keys and titles; budget JSON and shared kit unchanged.
 - **v2026.12.52 (2026-12-28)**: completes all-notes `tag:/#tag/cat:` post-filtering; adds the read-only `lv_common` kernel MCP (metadata only; fail-closed for out-of-scope, encrypted and closed notebooks); merges npm minor/patch, GitHub Actions and siyuan 1.2.9→1.3.0 dev-dependency upgrades; budget JSON and gates unchanged.
 - **v2026.12.51 (2026-12-28)**: mobile dialog/capture polish and shared lv-kit hardening sync: adds mobile/coarse-pointer dialog autofocus guards and a safe-area single-line lexicon toast, fixes the double bottom safe area and fold-bar clipping in the capture dialog on mobile, and syncs the shared lv-kit hardening projection (PR #10); budget JSON untouched.
 - **v2026.12.50 (2026-12-27)**: X-04 semicolon inline shortcodes (`;` / full-width `；`) and bidirectional colon/semicolon prefix isolation, i18n fallback copy and bare-Chinese zero (5→0); version metadata and test literals synced, budget JSON and shared kit unchanged.
