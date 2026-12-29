@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.60** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.61** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,21 +25,17 @@
 
 ---
 
-## 🚀 What's New in v2026.12.60 (Wave 2 Hotkey Trim, Shared Core & Unified IME Guard)
+## 🚀 What's New in v2026.12.61 (Wave 3: Dialog Domain Split, Stage B Shared Base & Deterministic Packaging)
 
-> Follows the previous release. This 2026.12.60 unified release for Lv Common trims default global hotkeys to 3 high-frequency bindings (open / save current block / quick capture) with UI hints derived from registered commands; adds a direct "New item" action when opening a library doc with an empty notebook-mode library; treats an empty/whitespace config sidecar as first-run no-config; syncs the lv-kit 2026.12.60 shared foundation (36 items, 6 core primitives) and `check-redlines` gate; unifies search/input Enter and Space guards on shared `isImeComposing`; clears residual Chinese literals from the English dictionary and adds `CONTRIBUTING.md`. User Markdown, budget JSON and local storage formats remain unchanged.
+> Follows the previous release. This 2026.12.61 unified release for Lv Common splits the `src/ui/dialog.ts` monolith into dialog-domains modules (action-menu / category-tree / chrome-integrations / clipboard-tools / mini-mode / preview-pane / search-list / shared / runtime) while preserving lazy chunk boundaries; closes out lazy clipboard cleaning and tri-state library health; switches to deterministic jszip packaging (`SOURCE_DATE_EPOCH` / CalVer fixed mtime); and syncs Wave 3 Stage B lv-kit 42 lock entries, `check-redlines.mjs` and `important-baseline.json`. User Markdown, budget JSON and local storage formats remain unchanged.
 
-### Highlights in v2026.12.60
-
-- **Hotkey trim & empty-library action (PR #50)**: keeps only 3 high-frequency default hotkeys — open workbench (`Alt/Option+Shift+A`), quick capture clipboard (`V`) and save current block (`S`); UI keycap hints now read the actual registered bindings instead of hardcoding removed hotkeys; an empty notebook-mode library document shows a direct "New item" action button; README shortcut tables follow the trim.
-- **Config sidecar & i18n close-out (PR #50)**: `StorageManager` treats an empty or whitespace-only `config.json` as first-run no-config, avoiding a bogus `sidecarReadOnly` warning on fresh installs; 4 residual Chinese literals in `en.json` move to `%s` tag-name placeholders with a new `COMMON_TAG_NAME` constant; CI runs `check:changelog` and adds `CONTRIBUTING.md`.
-- **Shared core & red-line gate (PR #51)**: Stage B `sync-kit` 36 items add `src/libs/core/lv-sync-safe-persist.ts`, `lv-concurrency.ts`, `lv-storage-layers.ts`, `lv-ime.ts`, `lv-lunar.ts` and `lv-kernel-readonly.ts`; syncs shared lv-kit assets; pins 4 GitHub Actions to SHAs and aligns Node 24 preflight; wires `scripts/check-redlines.mjs`; release metadata sets `disabledInPublish: true` and adds the `MCP` keyword.
-- **Shared IME primitive wiring (PR #52 / T-W2-16)**: search modal, quick popover, capture dialog, new/settings/variable forms and CSV/TSV wizard Enter/Space guards now all use `isImeComposing(e)`, replacing inline `isComposing || keyCode===229` checks.
-- **Docs & verification**: `package.json` / `plugin.json` / `src/constants.ts` and related test literals move to 2026.12.60; README shows only the latest release directly while older summaries fold into the single history collapsible; local verification is recorded in `docs/CURRENT-STATUS.md`.
-
+- **Dialog domain split (T-W3-09)**: `src/ui/dialog.ts` is split by responsibility into 9 modules under `src/ui/dialog-domains/` (action menu, category tree, chrome integrations, clipboard tools, mini mode, preview pane, search list, shared and runtime), preserving existing UI/shortcut/search behavior under existing regressions; clipboard cleaning loads on demand and library health reports a tri-state status.
+- **Deterministic packaging & Stage B (T-W3-03 / Stage B)**: adds `scripts/release-zip-mtime.cjs` and repack logic so `package.zip` entry mtime follows `SOURCE_DATE_EPOCH` or a fixed CalVer anchor with byte-identical consecutive builds; syncs 42 lv-kit lock entries and core primitives, plus verbatim `scripts/check-redlines.mjs` and `scripts/important-baseline.json`.
+- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, `bazaar-release-preflight --tag v2026.12.61` and devkit `bazaar-check --version 2026.12.61` results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.61` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.60**: Wave 2 trims default global hotkeys to 3 high-frequency bindings with dynamic keycap hints, direct empty-library creation, empty/whitespace config sidecar as first-run, unified shared IME guards, and Stage B 36-item shared base with `check-redlines`.
 - **v2026.12.57 (2026-12-29)**: Wave 1 three named lazy chunks (`discovery` / `lexicon` / `omni`), security/budget/axe close-out, zero-data-loss uninstall (keeps `config.json` / `state.json`) and shared lv-kit / `check-redlines` sync; user Markdown, budget ceilings and shared-kit behavior unchanged.
 - **v2026.12.56 (2026-12-29)**: AXE-CT-01 accessible-name fix for Embed/Ref buttons in the desktop content library pane (2 serious `label-content-name-mismatch` findings cleared; `aria-label` starts with the visible label while keeping the original description); reuses existing i18n keys and titles; budget JSON and shared kit unchanged.
 - **v2026.12.52 (2026-12-28)**: completes all-notes `tag:/#tag/cat:` post-filtering; adds the read-only `lv_common` kernel MCP (metadata only; fail-closed for out-of-scope, encrypted and closed notebooks); merges npm minor/patch, GitHub Actions and siyuan 1.2.9→1.3.0 dev-dependency upgrades; budget JSON and gates unchanged.

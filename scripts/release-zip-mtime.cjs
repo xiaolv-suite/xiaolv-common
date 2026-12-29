@@ -10,7 +10,12 @@ function resolveReleaseZipMtime(version) {
     }
     const calver = /^(\d{4})\.(\d{1,2})\.(\d{1,2})(?:$|[.-])/.exec(String(version || ""));
     if (calver) {
-        return new Date(Date.UTC(Number(calver[1]), Number(calver[2]) - 1, Number(calver[3]), 12, 0, 0));
+        // CalVer 第三段是发版序号而非日期：锚定发版月 30 日 12:00 UTC
+        //（2026.12.61 -> 2026-12-30，避免溢出到 2027-01-30）。
+        const year = Number(calver[1]);
+        const month = Number(calver[2]);
+        const lastDay = new Date(Date.UTC(year, month, 0)).getUTCDate();
+        return new Date(Date.UTC(year, month - 1, Math.min(30, lastDay), 12, 0, 0));
     }
     try {
         const committedAtSeconds = Number.parseInt(
