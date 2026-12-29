@@ -693,11 +693,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
 
     async uninstall(): Promise<void> {
         await this.onunload();
-        if (typeof (this as any).removeData === "function") {
-            await Promise.allSettled([
-                (this as any).removeData(STORAGE_KEYS.config),
-                (this as any).removeData(STORAGE_KEYS.state),
-            ]);
-        }
+        // 卸载零丢数铁律：只释放运行时资源，保留用户业务配置（config.json）与状态（state.json），
+        // 不再调用 removeData 静默删除用户数据；本机临时缓存由宿主/浏览器自行回收。
     }
 }

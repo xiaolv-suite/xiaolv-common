@@ -837,7 +837,8 @@ test("P1-R9-COMMON-3a & 3b & 3c & 3e: i18n dynamicLoadFailed + 设置弹窗 Esc 
 
     const indexSrc = fs.readFileSync(path.join(ROOT, "src", "index.ts"), "utf8");
     assert.ok(indexSrc.includes("closeAllDialogs"), "onunload 必须关闭遗留 Settings / Edit 弹窗");
-    assert.match(indexSrc, /async uninstall\(\): Promise<void>\s*\{[\s\S]*await this\.onunload\(\);[\s\S]*removeData/);
+    assert.match(indexSrc, /async uninstall\(\): Promise<void>\s*\{\s*await this\.onunload\(\);/, "uninstall 必须先执行 onunload 资源清理");
+    assert.doesNotMatch(indexSrc, /async uninstall\(\): Promise<void>[\s\S]*?removeData\(STORAGE_KEYS\.(config|state)\)/, "uninstall 严禁静默删除 config.json / state.json（卸载零丢数）");
 });
 
 test("P1-R9-COMMON-3d: DataBackupService.restoreData 真正 await 落盘并重建检索索引后返回", async () => {
