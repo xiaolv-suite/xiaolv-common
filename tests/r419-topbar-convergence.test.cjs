@@ -90,9 +90,9 @@ test("Protocol v1.7.5: 桌面端与全端顶栏统一收敛 (TopBar Convergence 
             });
 
             syncTopBarConvergence();
-            // 单插件时，罗盘按钮自动激活显示，默认收敛插件独立按钮，顶栏保持清爽
-            assert.equal(compassBtn.style.display, "inline-flex");
-            assert.equal(mockTopBarEl1.style.display, "none");
+            // W2 Stage A1 N=1 轻壳：保留原生顶栏按钮、不抢收；有原生按钮时不额外显示独立罗盘按钮
+            assert.equal(compassBtn.style.display, "none");
+            assert.equal(mockTopBarEl1.style.display, "");
 
             // 阶段 2：注册第 2 个插件（打卡）
             const unregister2 = lvLaunchpad.register({

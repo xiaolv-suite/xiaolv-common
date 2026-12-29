@@ -14,7 +14,7 @@
     "harmony",
     "docker"
   ],
-  "disabledInPublish": false,
+  "disabledInPublish": true,
   "publish": {
     "resources": [
       "capture-dialog.js",
@@ -111,6 +111,7 @@
     "文本扩展",
     "text expander",
     "AI",
+    "MCP",
     "提示词",
     "prompt",
     "剪贴板",
