@@ -1,5 +1,11 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.64 发版准备记录（未发布）
+
+- 源码版本：`2026.12.64`（发版准备中，未发布）。
+- 变更范围：topic#203 移动端 44px 审计次级胶囊精调（30px 视觉 + 透明 44px 热区）；基于根仓 `30d1624d` 同步 lv-kit 托管文件与 42 项 lock；不改用户 Markdown、预算 JSON 与本地存储格式。
+- 本地验证（2026-12-30）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 ## v2026.12.62 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.62`（已发布；live 待同步）。

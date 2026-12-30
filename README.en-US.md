@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.62** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.64** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,17 +25,17 @@
 
 ---
 
-## 🚀 What's New in v2026.12.62 (Wave 4: lv-doctor Diagnostics, Micro-Kernel Canary & Stage B Base)
+## 🚀 What's New in v2026.12.64 (Mobile 44px Audit Tuning & Stage B Base Sync)
 
-> Follows the previous release. This 2026.12.62 unified release for Lv Common connects T-W4-08 Ecosystems Read-only Doctor in Settings → Health Check (copy sanitized diagnostics summary + pre-filled Bug report template, 0 keys / 0 body text); adopts the T-W4-01 micro-kernel canary (`lv-kit-runtime.js` + `lv-kit-shim`, silent fallback when absent, read-only legacy global bridge); syncs the Wave 4 Stage B lv-kit base (42 lock entries including the compass main-area display-mode setting), standardizes the CalVer `lastDay` monotonic deterministic mtime formula and aligns the A0 projection. User Markdown, budget JSON and local storage formats remain unchanged.
+> Follows the previous release. This 2026.12.64 unified release for Lv Common completes the mobile 44px audit tuning for secondary capsules (30px visual + transparent 44px hit area) and syncs the root 30d1624d Stage B lv-kit base (including 44px polish). User Markdown, budget JSON and local storage formats remain unchanged.
 
-- **T-W4-08 Read-only Doctor**: Settings → Health Check gains the Doctor block with Copy sanitized diagnostics / Open Bug report template buttons; adds `src/model/doctor-diagnostics.ts` (whitelisted snapshot, redacted export, fail-closed self-check) and `.github/ISSUE_TEMPLATE/bug_report.md`; reads `window.__LV_SAFE_MODE__` read-only; adds leak/UI contract tests.
-- **T-W4-01 micro-kernel canary**: ships `public/lv-kit-runtime.js` verbatim and registers it in `publish.resources`; lazily injects runtime, calls `retire(epoch)` on unload, silently falls back to the local light shell when absent/broken, and keeps the legacy `__LV_*` globals as a read-only pass-through bridge; adds canary coexistence and lifecycle tests.
-- **Wave 4 Stage B & toolchain convergence**: `sync-kit --emit-lock` from root `440b5494` for 42 entries (`lv-kit-compass.js` 300,102 B / `lv-kit-compass-settings.js` 121,535 B / `lv-kit-capture.js` 57,473 B); `scripts/release-zip-mtime.cjs` and `webpack.config.js` use the standard CalVer `lastDay` monotonic formula (12:00Z anchor + 2-second step); A0 projection and lock aligned.
-- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.62` tag CI Release.
+- **Mobile 44px audit tuning (topic#203 / Sun Kun msg#23143)**: compacts lexicon segment/filter chips, settings nav pills, variable quick/multi option pills, inline action pills, GM type chips and floating-window category chips to 30px visual height with transparent 44px touch targets (measured ≥44px; spacing prevents overlap); primary buttons/inputs/close/switch rows remain 44px and desktop behavior is unchanged.
+- **Wave 4 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@30d1624d` (lv-kit 44px PR #40), syncing `public/lv-kit-compass*.js`, `src/libs/ui/lv-ui.css/ts` and 42 lock/preflight entries.
+- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.64` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.62**: Wave 4 lv-doctor diagnostics, micro-kernel canary and Stage B base.
 - **v2026.12.61**: Wave 3 dialog domain split, Stage B shared base and deterministic packaging.
 - **v2026.12.60**: Wave 2 trims default global hotkeys to 3 high-frequency bindings with dynamic keycap hints, direct empty-library creation, empty/whitespace config sidecar as first-run, unified shared IME guards, and Stage B 36-item shared base with `check-redlines`.
 - **v2026.12.57 (2026-12-29)**: Wave 1 three named lazy chunks (`discovery` / `lexicon` / `omni`), security/budget/axe close-out, zero-data-loss uninstall (keeps `config.json` / `state.json`) and shared lv-kit / `check-redlines` sync; user Markdown, budget ceilings and shared-kit behavior unchanged.
