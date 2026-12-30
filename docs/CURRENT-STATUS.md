@@ -1,5 +1,11 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.66 发版准备记录（未发布）
+
+- 源码版本：`2026.12.66`（发版准备中，未发布）。
+- 变更范围：基于根仓 `origin/master@88387c20` 同步 lv-kit 托管文件与 lock（T-W4-08 罗盘设置 Doctor 8 仓 SLA 反馈闭环与移动端适配）；不改用户 Markdown、预算 JSON 与本地存储格式。
+- 本地验证（2026-12-30）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 ## v2026.12.65 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.65`（已发布；live 待同步）。
