@@ -1221,8 +1221,18 @@
     grid-template-columns: 1fr;
   }
 
+  // 孙堃 msg#23143 44px 审计（topic#203）：分段按钮视觉 30px + 透明 44px 热区。
   .xlc-lexicon-entry-seg-btn {
-    min-height: 44px;
+    position: relative;
+    min-height: 30px;
+    height: 30px;
+  }
+
+  .xlc-lexicon-entry-seg-btn::after {
+    content: "";
+    position: absolute;
+    top: 50%; height: 44px; left: 0; right: 0; transform: translateY(-50%);
+    border-radius: inherit;
   }
 
   .xlc-lexicon-entry-field .b3-text-field,
@@ -1983,8 +1993,10 @@
 
     .xlc-lexicon-search { height: 46px; }
     .xlc-lexicon-search-input { height: 44px; font-size: 16px; }
-    .xlc-lexicon-chip { height: 44px; padding: 0 12px; gap: 6px; }
-    .xlc-lexicon-chips { gap: 6px; }
+    // 孙堃 msg#23143 44px 审计（topic#203）：词库筛选 chip 视觉 30px + 透明 44px 热区。
+    .xlc-lexicon-chip { position: relative; height: 30px; min-height: 30px; padding: 0 10px; gap: 6px; }
+    .xlc-lexicon-chip::after { content: ""; position: absolute; top: 50%; height: 44px; left: 0; right: 0; transform: translateY(-50%); border-radius: inherit; }
+    .xlc-lexicon-chips { gap: 14px 6px; }
     .xlc-lexicon-input,
     .xlc-lexicon-select,
     .xlc-lexicon-textarea { font-size: 16px; min-height: 44px; }

@@ -362,7 +362,8 @@ export function buildDesktopFloatHtml(initialData: {
     .search-wrap { padding: 8px 10px 4px; }
     .search-input { height: 44px; min-height: 44px; font-size: 16px; }
     .tab { height: 44px; min-height: 44px; font-size: 13px; }
-    .cat-chip { height: 44px; min-height: 44px; padding: 0 12px; font-size: 13px; }
+    .cat-chip { position: relative; height: 30px; min-height: 30px; padding: 0 12px; font-size: 13px; }
+    .cat-chip::after { content: ""; position: absolute; top: 50%; height: 44px; left: 0; right: 0; transform: translateY(-50%); border-radius: inherit; }
     .arrow-btn { width: 44px; height: 44px; min-width: 44px; min-height: 44px; font-size: 15px; }
     .row { min-height: 48px; padding: 8px 10px; }
     .copy-btn { height: 44px; min-height: 44px; min-width: 44px; padding: 0 12px; font-size: 13px; }
