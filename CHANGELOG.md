@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.64] — 2026-12-30
+
+### 2026.12.64 · topic#203 移动端 44px 精调与 Stage B 同步（常用）
+> 承接 v2026.12.62。本版为 2026.12.64 统一发版之常用仓：完成移动端 44px 审计次级胶囊精调（30px 视觉 + 透明 44px 热区）；同步根仓 30d1624d Stage B lv-kit（含 44px 精调）。不改用户 Markdown、预算 JSON 与本地存储格式。
+
+- **移动端 44px 审计调优（topic#203 / 孙堃 msg#23143）**：词库分词按钮与筛选 chip、设置导航胶囊、变量快捷/多选选项胶囊、行内文字动作胶囊、抓取类型 chip 与悬浮窗分类 chip 收紧为 30px 视觉 + 透明 44px 触控热区（带边框胶囊实测热区 ≥44px）；词库/行距留足避免热区重叠；主按钮/输入/关闭/开关行保持 44px，桌面与既有行为不变。
+- **Wave 4 Stage B 同步底座**：基于根仓 `origin/master@30d1624d`（lv-kit 44px PR #40）执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass*.js`、`src/libs/ui/lv-ui.css/ts` 与 42 项 lock/preflight 一致。
+- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.64` tag CI Release 为准。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.64；README 仅最新 `v2026.12.64` 直显、`v2026.12.62` 及历史摘要并入唯一折叠区；本地构建与全量门禁结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.64` tag CI Release 为准。
+
 ## [2026.12.62] — 2026-12-30
 
 ### 2026.12.62 · Wave 4 lv-doctor 诊断闭环、微核金丝雀与 Stage B 新底座（常用）
