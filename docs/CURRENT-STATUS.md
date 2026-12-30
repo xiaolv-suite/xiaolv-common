@@ -1,5 +1,11 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.68 发版准备记录（未发布）
+
+- 源码版本：`2026.12.68`（发版准备中，未发布）。
+- 变更范围：W5-B3 P0 分包导出去全局泄漏（8 个 lv-kit 分包外层 IIFE，root #54）；Doctor 结果卡片浅色对比度修复（root #53）；`lv-notice-kit` 顶栏哨兵改名；基于根仓 `526bf5dc` 同步 Stage B lv-kit 与 lock；不改用户 Markdown、预算 JSON 与本地存储格式。
+- 本地验证（2026-12-31）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 ## v2026.12.67 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.67`（已发布；live 待同步）。
