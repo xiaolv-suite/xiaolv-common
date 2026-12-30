@@ -62,7 +62,7 @@ if (unexpectedI18n.length > 0) {
     failures.push(`i18n 目录只允许 zh-CN.json 与 en.json（禁止别名副本）：${unexpectedI18n.join(", ")}`);
 }
 if (!process.argv[2]) {
-    for (const kitChunk of ["lv-kit-compass.js", "lv-kit-compass-dock.js", "lv-kit-compass-settings.js"]) {
+    for (const kitChunk of ["lv-kit-compass.js", "lv-kit-compass-dock.js", "lv-kit-compass-settings.js", "lv-kit-runtime.js"]) {
         if (!entries.includes(kitChunk)) failures.push(`缺少必需分包：${kitChunk}`);
     }
 }

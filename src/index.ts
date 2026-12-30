@@ -26,6 +26,7 @@ import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode}
 import {closeAllDesktopFloatWindows} from "./ui/desktop-float-registry";
 import {ICONS} from "./ui/icons";
 import {clearCommonBridgeCallerProof, initCommonBridgeCallerProof} from "./service/bridge-caller-proof";
+import {disposeWave4CanaryShim, initWave4CanaryShim} from "./libs/wave4-canary-shim";
 
 declare let __webpack_public_path__: string;
 declare const __webpack_require__: unknown;
@@ -161,6 +162,13 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.disposer.add(installLvNoticeRuntime("xiaolv-common"));
         this.disposer.add(() => disposeCommonSharedAiRouterRuntime());
         setPluginChunkPath(this.name);
+        // 启动接入不阻塞 onload：有 runtime 共享、缺失/异常静默降级。
+        void initWave4CanaryShim({
+            pluginId: this.name || "xiaolv-common",
+            pluginVersion: PLUGIN_VERSION,
+            kitVersion: PLUGIN_VERSION,
+        }).catch(() => undefined);
+        this.disposer.add(() => disposeWave4CanaryShim());
         this.addIcons(ICONS);
 
         this.config = null;
@@ -668,6 +676,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     }
 
     async onunload(): Promise<void> {
+        try { disposeWave4CanaryShim(); } catch { /* ignore */ }
         clearCommonBridgeCallerProof(this);
         this.idleWarmup.clear();
         this.scrimClickCleaner?.(); this.scrimClickCleaner = undefined;
