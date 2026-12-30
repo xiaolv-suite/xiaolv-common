@@ -854,7 +854,8 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   }
   .xlc-row-action-wrap { opacity: 1; pointer-events: auto; flex-wrap: wrap; }
   .xlc-row-action { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-  .xlc-row-action--pill { width: auto !important; min-width: auto !important; height: 44px !important; min-height: 44px !important; padding: 0 12px !important; font-size: 13px !important; }
+  .xlc-row-action--pill { position: relative; width: auto !important; min-width: auto !important; height: 30px !important; min-height: 30px !important; padding: 0 12px !important; font-size: 13px !important; }
+  .xlc-row-action--pill::after { content: ""; position: absolute; top: 50%; height: 44px; left: 0; right: 0; transform: translateY(-50%); border-radius: inherit; }
   .xlc-search .xlc-search-input { font-size: var(--xlc-font-xl); }
   .xlc-mobile-foot .b3-button { min-height: 52px; }
 }
@@ -877,7 +878,8 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
     .xlc-search-clear { width: 44px; min-width: 44px; height: 44px; }
     .xlc-row-action-wrap { opacity: 1; pointer-events: auto; }
     .xlc-row-action { width: 44px; min-width: 44px; height: 44px; min-height: 44px; }
-    .xlc-row-action--pill { width: auto !important; min-width: auto !important; height: 44px !important; min-height: 44px !important; padding: 0 12px !important; font-size: 13px !important; }
+    .xlc-row-action--pill { position: relative; width: auto !important; min-width: auto !important; height: 30px !important; min-height: 30px !important; padding: 0 12px !important; font-size: 13px !important; }
+    .xlc-row-action--pill::after { content: ""; position: absolute; top: 50%; height: 44px; left: 0; right: 0; transform: translateY(-50%); border-radius: inherit; }
     .xlc-menu-item { min-height: 44px; }
   }
 }

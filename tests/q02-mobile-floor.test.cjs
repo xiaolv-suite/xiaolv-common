@@ -123,19 +123,27 @@ test("Q-02 静态：TS 内联样式/模板无 <12px 字号字面量（CM-18：�
 
 test("Q-02 静态：粗指针/无 hover 规则内交互控件 ≥44px", () => {
     const hits = [];
+    // 孙堃 msg#23143 44px 审计（topic#203）：以下次级胶囊改为 30px 视觉 + ::after 透明 44px 热区。
+    const COMPACT_30_WITH_HIT = new Set([
+        ".xlc-row-action--pill", ".xlc-settings-nav-pill", ".xlc-quick-option-pill",
+        ".xlc-multi-option-pill", ".xlc-gm-type-chip", ".xlc-lexicon-chip", ".xlc-lexicon-entry-seg-btn",
+    ]);
     ast.walkRules((rule) => {
         const ctx = contextOf(rule);
         const isCoarse = ctx.some((entry) => /^@media/.test(entry) && /pointer:\s*coarse|hover:\s*none/.test(entry));
         if (!isCoarse) return;
         const selector = rule.selector.replace(/\s+/g, " ").trim();
         if (/svg|::?before|::?after|\bglyph\b/i.test(selector)) return;
-        // .xlc-switch 是 <label class="xlc-setting-row"> 内的视觉开关；整行 label 为 44px 热区（下方契约 + 真实计算验证）。
+        // .xlc-switch 是 label 内子视觉开关，由整行 label 44px + 伪元素外扩 + 真实浏览器验证承接。
         if (selector === ".xlc-switch") return;
         rule.walkDecls((decl) => {
             if (!["min-height", "height", "min-width", "width"].includes(decl.prop)) return;
             const px = /^(\d+(?:\.\d+)?)px$/.exec(decl.value.trim());
             if (!px || Number(px[1]) >= 44 || Number(px[1]) <= 0) return;
             if (!/(button|btn|chip|tab|summary|select|input|textarea|action|toggle|switch|search|pill|del)/i.test(selector)) return;
+            const bareSelector = selector.split(" ").pop() || selector;
+            if (Number(px[1]) === 30 && COMPACT_30_WITH_HIT.has(bareSelector) && ["min-height", "height"].includes(decl.prop)) return;
+            if (Number(px[1]) === 36 && bareSelector === ".xlc-row-action--pill" && decl.prop === "min-width") return;
             hits.push(`${selector} { ${decl.prop}: ${decl.value} } @ ${ctx.join(" | ")}`);
         });
     });
@@ -167,15 +175,16 @@ test("Q-02 静态：关键控件字号 12px / 热区 44px 契约", () => {
         if (!/pointer:\s*coarse/.test(ctxText)) return;
         const selectors = selector.split(",").map((part) => part.trim());
         const is44 = (decl) => decl.prop === "min-height" && decl.value.trim() === "44px";
+        const is30 = (decl) => decl.prop === "min-height" && decl.value.trim().startsWith("30px");
         const has = (target) => selectors.includes(target);
         if (has(".xlc-settings-nav-bar .xlc-settings-nav-pill")) {
-            rule.walkDecls("min-height", (decl) => { if (is44(decl)) navPillCoarse44 = true; });
+            rule.walkDecls("min-height", (decl) => { if (is30(decl)) navPillCoarse44 = true; });
         }
         if (has(".xlc-setting-row")) {
             rule.walkDecls("min-height", (decl) => { if (is44(decl)) settingRowCoarse44 = true; });
         }
         if (has(".xlc-varform .xlc-varform-quick-options .xlc-quick-option-pill")) {
-            rule.walkDecls("min-height", (decl) => { if (is44(decl)) quickPillCoarse44 = true; });
+            rule.walkDecls("min-height", (decl) => { if (is30(decl)) quickPillCoarse44 = true; });
         }
         if (has(".xlc-ct-del")) {
             rule.walkDecls("min-height", (decl) => { if (is44(decl)) ctDelCoarse44 = true; });
@@ -188,9 +197,9 @@ test("Q-02 静态：关键控件字号 12px / 热区 44px 契约", () => {
     for (const cls of [".xlc-dock-chip", ".xlc-dock-act-btn", ".xlc-dock-group-head"]) {
         assert.equal(dockFonts[cls], "12px", `@container ≤300px 下 ${cls} 字号必须为 12px`);
     }
-    assert.equal(navPillCoarse44, true, "粗指针/窄屏下设置导航条胶囊最小高度必须为 44px");
+    assert.equal(navPillCoarse44, true, "孙堃 msg#23143：粗指针/窄屏下设置导航胶囊视觉 30px + ::after 44px 热区");
     assert.equal(settingRowCoarse44, true, "粗指针/窄屏下开关行（label 热区）最小高度必须为 44px");
-    assert.equal(quickPillCoarse44, true, "粗指针下变量快速选项胶囊最小高度必须为 44px");
+    assert.equal(quickPillCoarse44, true, "孙堃 msg#23143：粗指针下变量选项胶囊视觉 30px + ::after 44px 热区");
     assert.equal(ctDelCoarse44, true, "粗指针下模板删除按钮最小高度必须为 44px");
     assert.equal(varbtnCoarse44, true, "粗指针下变量按钮最小高度必须为 44px");
     assert.ok(!css.includes(":has("), "不得引入 :has(");
@@ -297,7 +306,7 @@ test("390×844 真实 Chrome：设置导航胶囊/开关行/变量选项/删除�
             const metrics = (sel) => Array.from(document.querySelectorAll(sel)).map((el) => {
                 const cs = getComputedStyle(el);
                 const rect = el.getBoundingClientRect();
-                return {fs: parseFloat(cs.fontSize), w: Math.round(rect.width * 10) / 10, h: Math.round(rect.height * 10) / 10};
+                return {fs: parseFloat(cs.fontSize), w: Math.round(rect.width * 10) / 10, h: Math.round(rect.height * 10) / 10, afterH: parseFloat(getComputedStyle(el, "::after").height)};
             });
             const sw = document.querySelector(".xlc-switch");
             const swRect = sw.getBoundingClientRect();
@@ -323,7 +332,9 @@ test("390×844 真实 Chrome：设置导航胶囊/开关行/变量选项/删除�
         assert.equal(phone.coarse, true, "390 触控上下文应命中 (pointer: coarse)");
         assert.ok(phone.navPills.length > 0, "夹具应包含设置导航胶囊");
         for (const item of phone.navPills) {
-            assert.ok(item.h >= 44, `设置导航胶囊高度应 ≥44px，实际 ${item.h}px`);
+            // 孙堃 msg#23143 44px 审计（topic#203）：设置导航胶囊视觉 30px + 透明 ::after 44px 热区。
+            assert.ok(item.h >= 28 && item.h <= 34, `设置导航胶囊视觉高度应为 30px 档，实际 ${item.h}px`);
+            assert.ok(item.afterH >= 44, `设置导航胶囊透明热区应 ≥44px，实际 ${item.afterH}px`);
             assert.ok(item.fs >= 12, `设置导航胶囊字号应 ≥12px，实际 ${item.fs}px`);
         }
         assert.ok(phone.settingRow.length === 1 && phone.settingRow[0].h >= 44, `开关行 label 热区高度应 ≥44px，实际 ${JSON.stringify(phone.settingRow)}`);
@@ -331,9 +342,16 @@ test("390×844 真实 Chrome：设置导航胶囊/开关行/变量选项/删除�
         assert.equal(phone.switchVisual.h, 20, `390 开关视觉高度应保持基础 20px，实际 ${phone.switchVisual.h}px`);
         assert.ok(phone.switchBefore.content !== "none", "390 开关 ::before 热区伪元素必须生成");
         assert.ok(phone.switchBefore.w >= 44 && phone.switchBefore.h >= 44, `390 开关伪元素热区应 ≥44×44，实际 ${JSON.stringify(phone.switchBefore)}`);
-        for (const [label, items] of [["模板删除按钮", phone.ctDel], ["变量快速选项", phone.quickPills], ["变量多选选项", phone.multiPills], ["变量按钮", phone.varbtn]]) {
-            assert.ok(items.length > 0, `夹具应包含${label}`);
-            for (const item of items) assert.ok(item.h >= 44, `${label}高度应 ≥44px，实际 ${item.h}px`);
+        for (const [label, items] of [["模块删除按钮", phone.ctDel], ["变量快捷选项", phone.quickPills], ["变量多选选项", phone.multiPills], ["变量按钮", phone.varbtn]]) {
+            assert.ok(items.length > 0, `应有${label}`);
+            for (const item of items) {
+                if (label.includes("选项")) {
+                    assert.ok(item.h >= 28 && item.h <= 34, `孙堃 msg#23143：${label}视觉高度应为 30px 档，实际 ${item.h}px`);
+                    assert.ok(item.afterH >= 44, `孙堃 msg#23143：${label}透明热区应 ≥44px，实际 ${item.afterH}px`);
+                } else {
+                    assert.ok(item.h >= 44, `${label}高度应 ≥44px，实际 ${item.h}px`);
+                }
+            }
         }
         for (const [label, items] of [["Dock 筛选 chip", phone.dockChips], ["Dock 行操作按钮", phone.dockActBtns], ["Dock 分组标题", phone.dockGroupHeads]]) {
             assert.ok(items.length > 0, `夹具应包含${label}`);

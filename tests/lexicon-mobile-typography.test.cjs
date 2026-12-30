@@ -154,7 +154,7 @@ test("390 手机词库徽章/计数/简码/标签计算字号均 ≥12px 且不�
             const chipEls = Array.from(document.querySelectorAll(".xlc-lexicon .xlc-lexicon-chip"));
             const chips = chipEls.map((el) => {
                 const rect = el.getBoundingClientRect();
-                return {w: rect.width, h: rect.height, fs: parseFloat(getComputedStyle(el).fontSize)};
+                return {w: rect.width, h: rect.height, fs: parseFloat(getComputedStyle(el).fontSize), afterH: parseFloat(getComputedStyle(el, "::after").height)};
             });
             const chipRows = new Set(chipEls.map((el) => Math.round(el.getBoundingClientRect().top)));
             const chipsBox = document.querySelector(".xlc-lexicon .xlc-lexicon-chips");
@@ -186,8 +186,10 @@ test("390 手机词库徽章/计数/简码/标签计算字号均 ≥12px 且不�
         assert.equal(result.docOverflow, false, "390 词库不应产生横向溢出");
         assert.equal(result.chipOverflow, false, "筛选 chip 容器不应横向溢出");
         assert.equal(result.chipRows, 1, "四个筛选 chip 在 390 宽应保持单行排布");
+        // 孙堃 msg#23143 44px 审计（topic#203）：chip 视觉 30px + 透明 ::after 44px 热区。
         for (const chip of result.chips) {
-            assert.ok(chip.h >= 44, `chip 高度应 ≥44px，实际 ${chip.h}`);
+            assert.ok(chip.h >= 28 && chip.h <= 34, `chip 视觉高度应为 30px 档，实际 ${chip.h}`);
+            assert.ok(chip.afterH >= 44, `chip 透明热区高度应 ≥44px，实际 ${chip.afterH}`);
         }
         if (result.detailTop) {
             assert.ok(result.detailTop.sw <= result.detailTop.cw + 1, "详情徽章行不应横向溢出");

@@ -129,11 +129,12 @@ test("手机端 GM 列表与个人词库在 390×844 可用真实触摸滚动", 
         await page.evaluate(() => document.querySelector(".xlc-gm-workspace").classList.add("xlc-gm-lexicon-active"));
         await page.waitForTimeout(150);
         const lexTypeTouch = await page.evaluate(() => {
-            const rect = (sel) => { const e = document.querySelector(sel); const r = e.getBoundingClientRect(); return {w: Math.round(r.width), h: Math.round(r.height), fs: parseFloat(getComputedStyle(e).fontSize)}; };
+            const rect = (sel) => { const e = document.querySelector(sel); const r = e.getBoundingClientRect(); return {w: Math.round(r.width), h: Math.round(r.height), fs: parseFloat(getComputedStyle(e).fontSize), afterH: parseFloat(getComputedStyle(e, "::after").height)}; };
             return {lexSearch: rect(".xlc-lexicon-search-input"), lexChip: rect(".xlc-lexicon-chip"), lexBtn: rect(".xlc-lexicon-btn")};
         });
         assert.ok(lexTypeTouch.lexSearch.h >= 44 && lexTypeTouch.lexSearch.fs >= 16, "词库搜索框应为 ≥44px 高 / ≥16px 字");
-        assert.ok(lexTypeTouch.lexChip.h >= 44 && lexTypeTouch.lexChip.fs >= 12, "词库筛选 chip 应 ≥44px 高 / ≥12px 字");
+        // 孙堃 msg#23143 44px 审计（topic#203）：词库筛选 chip 视觉 30px + 透明 ::after 44px 热区。
+        assert.ok(lexTypeTouch.lexChip.h >= 28 && lexTypeTouch.lexChip.h <= 34 && lexTypeTouch.lexChip.afterH >= 44 && lexTypeTouch.lexChip.fs >= 12, "词库筛选 chip 应为 30px 视觉 + ≥44px 透明热区 / ≥12px 字");
         assert.ok(lexTypeTouch.lexBtn.h >= 44, "词库按钮应 ≥44px 高");
         await page.evaluate(() => document.querySelector(".xlc-gm-workspace").classList.remove("xlc-gm-lexicon-active"));
         await page.waitForTimeout(100);
