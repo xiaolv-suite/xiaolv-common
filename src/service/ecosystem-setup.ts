@@ -1,9 +1,15 @@
 // 全生态基础设施套件注册（EcosystemSetup · S10）
 import {lvNotify, lvBackup, lvSnapshotVault, lvLaunchpad, lvOmnisearch, lvTicker} from "../libs/lv-notice-kit";
-// EN-wire（EN-01/EN-03）：只读体检项与批量恢复前的强制快照。
-import {registerDoctorChecks, withPreMigrationSnapshot} from "../libs/lv-en-wire";
 import {createXiaolvCommonVaultAdapter} from "./vault-adapter";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
+
+function loadDoctorFeedbackModule(): Promise<typeof import("../model/doctor-feedback")> {
+    try {
+        return import(/* webpackChunkName: "doctor-feedback" */ "../model/doctor-feedback");
+    } catch (err) {
+        return Promise.reject(err);
+    }
+}
 
 export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): void {
     try {
@@ -14,10 +20,13 @@ export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): v
         plugin.backupCleaner = lvBackup.register(
             "xiaolv-common",
             async () => plugin.dumpData(),
-            async (data: any) => withPreMigrationSnapshot(
-                {host: lvSnapshotVault, pluginId: "xiaolv-common", reason: "全量备份恢复"},
-                () => plugin.restoreData(data),
-            )
+            async (data: any) => {
+                const {withPreMigrationSnapshot} = await loadDoctorFeedbackModule();
+                return withPreMigrationSnapshot(
+                    {host: lvSnapshotVault, pluginId: "xiaolv-common", reason: "全量备份恢复"},
+                    () => plugin.restoreData(data),
+                );
+            }
         );
     } catch {}
 
@@ -27,33 +36,35 @@ export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): v
 
     plugin.syncLaunchpadRegistry();
 
-    try {
-        // EN-wire（EN-01）：本仓只读体检项——库落点与目标数，纯计数，不含标题/正文，可安全导出。
-        registerDoctorChecks([{
-            id: "common.library",
-            title: "常用 · 内容库",
-            run: () => {
-                try {
-                    const cfg = plugin.config;
-                    if (!cfg) {
-                        return {id: "common.library", title: "常用 · 内容库", status: "warn", summary: "内容库未配置", details: ["首次使用需在设置里选择库落点"], safeForExport: true};
+    // EN-wire（EN-01）：懒加载体检底座，避免把完整 lv-doctor 导出绑定进主包；未就绪时设置页 helper 内置白名单 fallback。
+    void loadDoctorFeedbackModule().then(({registerDoctorChecks}) => {
+        try {
+            registerDoctorChecks([{
+                id: "common.library",
+                title: "常用 · 内容库",
+                run: () => {
+                    try {
+                        const cfg = plugin.config;
+                        if (!cfg) {
+                            return {id: "common.library", title: "常用 · 内容库", status: "warn", summary: "内容库未配置", details: ["首次使用需在设置里选择库落点"], safeForExport: true};
+                        }
+                        const mode = cfg.mode === "notebook" ? "笔记本" : "库文档";
+                        const targets = cfg.mode === "notebook" ? (cfg.notebookIds?.length ?? 0) : (cfg.containerDocIds?.length ?? 0);
+                        return {
+                            id: "common.library",
+                            title: "常用 · 内容库",
+                            status: "ok",
+                            summary: `内容库已配置（${mode}）`,
+                            details: [`落点：${mode}`, `目标数：${targets}`],
+                            safeForExport: true,
+                        };
+                    } catch {
+                        return undefined;
                     }
-                    const mode = cfg.mode === "notebook" ? "笔记本" : "库文档";
-                    const targets = cfg.mode === "notebook" ? (cfg.notebookIds?.length ?? 0) : (cfg.containerDocIds?.length ?? 0);
-                    return {
-                        id: "common.library",
-                        title: "常用 · 内容库",
-                        status: "ok",
-                        summary: `内容库已配置（${mode}）`,
-                        details: [`落点：${mode}`, `目标数：${targets}`],
-                        safeForExport: true,
-                    };
-                } catch {
-                    return undefined;
-                }
-            },
-        }]);
-    } catch {}
+                },
+            }]);
+        } catch { /* ignore */ }
+    }).catch(() => undefined);
 
     try {
         plugin.mobileEntryCleaner = lvLaunchpad.ensureUnifiedEntry(plugin);

@@ -4,7 +4,7 @@ import { isImeComposing } from "../libs/core/lv-ime";
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, attachSurfaceStack, bindMobileKeyboardViewport, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap, openConfirmDialog} from "./dialog-dom";
 import {CONFIG_VERSION, LibraryConfig, summarizeUsage} from "../model/storage";
-import {LIMITS, COMMON_TAG_NAME} from "../constants";
+import {LIMITS, COMMON_TAG_NAME, COMMON_DOCTOR_BUG_TEMPLATE_URL} from "../constants";
 import {validateImport, ConflictPolicy, ImportIssue, ExportedItem} from "../model/transfer";
 import {buildZip} from "../model/zip";
 import {buildMarkdownExport, ExportIntegrityError} from "../service/export-markdown";
@@ -3057,6 +3057,77 @@ function buildHealthSection(ctx: SettingsUiContext, root: HTMLElement): void {
         }
     });
 
+    // T-W4-08：lv-doctor 0-Key / 0-正文脱敏摘要一键复制 + 直达本仓 Bug 模板
+    const feedbackBox = document.createElement("div");
+    feedbackBox.className = "xlc-doctor-feedback";
+    feedbackBox.dataset.xlcControl = "settings.doctor.feedback";
+    feedbackBox.style.marginTop = "12px";
+    feedbackBox.style.paddingTop = "10px";
+    feedbackBox.style.borderTop = "1px dashed var(--b3-border-color, rgba(128, 128, 128, 0.25))";
+
+    const feedbackTitle = document.createElement("strong");
+    feedbackTitle.textContent = t("doctorFeedbackTitle");
+    feedbackBox.appendChild(feedbackTitle);
+
+    const feedbackHint = document.createElement("div");
+    feedbackHint.className = "xlc-form-hint";
+    feedbackHint.textContent = t("doctorFeedbackHint");
+    feedbackBox.appendChild(feedbackHint);
+
+    const feedbackRow = document.createElement("div");
+    feedbackRow.style.display = "flex";
+    feedbackRow.style.flexWrap = "wrap";
+    feedbackRow.style.gap = "8px";
+    feedbackRow.style.marginTop = "8px";
+
+    const copyDoctorBtn = document.createElement("button");
+    copyDoctorBtn.type = "button";
+    copyDoctorBtn.className = "b3-button xlc-btn-ghost";
+    copyDoctorBtn.dataset.xlcControl = "settings.doctor.copy";
+    copyDoctorBtn.textContent = t("doctorCopyBtn");
+    feedbackRow.appendChild(copyDoctorBtn);
+
+    const bugTemplateLink = document.createElement("a");
+    bugTemplateLink.className = "b3-button xlc-btn-ghost";
+    bugTemplateLink.dataset.xlcControl = "settings.doctor.issue";
+    bugTemplateLink.href = COMMON_DOCTOR_BUG_TEMPLATE_URL;
+    bugTemplateLink.target = "_blank";
+    bugTemplateLink.rel = "noopener noreferrer";
+    bugTemplateLink.textContent = t("doctorIssueBtn");
+    feedbackRow.appendChild(bugTemplateLink);
+    feedbackBox.appendChild(feedbackRow);
+
+    copyDoctorBtn.addEventListener("click", async () => {
+        if (copyDoctorBtn.disabled) return;
+        copyDoctorBtn.disabled = true;
+        copyDoctorBtn.setAttribute("aria-busy", "true");
+        try {
+            let notebooks: Array<{id: string; encrypted: boolean}> = [];
+            try {
+                const encrypted = (await ctx.listEncryptedNotebooks?.()) || [];
+                notebooks = encrypted.map((nb) => ({id: nb.id, encrypted: true}));
+            } catch {
+                notebooks = [];
+            }
+            const {buildCommonDoctorFeedback} = await import(/* webpackChunkName: "doctor-feedback" */ "../model/doctor-feedback");
+            const feedback = buildCommonDoctorFeedback({
+                config: ctx.getConfig(),
+                notebooks,
+                aiEnabled: ctx.state?.ai?.enabled === true,
+            });
+            if (!feedback.safe) throw new Error("doctor_export_unsafe");
+            const copied = await writeRichClipboard(feedback.json);
+            if (copied) ctx.notify("info", t("doctorCopySuccess"));
+            else ctx.notify("error", t("doctorCopyFailed"));
+        } catch {
+            ctx.notify("error", t("doctorCopyFailed"));
+        } finally {
+            copyDoctorBtn.disabled = false;
+            copyDoctorBtn.removeAttribute("aria-busy");
+        }
+    });
+
+    sec.appendChild(feedbackBox);
     root.appendChild(sec);
 }
 

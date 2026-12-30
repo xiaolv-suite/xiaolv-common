@@ -1,6 +1,8 @@
 // 全局常量：属性命名、上限、协议版本。改持久化语义必须同步迁移函数与测试。
 export const PLUGIN_NAME = "xiaolv-common";
 export const PLUGIN_VERSION = "2026.12.61";
+/** T-W4-08 诊断反馈：直达本仓 GitHub Bug 模板（仅公开链接，无用户数据）。 */
+export const COMMON_DOCTOR_BUG_TEMPLATE_URL = "https://github.com/xiaolv-suite/xiaolv-common/issues/new?template=bug_report.yml";
 export const PLUGIN_DISPLAY_VERSION = `v${PLUGIN_VERSION}`;
 
 export const PROTOCOL_NAME = "xiaolv-common";

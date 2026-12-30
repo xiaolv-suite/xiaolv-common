@@ -196,6 +196,12 @@ module.exports = (env, argv) => {
                         enforce: true,
                         priority: 10,
                     },
+                    doctorFeedback: {
+                        test: /src[\\/]model[\\/]doctor-feedback\.ts$/,
+                        name: "doctor-feedback",
+                        enforce: true,
+                        priority: 20,
+                    },
                 },
             },
             // R142 P0：压缩器必须用 webpack 默认 terser。esbuild-loader 的 EsbuildPlugin

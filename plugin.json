@@ -24,6 +24,7 @@
       "data-backup.js",
       "discovery-dialog.js",
       "discovery.js",
+      "doctor-feedback.js",
       "dock-view.js",
       "espanso-import.js",
       "help-dialogs.js",
