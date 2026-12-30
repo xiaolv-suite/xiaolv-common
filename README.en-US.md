@@ -17,6 +17,8 @@
 
 [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) · [⬇️ Installation](#-installation--upgrade) · [🚀 Quick Start](#-3-step-quick-start) · [🖥️ Panel Guide](#-workbench--panel-guide) · [⚙️ Settings](#-settings-reference) · [⌨️ Shortcuts](#-shortcut-reference) · [🔒 Privacy](#-data--privacy)
 
+🔌 [Xiaolv Suite MCP Integration & Unified Spec Guide](https://github.com/xiaolv-suite/xiaolv-ecosystem-workspace/blob/master/docs/MCP-GUIDE.md)
+
 <br/>
 
 <img src="preview.png" alt="Lv Common Preview" width="880" />

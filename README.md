@@ -18,6 +18,8 @@
 
 [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) · [⬇️ 安装方式](#-安装与升级方式) · [🚀 快速上手](#-3-步极速上手指南) · [🖥️ 面板指南](#-工作台与各面板用途指南) · [⚙️ 设置参考](#-设置项说明) · [⌨️ 快捷键](#-常用快捷键速查) · [🔒 数据与隐私](#-数据与隐私)
 
+🔌 [小驴生态 MCP 接入与统一规范指南](https://github.com/xiaolv-suite/xiaolv-ecosystem-workspace/blob/master/docs/MCP-GUIDE.md)
+
 <br/>
 
 <img src="preview.png" alt="小驴常用实机界面预览" width="880" />
