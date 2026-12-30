@@ -11,6 +11,7 @@
 - **Wave 4 Stage B 同步底座**：基于根仓 `origin/master@11d555b8` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass.js` 与 `.lv-kit.lock.json`（罗盘快捷动作坞恢复到插件磁贴上方）。
 - **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.65` tag CI Release 为准。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.65；README 仅最新 `v2026.12.65` 直显、`v2026.12.64` 及历史摘要并入唯一折叠区；本地构建与全量门禁结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.65` tag CI Release 为准。
+- **发行**：v2026.12.65（GitHub Release id `503818751`，published `2026-12-30T11:18:11Z`）Linux CI `package.zip` **1552509 B** / SHA-256 `e17a5843ecc42eb6aa12a231d374fdafb9a65986f111dcaeea511cdcab52a118`；`package.zip.sha256` 78 B asset digest `5ef51f24fd4b4046954951af32b4d23986e8b1eaf64c070d033b15b8d6f36548`、`release-provenance.json` 12603 B / asset digest `6a1f9c735d2230e9297c30f8ca00f85c274b1d387d43292fbc53e150195f9487`。
 
 ## [2026.12.64] — 2026-12-30
 
