@@ -12,6 +12,8 @@
 - **Wave 4 Stage B 与工具链收敛**：根仓 `440b5494` 执行 `sync-kit --emit-lock` 42 项（`lv-kit-compass.js` 300,102 B / `lv-kit-compass-settings.js` 121,535 B / `lv-kit-capture.js` 57,473 B）；`scripts/release-zip-mtime.cjs` 与 `webpack.config.js` 采用标准 CalVer `lastDay` 单调 mtime 公式（12:00Z 锚定 + 2 秒步进）；A0 投影与 lock 对齐。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.62；README 仅最新 `v2026.12.62` 直显、`v2026.12.61` 及历史摘要并入唯一折叠区；本地构建与全量门禁（check / check:errors / scan / test / build / check:budget / check:package / check:changelog / check-redlines / bazaar preflight / bazaar-check）结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.62` tag CI Release 为准。
 
+- **发行**：v2026.12.62（GitHub Release id `503383854`，published `2026-12-30T03:40:20Z`）Linux CI `package.zip` **1552645 B** / SHA-256 `319c18188d8b4c35506211e6577612a372bc0cb090f788dd7be267dcc5593f59`；本地 Windows 快照 1552645 B / `ab104097230d7504661436abe1feb296fdf811053f3658195da78795689c97a1`（字节数相同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `6782d82c32370e42db0373e9f7fbc47f26a6fa661b01087e13341b3e9ca7bbde`、`release-provenance.json` 12603 B / asset digest `df59e1967846e8873b3b29f5145ed60b6f1fbfd319805189ef9d8ecd7c55dec1`。
+
 ## [2026.12.61] — 2026-12-30
 
 ### 2026.12.61 · Wave 3 dialog 域拆分、Stage B 共享底座与确定性打包（常用）
