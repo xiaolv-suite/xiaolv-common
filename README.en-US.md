@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.66** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.68** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -27,17 +27,18 @@
 
 ---
 
-## 🚀 What's New in v2026.12.67 (Settings Accessibility, Real Version Injection & Runtime Injection Dedupe)
+## 🚀 What's New in v2026.12.68 (Chunk Export Isolation, Doctor Result Card Contrast & Stage B Base Sync)
 
-> Follows the previous release. This 2026.12.67 unified release for Lv Common fixes accessibility in the Compass settings/Doctor dialog, shows the real plugin CalVer in Doctor/About, and deduplicates microkernel runtime script injection (DOM script + shared Promise singleton). It syncs the root 794fb398 Stage B lv-kit and 12.67-A microkernel artifacts. User Markdown, budget JSON and local storage formats remain unchanged.
+> Follows the previous release. This 2026.12.68 unified release for Lv Common wraps the 8 lv-kit chunks in an outer IIFE to remove the `__LV_KIT_CHUNK_EXPORT__` global leak, fixes Doctor result-card contrast in the light theme, renames `lv-notice-kit` top-bar sentinels, and syncs the root 526bf5dc Stage B lv-kit base. User Markdown, budget JSON and local storage formats remain unchanged.
 
-- **12.67-B settings a11y (root #48)**: accessible names for settings dialog and form controls; light/dark accent/success/warn/danger/primary tokens adjusted to WCAG AA; real-browser axe 36 setting-tab scenarios critical/serious=0.
-- **12.67-A real version & runtime dedupe (root #50)**: Doctor/About resolve real CalVer from runtime Leader rank / shim Symbol; wave4-canary-shim uses one DOM `script#lv-kit-runtime-script` plus a shared Promise singleton (1 script under 8 concurrent plugins); runtime 11,839 B.
-- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@794fb398`, syncing `public/lv-kit-compass.js`, `public/lv-kit-compass-settings.js`, `tests/ecosystem-reliability.test.cjs`, `.lv-kit.lock.json` and 12.67-A runtime/shim/canary artifacts and test baselines.
-- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.67` tag CI Release.
+- **W5-B3 P0 chunk export isolation (root #54)**: the 8 `public/lv-kit-*.js` chunks now wrap local exports in an outer IIFE, removing the `__LV_KIT_CHUNK_EXPORT__` global leak while keeping `window.__LV_KIT_CHUNKS__` and Node `module.exports` contracts; compass 301,535 B / compass-settings 130,956 B.
+- **Doctor result card contrast (root #53)**: light-theme result-card status pills now use semantic tokens (`--lv-lp-text-sub`/`--lv-lp-warn`/`--lv-b-danger`/`--lv-lp-success`), meeting light-theme contrast requirements.
+- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@526bf5dc`, syncing the 8 `public/lv-kit-*.js` chunks, `src/libs/lv-notice-kit.ts` (top-bar sentinels `__LV_NONE__`→`lv-topbar-display-none`, `__LV_ABSENT__`→`lv-topbar-pinned-absent`) and `.lv-kit.lock.json`.
+- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.68` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.67**: Settings accessibility, real version injection and runtime injection dedupe (Lv Common).
 - **v2026.12.66**: Compass settings Doctor loop and Stage B base sync (Lv Common).
 - **v2026.12.65**: README MCP guide interlink and Stage B base sync.
 - **v2026.12.64**: Wave 4 mobile 44px audit tuning and Stage B base sync.
