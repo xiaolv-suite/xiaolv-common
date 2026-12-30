@@ -11,7 +11,7 @@
 - **12.67-A 真实版本与微核去重（root #50）**：Doctor/关于页读取 runtime Leader rank 与 shim Symbol 版本，显示真实 CalVer；wave4-canary-shim 使用 DOM `script#lv-kit-runtime-script` + 宿主 Promise 单例，8 插件并发仅 1 个 script；runtime 新 11,839 B。
 - **Stage B 同步底座**：基于根仓 `origin/master@794fb398` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass.js`、`public/lv-kit-compass-settings.js`、`tests/ecosystem-reliability.test.cjs`、`.lv-kit.lock.json` 与 12.67-A runtime/shim/canary 产物及测试基线。
 - **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.67` tag CI Release 为准。
-
+- **发行**：v2026.12.67（GitHub Release id `504387701`，published `2026-12-30T19:00:47Z`）Linux CI `package.zip` **1556996 B** / SHA-256 `bab18b04217946e2f7d849886b5f913ed4db6a10b6a6ab1be37c1e35a9a626ad`；`package.zip.sha256` 78 B asset digest `1acb018299abe7126ef9119c2c360663cd97642e9597f668813709f069b541c7`、`release-provenance.json` 12603 B / asset digest `96dd656b17779d3c5edfd10bf6344452ae63e8e78d52460cba754de4ac03608a`。
 ## [2026.12.66] — 2026-12-30
 
 ### 2026.12.66 · 罗盘设置 Doctor 闭环与 Stage B 同步（常用）
