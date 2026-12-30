@@ -1,5 +1,11 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.62 发版准备记录（未发布）
+
+- 源码版本：`2026.12.62`（发版准备中，未发布）。
+- 变更范围：T-W4-08 全生态只读体检（Doctor）设置健康体检区闭环（复制脱敏诊断摘要 + 预填 Bug 反馈模板，0 Key / 0 正文）；T-W4-01 微核金丝雀（`lv-kit-runtime.js` + `lv-kit-shim`）；Wave 4 Stage B 42 项 lock 与罗盘主区显示方式新底座；CalVer `lastDay` 单调确定性 mtime 与 A0 投影对齐；不改用户 Markdown、预算 JSON 与本地存储格式。
+- 本地验证（2026-12-30）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 ## v2026.12.61 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.61`（已发布；live 待同步）。

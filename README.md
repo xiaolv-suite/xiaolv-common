@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.61** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.62** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -26,16 +26,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.61 · Wave 3：dialog 域拆分、共享底座 Stage B 与确定性打包）
+## 🚀 本次更新要点（v2026.12.62 · Wave 4：lv-doctor 诊断闭环、微核金丝雀与 Stage B 新底座）
 
-> 承接上一版。本版为 2026.12.61 统一发版之常用仓：将 `src/ui/dialog.ts` 巨石拆分为 dialog-domains 域模块（action-menu / category-tree / chrome-integrations / clipboard-tools / mini-mode / preview-pane / search-list / shared / runtime）并保持懒加载分包边界；剪贴板清理懒加载与库健康三态状态收口；替换为确定性 jszip 打包（`SOURCE_DATE_EPOCH` / CalVer 固定 mtime）并同步 Wave 3 Stage B lv-kit 42 项 lock、`check-redlines.mjs` 与 `important-baseline.json`。不改用户 Markdown、预算 JSON 与本地存储格式。
+> 承接上一版。本版为 2026.12.62 统一发版之常用仓：T-W4-08 全生态只读体检（Doctor）接入设置 → 健康体检区（一键复制脱敏诊断摘要 + 预填 Bug 反馈模板，0 Key / 0 正文）；T-W4-01 接入根仓微核 `lv-kit-runtime.js` 与 `lv-kit-shim` 金丝雀（缺失静默降级、旧全局只读穿透桥）；同步 Wave 4 Stage B lv-kit 新底座（42 项 lock，含罗盘主区显示方式设置）、统一 CalVer `lastDay` 单调确定性 mtime 公式并完成 A0 投影对齐。不改用户 Markdown、预算 JSON 与本地存储格式。
 
-- **dialog 域拆分（T-W3-09）**：将 `src/ui/dialog.ts` 按职责拆到 `src/ui/dialog-domains/` 9 个模块（动作菜单、分类树、浏览器集成、剪贴板工具、迷你模式、预览面板、搜索列表、共享与运行时），保持既有 UI/快捷键/搜索行为并由现有回归测试守门；剪贴板清理路径按需加载，库健康状态改为三态展示。
-- **确定性打包与 Stage B（T-W3-03 / Stage B）**：新增 `scripts/release-zip-mtime.cjs` 与 repack 逻辑，`package.zip` 条目 mtime 按 `SOURCE_DATE_EPOCH` 或 CalVer 固定锚点，连续构建字节一致；同步 lv-kit 42 项 lock/code 原语、原样同步 `scripts/check-redlines.mjs` 与 `scripts/important-baseline.json`。
-- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、`bazaar-release-preflight --tag v2026.12.61` 与 devkit `bazaar-check --version 2026.12.61` 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.61` tag CI Release 为准。
+- **T-W4-08 全生态只读体检（Doctor）**：设置 → 健康体检区新增「全生态只读体检（Doctor）」与「复制脱敏诊断摘要」「打开 Bug 反馈模板」双按钮；新增 `src/model/doctor-diagnostics.ts` 白名单快照/脱敏导出/fail-closed 自检与 `.github/ISSUE_TEMPLATE/bug_report.md`；`window.__LV_SAFE_MODE__` 熔断状态只读采集；新增 0-泄漏/UI 契约测试。
+- **T-W4-01 微核金丝雀**：`public/lv-kit-runtime.js` 原样静态输出并登记 `publish.resources`；启动按需注入 runtime、`onunload` 退任 `retire(epoch)`；缺失/异常时静默降级本地轻壳，旧 `__LV_*__` 全局只读穿透桥不新增/不覆盖旧键；新增金丝雀混版与生命周期单测。
+- **Wave 4 Stage B 与工具链收敛**：根仓 `440b5494` 执行 `sync-kit --emit-lock` 42 项（`lv-kit-compass.js` 300,102 B / `lv-kit-compass-settings.js` 121,535 B / `lv-kit-capture.js` 57,473 B）；`scripts/release-zip-mtime.cjs` 与 `webpack.config.js` 采用标准 CalVer `lastDay` 单调 mtime 公式（12:00Z 锚定 + 2 秒步进）；A0 投影与 lock 对齐。
+- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.62` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.61**：Wave 3 dialog 域拆分、Stage B 共享底座与确定性打包（常用）。
 - **v2026.12.60**：Wave 2 默认全局热键收敛为 3 个高频绑定、键帽提示动态读取、空库直达新建、空/纯空白配置侧车按首次无配置、共享 IME 守卫统一、Stage B 共享底座 36 项与 `check-redlines`。
 - **v2026.12.57（2026-12-29）**：Wave 1 三路命名懒分包（`discovery` / `lexicon` / `omni`）、安全与预算/axe 收口、卸载零丢数（保留 `config.json` / `state.json`）与共享 lv-kit/`check-redlines` 同步；不改用户 Markdown、预算上限与共享 kit 行为。
 - **v2026.12.56（2026-12-29）**：桌面内容库面板嵌入/引用按钮可访问名称修复 AXE-CT-01（`aria-label` 以可见文案开头并保留原说明，2 处 serious `label-content-name-mismatch` 清零）；复用既有 i18n key 与 title，预算 JSON 与共享 kit 未改。

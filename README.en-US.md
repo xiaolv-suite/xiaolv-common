@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.61** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.62** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -25,16 +25,18 @@
 
 ---
 
-## 🚀 What's New in v2026.12.61 (Wave 3: Dialog Domain Split, Stage B Shared Base & Deterministic Packaging)
+## 🚀 What's New in v2026.12.62 (Wave 4: lv-doctor Diagnostics, Micro-Kernel Canary & Stage B Base)
 
-> Follows the previous release. This 2026.12.61 unified release for Lv Common splits the `src/ui/dialog.ts` monolith into dialog-domains modules (action-menu / category-tree / chrome-integrations / clipboard-tools / mini-mode / preview-pane / search-list / shared / runtime) while preserving lazy chunk boundaries; closes out lazy clipboard cleaning and tri-state library health; switches to deterministic jszip packaging (`SOURCE_DATE_EPOCH` / CalVer fixed mtime); and syncs Wave 3 Stage B lv-kit 42 lock entries, `check-redlines.mjs` and `important-baseline.json`. User Markdown, budget JSON and local storage formats remain unchanged.
+> Follows the previous release. This 2026.12.62 unified release for Lv Common connects T-W4-08 Ecosystems Read-only Doctor in Settings → Health Check (copy sanitized diagnostics summary + pre-filled Bug report template, 0 keys / 0 body text); adopts the T-W4-01 micro-kernel canary (`lv-kit-runtime.js` + `lv-kit-shim`, silent fallback when absent, read-only legacy global bridge); syncs the Wave 4 Stage B lv-kit base (42 lock entries including the compass main-area display-mode setting), standardizes the CalVer `lastDay` monotonic deterministic mtime formula and aligns the A0 projection. User Markdown, budget JSON and local storage formats remain unchanged.
 
-- **Dialog domain split (T-W3-09)**: `src/ui/dialog.ts` is split by responsibility into 9 modules under `src/ui/dialog-domains/` (action menu, category tree, chrome integrations, clipboard tools, mini mode, preview pane, search list, shared and runtime), preserving existing UI/shortcut/search behavior under existing regressions; clipboard cleaning loads on demand and library health reports a tri-state status.
-- **Deterministic packaging & Stage B (T-W3-03 / Stage B)**: adds `scripts/release-zip-mtime.cjs` and repack logic so `package.zip` entry mtime follows `SOURCE_DATE_EPOCH` or a fixed CalVer anchor with byte-identical consecutive builds; syncs 42 lv-kit lock entries and core primitives, plus verbatim `scripts/check-redlines.mjs` and `scripts/important-baseline.json`.
-- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, `bazaar-release-preflight --tag v2026.12.61` and devkit `bazaar-check --version 2026.12.61` results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.61` tag CI Release.
+- **T-W4-08 Read-only Doctor**: Settings → Health Check gains the Doctor block with Copy sanitized diagnostics / Open Bug report template buttons; adds `src/model/doctor-diagnostics.ts` (whitelisted snapshot, redacted export, fail-closed self-check) and `.github/ISSUE_TEMPLATE/bug_report.md`; reads `window.__LV_SAFE_MODE__` read-only; adds leak/UI contract tests.
+- **T-W4-01 micro-kernel canary**: ships `public/lv-kit-runtime.js` verbatim and registers it in `publish.resources`; lazily injects runtime, calls `retire(epoch)` on unload, silently falls back to the local light shell when absent/broken, and keeps the legacy `__LV_*` globals as a read-only pass-through bridge; adds canary coexistence and lifecycle tests.
+- **Wave 4 Stage B & toolchain convergence**: `sync-kit --emit-lock` from root `440b5494` for 42 entries (`lv-kit-compass.js` 300,102 B / `lv-kit-compass-settings.js` 121,535 B / `lv-kit-capture.js` 57,473 B); `scripts/release-zip-mtime.cjs` and `webpack.config.js` use the standard CalVer `lastDay` monotonic formula (12:00Z anchor + 2-second step); A0 projection and lock aligned.
+- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.62` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.61**: Wave 3 dialog domain split, Stage B shared base and deterministic packaging.
 - **v2026.12.60**: Wave 2 trims default global hotkeys to 3 high-frequency bindings with dynamic keycap hints, direct empty-library creation, empty/whitespace config sidecar as first-run, unified shared IME guards, and Stage B 36-item shared base with `check-redlines`.
 - **v2026.12.57 (2026-12-29)**: Wave 1 three named lazy chunks (`discovery` / `lexicon` / `omni`), security/budget/axe close-out, zero-data-loss uninstall (keeps `config.json` / `state.json`) and shared lv-kit / `check-redlines` sync; user Markdown, budget ceilings and shared-kit behavior unchanged.
 - **v2026.12.56 (2026-12-29)**: AXE-CT-01 accessible-name fix for Embed/Ref buttons in the desktop content library pane (2 serious `label-content-name-mismatch` findings cleared; `aria-label` starts with the visible label while keeping the original description); reuses existing i18n keys and titles; budget JSON and shared kit unchanged.
