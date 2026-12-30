@@ -3955,6 +3955,37 @@
   .xlc-health-msg {
     color: var(--b3-theme-on-surface);
   }
+
+  // T-W4-08：全生态只读 Doctor（复制脱敏诊断摘要 + 预填 Bug 模板链接）
+  .xlc-health-doctor {
+    margin-top: var(--xlc-space-3);
+    padding-top: var(--xlc-space-3);
+    border-top: 1px dashed var(--b3-border-color);
+    display: flex;
+    flex-direction: column;
+    gap: var(--xlc-space-1);
+
+    .xlc-health-doctor-status {
+      min-height: 1.4em;
+    }
+
+    .xlc-health-doctor-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: var(--xlc-space-2);
+      margin-top: var(--xlc-space-1);
+
+      button {
+        min-height: 36px;
+        flex: 1 1 160px;
+
+        &:focus-visible {
+          outline: 2px solid var(--xlc-accent);
+          outline-offset: 1px;
+        }
+      }
+    }
+  }
 }
 
 // ---------- 常用语使用数据透视（G28 / ADR 0081 · 重点对比块与大字阶层级）----------

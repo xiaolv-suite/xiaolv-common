@@ -142,6 +142,13 @@ module.exports = (env, argv) => {
             splitChunks: {
                 chunks: "async",
                 cacheGroups: {
+                    // T-W4-08：共享 EN-wire（Doctor / 迁移快照核心）独立命名异步分包，避免被并入主包 index.js。
+                    enwire: {
+                        test: /src[\\/]libs[\\/](?:lv-en-wire\.ts|core[\\/](?:lv-doctor|lv-migration-dr)\.ts)$/,
+                        name: "lv-en-wire",
+                        enforce: true,
+                        priority: 30,
+                    },
                     discovery: {
                         test: /src[\\/]service[\\/]discovery\.ts$/,
                         name: "discovery",

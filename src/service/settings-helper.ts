@@ -5,9 +5,11 @@ import {adaptSecondaryDialogForMobile, attachSurfaceStack, getDialogBody, isMobi
 import {CommonItem, cleanShortcode, isBlockId, isSafeHttpUrl} from "../model/item";
 import {LibraryConfig} from "../model/storage";
 import {SettingsUiContext} from "../ui/settings-dialog";
-import {LIMITS, STORAGE_KEYS} from "../constants";
+import {LIMITS, PLUGIN_VERSION, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
-import {formatAiError} from "./ai";
+import {describeCommonAiChannelBadge, formatAiError} from "./ai";
+import {buildCommonDoctorSnapshot, type CommonDoctorNotebookLike} from "../model/doctor-diagnostics";
+import type {LvDoctorSnapshot} from "../libs/lv-en-wire";
 import {getEncryptedNotebookGuard} from "./encrypted-notebook";
 import {isEncryptedNotebook, type NotebookAccessLike} from "../libs/lv-encrypted-notebook";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
@@ -72,7 +74,52 @@ export class SettingsHelper {
             openLexiconDoc: () => {
                 this.plugin.lexiconBridge.openDoc();
             },
+            collectDoctorSnapshot: () => this.collectDoctorSnapshot(),
         };
+    }
+
+    /** T-W4-08：只读采集 Doctor 快照——仅版本、笔记本元数据、AI 通道布尔事实，绝不读取正文或 Key 明文。 */
+    async collectDoctorSnapshot(): Promise<LvDoctorSnapshot> {
+        const kernel = this.plugin.kernelClient;
+        let siyuanVersion = "";
+        let notebooks: CommonDoctorNotebookLike[] | undefined;
+        if (kernel) {
+            try {
+                const raw: any = await kernel.request("version", {});
+                siyuanVersion = typeof raw === "string" ? raw : String(raw?.version || raw?.data || "");
+            } catch {
+                // 版本采集失败按「未知」处理，不阻塞其它只读检查。
+            }
+            try {
+                const raw: any = await kernel.request("lsNotebooks", {});
+                const rows: any[] = Array.isArray(raw) ? raw : (Array.isArray(raw?.notebooks) ? raw.notebooks : []);
+                notebooks = rows
+                    .filter((nb) => nb && typeof nb === "object")
+                    .map((nb) => ({
+                        id: String(nb.id || "").trim(),
+                        name: String(nb.name || ""),
+                        encrypted: nb.encrypted === true,
+                        unlocked: nb.unlocked === true,
+                        state: typeof nb.state === "string" ? nb.state : "",
+                    }))
+                    .filter((nb) => nb.id.length > 0);
+            } catch {
+                // 笔记本清单拿不到时保持未采集，由 Doctor 标记「未接入」而不是假绿。
+            }
+        }
+        let aiBadgeKey = "";
+        try {
+            aiBadgeKey = describeCommonAiChannelBadge().key;
+        } catch {
+            aiBadgeKey = "";
+        }
+        return buildCommonDoctorSnapshot({
+            siyuanVersion,
+            pluginVersion: PLUGIN_VERSION,
+            config: this.plugin.config,
+            notebooks,
+            aiBadgeKey,
+        });
     }
 
     openSetup(): void {

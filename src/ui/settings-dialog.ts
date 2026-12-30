@@ -22,6 +22,7 @@ import {PROMPT_PACK_MD, REFORMULATION_PACK_MD, TASK_HORIZON_PACK_MD, CALLOUT_PAC
 import type {SavedDiscoveryScope, SavedDiscoveryView} from "../model/storage";
 import {openCsvTsvImportWizard} from "./csv-tsv-wizard";
 import {diagnoseLibraryHealth, type HealthDoctorItem} from "../model/health-doctor";
+import {buildCommonDoctorResult, type CommonDoctorResult} from "../model/doctor-diagnostics";
 import {calculateUsageInsights, calculateHeatmap, buildDailyUsageMap, filterKnownTopItems, type UsageItemMeta} from "../model/usage-insights";
 import {detectEcosystem} from "../service/ecosystem";
 import {isXiaoLvHubNotebook, lvEcosystem, lvSnapshotVault, lvSurfaceStack, mountLvAiThinkingCard} from "../libs/lv-notice-kit";
@@ -2939,6 +2940,129 @@ function buildHealthSection(ctx: SettingsUiContext, root: HTMLElement): void {
     runBtn.textContent = t("healthRunBtn");
     btnRow.appendChild(runBtn);
     sec.appendChild(btnRow);
+
+    // T-W4-08：全生态只读 Doctor —— 一键复制脱敏诊断摘要 + 预填 Bug 反馈模板链接（0 Key / 0 正文）
+    const doctorBox = document.createElement("div");
+    doctorBox.className = "xlc-health-doctor";
+    doctorBox.dataset.xlcControl = "settings.health.doctor";
+
+    const doctorTitle = document.createElement("span");
+    doctorTitle.className = "xlc-form-label";
+    doctorTitle.textContent = t("doctorTitle");
+    doctorBox.appendChild(doctorTitle);
+
+    const doctorDesc = document.createElement("div");
+    doctorDesc.className = "xlc-form-hint";
+    doctorDesc.textContent = t("doctorDesc");
+    doctorBox.appendChild(doctorDesc);
+
+    const doctorStatus = document.createElement("div");
+    doctorStatus.className = "xlc-health-status xlc-health-doctor-status";
+    doctorStatus.dataset.xlcControl = "settings.health.doctorStatus";
+    doctorStatus.setAttribute("role", "status");
+    doctorStatus.setAttribute("aria-live", "polite");
+    doctorBox.appendChild(doctorStatus);
+
+    const doctorActions = document.createElement("div");
+    doctorActions.className = "xlc-health-doctor-actions";
+    doctorActions.dataset.xlcControl = "settings.health.doctorActions";
+    doctorActions.setAttribute("role", "toolbar");
+    doctorActions.setAttribute("aria-label", t("doctorTitle"));
+    doctorBox.appendChild(doctorActions);
+
+    const copyDoctorBtn = document.createElement("button");
+    copyDoctorBtn.type = "button";
+    copyDoctorBtn.className = "b3-button";
+    copyDoctorBtn.dataset.xlcControl = "settings.health.doctorCopy";
+    copyDoctorBtn.textContent = t("doctorCopyBtn");
+    copyDoctorBtn.setAttribute("aria-label", t("doctorCopyBtn"));
+    doctorActions.appendChild(copyDoctorBtn);
+
+    const issueDoctorBtn = document.createElement("button");
+    issueDoctorBtn.type = "button";
+    issueDoctorBtn.className = "b3-button";
+    issueDoctorBtn.dataset.xlcControl = "settings.health.doctorIssue";
+    issueDoctorBtn.textContent = t("doctorIssueBtn");
+    issueDoctorBtn.setAttribute("aria-label", t("doctorIssueBtn"));
+    doctorActions.appendChild(issueDoctorBtn);
+
+    let doctorResult: CommonDoctorResult | null = null;
+    let doctorBusy = false;
+    const ensureDoctorResult = async (): Promise<CommonDoctorResult> => {
+        if (doctorResult) return doctorResult;
+        if (typeof ctx.collectDoctorSnapshot !== "function") {
+            throw new Error(t("doctorUnavailable"));
+        }
+        doctorStatus.textContent = t("doctorCollecting");
+        const snapshot = await ctx.collectDoctorSnapshot();
+        doctorResult = buildCommonDoctorResult(snapshot);
+        if (!doctorResult.audit.ok) {
+            doctorStatus.className = "xlc-health-status xlc-health-doctor-status xlc-form-error";
+            doctorStatus.textContent = `${t("doctorBlocked")}（${doctorResult.audit.violations.join("、")}）`;
+        } else {
+            doctorStatus.className = "xlc-health-status xlc-health-doctor-status";
+            const summary = doctorResult.report.summary;
+            doctorStatus.textContent = t(
+                "doctorReady",
+                String(summary.ok),
+                String(summary.warn),
+                String(summary.fail),
+                String(summary.skipped),
+            );
+        }
+        return doctorResult;
+    };
+    const runDoctorAction = async (btn: HTMLButtonElement, action: () => Promise<void>): Promise<void> => {
+        if (doctorBusy) return;
+        doctorBusy = true;
+        btn.disabled = true;
+        btn.setAttribute("aria-busy", "true");
+        try {
+            await action();
+        } catch (err) {
+            const message = toErrorMessage(err) || t("doctorUnavailable");
+            doctorStatus.className = "xlc-health-status xlc-health-doctor-status xlc-form-error";
+            doctorStatus.textContent = message;
+            ctx.notify("error", message);
+        } finally {
+            doctorBusy = false;
+            btn.disabled = false;
+            btn.removeAttribute("aria-busy");
+        }
+    };
+    copyDoctorBtn.addEventListener("click", () => {
+        void runDoctorAction(copyDoctorBtn, async () => {
+            const result = await ensureDoctorResult();
+            if (!result.audit.ok) {
+                ctx.notify("error", t("doctorBlocked"));
+                return;
+            }
+            const copied = await writeRichClipboard(result.exportJson);
+            if (copied) {
+                ctx.notify("info", t("doctorCopied"));
+                doctorStatus.textContent = t("doctorCopied");
+            } else {
+                ctx.notify("error", t("doctorCopyFailed"));
+                doctorStatus.textContent = t("doctorCopyFailed");
+            }
+        });
+    });
+    issueDoctorBtn.addEventListener("click", () => {
+        void runDoctorAction(issueDoctorBtn, async () => {
+            const result = await ensureDoctorResult();
+            if (typeof window === "undefined" || typeof window.open !== "function") {
+                ctx.notify("error", t("doctorIssueFailed"));
+                doctorStatus.textContent = t("doctorIssueFailed");
+                return;
+            }
+            const opened = window.open(result.issueUrl, "_blank", "noopener,noreferrer");
+            if (!opened) {
+                ctx.notify("error", t("doctorIssueFailed"));
+                doctorStatus.textContent = t("doctorIssueFailed");
+            }
+        });
+    });
+    sec.appendChild(doctorBox);
 
     let isScanning = false;
     runBtn.addEventListener("click", async () => {

@@ -32,6 +32,7 @@
       "initial-doc.js",
       "lexicon.js",
       "lv-ai-router.js",
+      "lv-en-wire.js",
       "lv-kit-ai-hub.js",
       "lv-kit-ba-store.js",
       "lv-kit-compass-dock.js",
