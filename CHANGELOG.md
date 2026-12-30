@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.62] — 2026-12-30
+
+### 2026.12.62 · Wave 4 lv-doctor 诊断闭环、微核金丝雀与 Stage B 新底座（常用）
+> 承接 v2026.12.61。本版为 2026.12.62 统一发版之常用仓：T-W4-08 全生态只读体检（Doctor）接入设置 → 健康体检区（一键复制脱敏诊断摘要 + 预填 Bug 反馈模板，0 Key / 0 正文）；T-W4-01 接入根仓微核 `lv-kit-runtime.js` 与 `lv-kit-shim` 金丝雀；同步 Wave 4 Stage B lv-kit 新底座（42 项 lock，含罗盘主区显示方式设置）、统一 CalVer `lastDay` 单调确定性 mtime 公式并完成 A0 投影对齐。不改用户 Markdown、预算 JSON 与本地存储格式。
+
+- **T-W4-08 全生态只读体检（Doctor）**：新增 `src/model/doctor-diagnostics.ts` 白名单快照/脱敏导出/fail-closed 自检、`src/service/settings-helper.ts` 只读采集与设置健康体检区 Doctor 区块；新增「复制脱敏诊断摘要」「打开 Bug 反馈模板」双按钮与 `.github/ISSUE_TEMPLATE/bug_report.md`；0-Key/0-正文自检与 UI 契约测试。
+- **T-W4-01 微核金丝雀**：`public/lv-kit-runtime.js` 原样静态输出并登记 `publish.resources`；启动按需注入 runtime、`onunload` 退任 `retire(epoch)`；缺失/异常静默降级轻壳，旧 `__LV_*` 全局只读穿透桥不新增/不覆盖旧键。
+- **Wave 4 Stage B 与工具链收敛**：根仓 `440b5494` 执行 `sync-kit --emit-lock` 42 项（`lv-kit-compass.js` 300,102 B / `lv-kit-compass-settings.js` 121,535 B / `lv-kit-capture.js` 57,473 B）；`scripts/release-zip-mtime.cjs` 与 `webpack.config.js` 采用标准 CalVer `lastDay` 单调 mtime 公式（12:00Z 锚定 + 2 秒步进）；A0 投影与 lock 对齐。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.62；README 仅最新 `v2026.12.62` 直显、`v2026.12.61` 及历史摘要并入唯一折叠区；本地构建与全量门禁（check / check:errors / scan / test / build / check:budget / check:package / check:changelog / check-redlines / bazaar preflight / bazaar-check）结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.62` tag CI Release 为准。
+
 ## [2026.12.61] — 2026-12-30
 
 ### 2026.12.61 · Wave 3 dialog 域拆分、Stage B 共享底座与确定性打包（常用）
