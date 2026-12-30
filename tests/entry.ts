@@ -80,6 +80,7 @@ import * as pinboard from "../src/ui/pinboard";
 import * as starterPacksDialog from "../src/ui/starter-packs-dialog";
 import * as promoteClip from "../src/ui/promote-clip";
 import * as lvNoticeKit from "../src/libs/lv-notice-kit";
+import * as wave4CanaryShim from "../src/libs/wave4-canary-shim";
 import * as encryptedNotebook from "../src/service/encrypted-notebook";
 import * as lvAiGate from "../src/libs/lv-ai-gate";
 import * as vaultAdapter from "../src/service/vault-adapter";
@@ -181,6 +182,7 @@ export {
     starterPacksDialog,
     promoteClip,
     lvNoticeKit,
+    wave4CanaryShim,
     encryptedNotebook,
     lvAiGate,
     vaultAdapter,

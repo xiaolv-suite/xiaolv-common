@@ -37,6 +37,7 @@
       "lv-kit-compass-dock.js",
       "lv-kit-compass.js",
       "lv-kit-reconcile.js",
+      "lv-kit-runtime.js",
       "lv-kit-vault.js",
       "lv-sponsor-card.png",
       "omni.js",
