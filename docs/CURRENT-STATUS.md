@@ -1,5 +1,11 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.65 发版准备记录（未发布）
+
+- 源码版本：`2026.12.65`（发版准备中，未发布）。
+- 变更范围：中英文 README 增加根仓 MCP 统一指南互链（T-W4-04）；基于根仓 `11d555b8` 同步 lv-kit 托管文件与 lock（罗盘动作坞恢复到插件磁贴上方）；不改用户 Markdown、预算 JSON 与本地存储格式。
+- 本地验证（2026-12-30）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 ## v2026.12.64 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.64`（已发布；live 待同步）。

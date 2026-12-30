@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.64** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.65** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -27,16 +27,17 @@
 
 ---
 
-## 🚀 What's New in v2026.12.64 (Mobile 44px Audit Tuning & Stage B Base Sync)
+## 🚀 What's New in v2026.12.65 (README MCP Guide Interlink & Stage B Base Sync)
 
-> Follows the previous release. This 2026.12.64 unified release for Lv Common completes the mobile 44px audit tuning for secondary capsules (30px visual + transparent 44px hit area) and syncs the root 30d1624d Stage B lv-kit base (including 44px polish). User Markdown, budget JSON and local storage formats remain unchanged.
+> Follows the previous release. This 2026.12.65 unified release for Lv Common adds the root MCP unified guide link to both READMEs and syncs the root 11d555b8 Stage B lv-kit base (compass quick-action dock restored above plugin tiles). User Markdown, budget JSON and local storage formats remain unchanged.
 
-- **Mobile 44px audit tuning (topic#203 / Sun Kun msg#23143)**: compacts lexicon segment/filter chips, settings nav pills, variable quick/multi option pills, inline action pills, GM type chips and floating-window category chips to 30px visual height with transparent 44px touch targets (measured ≥44px; spacing prevents overlap); primary buttons/inputs/close/switch rows remain 44px and desktop behavior is unchanged.
-- **Wave 4 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@30d1624d` (lv-kit 44px PR #40), syncing `public/lv-kit-compass*.js`, `src/libs/ui/lv-ui.css/ts` and 42 lock/preflight entries.
-- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.64` tag CI Release.
+- **README MCP guide interlink (T-W4-04)**: adds the Xiaolv ecosystem MCP integration and unified spec guide link to the Chinese and English READMEs.
+- **Wave 4 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@11d555b8`, syncing `public/lv-kit-compass.js` and `.lv-kit.lock.json` (compass quick-action dock restored above plugin tiles).
+- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.65` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.64**: Wave 4 mobile 44px audit tuning and Stage B base sync.
 - **v2026.12.62**: Wave 4 lv-doctor diagnostics, micro-kernel canary and Stage B base.
 - **v2026.12.61**: Wave 3 dialog domain split, Stage B shared base and deterministic packaging.
 - **v2026.12.60**: Wave 2 trims default global hotkeys to 3 high-frequency bindings with dynamic keycap hints, direct empty-library creation, empty/whitespace config sidecar as first-run, unified shared IME guards, and Stage B 36-item shared base with `check-redlines`.

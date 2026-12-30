@@ -2,6 +2,16 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.65] — 2026-12-30
+
+### 2026.12.65 · README MCP 指南互链与 Stage B 同步（常用）
+> 承接 v2026.12.64。本版为 2026.12.65 统一发版之常用仓：中英文 README 增加根仓 MCP 统一指南互链；同步根仓 11d555b8 Stage B lv-kit（罗盘动作坞恢复到插件磁贴上方）。不改用户 Markdown、预算 JSON 与本地存储格式。
+
+- **README 文档互链（T-W4-04）**：中英文 README 增加小驴生态 MCP 接入与统一规范指南链接。
+- **Wave 4 Stage B 同步底座**：基于根仓 `origin/master@11d555b8` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass.js` 与 `.lv-kit.lock.json`（罗盘快捷动作坞恢复到插件磁贴上方）。
+- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.65` tag CI Release 为准。
+- **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.65；README 仅最新 `v2026.12.65` 直显、`v2026.12.64` 及历史摘要并入唯一折叠区；本地构建与全量门禁结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.65` tag CI Release 为准。
+
 ## [2026.12.64] — 2026-12-30
 
 ### 2026.12.64 · topic#203 移动端 44px 精调与 Stage B 同步（常用）
