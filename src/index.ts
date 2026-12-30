@@ -16,7 +16,6 @@ import type {OmniSearchService} from "./service/omni-search"; import type {Commo
 import {CaptureDialog} from "./ui/capture"; import {safePerfMark, safePerfMeasure} from "./model/perf"; import {BridgeRegistry} from "./service/bridge-registry"; import type {DockView, DockViewDeps} from "./ui/dock-view";
 import type {StarterPackMeta} from "./service/prompt-pack"; import {installLvNoticeRuntime, lvNotify, lvSnapshotVault} from "./libs/lv-notice-kit"; import {DiscoveryViewsHelper} from "./service/discovery-views";
 import {installLvAiGateRuntime} from "./libs/lv-ai-gate";
-import {installLvUiPrefsRuntime} from "./libs/lv-ui-prefs";
 import {closeQuickAccessPopover, searchContext as searchContextHelper, receiptText as receiptTextHelper, resetItemUsage as resetItemUsageHelper} from "./service/search-context"; import {EcosystemHandlers} from "./service/ecosystem-handlers";
 import {setupPluginCommands} from "./service/commands-setup"; import {setupSecondaryMenuHandlers} from "./service/menu-handlers"; import {setupEcosystemIntegrations} from "./service/ecosystem-setup";
 import {DockAndSlashService} from "./service/dock-and-slash"; import {createCaptureDeps} from "./service/capture-deps"; import {handleKernelAccessFailure, prefetchSourceHealth} from "./service/kernel-health";
@@ -158,7 +157,16 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         if (this.disposer.isDisposed()) this.disposer = new CompositeDisposable();
         // KIT-10：gate/ui-prefs/notice 显式 owner 安装；router 保持懒分包，在动态加载后登记 owner
         this.disposer.add(installLvAiGateRuntime("xiaolv-common"));
-        this.disposer.add(installLvUiPrefsRuntime("xiaolv-common"));
+        // W5-B2 路径 C：ui-prefs 下沉异步分包，失败仅降级不阻塞 onload；加载完成后按 owner 登记释放。
+        // 无 DOM head（部分单测 harness）时跳过动态 chunk 注入，避免测试环境假 DOM 抛错。
+        if (typeof document !== "undefined" && document.head && typeof document.head.appendChild === "function") {
+            try {
+                void import(/* webpackChunkName: "lv-ui-prefs" */ "./libs/lv-ui-prefs").then(({installLvUiPrefsRuntime}) => {
+                    if (this.unloading || this.disposer.isDisposed()) return;
+                    this.disposer.add(installLvUiPrefsRuntime("xiaolv-common"));
+                }).catch(() => undefined);
+            } catch { /* 轻壳降级：分包不可用不阻断 onload */ }
+        }
         this.disposer.add(installLvNoticeRuntime("xiaolv-common"));
         this.disposer.add(() => disposeCommonSharedAiRouterRuntime());
         setPluginChunkPath(this.name);
@@ -723,3 +731,4 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         // 不再调用 removeData 静默删除用户数据；本机临时缓存由宿主/浏览器自行回收。
     }
 }
+
