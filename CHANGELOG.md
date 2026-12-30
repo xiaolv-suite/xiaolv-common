@@ -24,6 +24,8 @@
 
 - **发行**：v2026.12.62（GitHub Release id `503383854`，published `2026-12-30T03:40:20Z`）Linux CI `package.zip` **1552645 B** / SHA-256 `319c18188d8b4c35506211e6577612a372bc0cb090f788dd7be267dcc5593f59`；本地 Windows 快照 1552645 B / `ab104097230d7504661436abe1feb296fdf811053f3658195da78795689c97a1`（字节数相同、散列不同，内容等价，以 Release 为准）；`package.zip.sha256` 78 B asset digest `6782d82c32370e42db0373e9f7fbc47f26a6fa661b01087e13341b3e9ca7bbde`、`release-provenance.json` 12603 B / asset digest `df59e1967846e8873b3b29f5145ed60b6f1fbfd319805189ef9d8ecd7c55dec1`。
 
+- **发行**：v2026.12.64（GitHub Release id `503614276`，published `2026-12-30T08:10:13Z`）Linux CI `package.zip` **1552720 B** / SHA-256 `d38ad090b1ef84b38028d571eaf83bbee3dae2d9f9ff5ea054689cc377cb9164`；`package.zip.sha256` 78 B asset digest `c04bdcaf1a5402d89da75afff6f72b57c5eb4da98c3becbd7232efd3429e89e0`、`release-provenance.json` 12603 B / asset digest `ca2cc7ff73ea994e7661cfb07c2aa3d59d82ca7f0377c87fb45b766d1c9e689a`。
+
 ## [2026.12.61] — 2026-12-30
 
 ### 2026.12.61 · Wave 3 dialog 域拆分、Stage B 共享底座与确定性打包（常用）
