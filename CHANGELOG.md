@@ -10,6 +10,7 @@
 - **Wave 5 Stage B 同步底座**：基于根仓 `origin/master@88387c20` 执行 `sync-kit --emit-lock`，同步 `public/lv-kit-compass-settings.js` 与 `.lv-kit.lock.json`（T-W4-08 罗盘设置 Doctor 8 仓 SLA 反馈闭环与移动端适配）。
 - **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.66` tag CI Release 为准。
 - **文档与验证**：`package.json` / `plugin.json` / `src/constants.ts` 与相关测试字面量同步 2026.12.66；README 仅最新 `v2026.12.66` 直显、`v2026.12.65` 及历史摘要并入唯一折叠区；本地构建与全量门禁结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.66` tag CI Release 为准。
+- **发行**：v2026.12.66（GitHub Release id `504107909`，published `2026-12-30T15:13:20Z`）Linux CI `package.zip` **1555258 B** / SHA-256 `ee5e2a5284c88796d9b66f9383083888e640fc2810c1cd103fd8e6f8813b4791`；`package.zip.sha256` 78 B asset digest `fddd3fea39c6056c3144f3ffbbbba6c2892554881bba3a3d56a395907a66afff`、`release-provenance.json` 12603 B / asset digest `1c21c082545878ca487e10551884771591827185239f74a9bef2ed28680c1d44`。
 
 ## [2026.12.65] — 2026-12-30
 
