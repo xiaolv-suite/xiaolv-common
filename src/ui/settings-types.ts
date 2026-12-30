@@ -4,6 +4,7 @@ import type {LibraryService} from "../service/library";
 import type {AiAssistant} from "../service/ai";
 import type {ProviderRegistry} from "../service/providers";
 import type {ExportedItem, ConflictPolicy, ImportReceipt} from "../model/transfer";
+import type {LvDoctorSnapshot} from "../libs/lv-en-wire";
 
 export type TFn = (key: string, ...args: string[]) => string;
 
@@ -36,6 +37,8 @@ export interface SettingsUiContext {
     bindCurrentLexiconDoc?: () => Promise<{ok: boolean; message?: string; docId?: string}>;
     createLexiconDoc?: () => Promise<{ok: boolean; message?: string; docId?: string}>;
     openLexiconDoc?: () => void;
+    /** T-W4-08：采集全生态只读 Doctor 快照（版本/笔记本/AI 布尔事实/熔断状态，不含正文与 Key）。 */
+    collectDoctorSnapshot?(): Promise<LvDoctorSnapshot>;
 }
 
 export interface SetupDialogOptions {
