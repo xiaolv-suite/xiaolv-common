@@ -1,5 +1,11 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.67 发版准备记录（未发布）
+
+- 源码版本：`2026.12.67`（发版准备中，未发布）。
+- 变更范围：12.67-B 罗盘设置台与 Doctor 区无障碍修复（root #48）；12.67-A Doctor/关于页真实版本注入 + 微核 runtime 注入去重（root #50）；基于根仓 `794fb398` 同步 Stage B lv-kit 与 12.67-A 微核产物/测试基线；不改用户 Markdown、预算 JSON 与本地存储格式。
+- 本地验证（2026-12-31）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
+
 ## v2026.12.66 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.66`（已发布；live 待同步）。

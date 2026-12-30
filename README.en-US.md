@@ -27,15 +27,18 @@
 
 ---
 
-## 🚀 What's New in v2026.12.66 (Compass Settings Doctor Loop & Stage B Base Sync)
+## 🚀 What's New in v2026.12.67 (Settings Accessibility, Real Version Injection & Runtime Injection Dedupe)
 
-> Follows the previous release. This 2026.12.66 unified release for Lv Common syncs the root 88387c20 Stage B lv-kit base (compass settings Doctor 8-repo SLA feedback loop and mobile adaptation). User Markdown, budget JSON and local storage formats remain unchanged.
+> Follows the previous release. This 2026.12.67 unified release for Lv Common fixes accessibility in the Compass settings/Doctor dialog, shows the real plugin CalVer in Doctor/About, and deduplicates microkernel runtime script injection (DOM script + shared Promise singleton). It syncs the root 794fb398 Stage B lv-kit and 12.67-A microkernel artifacts. User Markdown, budget JSON and local storage formats remain unchanged.
 
-- **Wave 5 Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@88387c20`, syncing `public/lv-kit-compass-settings.js` and `.lv-kit.lock.json` (T-W4-08 compass settings Doctor 8-repo SLA feedback loop and mobile adaptation).
-- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.66` tag CI Release.
+- **12.67-B settings a11y (root #48)**: accessible names for settings dialog and form controls; light/dark accent/success/warn/danger/primary tokens adjusted to WCAG AA; real-browser axe 36 setting-tab scenarios critical/serious=0.
+- **12.67-A real version & runtime dedupe (root #50)**: Doctor/About resolve real CalVer from runtime Leader rank / shim Symbol; wave4-canary-shim uses one DOM `script#lv-kit-runtime-script` plus a shared Promise singleton (1 script under 8 concurrent plugins); runtime 11,839 B.
+- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@794fb398`, syncing `public/lv-kit-compass.js`, `public/lv-kit-compass-settings.js`, `tests/ecosystem-reliability.test.cjs`, `.lv-kit.lock.json` and 12.67-A runtime/shim/canary artifacts and test baselines.
+- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.67` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.66**: Compass settings Doctor loop and Stage B base sync (Lv Common).
 - **v2026.12.65**: README MCP guide interlink and Stage B base sync.
 - **v2026.12.64**: Wave 4 mobile 44px audit tuning and Stage B base sync.
 - **v2026.12.62**: Wave 4 lv-doctor diagnostics, micro-kernel canary and Stage B base.
