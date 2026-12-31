@@ -3,6 +3,7 @@
 // 本仓不再内置 tiny-pinyin。保留既有导出（POLYPHONE_PHRASES / extractCharPinyins /
 // findPinyinMatches / createTinyPinyinAdapter）与降级语义：字典加载失败/超时/不支持时退回 noop。
 import {createNoopPinyinAdapter, PinyinAdapter, PinyinAnnotation} from "./pinyin";
+import {fetchWithTimeout} from "../libs/core/lv-http";
 
 export interface CharPinyinInfo {
     char: string;
@@ -93,19 +94,11 @@ export function ensurePinyinDict(): Promise<boolean> {
         try {
             if (typeof fetch !== "function" || typeof location === "undefined") return false;
             const url = `${location.origin}${PINYIN_DICT_PATH}`;
-            const controller = typeof AbortController === "function" ? new AbortController() : null;
-            const timer = controller
-                ? setTimeout(() => controller.abort(), PINYIN_FETCH_TIMEOUT_MS)
-                : null;
-            try {
-                const response = await fetch(url, controller ? {signal: controller.signal} : undefined);
-                if (!response || !response.ok) return false;
-                const data = await response.json();
-                setPinyinDict(data);
-                return pinyinReady();
-            } finally {
-                if (timer !== null) clearTimeout(timer);
-            }
+            const response = await fetchWithTimeout(url, undefined, {timeoutMs: PINYIN_FETCH_TIMEOUT_MS});
+            if (!response || !response.ok) return false;
+            const data = await response.json();
+            setPinyinDict(data);
+            return pinyinReady();
         } catch {
             setPinyinDict(null);
             return false;

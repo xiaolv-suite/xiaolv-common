@@ -14,6 +14,8 @@ import * as zip from "../src/model/zip";
 import * as kramdown from "../src/model/kramdown";
 import * as pinyin from "../src/model/pinyin";
 import * as pinyinLv from "../src/model/pinyin-lv";
+import * as lvIal from "../src/libs/core/lv-ial";
+import * as lvHttp from "../src/libs/core/lv-http";
 import pinyinDict from "../public/asset/pinyin-dict.json";
 import * as placeholders from "../src/model/placeholders";
 import * as kramdown from "../src/model/kramdown";
@@ -118,6 +120,8 @@ export {
     pinyin,
     pinyinLv,
     pinyinLv as pinyinTiny,
+    lvIal,
+    lvHttp,
     placeholders,
     kramdown,
     errors,
