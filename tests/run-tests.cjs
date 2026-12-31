@@ -33,5 +33,5 @@ if (testFiles.length === 0) {
     console.error("No test files found.");
     process.exit(1);
 }
-const result = spawnSync(process.execPath, ["--import", pathToFileURL(path.join(__dirname, "ts-extensionless-resolve.mjs")).href, "--test", ...testFiles], {stdio: "inherit"});
+const result = spawnSync(process.execPath, ["--require", path.join(__dirname, "setup-kit-chunks.cjs"), "--import", pathToFileURL(path.join(__dirname, "ts-extensionless-resolve.mjs")).href, "--test", ...testFiles], {stdio: "inherit"});
 process.exit(result.status ?? 1);
