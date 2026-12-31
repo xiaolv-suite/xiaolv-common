@@ -2,6 +2,15 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.71] — 2026-12-31
+
+### 2026.12.71 · P3 公共底座同步与 12.71 Stage B 同步（常用）
+> 承接 v2026.12.70。本版为 2026.12.71 统一发版之常用仓：基于根仓 `4dd62d07` 执行 Stage B lv-kit 同步（lock generated=45，更新 `lv-notice-kit.ts`、`core/lv-doctor.ts`、`core/lv-shared-slots.ts` 与 6 个重建 chunk；无新增 public 文件名，`publish.resources` 不变）；同步 W5-B3 P3-2a–2g 公共底座（累计 55 键迁 canonical sharedSlots）；同步 doctor 测试夹具清理 canonical sharedSlots；不改用户 Markdown、本地存储格式、预算阈值与 sidecar。
+
+- **Stage B 同步底座**：基于根仓 `origin/master@4dd62d07` 执行 `sync-kit --emit-lock`，`generated=45`（更新 `src/libs/lv-notice-kit.ts`、`src/libs/core/lv-doctor.ts`、`src/libs/core/lv-shared-slots.ts`、6 个重建 chunk 与 `.lv-kit.lock.json`；无新增 public 文件名）。
+- **测试夹具同步**：`tests/wave4-common-doctor.test.cjs` 清理 canonical sharedSlots `runtime.doctor.checks` / `runtime.doctor.budgets`（P3-2g 迁移适配，不改生产代码）。
+- **实测体积（全量 build）**：`dist/index.js` 612,218 raw / 190,781 gzip；`package.zip` 1,530,615 B；未改预算阈值/pins/release-manifest/sidecar。
+- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`（1966 tests）、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm test:a11y`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.71` tag CI Release 为准。
 ## [2026.12.70] — 2026-12-31
 
 ### 2026.12.70 · daily 分包、Zopfli 无损重压与 12.70 Stage B 同步（常用）
