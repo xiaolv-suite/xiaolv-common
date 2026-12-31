@@ -6,7 +6,7 @@ import {createKernelClient, type IKernelClient, type SyncPost} from "./kernel/cl
 import {CommonItem, isBlockId} from "./model/item"; import {toErrorMessage} from "./model/errors";
 import {ConflictPolicy, ExportedItem, ImportReceipt} from "./model/transfer"; import {LibraryConfig, normalizeState, PluginState, replacePluginStateInPlace, type SavedDiscoveryView} from "./model/storage"; import {migrateLegacyLocalUiLayoutPrefs} from "./model/local-ui-prefs";
 import {SearchContext} from "./model/search"; import {formatLocalDate} from "./model/date-utils";
-import {getPinyinAdapter, setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
+import {getPinyinAdapter, setPinyinAdapter, createNoopPinyinAdapter} from "./model/pinyin"; import {createLvPinyinAdapter, ensurePinyinDict, pinyinReady} from "./model/pinyin-lv"; import {CapabilityDescriptor, ProviderDescriptor} from "./model/protocol"; import {CompositeDisposable} from "./model/disposer";
 import {LibraryService} from "./service/library"; import {ActionExecutor, HostBridge, getSelectionText, parseDocPath} from "./service/commands";
 import {AiAssistant, disposeCommonSharedAiRouterRuntime, type TemplateExpansionContext} from "./service/ai"; import {ProviderRegistry} from "./service/providers"; import {XiaolvCommonService} from "./service/service"; import {StorageManager} from "./service/storage-manager";
 import type {LexiconBridge} from "./service/lexicon-bridge";
@@ -545,23 +545,25 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.clipboardMonitor?.start(0);
     }
 
+    private pinyinApplySeq = 0;
+
     public applyPinyinAdapter(): void {
         if (!this.state?.search?.pinyin) {
+            this.pinyinApplySeq++;
             const hadInitials = getPinyinAdapter().capabilities.initials;
             setPinyinAdapter(createNoopPinyinAdapter());
             if (hadInitials) { this.library?.invalidateIndex(); this.searchDialog?.refreshAfterExternalChange(); }
             return;
         }
-        if (isNonWebpackNode) {
-            const mod = nodeRequire("./model/pinyin-tiny");
-            if (mod?.createTinyPinyinAdapter) { setPinyinAdapter(mod.createTinyPinyinAdapter()); return; }
-        }
-        void Promise.resolve().then(() => import(/* webpackChunkName: "pinyin-adapter" */ "./model/pinyin-tiny")).then(({createTinyPinyinAdapter}) => {
-            if (this.unloading || !this.state?.search?.pinyin) return;
+        const seq = ++this.pinyinApplySeq;
+        const apply = (): void => {
+            if (this.unloading || seq !== this.pinyinApplySeq || !this.state?.search?.pinyin) return;
             const hadInitials = getPinyinAdapter().capabilities.initials;
-            setPinyinAdapter(createTinyPinyinAdapter());
-            if (!hadInitials) { this.library?.invalidateIndex(); this.searchDialog?.refreshAfterExternalChange(); }
-        }).catch(() => undefined);
+            setPinyinAdapter(createLvPinyinAdapter());
+            if (!hadInitials && getPinyinAdapter().capabilities.initials) { this.library?.invalidateIndex(); this.searchDialog?.refreshAfterExternalChange(); }
+        };
+        if (pinyinReady()) { apply(); return; }
+        void ensurePinyinDict().then((ok) => { if (ok) apply(); }).catch(() => undefined);
     }
 
     public openLibraryDocument(blockId?: string): boolean {

@@ -1,6 +1,6 @@
 // 剪贴板文本高级清洗引擎（ADR 0098 / G53）
 // 针对从 PDF、网页、微信、聊天窗口复制时附带的不可见乱码、硬断行、多余空行进行高保真清洗
-import {extractCharPinyins} from "./pinyin-tiny";
+import {extractCharPinyins} from "./pinyin-lv";
 
 export interface ClipboardCleanOptions {
     /** 是否剔除不可见的零宽字符与 BOM (默认 true) */

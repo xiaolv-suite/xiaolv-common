@@ -69,7 +69,7 @@ test("R443-1b: check-package 硬门禁负向验证（注入 :has() 必失败，�
     // 构造最小合法 root-relative zip（复用 package-check 最小结构）
     const requiredEntries = [
         "index.js", "index.css", "plugin.json", "README.md", "LICENSE", "icon.png", "preview.png",
-        "i18n/zh-CN.json", "i18n/en.json",
+        "i18n/zh-CN.json", "i18n/en.json", "asset/pinyin-dict.json",
     ];
     const localParts = [];
     const centralParts = [];

@@ -44,7 +44,7 @@ function makeZip(entries) {
 
 const requiredEntries = [
     "index.js", "index.css", "plugin.json", "README.md", "LICENSE", "icon.png", "preview.png",
-    "i18n/zh-CN.json", "i18n/en.json",
+    "i18n/zh-CN.json", "i18n/en.json", "asset/pinyin-dict.json",
 ];
 
 test("package check reads ZIP entries without an external unzip command", (t) => {
@@ -80,6 +80,23 @@ test("package check rejects i18n alias copies such as zh_CN.json / en_US.json", 
     const result = spawnSync(process.execPath, [checker, tempZip], {encoding: "utf8"});
     assert.equal(result.status, 1);
     assert.match(result.stderr, /i18n 目录只允许 zh-CN\.json 与 en\.json/);
+});
+
+test("package check allows the public asset/ directory and rejects other nested prefixes", (t) => {
+    const okZip = path.join(os.tmpdir(), `xlc-package-check-asset-ok-${process.pid}.zip`);
+    const badZip = path.join(os.tmpdir(), `xlc-package-check-asset-bad-${process.pid}.zip`);
+    t.after(() => {
+        fs.rmSync(okZip, {force: true});
+        fs.rmSync(badZip, {force: true});
+    });
+    fs.writeFileSync(okZip, makeZip(requiredEntries));
+    const okResult = spawnSync(process.execPath, [checker, okZip], {encoding: "utf8"});
+    assert.equal(okResult.status, 0, okResult.stderr);
+
+    fs.writeFileSync(badZip, makeZip([...requiredEntries, "docs/foo.md"]));
+    const badResult = spawnSync(process.execPath, [checker, badZip], {encoding: "utf8"});
+    assert.equal(badResult.status, 1);
+    assert.match(badResult.stderr, /非预期嵌套前缀/);
 });
 
 test("package check rejects an archive missing LICENSE", (t) => {
