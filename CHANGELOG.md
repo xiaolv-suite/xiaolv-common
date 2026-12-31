@@ -11,7 +11,7 @@
 - **测试夹具同步**：`tests/wave4-common-doctor.test.cjs` 清理 canonical sharedSlots `runtime.doctor.checks` / `runtime.doctor.budgets`（P3-2g 迁移适配，不改生产代码）。
 - **实测体积（全量 build）**：`dist/index.js` 612,218 raw / 190,781 gzip；`package.zip` 1,530,615 B；未改预算阈值/pins/release-manifest/sidecar。
 - **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`（1966 tests）、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm test:a11y`、`pnpm run test:ecosystem:reliability` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.71` tag CI Release 为准。
-## [2026.12.70] — 2026-12-31
+- **发行**：v2026.12.71（GitHub Release id `505422357`，published `2026-12-31T13:53:58Z`）Linux CI `package.zip` **1530618 B** / SHA-256 `04e48f9a30fd1ec1fe6b1eee2562a5c6afa35073bfc58d7ada35efdab5627ebe`；`package.zip.sha256` 78 B asset digest `c328f783551c0c99d6045803b43e6c51972cbf778d1aa1f6ea04330afe3f23af`、`release-provenance.json` 13129 B / SHA-256 `08383512fe55ead1a96f534de59d9e132286a4d224b2cf68235ccbb5fdee98c3`。## [2026.12.70] — 2026-12-31
 
 ### 2026.12.70 · daily 分包、Zopfli 无损重压与 12.70 Stage B 同步（常用）
 > 承接 v2026.12.69。本版为 2026.12.70 统一发版之常用仓：新增 `public/lv-kit-compass-daily.js` 共享分包（lock generated=45）；`package.zip` 改用 Zopfli 无损重压（1,562,615→1,513,242 B）并同步下调 `package.zip` 预算基线；基于根仓 `7bee932a` 执行 Stage B lv-kit 同步（generated=45，含 notice-kit host bridge `extractAppendIds` 修复）；记录 12.70 公共项（daily 分包、P2 四波/P3-0 契约、A5 夜间体检基线）。不改用户 Markdown、本地存储格式，不抬高预算阈值。
