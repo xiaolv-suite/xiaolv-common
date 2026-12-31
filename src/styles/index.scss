@@ -4036,6 +4036,7 @@
       font-size: 19px;
       font-weight: var(--xlc-weight-semibold);
       color: var(--lv-accent-mint); // 深色对比卡上用薄荷绿，保证浅色数据绿加深后在深底仍 ≥4.5:1
+      background-color: var(--xlc-dark-card); // 与父卡同底色（WP2 局部背景识别；零视觉变化）
       font-variant-numeric: tabular-nums;
       line-height: var(--xlc-leading-tight);
     }
