@@ -130,6 +130,8 @@ test("topic#158 常用：bento 芒果数值在其 mango-soft 合成底上 ≥ 4.
 
 test("topic#158 常用：深色统计卡数值改用 mint 令牌，浅/暗模式深底均 ≥ 4.5:1", () => {
     assert.match(indexScss, /\.xlc-insights-val\s*\{[^}]*color:\s*var\(--lv-accent-mint\);/);
+    // W2/WP2：深色卡数值自身声明与父卡同底色，供跨仓 wp2-gates 局部背景识别（零视觉变化）。
+    assert.match(indexScss, /\.xlc-insights-val\s*\{[^}]*background-color:\s*var\(--xlc-dark-card\);/);
     assert.ok(!/\.xlc-insights-val\s*\{[^}]*color:\s*var\(--xlc-data-accent\);/.test(indexScss));
     const lightMint = token(light, "--lv-accent-mint");
     const darkMint = token(dark, "--lv-accent-mint");
