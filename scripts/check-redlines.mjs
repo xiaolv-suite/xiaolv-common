@@ -243,7 +243,6 @@ export const REDLINE_BASELINE = {
     },
     "xiaolv-common": {
         "naked-sql-query": {
-            "src/api/kernel-readonly.ts": 1
         },
         "naked-innerhtml": {
             "src/model/clipboard.ts": 1,
