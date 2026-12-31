@@ -1,5 +1,11 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.72 发版准备记录（未发布）
+
+- 源码版本：`2026.12.72`（发版准备中，未发布）。
+- 变更范围：PR #96（T-W4-02 Stage B `ecosystem-reliability` 5 分片 + 薄 shim，`secret-scan.cjs:15` 路径同步）、PR #97/#101（T-W2-16 外链安全 + `lv-http`/`lv-ial` 接入）、PR #98（T-W3-11 WP2 `.xlc-insights-val` 背景清理）、PR #99/#103（T-W2-17 共享 `lv-pinyin` + `preview.png` 保真量化 387,813→195,092 B、`package.zip` 棘轮下调、`kernel-readonly`/`isKernel38Host` 薄壳）、PR #102（T-W3-03 UTC DOS + repack 双头 + `repro:audit`）；lock generated=55；不改用户 Markdown、本地存储格式与 tracked sidecar（保持 v2026.12.71 官方值）。
+- 本地构建（2027-01-01，Windows TZ=UTC）：`dist/index.js` 620,543 B（gzip 193,885 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version 2026.12.72）、`package.zip` 1,383,711 B / SHA-256 `4495865b447a0a54971632a5ae3fb4ea4540ce00d620499adc507412be1e06d8`。
+- 验证口径：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm run repro:audit`、`node scripts/check-redlines.mjs`、`bazaar-release-preflight`、`bazaar-check` 与 GH CI 以实际执行日志为准；最终发行资产以 `v2026.12.72` tag CI Release 为准。
 ## v2026.12.71 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.71`（已发布；live 待同步）。
