@@ -12,7 +12,7 @@ const SKIP_FILES = new Set(["docs/design/harness-bundle.js", "package.zip"]);
 const TEXT_RE = /\.(ts|js|cjs|mjs|json|md|scss|html|txt)$/;
 // 只读跨仓同步测试夹具内的固定无害占位符，仅对该文件内精确字面量定向豁免，不跳过整文件。
 const FILE_LITERAL_ALLOWLIST = new Map([
-    ["tests/ecosystem-reliability.test.cjs", ["sk-" + "abcdef123456789012345678"]],
+    ["tests/ecosystem-reliability/ai-theme-ui.cjs", ["sk-" + "abcdef123456789012345678"]],
 ]);
 
 function escapeRegExp(value) {
