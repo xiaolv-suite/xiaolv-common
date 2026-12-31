@@ -1,0 +1,3696 @@
+{
+  "note": "T-W2-17 legacy tiny-pinyin golden outputs (captured from src/model/pinyin-tiny.ts before migration)",
+  "annotate": {
+    "常用语模板": {
+      "py": "changyongyumoban",
+      "pyi": "cyymb"
+    },
+    "alias:常用语模板": {
+      "py": "biemingchangyongyumoban",
+      "pyi": "bmcyymb"
+    },
+    "小驴常用插件": {
+      "py": "xiaolvchangyongchajian",
+      "pyi": "xlcycj"
+    },
+    "alias:小驴常用插件": {
+      "py": "biemingxiaolvchangyongchajian",
+      "pyi": "bmxlcycj"
+    },
+    "开户银行资料": {
+      "py": "kaihuyinhangziliao",
+      "pyi": "khyhzl"
+    },
+    "alias:开户银行资料": {
+      "py": "biemingkaihuyinhangziliao",
+      "pyi": "bmkhyhzl"
+    },
+    "开户行资料": {
+      "py": "kaihuhangziliao",
+      "pyi": "khhzl"
+    },
+    "alias:开户行资料": {
+      "py": "biemingkaihuhangziliao",
+      "pyi": "bmkhhzl"
+    },
+    "重新评估方案": {
+      "py": "chongxinpinggufangan",
+      "pyi": "cxpgfa"
+    },
+    "alias:重新评估方案": {
+      "py": "biemingchongxinpinggufangan",
+      "pyi": "bmcxpgfa"
+    },
+    "重要说明": {
+      "py": "zhongyaoshuoming",
+      "pyi": "zysm"
+    },
+    "alias:重要说明": {
+      "py": "biemingzhongyaoshuoming",
+      "pyi": "bmzysm"
+    },
+    "财务会计审核": {
+      "py": "caiwukuaijishenhe",
+      "pyi": "cwkjsh"
+    },
+    "alias:财务会计审核": {
+      "py": "biemingcaiwukuaijishenhe",
+      "pyi": "bmcwkjsh"
+    },
+    "调整参数": {
+      "py": "tiaozhengcanshu",
+      "pyi": "tzcs"
+    },
+    "alias:调整参数": {
+      "py": "biemingtiaozhengcanshu",
+      "pyi": "bmtzcs"
+    },
+    "长按识别二维码": {
+      "py": "changanshibieerweima",
+      "pyi": "casbewm"
+    },
+    "alias:长按识别二维码": {
+      "py": "biemingchanganshibieerweima",
+      "pyi": "bmcasbewm"
+    },
+    "出差报销流程": {
+      "py": "chuchaibaoxiaoliucheng",
+      "pyi": "ccbxlc"
+    },
+    "alias:出差报销流程": {
+      "py": "biemingchuchaibaoxiaoliucheng",
+      "pyi": "bmccbxlc"
+    },
+    "SQL 常用": {
+      "py": "changyong",
+      "pyi": "cy"
+    },
+    "alias:SQL 常用": {
+      "py": "biemingchangyong",
+      "pyi": "bmcy"
+    },
+    "API 接口文档 2026": {
+      "py": "jiekouwendang",
+      "pyi": "jkwd"
+    },
+    "alias:API 接口文档 2026": {
+      "py": "biemingjiekouwendang",
+      "pyi": "bmjkwd"
+    },
+    "银行行长开会": {
+      "py": "yinhanghangzhangkaihui",
+      "pyi": "yhhzkh"
+    },
+    "alias:银行行长开会": {
+      "py": "biemingyinhanghangzhangkaihui",
+      "pyi": "bmyhhzkh"
+    },
+    "女装绿色旅游": {
+      "py": "nvzhuanglvselvyou",
+      "pyi": "nzlsly"
+    },
+    "alias:女装绿色旅游": {
+      "py": "biemingnvzhuanglvselvyou",
+      "pyi": "bmnzlsly"
+    },
+    "SQLite 数据库备份与恢复": {
+      "py": "shujukubaofenyuhuifu",
+      "pyi": "sjkbfyhf"
+    },
+    "alias:SQLite 数据库备份与恢复": {
+      "py": "biemingshujukubaofenyuhuifu",
+      "pyi": "bmsjkbfyhf"
+    },
+    "囍 龘 㐀 𠀀": {
+      "py": "xida",
+      "pyi": "xd"
+    },
+    "alias:囍 龘 㐀 𠀀": {
+      "py": "biemingxida",
+      "pyi": "bmxd"
+    },
+    "  前后空格  ": {
+      "py": "qiehoukongge",
+      "pyi": "qhkg"
+    },
+    "alias:  前后空格  ": {
+      "py": "biemingqiehoukongge",
+      "pyi": "bmqhkg"
+    },
+    "A1_b-2.c": null,
+    "alias:A1_b-2.c": {
+      "py": "bieming",
+      "pyi": "bm"
+    },
+    "中华人民共和国万岁": {
+      "py": "zhonghuarenmingongheguowansui",
+      "pyi": "zhrmghgws"
+    },
+    "alias:中华人民共和国万岁": {
+      "py": "biemingzhonghuarenmingongheguowansui",
+      "pyi": "bmzhrmghgws"
+    },
+    "银行行业调整重新重要": {
+      "py": "yinhanghangyetiaozhengchongxinzhongyao",
+      "pyi": "yhhytzcxzy"
+    },
+    "alias:银行行业调整重新重要": {
+      "py": "biemingyinhanghangyetiaozhengchongxinzhongyao",
+      "pyi": "bmyhhytzcxzy"
+    },
+    "long80": {
+      "py": "changyongyumobanyinhanghangzhangchongxinpinggucaiwukuaijitiaozhengcanshuchanganshibieerweimachuchaibaoxiaoliuchengchangyongyumobanyinhanghangzhangchongxinpinggucaiwukuaijitiaozhengcanshuchanganshibieerweimachuchaibaoxiaoliuchengchangyongyumobanyinhanghangzhangchongxinping",
+      "pyi": "cyymbyhhzcxpgcwkjtzcscasbewmccbxlccyymbyhhzcxpgcwkjtzcscasbewmccbxlccyymbyhhzcxp"
+    }
+  },
+  "extract": {
+    "常用语模板": [
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 1
+      },
+      {
+        "char": "语",
+        "py": "yu",
+        "initial": "y",
+        "index": 2
+      },
+      {
+        "char": "模",
+        "py": "mo",
+        "initial": "m",
+        "index": 3
+      },
+      {
+        "char": "板",
+        "py": "ban",
+        "initial": "b",
+        "index": 4
+      }
+    ],
+    "cjk:常用语模板": [
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 1
+      },
+      {
+        "char": "语",
+        "py": "yu",
+        "initial": "y",
+        "index": 2
+      },
+      {
+        "char": "模",
+        "py": "mo",
+        "initial": "m",
+        "index": 3
+      },
+      {
+        "char": "板",
+        "py": "ban",
+        "initial": "b",
+        "index": 4
+      }
+    ],
+    "max3:常用语模板": [
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 1
+      },
+      {
+        "char": "语",
+        "py": "yu",
+        "initial": "y",
+        "index": 2
+      }
+    ],
+    "小驴常用插件": [
+      {
+        "char": "小",
+        "py": "xiao",
+        "initial": "x",
+        "index": 0
+      },
+      {
+        "char": "驴",
+        "py": "lv",
+        "initial": "l",
+        "index": 1
+      },
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 2
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 3
+      },
+      {
+        "char": "插",
+        "py": "cha",
+        "initial": "c",
+        "index": 4
+      },
+      {
+        "char": "件",
+        "py": "jian",
+        "initial": "j",
+        "index": 5
+      }
+    ],
+    "cjk:小驴常用插件": [
+      {
+        "char": "小",
+        "py": "xiao",
+        "initial": "x",
+        "index": 0
+      },
+      {
+        "char": "驴",
+        "py": "lv",
+        "initial": "l",
+        "index": 1
+      },
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 2
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 3
+      },
+      {
+        "char": "插",
+        "py": "cha",
+        "initial": "c",
+        "index": 4
+      },
+      {
+        "char": "件",
+        "py": "jian",
+        "initial": "j",
+        "index": 5
+      }
+    ],
+    "max3:小驴常用插件": [
+      {
+        "char": "小",
+        "py": "xiao",
+        "initial": "x",
+        "index": 0
+      },
+      {
+        "char": "驴",
+        "py": "lv",
+        "initial": "l",
+        "index": 1
+      },
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 2
+      }
+    ],
+    "开户银行资料": [
+      {
+        "char": "开",
+        "py": "kai",
+        "initial": "k",
+        "index": 0
+      },
+      {
+        "char": "户",
+        "py": "hu",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 2
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 3
+      },
+      {
+        "char": "资",
+        "py": "zi",
+        "initial": "z",
+        "index": 4
+      },
+      {
+        "char": "料",
+        "py": "liao",
+        "initial": "l",
+        "index": 5
+      }
+    ],
+    "cjk:开户银行资料": [
+      {
+        "char": "开",
+        "py": "kai",
+        "initial": "k",
+        "index": 0
+      },
+      {
+        "char": "户",
+        "py": "hu",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 2
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 3
+      },
+      {
+        "char": "资",
+        "py": "zi",
+        "initial": "z",
+        "index": 4
+      },
+      {
+        "char": "料",
+        "py": "liao",
+        "initial": "l",
+        "index": 5
+      }
+    ],
+    "max3:开户银行资料": [
+      {
+        "char": "开",
+        "py": "kai",
+        "initial": "k",
+        "index": 0
+      },
+      {
+        "char": "户",
+        "py": "hu",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 2
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 3
+      }
+    ],
+    "开户行资料": [
+      {
+        "char": "开",
+        "py": "kai",
+        "initial": "k",
+        "index": 0
+      },
+      {
+        "char": "户",
+        "py": "hu",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      },
+      {
+        "char": "资",
+        "py": "zi",
+        "initial": "z",
+        "index": 3
+      },
+      {
+        "char": "料",
+        "py": "liao",
+        "initial": "l",
+        "index": 4
+      }
+    ],
+    "cjk:开户行资料": [
+      {
+        "char": "开",
+        "py": "kai",
+        "initial": "k",
+        "index": 0
+      },
+      {
+        "char": "户",
+        "py": "hu",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      },
+      {
+        "char": "资",
+        "py": "zi",
+        "initial": "z",
+        "index": 3
+      },
+      {
+        "char": "料",
+        "py": "liao",
+        "initial": "l",
+        "index": 4
+      }
+    ],
+    "max3:开户行资料": [
+      {
+        "char": "开",
+        "py": "kai",
+        "initial": "k",
+        "index": 0
+      },
+      {
+        "char": "户",
+        "py": "hu",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      }
+    ],
+    "重新评估方案": [
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 1
+      },
+      {
+        "char": "评",
+        "py": "ping",
+        "initial": "p",
+        "index": 2
+      },
+      {
+        "char": "估",
+        "py": "gu",
+        "initial": "g",
+        "index": 3
+      },
+      {
+        "char": "方",
+        "py": "fang",
+        "initial": "f",
+        "index": 4
+      },
+      {
+        "char": "案",
+        "py": "an",
+        "initial": "a",
+        "index": 5
+      }
+    ],
+    "cjk:重新评估方案": [
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 1
+      },
+      {
+        "char": "评",
+        "py": "ping",
+        "initial": "p",
+        "index": 2
+      },
+      {
+        "char": "估",
+        "py": "gu",
+        "initial": "g",
+        "index": 3
+      },
+      {
+        "char": "方",
+        "py": "fang",
+        "initial": "f",
+        "index": 4
+      },
+      {
+        "char": "案",
+        "py": "an",
+        "initial": "a",
+        "index": 5
+      }
+    ],
+    "max3:重新评估方案": [
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 1
+      },
+      {
+        "char": "评",
+        "py": "ping",
+        "initial": "p",
+        "index": 2
+      }
+    ],
+    "重要说明": [
+      {
+        "char": "重",
+        "py": "zhong",
+        "initial": "z",
+        "index": 0
+      },
+      {
+        "char": "要",
+        "py": "yao",
+        "initial": "y",
+        "index": 1
+      },
+      {
+        "char": "说",
+        "py": "shuo",
+        "initial": "s",
+        "index": 2
+      },
+      {
+        "char": "明",
+        "py": "ming",
+        "initial": "m",
+        "index": 3
+      }
+    ],
+    "cjk:重要说明": [
+      {
+        "char": "重",
+        "py": "zhong",
+        "initial": "z",
+        "index": 0
+      },
+      {
+        "char": "要",
+        "py": "yao",
+        "initial": "y",
+        "index": 1
+      },
+      {
+        "char": "说",
+        "py": "shuo",
+        "initial": "s",
+        "index": 2
+      },
+      {
+        "char": "明",
+        "py": "ming",
+        "initial": "m",
+        "index": 3
+      }
+    ],
+    "max3:重要说明": [
+      {
+        "char": "重",
+        "py": "zhong",
+        "initial": "z",
+        "index": 0
+      },
+      {
+        "char": "要",
+        "py": "yao",
+        "initial": "y",
+        "index": 1
+      },
+      {
+        "char": "说",
+        "py": "shuo",
+        "initial": "s",
+        "index": 2
+      }
+    ],
+    "财务会计审核": [
+      {
+        "char": "财",
+        "py": "cai",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "务",
+        "py": "wu",
+        "initial": "w",
+        "index": 1
+      },
+      {
+        "char": "会",
+        "py": "kuai",
+        "initial": "k",
+        "index": 2
+      },
+      {
+        "char": "计",
+        "py": "ji",
+        "initial": "j",
+        "index": 3
+      },
+      {
+        "char": "审",
+        "py": "shen",
+        "initial": "s",
+        "index": 4
+      },
+      {
+        "char": "核",
+        "py": "he",
+        "initial": "h",
+        "index": 5
+      }
+    ],
+    "cjk:财务会计审核": [
+      {
+        "char": "财",
+        "py": "cai",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "务",
+        "py": "wu",
+        "initial": "w",
+        "index": 1
+      },
+      {
+        "char": "会",
+        "py": "kuai",
+        "initial": "k",
+        "index": 2
+      },
+      {
+        "char": "计",
+        "py": "ji",
+        "initial": "j",
+        "index": 3
+      },
+      {
+        "char": "审",
+        "py": "shen",
+        "initial": "s",
+        "index": 4
+      },
+      {
+        "char": "核",
+        "py": "he",
+        "initial": "h",
+        "index": 5
+      }
+    ],
+    "max3:财务会计审核": [
+      {
+        "char": "财",
+        "py": "cai",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "务",
+        "py": "wu",
+        "initial": "w",
+        "index": 1
+      },
+      {
+        "char": "会",
+        "py": "kuai",
+        "initial": "k",
+        "index": 2
+      },
+      {
+        "char": "计",
+        "py": "ji",
+        "initial": "j",
+        "index": 3
+      }
+    ],
+    "调整参数": [
+      {
+        "char": "调",
+        "py": "tiao",
+        "initial": "t",
+        "index": 0
+      },
+      {
+        "char": "整",
+        "py": "zheng",
+        "initial": "z",
+        "index": 1
+      },
+      {
+        "char": "参",
+        "py": "can",
+        "initial": "c",
+        "index": 2
+      },
+      {
+        "char": "数",
+        "py": "shu",
+        "initial": "s",
+        "index": 3
+      }
+    ],
+    "cjk:调整参数": [
+      {
+        "char": "调",
+        "py": "tiao",
+        "initial": "t",
+        "index": 0
+      },
+      {
+        "char": "整",
+        "py": "zheng",
+        "initial": "z",
+        "index": 1
+      },
+      {
+        "char": "参",
+        "py": "can",
+        "initial": "c",
+        "index": 2
+      },
+      {
+        "char": "数",
+        "py": "shu",
+        "initial": "s",
+        "index": 3
+      }
+    ],
+    "max3:调整参数": [
+      {
+        "char": "调",
+        "py": "tiao",
+        "initial": "t",
+        "index": 0
+      },
+      {
+        "char": "整",
+        "py": "zheng",
+        "initial": "z",
+        "index": 1
+      },
+      {
+        "char": "参",
+        "py": "can",
+        "initial": "c",
+        "index": 2
+      }
+    ],
+    "长按识别二维码": [
+      {
+        "char": "长",
+        "py": "chang",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "按",
+        "py": "an",
+        "initial": "a",
+        "index": 1
+      },
+      {
+        "char": "识",
+        "py": "shi",
+        "initial": "s",
+        "index": 2
+      },
+      {
+        "char": "别",
+        "py": "bie",
+        "initial": "b",
+        "index": 3
+      },
+      {
+        "char": "二",
+        "py": "er",
+        "initial": "e",
+        "index": 4
+      },
+      {
+        "char": "维",
+        "py": "wei",
+        "initial": "w",
+        "index": 5
+      },
+      {
+        "char": "码",
+        "py": "ma",
+        "initial": "m",
+        "index": 6
+      }
+    ],
+    "cjk:长按识别二维码": [
+      {
+        "char": "长",
+        "py": "chang",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "按",
+        "py": "an",
+        "initial": "a",
+        "index": 1
+      },
+      {
+        "char": "识",
+        "py": "shi",
+        "initial": "s",
+        "index": 2
+      },
+      {
+        "char": "别",
+        "py": "bie",
+        "initial": "b",
+        "index": 3
+      },
+      {
+        "char": "二",
+        "py": "er",
+        "initial": "e",
+        "index": 4
+      },
+      {
+        "char": "维",
+        "py": "wei",
+        "initial": "w",
+        "index": 5
+      },
+      {
+        "char": "码",
+        "py": "ma",
+        "initial": "m",
+        "index": 6
+      }
+    ],
+    "max3:长按识别二维码": [
+      {
+        "char": "长",
+        "py": "chang",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "按",
+        "py": "an",
+        "initial": "a",
+        "index": 1
+      },
+      {
+        "char": "识",
+        "py": "shi",
+        "initial": "s",
+        "index": 2
+      }
+    ],
+    "出差报销流程": [
+      {
+        "char": "出",
+        "py": "chu",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "差",
+        "py": "chai",
+        "initial": "c",
+        "index": 1
+      },
+      {
+        "char": "报",
+        "py": "bao",
+        "initial": "b",
+        "index": 2
+      },
+      {
+        "char": "销",
+        "py": "xiao",
+        "initial": "x",
+        "index": 3
+      },
+      {
+        "char": "流",
+        "py": "liu",
+        "initial": "l",
+        "index": 4
+      },
+      {
+        "char": "程",
+        "py": "cheng",
+        "initial": "c",
+        "index": 5
+      }
+    ],
+    "cjk:出差报销流程": [
+      {
+        "char": "出",
+        "py": "chu",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "差",
+        "py": "chai",
+        "initial": "c",
+        "index": 1
+      },
+      {
+        "char": "报",
+        "py": "bao",
+        "initial": "b",
+        "index": 2
+      },
+      {
+        "char": "销",
+        "py": "xiao",
+        "initial": "x",
+        "index": 3
+      },
+      {
+        "char": "流",
+        "py": "liu",
+        "initial": "l",
+        "index": 4
+      },
+      {
+        "char": "程",
+        "py": "cheng",
+        "initial": "c",
+        "index": 5
+      }
+    ],
+    "max3:出差报销流程": [
+      {
+        "char": "出",
+        "py": "chu",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "差",
+        "py": "chai",
+        "initial": "c",
+        "index": 1
+      },
+      {
+        "char": "报",
+        "py": "bao",
+        "initial": "b",
+        "index": 2
+      }
+    ],
+    "SQL 常用": [
+      {
+        "char": "S",
+        "py": "s",
+        "initial": "s",
+        "index": 0
+      },
+      {
+        "char": "Q",
+        "py": "q",
+        "initial": "q",
+        "index": 1
+      },
+      {
+        "char": "L",
+        "py": "l",
+        "initial": "l",
+        "index": 2
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 3
+      },
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 4
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 5
+      }
+    ],
+    "cjk:SQL 常用": [
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 4
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 5
+      }
+    ],
+    "max3:SQL 常用": [
+      {
+        "char": "S",
+        "py": "s",
+        "initial": "s",
+        "index": 0
+      },
+      {
+        "char": "Q",
+        "py": "q",
+        "initial": "q",
+        "index": 1
+      },
+      {
+        "char": "L",
+        "py": "l",
+        "initial": "l",
+        "index": 2
+      }
+    ],
+    "API 接口文档 2026": [
+      {
+        "char": "A",
+        "py": "a",
+        "initial": "a",
+        "index": 0
+      },
+      {
+        "char": "P",
+        "py": "p",
+        "initial": "p",
+        "index": 1
+      },
+      {
+        "char": "I",
+        "py": "i",
+        "initial": "i",
+        "index": 2
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 3
+      },
+      {
+        "char": "接",
+        "py": "jie",
+        "initial": "j",
+        "index": 4
+      },
+      {
+        "char": "口",
+        "py": "kou",
+        "initial": "k",
+        "index": 5
+      },
+      {
+        "char": "文",
+        "py": "wen",
+        "initial": "w",
+        "index": 6
+      },
+      {
+        "char": "档",
+        "py": "dang",
+        "initial": "d",
+        "index": 7
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 8
+      },
+      {
+        "char": "2",
+        "py": "2",
+        "initial": "2",
+        "index": 9
+      },
+      {
+        "char": "0",
+        "py": "0",
+        "initial": "0",
+        "index": 10
+      },
+      {
+        "char": "2",
+        "py": "2",
+        "initial": "2",
+        "index": 11
+      },
+      {
+        "char": "6",
+        "py": "6",
+        "initial": "6",
+        "index": 12
+      }
+    ],
+    "cjk:API 接口文档 2026": [
+      {
+        "char": "接",
+        "py": "jie",
+        "initial": "j",
+        "index": 4
+      },
+      {
+        "char": "口",
+        "py": "kou",
+        "initial": "k",
+        "index": 5
+      },
+      {
+        "char": "文",
+        "py": "wen",
+        "initial": "w",
+        "index": 6
+      },
+      {
+        "char": "档",
+        "py": "dang",
+        "initial": "d",
+        "index": 7
+      }
+    ],
+    "max3:API 接口文档 2026": [
+      {
+        "char": "A",
+        "py": "a",
+        "initial": "a",
+        "index": 0
+      },
+      {
+        "char": "P",
+        "py": "p",
+        "initial": "p",
+        "index": 1
+      },
+      {
+        "char": "I",
+        "py": "i",
+        "initial": "i",
+        "index": 2
+      }
+    ],
+    "银行行长开会": [
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 0
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      },
+      {
+        "char": "长",
+        "py": "zhang",
+        "initial": "z",
+        "index": 3
+      },
+      {
+        "char": "开",
+        "py": "kai",
+        "initial": "k",
+        "index": 4
+      },
+      {
+        "char": "会",
+        "py": "hui",
+        "initial": "h",
+        "index": 5
+      }
+    ],
+    "cjk:银行行长开会": [
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 0
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      },
+      {
+        "char": "长",
+        "py": "zhang",
+        "initial": "z",
+        "index": 3
+      },
+      {
+        "char": "开",
+        "py": "kai",
+        "initial": "k",
+        "index": 4
+      },
+      {
+        "char": "会",
+        "py": "hui",
+        "initial": "h",
+        "index": 5
+      }
+    ],
+    "max3:银行行长开会": [
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 0
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      },
+      {
+        "char": "长",
+        "py": "zhang",
+        "initial": "z",
+        "index": 3
+      }
+    ],
+    "女装绿色旅游": [
+      {
+        "char": "女",
+        "py": "nv",
+        "initial": "n",
+        "index": 0
+      },
+      {
+        "char": "装",
+        "py": "zhuang",
+        "initial": "z",
+        "index": 1
+      },
+      {
+        "char": "绿",
+        "py": "lv",
+        "initial": "l",
+        "index": 2
+      },
+      {
+        "char": "色",
+        "py": "se",
+        "initial": "s",
+        "index": 3
+      },
+      {
+        "char": "旅",
+        "py": "lv",
+        "initial": "l",
+        "index": 4
+      },
+      {
+        "char": "游",
+        "py": "you",
+        "initial": "y",
+        "index": 5
+      }
+    ],
+    "cjk:女装绿色旅游": [
+      {
+        "char": "女",
+        "py": "nv",
+        "initial": "n",
+        "index": 0
+      },
+      {
+        "char": "装",
+        "py": "zhuang",
+        "initial": "z",
+        "index": 1
+      },
+      {
+        "char": "绿",
+        "py": "lv",
+        "initial": "l",
+        "index": 2
+      },
+      {
+        "char": "色",
+        "py": "se",
+        "initial": "s",
+        "index": 3
+      },
+      {
+        "char": "旅",
+        "py": "lv",
+        "initial": "l",
+        "index": 4
+      },
+      {
+        "char": "游",
+        "py": "you",
+        "initial": "y",
+        "index": 5
+      }
+    ],
+    "max3:女装绿色旅游": [
+      {
+        "char": "女",
+        "py": "nv",
+        "initial": "n",
+        "index": 0
+      },
+      {
+        "char": "装",
+        "py": "zhuang",
+        "initial": "z",
+        "index": 1
+      },
+      {
+        "char": "绿",
+        "py": "lv",
+        "initial": "l",
+        "index": 2
+      }
+    ],
+    "SQLite 数据库备份与恢复": [
+      {
+        "char": "S",
+        "py": "s",
+        "initial": "s",
+        "index": 0
+      },
+      {
+        "char": "Q",
+        "py": "q",
+        "initial": "q",
+        "index": 1
+      },
+      {
+        "char": "L",
+        "py": "l",
+        "initial": "l",
+        "index": 2
+      },
+      {
+        "char": "i",
+        "py": "i",
+        "initial": "i",
+        "index": 3
+      },
+      {
+        "char": "t",
+        "py": "t",
+        "initial": "t",
+        "index": 4
+      },
+      {
+        "char": "e",
+        "py": "e",
+        "initial": "e",
+        "index": 5
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 6
+      },
+      {
+        "char": "数",
+        "py": "shu",
+        "initial": "s",
+        "index": 7
+      },
+      {
+        "char": "据",
+        "py": "ju",
+        "initial": "j",
+        "index": 8
+      },
+      {
+        "char": "库",
+        "py": "ku",
+        "initial": "k",
+        "index": 9
+      },
+      {
+        "char": "备",
+        "py": "bao",
+        "initial": "b",
+        "index": 10
+      },
+      {
+        "char": "份",
+        "py": "fen",
+        "initial": "f",
+        "index": 11
+      },
+      {
+        "char": "与",
+        "py": "yu",
+        "initial": "y",
+        "index": 12
+      },
+      {
+        "char": "恢",
+        "py": "hui",
+        "initial": "h",
+        "index": 13
+      },
+      {
+        "char": "复",
+        "py": "fu",
+        "initial": "f",
+        "index": 14
+      }
+    ],
+    "cjk:SQLite 数据库备份与恢复": [
+      {
+        "char": "数",
+        "py": "shu",
+        "initial": "s",
+        "index": 7
+      },
+      {
+        "char": "据",
+        "py": "ju",
+        "initial": "j",
+        "index": 8
+      },
+      {
+        "char": "库",
+        "py": "ku",
+        "initial": "k",
+        "index": 9
+      },
+      {
+        "char": "备",
+        "py": "bao",
+        "initial": "b",
+        "index": 10
+      },
+      {
+        "char": "份",
+        "py": "fen",
+        "initial": "f",
+        "index": 11
+      },
+      {
+        "char": "与",
+        "py": "yu",
+        "initial": "y",
+        "index": 12
+      },
+      {
+        "char": "恢",
+        "py": "hui",
+        "initial": "h",
+        "index": 13
+      },
+      {
+        "char": "复",
+        "py": "fu",
+        "initial": "f",
+        "index": 14
+      }
+    ],
+    "max3:SQLite 数据库备份与恢复": [
+      {
+        "char": "S",
+        "py": "s",
+        "initial": "s",
+        "index": 0
+      },
+      {
+        "char": "Q",
+        "py": "q",
+        "initial": "q",
+        "index": 1
+      },
+      {
+        "char": "L",
+        "py": "l",
+        "initial": "l",
+        "index": 2
+      }
+    ],
+    "囍 龘 㐀 𠀀": [
+      {
+        "char": "囍",
+        "py": "xi",
+        "initial": "x",
+        "index": 0
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 1
+      },
+      {
+        "char": "龘",
+        "py": "da",
+        "initial": "d",
+        "index": 2
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 3
+      },
+      {
+        "char": "㐀",
+        "py": "㐀",
+        "initial": "㐀",
+        "index": 4
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 5
+      },
+      {
+        "char": "\ud840",
+        "py": "\ud840",
+        "initial": "\ud840",
+        "index": 6
+      },
+      {
+        "char": "\udc00",
+        "py": "\udc00",
+        "initial": "\udc00",
+        "index": 7
+      }
+    ],
+    "cjk:囍 龘 㐀 𠀀": [
+      {
+        "char": "囍",
+        "py": "xi",
+        "initial": "x",
+        "index": 0
+      },
+      {
+        "char": "龘",
+        "py": "da",
+        "initial": "d",
+        "index": 2
+      }
+    ],
+    "max3:囍 龘 㐀 𠀀": [
+      {
+        "char": "囍",
+        "py": "xi",
+        "initial": "x",
+        "index": 0
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 1
+      },
+      {
+        "char": "龘",
+        "py": "da",
+        "initial": "d",
+        "index": 2
+      }
+    ],
+    "  前后空格  ": [
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 0
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 1
+      },
+      {
+        "char": "前",
+        "py": "qie",
+        "initial": "q",
+        "index": 2
+      },
+      {
+        "char": "后",
+        "py": "hou",
+        "initial": "h",
+        "index": 3
+      },
+      {
+        "char": "空",
+        "py": "kong",
+        "initial": "k",
+        "index": 4
+      },
+      {
+        "char": "格",
+        "py": "ge",
+        "initial": "g",
+        "index": 5
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 6
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 7
+      }
+    ],
+    "cjk:  前后空格  ": [
+      {
+        "char": "前",
+        "py": "qie",
+        "initial": "q",
+        "index": 2
+      },
+      {
+        "char": "后",
+        "py": "hou",
+        "initial": "h",
+        "index": 3
+      },
+      {
+        "char": "空",
+        "py": "kong",
+        "initial": "k",
+        "index": 4
+      },
+      {
+        "char": "格",
+        "py": "ge",
+        "initial": "g",
+        "index": 5
+      }
+    ],
+    "max3:  前后空格  ": [
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 0
+      },
+      {
+        "char": " ",
+        "py": " ",
+        "initial": " ",
+        "index": 1
+      },
+      {
+        "char": "前",
+        "py": "qie",
+        "initial": "q",
+        "index": 2
+      }
+    ],
+    "A1_b-2.c": [
+      {
+        "char": "A",
+        "py": "a",
+        "initial": "a",
+        "index": 0
+      },
+      {
+        "char": "1",
+        "py": "1",
+        "initial": "1",
+        "index": 1
+      },
+      {
+        "char": "_",
+        "py": "_",
+        "initial": "_",
+        "index": 2
+      },
+      {
+        "char": "b",
+        "py": "b",
+        "initial": "b",
+        "index": 3
+      },
+      {
+        "char": "-",
+        "py": "-",
+        "initial": "-",
+        "index": 4
+      },
+      {
+        "char": "2",
+        "py": "2",
+        "initial": "2",
+        "index": 5
+      },
+      {
+        "char": ".",
+        "py": ".",
+        "initial": ".",
+        "index": 6
+      },
+      {
+        "char": "c",
+        "py": "c",
+        "initial": "c",
+        "index": 7
+      }
+    ],
+    "cjk:A1_b-2.c": [],
+    "max3:A1_b-2.c": [
+      {
+        "char": "A",
+        "py": "a",
+        "initial": "a",
+        "index": 0
+      },
+      {
+        "char": "1",
+        "py": "1",
+        "initial": "1",
+        "index": 1
+      },
+      {
+        "char": "_",
+        "py": "_",
+        "initial": "_",
+        "index": 2
+      }
+    ],
+    "中华人民共和国万岁": [
+      {
+        "char": "中",
+        "py": "zhong",
+        "initial": "z",
+        "index": 0
+      },
+      {
+        "char": "华",
+        "py": "hua",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "人",
+        "py": "ren",
+        "initial": "r",
+        "index": 2
+      },
+      {
+        "char": "民",
+        "py": "min",
+        "initial": "m",
+        "index": 3
+      },
+      {
+        "char": "共",
+        "py": "gong",
+        "initial": "g",
+        "index": 4
+      },
+      {
+        "char": "和",
+        "py": "he",
+        "initial": "h",
+        "index": 5
+      },
+      {
+        "char": "国",
+        "py": "guo",
+        "initial": "g",
+        "index": 6
+      },
+      {
+        "char": "万",
+        "py": "wan",
+        "initial": "w",
+        "index": 7
+      },
+      {
+        "char": "岁",
+        "py": "sui",
+        "initial": "s",
+        "index": 8
+      }
+    ],
+    "cjk:中华人民共和国万岁": [
+      {
+        "char": "中",
+        "py": "zhong",
+        "initial": "z",
+        "index": 0
+      },
+      {
+        "char": "华",
+        "py": "hua",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "人",
+        "py": "ren",
+        "initial": "r",
+        "index": 2
+      },
+      {
+        "char": "民",
+        "py": "min",
+        "initial": "m",
+        "index": 3
+      },
+      {
+        "char": "共",
+        "py": "gong",
+        "initial": "g",
+        "index": 4
+      },
+      {
+        "char": "和",
+        "py": "he",
+        "initial": "h",
+        "index": 5
+      },
+      {
+        "char": "国",
+        "py": "guo",
+        "initial": "g",
+        "index": 6
+      },
+      {
+        "char": "万",
+        "py": "wan",
+        "initial": "w",
+        "index": 7
+      },
+      {
+        "char": "岁",
+        "py": "sui",
+        "initial": "s",
+        "index": 8
+      }
+    ],
+    "max3:中华人民共和国万岁": [
+      {
+        "char": "中",
+        "py": "zhong",
+        "initial": "z",
+        "index": 0
+      },
+      {
+        "char": "华",
+        "py": "hua",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "人",
+        "py": "ren",
+        "initial": "r",
+        "index": 2
+      }
+    ],
+    "银行行业调整重新重要": [
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 0
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      },
+      {
+        "char": "业",
+        "py": "ye",
+        "initial": "y",
+        "index": 3
+      },
+      {
+        "char": "调",
+        "py": "tiao",
+        "initial": "t",
+        "index": 4
+      },
+      {
+        "char": "整",
+        "py": "zheng",
+        "initial": "z",
+        "index": 5
+      },
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 6
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 7
+      },
+      {
+        "char": "重",
+        "py": "zhong",
+        "initial": "z",
+        "index": 8
+      },
+      {
+        "char": "要",
+        "py": "yao",
+        "initial": "y",
+        "index": 9
+      }
+    ],
+    "cjk:银行行业调整重新重要": [
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 0
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      },
+      {
+        "char": "业",
+        "py": "ye",
+        "initial": "y",
+        "index": 3
+      },
+      {
+        "char": "调",
+        "py": "tiao",
+        "initial": "t",
+        "index": 4
+      },
+      {
+        "char": "整",
+        "py": "zheng",
+        "initial": "z",
+        "index": 5
+      },
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 6
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 7
+      },
+      {
+        "char": "重",
+        "py": "zhong",
+        "initial": "z",
+        "index": 8
+      },
+      {
+        "char": "要",
+        "py": "yao",
+        "initial": "y",
+        "index": 9
+      }
+    ],
+    "max3:银行行业调整重新重要": [
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 0
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 1
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 2
+      },
+      {
+        "char": "业",
+        "py": "ye",
+        "initial": "y",
+        "index": 3
+      }
+    ],
+    "long72": [
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 1
+      },
+      {
+        "char": "语",
+        "py": "yu",
+        "initial": "y",
+        "index": 2
+      },
+      {
+        "char": "模",
+        "py": "mo",
+        "initial": "m",
+        "index": 3
+      },
+      {
+        "char": "板",
+        "py": "ban",
+        "initial": "b",
+        "index": 4
+      },
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 5
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 6
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 7
+      },
+      {
+        "char": "长",
+        "py": "zhang",
+        "initial": "z",
+        "index": 8
+      },
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 9
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 10
+      },
+      {
+        "char": "评",
+        "py": "ping",
+        "initial": "p",
+        "index": 11
+      },
+      {
+        "char": "估",
+        "py": "gu",
+        "initial": "g",
+        "index": 12
+      },
+      {
+        "char": "财",
+        "py": "cai",
+        "initial": "c",
+        "index": 13
+      },
+      {
+        "char": "务",
+        "py": "wu",
+        "initial": "w",
+        "index": 14
+      },
+      {
+        "char": "会",
+        "py": "kuai",
+        "initial": "k",
+        "index": 15
+      },
+      {
+        "char": "计",
+        "py": "ji",
+        "initial": "j",
+        "index": 16
+      },
+      {
+        "char": "调",
+        "py": "tiao",
+        "initial": "t",
+        "index": 17
+      },
+      {
+        "char": "整",
+        "py": "zheng",
+        "initial": "z",
+        "index": 18
+      },
+      {
+        "char": "参",
+        "py": "can",
+        "initial": "c",
+        "index": 19
+      },
+      {
+        "char": "数",
+        "py": "shu",
+        "initial": "s",
+        "index": 20
+      },
+      {
+        "char": "长",
+        "py": "chang",
+        "initial": "c",
+        "index": 21
+      },
+      {
+        "char": "按",
+        "py": "an",
+        "initial": "a",
+        "index": 22
+      },
+      {
+        "char": "识",
+        "py": "shi",
+        "initial": "s",
+        "index": 23
+      },
+      {
+        "char": "别",
+        "py": "bie",
+        "initial": "b",
+        "index": 24
+      },
+      {
+        "char": "二",
+        "py": "er",
+        "initial": "e",
+        "index": 25
+      },
+      {
+        "char": "维",
+        "py": "wei",
+        "initial": "w",
+        "index": 26
+      },
+      {
+        "char": "码",
+        "py": "ma",
+        "initial": "m",
+        "index": 27
+      },
+      {
+        "char": "出",
+        "py": "chu",
+        "initial": "c",
+        "index": 28
+      },
+      {
+        "char": "差",
+        "py": "chai",
+        "initial": "c",
+        "index": 29
+      },
+      {
+        "char": "报",
+        "py": "bao",
+        "initial": "b",
+        "index": 30
+      },
+      {
+        "char": "销",
+        "py": "xiao",
+        "initial": "x",
+        "index": 31
+      },
+      {
+        "char": "流",
+        "py": "liu",
+        "initial": "l",
+        "index": 32
+      },
+      {
+        "char": "程",
+        "py": "cheng",
+        "initial": "c",
+        "index": 33
+      },
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 34
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 35
+      },
+      {
+        "char": "语",
+        "py": "yu",
+        "initial": "y",
+        "index": 36
+      },
+      {
+        "char": "模",
+        "py": "mo",
+        "initial": "m",
+        "index": 37
+      },
+      {
+        "char": "板",
+        "py": "ban",
+        "initial": "b",
+        "index": 38
+      },
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 39
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 40
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 41
+      },
+      {
+        "char": "长",
+        "py": "zhang",
+        "initial": "z",
+        "index": 42
+      },
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 43
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 44
+      },
+      {
+        "char": "评",
+        "py": "ping",
+        "initial": "p",
+        "index": 45
+      },
+      {
+        "char": "估",
+        "py": "gu",
+        "initial": "g",
+        "index": 46
+      },
+      {
+        "char": "财",
+        "py": "cai",
+        "initial": "c",
+        "index": 47
+      },
+      {
+        "char": "务",
+        "py": "wu",
+        "initial": "w",
+        "index": 48
+      },
+      {
+        "char": "会",
+        "py": "kuai",
+        "initial": "k",
+        "index": 49
+      },
+      {
+        "char": "计",
+        "py": "ji",
+        "initial": "j",
+        "index": 50
+      },
+      {
+        "char": "调",
+        "py": "tiao",
+        "initial": "t",
+        "index": 51
+      },
+      {
+        "char": "整",
+        "py": "zheng",
+        "initial": "z",
+        "index": 52
+      },
+      {
+        "char": "参",
+        "py": "can",
+        "initial": "c",
+        "index": 53
+      },
+      {
+        "char": "数",
+        "py": "shu",
+        "initial": "s",
+        "index": 54
+      },
+      {
+        "char": "长",
+        "py": "chang",
+        "initial": "c",
+        "index": 55
+      },
+      {
+        "char": "按",
+        "py": "an",
+        "initial": "a",
+        "index": 56
+      },
+      {
+        "char": "识",
+        "py": "shi",
+        "initial": "s",
+        "index": 57
+      },
+      {
+        "char": "别",
+        "py": "bie",
+        "initial": "b",
+        "index": 58
+      },
+      {
+        "char": "二",
+        "py": "er",
+        "initial": "e",
+        "index": 59
+      },
+      {
+        "char": "维",
+        "py": "wei",
+        "initial": "w",
+        "index": 60
+      },
+      {
+        "char": "码",
+        "py": "ma",
+        "initial": "m",
+        "index": 61
+      },
+      {
+        "char": "出",
+        "py": "chu",
+        "initial": "c",
+        "index": 62
+      },
+      {
+        "char": "差",
+        "py": "chai",
+        "initial": "c",
+        "index": 63
+      },
+      {
+        "char": "报",
+        "py": "bao",
+        "initial": "b",
+        "index": 64
+      },
+      {
+        "char": "销",
+        "py": "xiao",
+        "initial": "x",
+        "index": 65
+      },
+      {
+        "char": "流",
+        "py": "liu",
+        "initial": "l",
+        "index": 66
+      },
+      {
+        "char": "程",
+        "py": "cheng",
+        "initial": "c",
+        "index": 67
+      },
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 68
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 69
+      },
+      {
+        "char": "语",
+        "py": "yu",
+        "initial": "y",
+        "index": 70
+      },
+      {
+        "char": "模",
+        "py": "mo",
+        "initial": "m",
+        "index": 71
+      }
+    ],
+    "longCjk50": [
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 0
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 1
+      },
+      {
+        "char": "语",
+        "py": "yu",
+        "initial": "y",
+        "index": 2
+      },
+      {
+        "char": "模",
+        "py": "mo",
+        "initial": "m",
+        "index": 3
+      },
+      {
+        "char": "板",
+        "py": "ban",
+        "initial": "b",
+        "index": 4
+      },
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 5
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 6
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 7
+      },
+      {
+        "char": "长",
+        "py": "zhang",
+        "initial": "z",
+        "index": 8
+      },
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 9
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 10
+      },
+      {
+        "char": "评",
+        "py": "ping",
+        "initial": "p",
+        "index": 11
+      },
+      {
+        "char": "估",
+        "py": "gu",
+        "initial": "g",
+        "index": 12
+      },
+      {
+        "char": "财",
+        "py": "cai",
+        "initial": "c",
+        "index": 13
+      },
+      {
+        "char": "务",
+        "py": "wu",
+        "initial": "w",
+        "index": 14
+      },
+      {
+        "char": "会",
+        "py": "kuai",
+        "initial": "k",
+        "index": 15
+      },
+      {
+        "char": "计",
+        "py": "ji",
+        "initial": "j",
+        "index": 16
+      },
+      {
+        "char": "调",
+        "py": "tiao",
+        "initial": "t",
+        "index": 17
+      },
+      {
+        "char": "整",
+        "py": "zheng",
+        "initial": "z",
+        "index": 18
+      },
+      {
+        "char": "参",
+        "py": "can",
+        "initial": "c",
+        "index": 19
+      },
+      {
+        "char": "数",
+        "py": "shu",
+        "initial": "s",
+        "index": 20
+      },
+      {
+        "char": "长",
+        "py": "chang",
+        "initial": "c",
+        "index": 21
+      },
+      {
+        "char": "按",
+        "py": "an",
+        "initial": "a",
+        "index": 22
+      },
+      {
+        "char": "识",
+        "py": "shi",
+        "initial": "s",
+        "index": 23
+      },
+      {
+        "char": "别",
+        "py": "bie",
+        "initial": "b",
+        "index": 24
+      },
+      {
+        "char": "二",
+        "py": "er",
+        "initial": "e",
+        "index": 25
+      },
+      {
+        "char": "维",
+        "py": "wei",
+        "initial": "w",
+        "index": 26
+      },
+      {
+        "char": "码",
+        "py": "ma",
+        "initial": "m",
+        "index": 27
+      },
+      {
+        "char": "出",
+        "py": "chu",
+        "initial": "c",
+        "index": 28
+      },
+      {
+        "char": "差",
+        "py": "chai",
+        "initial": "c",
+        "index": 29
+      },
+      {
+        "char": "报",
+        "py": "bao",
+        "initial": "b",
+        "index": 30
+      },
+      {
+        "char": "销",
+        "py": "xiao",
+        "initial": "x",
+        "index": 31
+      },
+      {
+        "char": "流",
+        "py": "liu",
+        "initial": "l",
+        "index": 32
+      },
+      {
+        "char": "程",
+        "py": "cheng",
+        "initial": "c",
+        "index": 33
+      },
+      {
+        "char": "常",
+        "py": "chang",
+        "initial": "c",
+        "index": 34
+      },
+      {
+        "char": "用",
+        "py": "yong",
+        "initial": "y",
+        "index": 35
+      },
+      {
+        "char": "语",
+        "py": "yu",
+        "initial": "y",
+        "index": 36
+      },
+      {
+        "char": "模",
+        "py": "mo",
+        "initial": "m",
+        "index": 37
+      },
+      {
+        "char": "板",
+        "py": "ban",
+        "initial": "b",
+        "index": 38
+      },
+      {
+        "char": "银",
+        "py": "yin",
+        "initial": "y",
+        "index": 39
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 40
+      },
+      {
+        "char": "行",
+        "py": "hang",
+        "initial": "h",
+        "index": 41
+      },
+      {
+        "char": "长",
+        "py": "zhang",
+        "initial": "z",
+        "index": 42
+      },
+      {
+        "char": "重",
+        "py": "chong",
+        "initial": "c",
+        "index": 43
+      },
+      {
+        "char": "新",
+        "py": "xin",
+        "initial": "x",
+        "index": 44
+      },
+      {
+        "char": "评",
+        "py": "ping",
+        "initial": "p",
+        "index": 45
+      },
+      {
+        "char": "估",
+        "py": "gu",
+        "initial": "g",
+        "index": 46
+      },
+      {
+        "char": "财",
+        "py": "cai",
+        "initial": "c",
+        "index": 47
+      },
+      {
+        "char": "务",
+        "py": "wu",
+        "initial": "w",
+        "index": 48
+      },
+      {
+        "char": "会",
+        "py": "kuai",
+        "initial": "k",
+        "index": 49
+      },
+      {
+        "char": "计",
+        "py": "ji",
+        "initial": "j",
+        "index": 50
+      }
+    ]
+  },
+  "matches": {
+    "常用语模板": {
+      "cyy": [
+        [
+          0,
+          3
+        ]
+      ],
+      "changyong": [
+        [
+          0,
+          2
+        ]
+      ],
+      "changyo": [
+        [
+          0,
+          2
+        ]
+      ],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "小驴常用插件": {
+      "cyy": [],
+      "changyong": [
+        [
+          2,
+          4
+        ]
+      ],
+      "changyo": [
+        [
+          2,
+          4
+        ]
+      ],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [
+        [
+          1,
+          2
+        ]
+      ],
+      "nv": [],
+      "dl": []
+    },
+    "开户银行资料": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [
+        [
+          2,
+          4
+        ]
+      ],
+      "hang": [
+        [
+          3,
+          4
+        ]
+      ],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [
+        [
+          0,
+          4
+        ]
+      ],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "开户行资料": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [
+        [
+          2,
+          3
+        ]
+      ],
+      "cx": [],
+      "kj": [],
+      "khh": [
+        [
+          0,
+          3
+        ]
+      ],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "重新评估方案": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [
+        [
+          0,
+          2
+        ]
+      ],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "重要说明": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "财务会计审核": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [
+        [
+          2,
+          4
+        ]
+      ],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "调整参数": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "长按识别二维码": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "出差报销流程": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "SQL 常用": {
+      "cyy": [],
+      "changyong": [
+        [
+          4,
+          6
+        ]
+      ],
+      "changyo": [
+        [
+          4,
+          6
+        ]
+      ],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "API 接口文档 2026": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "银行行长开会": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [
+        [
+          0,
+          2
+        ]
+      ],
+      "hang": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "女装绿色旅游": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [
+        [
+          2,
+          3
+        ],
+        [
+          4,
+          5
+        ]
+      ],
+      "nv": [
+        [
+          0,
+          1
+        ]
+      ],
+      "dl": []
+    },
+    "SQLite 数据库备份与恢复": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [
+        [
+          12,
+          14
+        ]
+      ],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [
+        [
+          0,
+          3
+        ],
+        [
+          0,
+          3
+        ]
+      ],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "囍 龘 㐀 𠀀": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "  前后空格  ": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "A1_b-2.c": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "中华人民共和国万岁": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [],
+      "hang": [],
+      "cx": [],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "银行行业调整重新重要": {
+      "cyy": [],
+      "changyong": [],
+      "changyo": [],
+      "yq": [],
+      "yh": [
+        [
+          0,
+          2
+        ]
+      ],
+      "hang": [
+        [
+          1,
+          2
+        ],
+        [
+          2,
+          3
+        ]
+      ],
+      "cx": [
+        [
+          6,
+          8
+        ]
+      ],
+      "kj": [],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    },
+    "常用语模板银行行长重新评估财务会计调整参数长按识别二维码出差报销流程常用语模板银行行长重新评估财务会计调整参数长按识别二维码出差报销流程常用语模板银行行长重新评估财务会计调整参数长按识别二维码出差报销流程常用语模板银行行长重新评估财务会计调整参数长按识别二维码出差报销流程": {
+      "cyy": [
+        [
+          0,
+          3
+        ],
+        [
+          34,
+          37
+        ],
+        [
+          68,
+          71
+        ],
+        [
+          102,
+          105
+        ]
+      ],
+      "changyong": [
+        [
+          0,
+          2
+        ],
+        [
+          34,
+          36
+        ],
+        [
+          68,
+          70
+        ],
+        [
+          102,
+          104
+        ]
+      ],
+      "changyo": [
+        [
+          0,
+          2
+        ],
+        [
+          34,
+          36
+        ],
+        [
+          68,
+          70
+        ],
+        [
+          102,
+          104
+        ]
+      ],
+      "yq": [],
+      "yh": [
+        [
+          5,
+          7
+        ],
+        [
+          39,
+          41
+        ],
+        [
+          73,
+          75
+        ],
+        [
+          107,
+          109
+        ]
+      ],
+      "hang": [
+        [
+          6,
+          7
+        ],
+        [
+          7,
+          8
+        ],
+        [
+          40,
+          41
+        ],
+        [
+          41,
+          42
+        ],
+        [
+          74,
+          75
+        ],
+        [
+          75,
+          76
+        ],
+        [
+          108,
+          109
+        ],
+        [
+          109,
+          110
+        ]
+      ],
+      "cx": [
+        [
+          9,
+          11
+        ],
+        [
+          43,
+          45
+        ],
+        [
+          77,
+          79
+        ],
+        [
+          111,
+          113
+        ]
+      ],
+      "kj": [
+        [
+          15,
+          17
+        ],
+        [
+          49,
+          51
+        ],
+        [
+          83,
+          85
+        ],
+        [
+          117,
+          119
+        ]
+      ],
+      "khh": [],
+      "khyh": [],
+      "bank": [],
+      "sql": [],
+      "A1": [],
+      "lv": [],
+      "nv": [],
+      "dl": []
+    }
+  },
+  "clipboardInitials": {
+    "常用语模板": "CYYMB",
+    "小驴常用插件": "XLCYCJ",
+    "开户银行资料": "KHYHZL",
+    "开户行资料": "KHHZL",
+    "重新评估方案": "CXPGFA",
+    "重要说明": "ZYSM",
+    "财务会计审核": "CWKJSH",
+    "调整参数": "TZCS",
+    "长按识别二维码": "CASBEWM",
+    "出差报销流程": "CCBXLC",
+    "SQL 常用": "SCY",
+    "API 接口文档 2026": "AJKWD2",
+    "银行行长开会": "YHHZKH",
+    "女装绿色旅游": "NZLSLY",
+    "SQLite 数据库备份与恢复": "SSJKBFYHF",
+    "囍 龘 㐀 𠀀": "XD",
+    "  前后空格  ": "QHKG",
+    "A1_b-2.c": "AB2C",
+    "中华人民共和国万岁": "ZHRMGHGWS",
+    "银行行业调整重新重要": "YHHYTZCXZY"
+  },
+  "polyphonePhrases": {
+    "开户行": [
+      "kai",
+      "hu",
+      "hang"
+    ],
+    "开户银行": [
+      "kai",
+      "hu",
+      "yin",
+      "hang"
+    ],
+    "银行": [
+      "yin",
+      "hang"
+    ],
+    "行业": [
+      "hang",
+      "ye"
+    ],
+    "行长": [
+      "hang",
+      "zhang"
+    ],
+    "重新": [
+      "chong",
+      "xin"
+    ],
+    "重试": [
+      "chong",
+      "shi"
+    ],
+    "重构": [
+      "chong",
+      "gou"
+    ],
+    "重要": [
+      "zhong",
+      "yao"
+    ],
+    "重点": [
+      "zhong",
+      "dian"
+    ],
+    "会计": [
+      "kuai",
+      "ji"
+    ],
+    "调整": [
+      "tiao",
+      "zheng"
+    ],
+    "调试": [
+      "tiao",
+      "shi"
+    ],
+    "调查": [
+      "diao",
+      "cha"
+    ],
+    "长按": [
+      "chang",
+      "an"
+    ],
+    "长度": [
+      "chang",
+      "du"
+    ],
+    "成长": [
+      "cheng",
+      "zhang"
+    ],
+    "差错": [
+      "cha",
+      "cuo"
+    ],
+    "差别": [
+      "cha",
+      "bie"
+    ],
+    "出差": [
+      "chu",
+      "chai"
+    ],
+    "处理": [
+      "chu",
+      "li"
+    ],
+    "相处": [
+      "xiang",
+      "chu"
+    ],
+    "更名": [
+      "geng",
+      "ming"
+    ],
+    "更改": [
+      "geng",
+      "gai"
+    ]
+  }
+}

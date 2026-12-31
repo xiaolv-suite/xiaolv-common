@@ -13,7 +13,8 @@ import * as lru from "../src/model/lru";
 import * as zip from "../src/model/zip";
 import * as kramdown from "../src/model/kramdown";
 import * as pinyin from "../src/model/pinyin";
-import * as pinyinTiny from "../src/model/pinyin-tiny";
+import * as pinyinLv from "../src/model/pinyin-lv";
+import pinyinDict from "../public/asset/pinyin-dict.json";
 import * as placeholders from "../src/model/placeholders";
 import * as kramdown from "../src/model/kramdown";
 import * as errors from "../src/model/errors";
@@ -105,6 +106,9 @@ import * as searchModal from "../src/service/search-modal";
 import * as localUiPrefs from "../src/model/local-ui-prefs";
 import * as lexiconModalLayer from "../src/ui/lexicon-modal-layer";
 
+// 测试环境无插件资产 fetch：直接注入打包的紧凑字典，等价于运行时 ensurePinyinDict() 成功。
+pinyinLv.setPinyinDict(pinyinDict);
+
 export {
     item,
     storage,
@@ -112,7 +116,8 @@ export {
     actions,
     search,
     pinyin,
-    pinyinTiny,
+    pinyinLv,
+    pinyinLv as pinyinTiny,
     placeholders,
     kramdown,
     errors,

@@ -31,11 +31,11 @@ try {
 
 const failures = [];
 
-// 1) 根相对：除 i18n/ 外禁止任何目录前缀
+// 1) 根相对：仅允许 i18n/ 与公共资产 asset/ 目录前缀，其余目录前缀会导致安装/读取异常
 for (const name of entries) {
     if (name.includes("/")) {
         const top = name.split("/")[0];
-        if (top !== "i18n") failures.push(`条目存在非预期嵌套前缀「${top}/」：${name}`);
+        if (top !== "i18n" && top !== "asset") failures.push(`条目存在非预期嵌套前缀「${top}/」：${name}`);
     }
 }
 
@@ -50,6 +50,7 @@ const required = [
     "preview.png",
     "i18n/zh-CN.json",
     "i18n/en.json",
+    "asset/pinyin-dict.json",
 ];
 for (const req of required) {
     if (!entries.includes(req)) failures.push(`缺少必需文件：${req}`);

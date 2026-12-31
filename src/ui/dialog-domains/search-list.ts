@@ -7,7 +7,7 @@ import { SearchEntry, SearchQuery, splitSearchTokens, parseSearchPrefix } from "
 import { BatchTagCategoryPatch, BatchOperationReceipt } from "../../model/batch-ops";
 import { hasDynamicMacros, expandMacroPreview } from "../../model/variables";
 import { SearchScope } from "../empty-state";
-import { findPinyinMatches } from "../../model/pinyin-tiny";
+import { findPinyinMatches } from "../../model/pinyin-lv";
 import { renderSafePreview, renderDualMacroPreview } from "../preview-renderer";
 
 export function buildQuery(this: DialogRuntime): SearchQuery {

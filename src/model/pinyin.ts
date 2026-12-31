@@ -1,5 +1,5 @@
 // 拼音适配层（ADR 0004，R5 扩展）：搜索只依赖此接口。
-// noop 默认实现零依赖零开销；tiny-pinyin 适配器见 pinyin-tiny.ts（装配处一行切换）。
+// noop 默认实现零依赖零开销；共享 lv-pinyin 适配器见 pinyin-lv.ts（装配处一行切换）。
 export interface PinyinAnnotation {
     /** 全拼串（小写、无分隔），如 "changyongyu" */
     py: string;
