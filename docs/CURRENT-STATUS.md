@@ -1,5 +1,10 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.69 发版准备记录（未发布）
+
+- 源码版本：`2026.12.69`（发版准备中，未发布）。
+- 变更范围：W5-B2 路径 C 主包精简（`lv-ui-prefs` 下沉 `lv-ui-prefs.js` 异步分包并登记 `publish.resources`，PR #85）；基于根仓 `d993d1eb` 同步 Stage B lv-kit 与 lock（generated=44，新增 `core/lv-shared-slots.ts` / `core/lv-runtime-v2.ts`）；`package.zip` 预算基线按 lead 裁定 msg#23600 仅记录 Stage B 增量，Wave 5 后续 common 瘦身单跟进；不改用户 Markdown 与本地存储格式。
+- 本地验证（2026-12-31）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
 ## v2026.12.68 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.68`（已发布；live 待同步）。
