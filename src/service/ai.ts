@@ -13,6 +13,7 @@ import {formatAiError as formatAiErrorBase, getErrorProperty} from "../model/err
 import {listAskFields} from "../model/variables";
 import {assertLvAiChannelAllowed, getLvEcosystemToggles, lvAi, resolveLvAiDestinationLabel} from "../libs/lv-notice-kit";
 import {LvAiPolicyBlockedError, type LvAiDestinationInfo} from "../libs/lv-ai-gate";
+import {createLinkedTimeoutSignal} from "../libs/core/lv-http";
 
 export interface IKernelTransport {
     request<T = unknown>(endpoint: AiEndpointName, payload?: Record<string, unknown>, options?: {signal?: AbortSignal}): Promise<T>;
@@ -289,12 +290,11 @@ interface AiCompletionDeadline {
 }
 
 function createAiCompletionDeadline(ms: number = AI_REQUEST_TIMEOUT_MS): AiCompletionDeadline {
-    const controller = new AbortController();
-    const timer = setTimeout(() => controller.abort(), ms);
+    const linked = createLinkedTimeoutSignal(null, ms);
     return {
-        signal: controller.signal,
-        expired: () => controller.signal.aborted,
-        clear: () => clearTimeout(timer),
+        signal: linked.signal,
+        expired: () => linked.timedOut(),
+        clear: () => linked.cleanup(),
     };
 }
 

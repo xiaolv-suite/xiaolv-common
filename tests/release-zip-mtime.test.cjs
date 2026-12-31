@@ -36,6 +36,24 @@ try {
 const dos = dosDateTime(new Date("2026-12-31T12:01:00.000Z"));
 assert.ok(dos.dosDate > 0 && dos.dosTime > 0, "DOS date/time fields must be valid non-zero values");
 
+/* T-W3-03 尾项：DOS 时间字段统一取 UTC（不随构建机时区漂移） */
+const expectedDos = (y, mo, d, h, mi, s) => ({
+    dosDate: ((y - 1980) << 9) | (mo << 5) | d,
+    dosTime: (h << 11) | (mi << 5) | Math.floor(s / 2),
+});
+assert.deepEqual(dosDateTime(new Date("2026-12-31T12:00:00.000Z")), expectedDos(2026, 12, 31, 12, 0, 0), "DOS 字段必须按 UTC 解析 2026-12-31T12:00:00Z");
+const epochDos = expectedDos(2023, 11, 14, 22, 13, 20);
+assert.deepEqual(dosDateTime(new Date(1700000000 * 1000)), epochDos, "SOURCE_DATE_EPOCH=1700000000 必须按 UTC 写成 2023-11-14 22:13:20");
+const {spawnSync} = require("node:child_process");
+const probe = `const {dosDateTime}=require(${JSON.stringify(path.join(root, "scripts", "release-zip-mtime.cjs"))});process.stdout.write(JSON.stringify(dosDateTime(new Date(1700000000*1000))));`;
+for (const tz of ["UTC", "Asia/Shanghai", "America/New_York"]) {
+    const r = spawnSync(process.execPath, ["-e", probe], {env: {...process.env, TZ: tz}, encoding: "utf8"});
+    assert.equal(r.status, 0, `TZ=${tz} probe failed: ${r.stderr}`);
+    assert.deepEqual(JSON.parse(r.stdout), epochDos, `TZ=${tz} 下 DOS 时间必须与 UTC 同值`);
+}
+assert.match(source, /date\.getUTCFullYear\(\)/, "dosDateTime 必须使用 UTC getter");
+assert.doesNotMatch(source, /date\.getFullYear\(\)/, "dosDateTime 禁止使用本地时区 getter");
+
 assert.ok(!source.includes("Math.min(30, lastDay)"), "old min(30,lastDay) clamp retired");
 assert.match(source, /\\d\{1,3\}/, "CalVer regex must allow 3-digit patch");
 assert.match(source, /const extraSeconds = \(patch - lastDay\) \* 2;/, "DOS 2s monotonic formula required");

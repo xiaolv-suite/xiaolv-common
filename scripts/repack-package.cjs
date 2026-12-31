@@ -127,8 +127,9 @@ async function repack() {
         local.writeUInt16LE(entry.central.readUInt16LE(6), 4);
         local.writeUInt16LE(flags, 6);
         local.writeUInt16LE(method, 8);
-        local.writeUInt16LE(entry.central.readUInt16LE(12), 10);
-        local.writeUInt16LE(entry.central.readUInt16LE(14), 12);
+        /* T-W3-03：local header 与 central header 同写确定性 releaseDos，不保留输入 zip 的条目时间。 */
+        local.writeUInt16LE(releaseDos.dosTime, 10);
+        local.writeUInt16LE(releaseDos.dosDate, 12);
         local.writeUInt32LE(crc, 14);
         local.writeUInt32LE(payload.length, 18);
         local.writeUInt32LE(entry.data.length, 22);
