@@ -9,20 +9,20 @@ test("secret-scan 仅对 ecosystem-reliability 固定无害占位符定向豁免
 
     // 允许：同步测试夹具中的精确无害占位符
     assert.deepEqual(
-        scanText("tests/ecosystem-reliability.test.cjs", `const rawPii = '密钥是 ${allowedFixture}';`),
+        scanText("tests/ecosystem-reliability/ai-theme-ui.cjs", `const rawPii = '密钥是 ${allowedFixture}';`),
         [],
     );
 
     // 负向验证 1：同一文件内出现真实密钥仍必须命中
     assert.deepEqual(
-        scanText("tests/ecosystem-reliability.test.cjs", `const bad = '${realSecret}';`),
-        ["tests/ecosystem-reliability.test.cjs :: secret-key-like"],
+        scanText("tests/ecosystem-reliability/ai-theme-ui.cjs", `const bad = '${realSecret}';`),
+        ["tests/ecosystem-reliability/ai-theme-ui.cjs :: secret-key-like"],
     );
 
     // 负向验证 2：同一文件内对白名单字面量追加后缀不得被错误豁免
     assert.deepEqual(
-        scanText("tests/ecosystem-reliability.test.cjs", `const bad = '${extendedToken}';`),
-        ["tests/ecosystem-reliability.test.cjs :: secret-key-like"],
+        scanText("tests/ecosystem-reliability/ai-theme-ui.cjs", `const bad = '${extendedToken}';`),
+        ["tests/ecosystem-reliability/ai-theme-ui.cjs :: secret-key-like"],
     );
 
     // 负向验证 3：其他文件中即使出现相同字面量也不得豁免
