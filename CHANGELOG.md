@@ -10,6 +10,7 @@
 - **W5-B2 路径 C 主包精简（PR #85）**：`src/index.ts` 将 `installLvUiPrefsRuntime` 改为 webpack 分包 `lv-ui-prefs` 按需 fire-and-forget 加载（无 DOM/失败安全降级），`plugin.json.publish.resources` 登记 `lv-ui-prefs.js`（37→38 项）；主包 raw 619,238→604,727 B、gzip 192,664→188,131 B。
 - **Stage B 同步底座**：基于根仓 `origin/master@d993d1eb` 执行 `sync-kit --emit-lock`，`generated=44`（13 个文件：`core/lv-shared-slots.ts`、`core/lv-runtime-v2.ts` 新增入投影；跨目录相对 import 按落点重写并统一无扩展名投影；同步 `public/lv-kit-ai-hub.js`、bridge/kit/gate/router/secret-host/theme/ui-prefs、测试基线、lock 与 `.gitattributes`）。
 - **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.69` tag CI Release 为准。
+- **发行**：v2026.12.69（GitHub Release id `504795783`，published `2026-12-31T02:10:12Z`）Linux CI `package.zip` **1562615 B** / SHA-256 `ea631b7d5532d4ef0f6e8ff2251ac557061d20c880cdb9af9e6ccd22c52ac395`；`package.zip.sha256` 78 B asset digest `3d135b3d75bce7f2451864a2bd224e3579d2dbf2a8c057c76087629d4c264960`、`release-provenance.json` 12856 B / asset digest `045a87bb77938e462003e874ffc66dae3c452ee290d97b8ab2b07ee670a10d68`。
 ## [2026.12.68] — 2026-12-31
 
 ### 2026.12.68 · 分包导出去全局泄漏、Doctor 结果卡片对比度与 Stage B 同步（常用）
