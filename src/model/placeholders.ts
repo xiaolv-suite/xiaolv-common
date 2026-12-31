@@ -33,6 +33,7 @@ import {evaluateMathExpression} from "./calculator";
 import {LiteralVault, registerMacroPreviewPlaceholders} from "./variables";
 import {encodeBase64, decodeBase64, encodeUrlText, decodeUrlText, escapeHtmlEntities, unescapeHtmlEntities, generateTextHash, numberLines, truncateText, maskSensitiveText, formatChineseCurrency, formatByteSize, reverseText, explainCronExpression, formatRelativeTime, extractExecutiveSummary, getChineseZodiacAndStemBranch, pickWeightedOption, numberToEnglishWords, convertColorFormat, calculateStats, convertRadix, extractKvValue, formatByRegexGroups, validateFormat, DataFormatType, parsePathParts, generateNanoId, renderSimpleTemplate, obfuscateText, ObfuscateMode, regexReplaceMultiline, scrambleText, formatNumberGrouping, calculateChecksum, padOrTruncate, generateNumericSequence, generateShortHash, generateRandomColor, ColorTone, truncateByBytes, extractChinesePinyinInitials, pluralizeText, escapeMacroPipe, repeatText, centerText, escapeBackslash, reverseWords, generateRandomName, evaluateTernaryCondition, maskTextRange, censorText, shuffleList, formatTaskProgressBar, queryJsonPath} from "./clipboard-cleaner";
 import {extractUrlComponent, prefixLines, suffixLines, csvToList, buildUrlQuery} from "../service/text-formatting";
+import {formatIalLine} from "../libs/lv-ial-bridge";
 // 随机选择（R160）：{{xlc:random|a,b,c}} —— 每次替换随机取一项（每选项前后空白忽略）。
 // 带参语法分隔符必须是 | 而非 :（R161 真机验收发现）：Lute 把 :date: 当 emoji 短代码转换，
 // {{xlc:date:+3d}} 落库即损坏成 {{xlc📅+3d}}；ask 冒号语法无此问题（:ask: 非短代码，真机已验证）。
@@ -2566,7 +2567,7 @@ export function resolvePlaceholder(
             `> - [ ] **晨间阅读 30 分钟** \`⚪ 保底\` ⚡+2`,
             `> - [ ] **核心技能刻意练习** \`🟢 达标\` ⚡+3`,
             `> - [ ] **晚间复盘总结** \`🔥 突破\` ⚡+5`,
-            `{: custom-type="daily-achievement" custom-checkin-card="true" }`,
+            formatIalLine({ "custom-type": "daily-achievement", "custom-checkin-card": "true" }),
         ].join("\n");
     }
     if (kind === "home_board" || kind.startsWith("home")) {
@@ -2576,7 +2577,7 @@ export function resolvePlaceholder(
             `> 待处理: **0** 项 (🔴 逾期: **0** · 🟠 7天内: **0** · 🟡 预警期: **0**)`,
             `>`,
             `> - 🟢 今日家庭资产与证件状态安全，无临期到期事项`,
-            `{: custom-type="home-alert-board" custom-home-summary="true" }`,
+            formatIalLine({ "custom-type": "home-alert-board", "custom-home-summary": "true" }),
         ].join("\n");
     }
     if (kind === "review_card" || kind.startsWith("cards")) {
@@ -2586,7 +2587,7 @@ export function resolvePlaceholder(
             `> 复习完成: **0** 张 · 掌握率: **100%** (🟢 熟练: 0 · 🟡 勉强: 0 · 🔴 遗忘: 0)`,
             `>`,
             `> - ⏱️ **专注用时**: 0 分钟`,
-            `{: custom-type="flashcard-review-summary" custom-cards-reviewed="0" custom-retention="100" }`,
+            formatIalLine({ "custom-type": "flashcard-review-summary", "custom-cards-reviewed": "0", "custom-retention": "100" }),
         ].join("\n");
     }
     if (kind === "exam_scorecard" || kind.startsWith("exam")) {
@@ -2596,7 +2597,7 @@ export function resolvePlaceholder(
             `> 成绩: **100/100** (100%) · 🟢 通过 · 订正待办: **0** 项`,
             `>`,
             `> - ⏱️ **考场状态与节奏**: 🌊 认知心流平稳`,
-            `{: custom-type="exam-scorecard" custom-score="100" custom-pass="true" }`,
+            formatIalLine({ "custom-type": "exam-scorecard", "custom-score": "100", "custom-pass": "true" }),
         ].join("\n");
     }
     if (kind === "reading_digest" || kind.startsWith("glean")) {
@@ -2606,7 +2607,7 @@ export function resolvePlaceholder(
             `> 今日完成阅读: **0** 篇 · ⏱️ 累计阅读 **0** 分钟`,
             `>`,
             `> - 💡 暂无今日新增剪藏已读条目，保持好奇心继续探索`,
-            `{: custom-type="glean-reading-digest" custom-reading-count="0" }`,
+            formatIalLine({ "custom-type": "glean-reading-digest", "custom-reading-count": "0" }),
         ].join("\n");
     }
     if (kind === "meeting_brief" || kind.startsWith("contacts")) {
@@ -2618,7 +2619,7 @@ export function resolvePlaceholder(
             `> - 💬 **上次聊了什么**: 近期重点交流与事务协同`,
             `> - ❤️ **喜好习惯**: 偏好直接务实沟通`,
             `> - ⚠️ **敏感雷区**: 避免无准备长会`,
-            `{: custom-type="meeting-brief" custom-person="${person}" }`,
+            formatIalLine({ "custom-type": "meeting-brief", "custom-person": person }),
         ].join("\n");
     }
     if (kind === "path") {

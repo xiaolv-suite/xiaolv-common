@@ -1,5 +1,6 @@
 // 设置中心与编辑弹窗助手（SettingsHelper · S10）
 import { isImeComposing } from "../libs/core/lv-ime";
+import { fetchWithTimeout } from "../libs/core/lv-http";
 import {Dialog} from "siyuan";
 import {adaptSecondaryDialogForMobile, attachSurfaceStack, getDialogBody, isMobileDialogViewport, mountPlatformDialogTitleWrap} from "../ui/dialog-dom";
 import {CommonItem, cleanShortcode, isBlockId, isSafeHttpUrl} from "../model/item";
@@ -155,16 +156,16 @@ export class SettingsHelper {
         const safe = !!rel && !assetPath.includes("..") && !assetPath.includes("\\") && rel.split("/").every((part) => part.length > 0);
         if (!safe) return null;
         // 内核假死时不能让导出/捕获流程无限等待：15s 后主动放弃（返回 null 由调用方降级）。
-        const controller = typeof AbortController !== "undefined" ? new AbortController() : null;
-        const timer = controller ? setTimeout(() => controller.abort(), ASSET_FETCH_TIMEOUT_MS) : null;
         try {
-            const res = await fetch(`/api/file/getFile?path=${encodeURIComponent(assetPath)}`, controller ? {signal: controller.signal} : undefined);
+            const res = await fetchWithTimeout(
+                `/api/file/getFile?path=${encodeURIComponent(assetPath)}`,
+                undefined,
+                { timeoutMs: ASSET_FETCH_TIMEOUT_MS },
+            );
             if (!res.ok) return null;
             return new Uint8Array(await res.arrayBuffer());
         } catch {
             return null;
-        } finally {
-            if (timer !== null) clearTimeout(timer);
         }
     }
 
