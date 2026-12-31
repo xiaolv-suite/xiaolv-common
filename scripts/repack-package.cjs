@@ -8,6 +8,7 @@
 const fs = require("node:fs");
 const path = require("node:path");
 const zlib = require("node:zlib");
+const zopfli = require("@gfx/zopfli");
 
 const ROOT = path.resolve(__dirname, "..");
 const zipPath = process.argv[2] ? path.resolve(process.argv[2]) : path.join(ROOT, "package.zip");
@@ -52,6 +53,21 @@ function bestDeflate(data) {
     return best;
 }
 
+/**
+ * 无损重压首选 Zopfli（原始 deflate，level 9 的 3–6% 更小，语义零变化）；
+ * 对已压不动/接近原始体积的二进制（PNG 等）跳过 Zopfli，避免无意义耗时；异常回退 zlib best。
+ */
+async function bestDeflateLossless(data) {
+    const zlibBest = bestDeflate(data);
+    if (zlibBest.length >= data.length) return zlibBest;
+    try {
+        const zopfliBest = Buffer.from(await zopfli.deflateAsync(data, {numiterations: 15}));
+        return zopfliBest.length < zlibBest.length ? zopfliBest : zlibBest;
+    } catch {
+        return zlibBest;
+    }
+}
+
 function readZip(buffer) {
     let eocd = -1;
     for (let i = Math.max(0, buffer.length - 22 - 0xffff); i <= buffer.length - 22; i += 1) {
@@ -92,7 +108,7 @@ function readZip(buffer) {
     return {entries, comment};
 }
 
-function repack() {
+async function repack() {
     if (!fs.existsSync(zipPath)) throw new Error(`repack-package: 未找到 ${zipPath}（先 webpack 产出 package.zip）`);
     const before = fs.readFileSync(zipPath);
     const parsed = readZip(before);
@@ -100,7 +116,7 @@ function repack() {
     const centrals = [];
     let offset = 0;
     for (const entry of parsed.entries) {
-        const deflated = bestDeflate(entry.data);
+        const deflated = await bestDeflateLossless(entry.data);
         const stored = entry.data.length <= deflated.length;
         const method = stored ? 0 : 8;
         const payload = stored ? entry.data : deflated;
@@ -144,12 +160,10 @@ function repack() {
     const tempPath = `${zipPath}.repack.tmp`;
     fs.writeFileSync(tempPath, after);
     fs.renameSync(tempPath, zipPath);
-    console.log(`repack-package ✓：${parsed.entries.length} 条目无损重压，${before.length} B -> ${after.length} B（-${before.length - after.length} B）`);
+    console.log(`repack-package ✓：${parsed.entries.length} 条目无损重压（zlib best + Zopfli），${before.length} B -> ${after.length} B（-${before.length - after.length} B）`);
 }
 
-try {
-    repack();
-} catch (err) {
+repack().catch((err) => {
     console.error(String(err && err.stack || err));
     process.exit(1);
-}
+});
