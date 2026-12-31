@@ -1,5 +1,10 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.70 发版准备记录（未发布）
+
+- 源码版本：`2026.12.70`（发版准备中，未发布）。
+- 变更范围：新增 `public/lv-kit-compass-daily.js` 共享分包（lock generated=45）；`package.zip` Zopfli 无损重压（PR #89，1,562,615→1,513,242 B）并按实测下调预算基线；基于根仓 `7bee932a` 同步 Stage B lv-kit 与 lock（generated=45，PR #90，含 notice-kit host bridge `extractAppendIds` 修复）；记录 12.70 公共项（daily 分包、P2 四波/P3-0 契约、A5 夜间体检基线）；不改用户 Markdown 与本地存储格式，不抬高预算阈值。
+- 本地验证（2026-12-31）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`（1966）、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm test:ui`、`pnpm test:a11y`、`pnpm run test:ecosystem:reliability`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
 ## v2026.12.69 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.69`（已发布；live 待同步）。

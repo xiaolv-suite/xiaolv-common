@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.69** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.70** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -28,16 +28,18 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.69 · 主包路径 C 瘦身与 12.69 Stage B 底座同步）
+## 🚀 本次更新要点（v2026.12.70 · daily 分包、Zopfli 无损重压与 12.70 Stage B 底座同步）
 
-> 承接上一版。本版为 2026.12.69 统一发版之常用仓：W5-B2 路径 C 将 `lv-ui-prefs` 下沉 `lv-ui-prefs.js` 异步分包并登记 `publish.resources`（index.js 619,238→604,727 B raw / 192,664→188,131 B gzip）；基于根仓 `d993d1eb` 执行 Stage B lv-kit 同步（generated=44，新增 `core/lv-shared-slots.ts` / `core/lv-runtime-v2.ts`）；不改用户 Markdown、预算 JSON 与本地存储格式（`package.zip` 预算基线已按 lead 裁定 msg#23600 记录 Stage B 增量，Wave 5 后续 common 瘦身单跟进）。
+> 承接上一版。本版为 2026.12.70 统一发版之常用仓：新增 `public/lv-kit-compass-daily.js` 共享分包（lock generated=45）；`package.zip` 改用 Zopfli 无损重压（1,562,615→1,513,242 B）并同步下调 `package.zip` 预算基线；基于根仓 `7bee932a` 执行 Stage B lv-kit 同步（generated=45，含 notice-kit host bridge `extractAppendIds` 修复）；记录 12.70 公共项（daily 分包、P2 四波/P3-0 契约、A5 夜间体检基线）。不改用户 Markdown、本地存储格式，不抬高预算阈值。
 
-- **W5-B2 路径 C 主包精简（PR #85）**：`src/index.ts` 将 `installLvUiPrefsRuntime` 改为 webpack 分包 `lv-ui-prefs` 按需 fire-and-forget 加载（无 DOM/失败安全降级），`plugin.json.publish.resources` 登记 `lv-ui-prefs.js`（37→38 项）；主包 raw 619,238→604,727 B、gzip 192,664→188,131 B。
-- **Stage B 同步底座**：基于根仓 `origin/master@d993d1eb` 执行 `sync-kit --emit-lock`，`generated=44`（13 个文件：`core/lv-shared-slots.ts`、`core/lv-runtime-v2.ts` 新增入投影；跨目录相对 import 按落点重写并统一无扩展名投影；同步 `public/lv-kit-ai-hub.js`、bridge/kit/gate/router/secret-host/theme/ui-prefs、测试夹具、lock 与 `.gitattributes`）。
-- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.69` tag CI Release 为准。
+- **Zopfli 无损重压（PR #89）**：`scripts/repack-package.cjs` 引入 `@gfx/zopfli`（含 zlib best 回退），`package.zip` 1,562,615→1,513,242 B（−49,373 B，语义零变化），`bundle-budget.json` 的 `package.zip` 基线/硬上限按实测下调（本版不改阈值）。
+- **Stage B 同步底座**：基于根仓 `origin/master@7bee932a` 执行 `sync-kit --emit-lock`，`generated=45`（新增 `public/lv-kit-compass-daily.js`；同步 `public/lv-kit-ai-hub.js`、`public/lv-kit-compass.js`、`public/lv-kit-compass-settings.js`、`core/lv-shared-slots.ts`、`lv-safe-mode.ts`、`lv-focus-trap.ts`、`lv-notice-kit.ts`、测试夹具与 lock；`plugin.json publish.resources` 38→39）；`scripts/check-package.cjs` required kitChunk 补 daily；新增 `tests/setup-kit-chunks.cjs` 并在 `tests/run-tests.cjs` 以 `--require` 预加载 daily。
+- **实测体积（全量 build）**：dist gzip 1,047,286→1,054,664（+7,378）；`dist/index.js` 609,431 raw / 189,645 gzip；`package.zip` 1,513,242→1,520,764（+7,522，hard 1,543,507 内余量 22,743）；新增 `public/lv-kit-compass-daily.js` 47,518 raw / 17,056 gzip；未改版本号外预算阈值/pins/release-manifest/sidecar。
+- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`（1966 tests）、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm test:ui`、`pnpm test:a11y`、`pnpm run test:ecosystem:reliability`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.70` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.69**：主包路径 C 瘦身与 12.69 Stage B 底座同步（常用）。
 - **v2026.12.68**：分包导出去全局泄漏、Doctor 结果卡片对比度与 Stage B 底座同步（常用）。
 - **v2026.12.67**：设置台无障碍、真实版本注入与微核注入去重（常用）。
 - **v2026.12.66**：罗盘设置 Doctor 闭环与 Stage B 底座同步（常用）。
