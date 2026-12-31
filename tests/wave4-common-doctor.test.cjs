@@ -16,6 +16,11 @@ const SECRET_BEARER = ["Bearer", "abcdefghijklmnop" + "1234567890"].join(" ");
 function clearRegistry() {
     delete globalThis.__LV_DOCTOR_CHECKS__;
     delete globalThis.__LV_DOCTOR_BUDGETS__;
+    const state = globalThis[Symbol.for("xiaolv.runtime.v2")];
+    if (state && state.sharedSlots instanceof Map) {
+        state.sharedSlots.delete("runtime.doctor.checks");
+        state.sharedSlots.delete("runtime.doctor.budgets");
+    }
 }
 
 test("T-W4-08 snapshot：只含版本/笔记本/AI 布尔事实，0 Key 0 正文", () => {
