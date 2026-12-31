@@ -9,6 +9,7 @@
     "mcp:e2e": "node scripts/mcp-common-e2e.mjs",
     "dev": "webpack --config webpack.config.js --mode development",
     "build": "node scripts/build-kernel.cjs && node --max-old-space-size=4096 ./node_modules/webpack/bin/webpack.js --config webpack.config.js --mode production && node scripts/repack-package.cjs",
+    "repro:audit": "node scripts/reproducible-build-audit.cjs",
     "check": "tsc --noEmit",
     "test": "node tests/run-tests.cjs",
     "test:ui": "node scripts/render-production.cjs",

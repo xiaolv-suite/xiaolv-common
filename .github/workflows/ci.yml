@@ -34,6 +34,7 @@ jobs:
         pnpm run test:ecosystem:reliability
         pnpm run check:changelog
         pnpm run check:package
+        pnpm run repro:audit
         pnpm run test:ui
         pnpm run test:a11y
       run-provenance-check: true
