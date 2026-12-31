@@ -1,9 +1,10 @@
 # 当前开发状态（唯一短摘要）
 
-## v2026.12.69 发版准备记录（未发布）
+## v2026.12.69 发布记录（已发布，live 待同步）
 
-- 源码版本：`2026.12.69`（发版准备中，未发布）。
+- 源码版本：`2026.12.69`（已发布；live 待同步）。
 - 变更范围：W5-B2 路径 C 主包精简（`lv-ui-prefs` 下沉 `lv-ui-prefs.js` 异步分包并登记 `publish.resources`，PR #85）；基于根仓 `d993d1eb` 同步 Stage B lv-kit 与 lock（generated=44，新增 `core/lv-shared-slots.ts` / `core/lv-runtime-v2.ts`）；`package.zip` 预算基线按 lead 裁定 msg#23600 仅记录 Stage B 增量，Wave 5 后续 common 瘦身单跟进；不改用户 Markdown 与本地存储格式。
+- Release 实际构建（2026-12-31，v2026.12.69 tag CI Linux，release id 504795783，published 2026-12-31T02:10:12Z）：`package.zip` 1562615 B / SHA-256 `ea631b7d5532d4ef0f6e8ff2251ac557061d20c880cdb9af9e6ccd22c52ac395`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（Release 另含 `package.zip.sha256` 78 B / asset digest `3d135b3d75bce7f2451864a2bd224e3579d2dbf2a8c057c76087629d4c264960`、`release-provenance.json` 12856 B / asset digest `045a87bb77938e462003e874ffc66dae3c452ee290d97b8ab2b07ee670a10d68`）。
 - 本地验证（2026-12-31）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 以实际执行日志为准。
 ## v2026.12.68 发布记录（已发布，live 待同步）
 
@@ -54,7 +55,7 @@
 - 变更范围：T-W3-09 dialog 域拆分（dialog-domains 9 模块 + 剪贴板清理懒加载 + 库健康三态）、T-W3-03 确定性 jszip 打包（`scripts/release-zip-mtime.cjs` / repack）、Stage B lv-kit 42 项 lock + `check-redlines.mjs`/`important-baseline.json`；不改用户 Markdown、预算 JSON 与本地存储格式。
 - 本地验证（2026-12-30）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、`bazaar-release-preflight --tag v2026.12.61` 与 devkit `bazaar-check --version 2026.12.61` 通过；`package.zip.sha256` 已按 Release 实际资产回写。
 
-> **发布状态口径（2026-12-31）**：最新已发布的是 `v2026.12.68`（GitHub Release，release id 504530677，published 2026-12-30T21:18:14Z；本机 live 同步状态以实际为准）；`package.zip.sha256` 已按 v2026.12.68 Release 实际资产回写，本机 live 同步由后续发布流程执行；`package.json` / `plugin.json` / `PLUGIN_VERSION` 与 README/CHANGELOG 均为 `2026.12.68`。下面 12-18 段落描述的是已发布 `v2026.12.28`；本地候选增量单列见文末。
+> **发布状态口径（2026-12-31）**：最新已发布的是 `v2026.12.69`（GitHub Release，release id 504795783，published 2026-12-31T02:10:12Z；本机 live 同步状态以实际为准）；`package.zip.sha256` 已按 v2026.12.69 Release 实际资产回写，本机 live 同步由后续发布流程执行；`package.json` / `plugin.json` / `PLUGIN_VERSION` 与 README/CHANGELOG 均为 `2026.12.69`。下面 12-18 段落描述的是已发布 `v2026.12.28`；本地候选增量单列见文末。
 - Release 实际构建（2026-12-29，v2026.12.60 tag CI Linux，release id 502705583，published 2026-12-29T16:47:40Z）：`package.zip` 1527806 B / SHA-256 `4696c0f5b0411df2a755c1b09f0b9f60d5ddf970187264c324fd58f073c8337e`；`package.zip.sha256` 已按 Release 实际资产回写，发行校验以 GitHub Release 实际资产为准（Release 另含 `package.zip.sha256` 78 B / asset digest `74e1798170ab7b4508ade6e5ba08237acbe65f975865d5c1580c95767c0d8324`、`release-provenance.json` 11826 B / asset digest `96e97b39376f133b9c023f192d377c20d7df2580d9d3d93cf65d87e14d33181a`；本地 Windows 快照 1527806 B / SHA-256 `5d74a38090c48e372b9ad3fa8660e60d2ac7f1c2b777de5f5773a4b30df30155` 字节数相同、散列不同，内容等价）。
 - v2026.12.60 本地候选（2026-12-29）：PR #50（T-W2-11 默认热键收敛为 3 个、UI 键帽提示动态读取、笔记本模式空库直达新建、空/纯空白配置侧车按首次无配置处理、en 残留中文清零与 `CONTRIBUTING.md`、CI 增跑 `check:changelog`）、PR #51（Stage B `sync-kit` 36 项 / 6 个 core 原语、`check-redlines`、Action SHA 固定与 Node 24 预检对齐、`disabledInPublish: true` 与 `MCP` 关键词）、PR #52（T-W2-16 搜索/输入框 Enter 与空格统一切换共享 `isImeComposing`）已合入；不改用户 Markdown、预算 JSON 与本地存储格式；待 PR 合入与 tag CI 发布，Release 以实际资产为准。
 - v2026.12.60 本地构建（2026-12-29）：`dist/index.js` 608671 B（gzip 189731 B）、`dist/index.css` 497068 B、`dist/kernel.js` 31593 B、`dist/plugin.json` 3719 B（version 2026.12.60）；`package.zip` 1527806 B / SHA-256 `5d74a38090c48e372b9ad3fa8660e60d2ac7f1c2b777de5f5773a4b30df30155`（本地 Windows 快照留档；`package.zip.sha256` 保持 v2026.12.57 官方 sidecar 不动）；`check:budget` PASS（3 产物预算内、0 数字匿名 chunk、`publish.resources` 34 项齐全）。
