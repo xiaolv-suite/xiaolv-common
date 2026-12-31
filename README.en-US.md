@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.69** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.70** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -27,16 +27,18 @@
 
 ---
 
-## 🚀 What's New in v2026.12.69 (Path C Main-Bundle Slimming & 12.69 Stage B Base Sync)
+## 🚀 What's New in v2026.12.70 (Daily Chunk, Lossless Zopfli Repack & 12.70 Stage B Base Sync)
 
-> Follows the previous release. This 2026.12.69 unified release for Lv Common lazily splits `lv-ui-prefs` into `lv-ui-prefs.js` and registers it in `publish.resources` (index.js 619,238→604,727 B raw / 192,664→188,131 B gzip), and syncs the root d993d1eb Stage B lv-kit (generated=44, adding `core/lv-shared-slots.ts` and `core/lv-runtime-v2.ts`). User Markdown, budget JSON and local storage formats remain unchanged (the `package.zip` budget baseline was refreshed per lead ruling msg#23600 to record the Stage B increment, tracked by a Wave 5 follow-up common slimming item).
+> Follows the previous release. This 2026.12.70 unified release for Lv Common adds the shared `public/lv-kit-compass-daily.js` chunk (lock generated=45), switches `package.zip` to lossless Zopfli repacking (1,562,615→1,513,242 B) with the measured budget baseline lowered accordingly, and syncs the root `7bee932a` Stage B lv-kit (generated=45, including the notice-kit host bridge `extractAppendIds` fix). It also records the shared 12.70 baseline (daily chunk, P2 four waves/P3-0 contracts, A5 nightly audit). User Markdown, local storage formats and budget thresholds remain unchanged.
 
-- **W5-B2 Path C main-bundle slimming (PR #85)**: `src/index.ts` moves `installLvUiPrefsRuntime` to the webpack chunk `lv-ui-prefs` loaded on demand fire-and-forget (safe fallback when DOM is absent or loading fails); `plugin.json.publish.resources` registers `lv-ui-prefs.js` (37→38 entries); main bundle raw 619,238→604,727 B, gzip 192,664→188,131 B.
-- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@d993d1eb`, `generated=44` (13 files: new `core/lv-shared-slots.ts` and `core/lv-runtime-v2.ts` projections; cross-directory relative imports rewritten per destination and emitted extensionless; syncs `public/lv-kit-ai-hub.js`, bridge/kit/gate/router/secret-host/theme/ui-prefs, test harness, lock and `.gitattributes`).
-- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test`, `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.69` tag CI Release.
+- **Lossless Zopfli repack (PR #89)**: `scripts/repack-package.cjs` adds `@gfx/zopfli` with zlib-best fallback; `package.zip` 1,562,615→1,513,242 B (−49,373 B, zero semantic change); the `package.zip` baseline/hard ceiling in `bundle-budget.json` was lowered to the measured value (thresholds unchanged in this release).
+- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@7bee932a`, `generated=45` (adds `public/lv-kit-compass-daily.js`; updates `public/lv-kit-ai-hub.js`, `public/lv-kit-compass.js`, `public/lv-kit-compass-settings.js`, `core/lv-shared-slots.ts`, `lv-safe-mode.ts`, `lv-focus-trap.ts`, `lv-notice-kit.ts`, test harness and lock; `plugin.json publish.resources` 38→39); `scripts/check-package.cjs` requires daily; new `tests/setup-kit-chunks.cjs` preloads daily via `tests/run-tests.cjs --require`.
+- **Measured sizes (full build)**: dist gzip 1,047,286→1,054,664 (+7,378); `dist/index.js` 609,431 B raw / 189,645 B gzip; `package.zip` 1,513,242→1,520,764 (+7,522, within hard 1,543,507 with 22,743 B headroom); new `public/lv-kit-compass-daily.js` 47,518 B raw / 17,056 B gzip; budget thresholds, pins, release manifest and sidecar unchanged.
+- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test` (1966 tests), `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `pnpm test:ui`, `pnpm test:a11y`, `pnpm run test:ecosystem:reliability`, `node scripts/check-redlines.mjs` 0 violations, bazaar preflight/check and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.70` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.69**: Path C main-bundle slimming and 12.69 Stage B base sync (Lv Common).
 - **v2026.12.68**: Chunk export isolation, Doctor result card contrast and Stage B base sync (Lv Common).
 - **v2026.12.67**: Settings accessibility, real version injection and runtime injection dedupe (Lv Common).
 - **v2026.12.66**: Compass settings Doctor loop and Stage B base sync (Lv Common).
