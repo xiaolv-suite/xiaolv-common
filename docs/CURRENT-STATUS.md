@@ -1,5 +1,10 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.71 发版准备记录（未发布）
+
+- 源码版本：`2026.12.71`（发版准备中，未发布）。
+- 变更范围：基于根仓 `4dd62d07` 同步 Stage B lv-kit 与 lock（generated=45，PR #93，更新 `lv-notice-kit.ts` / `core/lv-doctor.ts` / `core/lv-shared-slots.ts` 与 6 个重建 chunk；无新增 public 文件名，`publish.resources` 不变）；同步 W5-B3 P3-2a–2g sharedSlots 公共底座；同步 doctor 测试夹具清理 canonical sharedSlots；不改用户 Markdown、本地存储格式，不抬高预算阈值，不动 sidecar。
+- 本地验证（2026-12-31）：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`（1966）、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm test:a11y`、`pnpm run test:ecosystem:reliability`、bazaar preflight/bazaar-check 以实际执行日志为准。
 ## v2026.12.70 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.70`（已发布；live 待同步）。
