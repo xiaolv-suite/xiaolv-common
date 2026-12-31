@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.71** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.72** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -27,17 +27,18 @@
 
 ---
 
-## 🚀 What's New in v2026.12.71 (P3 Shared Base & 12.71 Stage B Base Sync)
+## 🚀 What's New in v2026.12.72 (Shared Primitives: Pinyin, Read-Only, HTTP/IAL, Deterministic ZIP, WP2 & Sharded Reliability Tests)
 
-> Follows the previous release. This 2026.12.71 unified release for Lv Common runs `sync-kit --emit-lock` from root `4dd62d07` (lock generated=45; updates `lv-notice-kit.ts`, `core/lv-doctor.ts`, `core/lv-shared-slots.ts` and 6 rebuilt chunks; no new public file names, `publish.resources` unchanged), and syncs the W5-B3 P3-2a–2g shared base (55 keys moved to canonical sharedSlots). User Markdown, local storage formats, budget thresholds and sidecar remain unchanged.
+> Follows the previous release. This 2026.12.72 unified release for Lv Common syncs the sharded `ecosystem-reliability` suite (`generated=55`), adopts shared `lv-http` / `lv-ial` / `lv-pinyin` (quantizing `preview.png` lossily-safe to stay under budget and lower the `package.zip` ratchet), thins `kernel-readonly` / `isKernel38Host` adapters, clears WP2 Class-A whitelist entries, and finishes UTC/dual-header deterministic zip packaging with `repro:audit`. User Markdown, local storage formats and sidecar remain unchanged.
 
-- **Stage B synced base**: runs `sync-kit --emit-lock` from root `origin/master@4dd62d07`, `generated=45` (updates `src/libs/lv-notice-kit.ts`, `src/libs/core/lv-doctor.ts`, `src/libs/core/lv-shared-slots.ts`, 6 rebuilt chunks `public/lv-kit-ai-hub.js` / `ba-store` / `compass` / `compass-daily` / `compass-dock` / `compass-settings`, and `.lv-kit.lock.json`; no new public file names; `publish.resources` unchanged).
-- **Test fixture sync**: `clearRegistry` in `tests/wave4-common-doctor.test.cjs` also clears canonical sharedSlots `runtime.doctor.checks` / `runtime.doctor.budgets` (aligns with the P3-2g doctor registry migration; production code unchanged).
-- **Measured sizes (full build)**: `dist/index.js` 612,218 B raw / 190,781 B gzip; `package.zip` 1,530,615 B; budget thresholds, pins, release manifest and sidecar unchanged.
-- **Verification**: `pnpm check`, `pnpm run check:errors`, `pnpm run scan`, full `pnpm test` (1966 tests), `pnpm build`, `pnpm run check:budget`, `pnpm run check:package`, `pnpm run check:changelog`, `pnpm test:a11y`, `pnpm run test:ecosystem:reliability` and GH CI results are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.71` tag CI Release.
+- **Sharded reliability tests, link safety & HTTP/IAL (PR #96/#97/#101)**: adopts the 5-shard `ecosystem-reliability` layout with thin shim and moves the `secret-scan.cjs:15` allowlist path; adds `noopener,noreferrer` to external `window.open`; routes macro template IAL and request timeouts through shared `lv-ial` / `lv-http`.
+- **Shared pinyin, read-only & 3.8 adapters (PR #99/#103)**: replaces `tiny-pinyin` and `pinyin-adapter` with shared `lv-pinyin` + `public/asset/pinyin-dict.json`; quantizes `preview.png` (387,813→195,092 B, PSNR 49.03 dB) and lowers the `package.zip` ratchet; thins `kernel-readonly` and `isKernel38Host` over shared lv-kit.
+- **WP2 & deterministic zip (PR #98/#102)**: adds matching dark-card background on `.xlc-insights-val` to clear the WP2 whitelist entry; switches `dosDateTime` to UTC and writes both local/central headers during repack; adds `repro:audit` in CI post-test.
+- **Measured sizes & verification**: `dist/index.js` 620,543 raw / 193,885 gzip; final `package.zip` size and SHA-256 follow the actual `v2026.12.72` tag CI Release (tracked sidecar stays at the previous official release); `pnpm check`, `check:errors`, `scan`, full `pnpm test`, `build`, `check:budget`, `check:package`, `check:changelog`, `repro:audit`, `check-redlines`, `bazaar-release-preflight` and `bazaar-check` are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.72` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.71**: P3 shared base and 12.71 Stage B base sync (Lv Common).
 - **v2026.12.70**: Daily chunk, lossless Zopfli repack and 12.70 Stage B base sync (Lv Common).
 - **v2026.12.69**: Path C main-bundle slimming and 12.69 Stage B base sync (Lv Common).
 - **v2026.12.68**: Chunk export isolation, Doctor result card contrast and Stage B base sync (Lv Common).

@@ -2,6 +2,19 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.72] — 2027-01-01
+
+### 2026.12.72 · 共享底座全收口：拼音/只读/HTTP/IAL/确定性打包/WP2 白名单与测试分片（常用）
+> 承接 v2026.12.71。本版为 2026.12.72 统一发版之常用仓：完成 `T-W4-02` `ecosystem-reliability` 5 分片 + 薄 shim 同步（lock generated 45→55）、`T-W2-16` 外链安全与 `lv-http`/`lv-ial` 共享原语接入、`T-W3-11` WP2 白名单 A 类清零、`T-W2-17` 共享 `lv-pinyin` 引擎与紧凑字典（`preview.png` 保真量化 387,813→195,092 B，不抬预算并下调 `package.zip` 棘轮）、`kernel-readonly` 薄壳 + `isKernel38Host` 归位，以及 `T-W3-03` 确定性打包收口（UTC DOS / repack 双头一致 / `repro:audit` 双构建审计）。不改用户 Markdown、本地存储格式与 sidecar，不抬高预算阈值。
+
+- **可靠性测试分片同步（PR #96 / T-W4-02 Stage B）**：`tests/ecosystem-reliability.test.cjs` 改为薄入口 shim 并投射 `tests/ecosystem-reliability/*.cjs` 6 文件（81/81）；`scripts/secret-scan.cjs:15` 与 `tests/secret-scan.test.cjs` 豁免路径同步迁至 `tests/ecosystem-reliability/ai-theme-ui.cjs`。
+- **外链安全与共享 HTTP/IAL（PR #97 / #101 / T-W2-16）**：外链 `window.open` 补齐 `noopener,noreferrer`；`placeholders.ts` 宏模板改用 `formatIalLine`（新增 `lv-ial-bridge.ts` 兼容严格索引检查），`settings-helper` / `pinyin-lv` / AI 请求超时统一收口至共享 `lv-http`。
+- **WP2 白名单清理（PR #98 / T-W3-11）**：`.xlc-insights-val` 补同底色背景 `var(--xlc-dark-card)`，零视觉变化清掉 `common-insights-mint-dark-card`。
+- **共享拼音与只读/3.8 适配器（PR #99 / #103 / T-W2-17）**：移除 `tiny-pinyin` 与 `pinyin-adapter` 改走共享 `lv-pinyin` + `public/asset/pinyin-dict.json`（67,117 B）；`preview.png` 经 pngquant 保真量化（387,813→195,092 B，PSNR 49.03 dB），`package.zip` 预算基线/硬帽只降不升；`kernel-readonly` 与 `isKernel38Host` 收敛为共享 lv-kit 薄壳。
+- **确定性打包收口（PR #102 / T-W3-03）**：`dosDateTime` 改 UTC getter 且 `repack-package.cjs` 同步写入 local/central 双头时间戳；新增 `repro:audit` 双构建审计并接 CI post-test。
+- **根仓公共进展（本仓 diff 外）**：WP2 嵌套 `&` 展开修复与默认硬门禁进 CI（#77）、oxlint 1.100.0 warn-only 试点（#78）、T-W4-07 API 契约与离线护栏 PR1–PR3（#85–#87）。
+- **实测体积（本地 TZ=UTC 全量 build）**：`dist/index.js` 620,543 B（gzip 193,885 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version `2026.12.72`）、`package.zip` 1,383,711 B / SHA-256 `4495865b447a0a54971632a5ae3fb4ea4540ce00d620499adc507412be1e06d8`（本地快照；tracked `package.zip.sha256` 保持 v2026.12.71 官方 sidecar）。
+- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm test:a11y`、`pnpm run test:ecosystem:reliability`、`pnpm run repro:audit` 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.72` tag CI Release 为准。
 ## [2026.12.71] — 2026-12-31
 
 ### 2026.12.71 · P3 公共底座同步与 12.71 Stage B 同步（常用）
