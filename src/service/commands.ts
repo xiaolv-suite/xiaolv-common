@@ -867,7 +867,7 @@ export class HostBridge implements IHostBridge {
             // 仅 http/https；其余协议拒绝（安全边界）
             if (!/^https?:\/\//i.test(url)) return false;
             // 浏览器/宿主可能拦截新窗口；window.open 返回 null 时必须报告失败。
-            return window.open(url, "_blank", "noopener") !== null;
+            return window.open(url, "_blank", "noopener,noreferrer") !== null;
         } catch {
             return false;
         }

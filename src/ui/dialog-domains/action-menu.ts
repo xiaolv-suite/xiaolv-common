@@ -372,7 +372,7 @@ export async function showActionMenu(this: DialogRuntime, entry: SearchEntry): P
                 const targetUrl = entry.url || (/^https?:\/\/\S+$/i.test(rawContent) ? rawContent : "");
                 if (targetUrl) {
                     addSilent("🌐", "打开网页外链", async () => {
-                        window.open(targetUrl, "_blank");
+                        window.open(targetUrl, "_blank", "noopener,noreferrer");
                         this.deps.notify?.("info", "已打开网页外链");
                     });
                     const mdLinkTitle = (entry.title || "链接").replace(/[[\]]/g, "");
