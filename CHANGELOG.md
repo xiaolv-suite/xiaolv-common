@@ -2,6 +2,14 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.69] — 2026-12-31
+
+### 2026.12.69 · 主包路径 C 瘦身与 12.69 Stage B 同步（常用）
+> 承接 v2026.12.68。本版为 2026.12.69 统一发版之常用仓：W5-B2 路径 C 将 `lv-ui-prefs` 下沉 `lv-ui-prefs.js` 异步分包并登记 `publish.resources`（index.js 619,238→604,727 B raw / 192,664→188,131 B gzip）；基于根仓 `d993d1eb` 执行 Stage B lv-kit 同步（generated=44，新增 `core/lv-shared-slots.ts` / `core/lv-runtime-v2.ts`）。不改用户 Markdown、预算 JSON 与本地存储格式（`package.zip` 预算基线按 lead 裁定 msg#23600 仅记录 Stage B 增量，Wave 5 后续 common 瘦身单跟进）。
+
+- **W5-B2 路径 C 主包精简（PR #85）**：`src/index.ts` 将 `installLvUiPrefsRuntime` 改为 webpack 分包 `lv-ui-prefs` 按需 fire-and-forget 加载（无 DOM/失败安全降级），`plugin.json.publish.resources` 登记 `lv-ui-prefs.js`（37→38 项）；主包 raw 619,238→604,727 B、gzip 192,664→188,131 B。
+- **Stage B 同步底座**：基于根仓 `origin/master@d993d1eb` 执行 `sync-kit --emit-lock`，`generated=44`（13 个文件：`core/lv-shared-slots.ts`、`core/lv-runtime-v2.ts` 新增入投影；跨目录相对 import 按落点重写并统一无扩展名投影；同步 `public/lv-kit-ai-hub.js`、bridge/kit/gate/router/secret-host/theme/ui-prefs、测试基线、lock 与 `.gitattributes`）。
+- **验证口径**：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`node scripts/check-redlines.mjs` 0 违规、bazaar preflight/bazaar-check 与 GH CI 结果见 `docs/CURRENT-STATUS.md`；最终发行资产以 `v2026.12.69` tag CI Release 为准。
 ## [2026.12.68] — 2026-12-31
 
 ### 2026.12.68 · 分包导出去全局泄漏、Doctor 结果卡片对比度与 Stage B 同步（常用）
