@@ -1,11 +1,12 @@
 # 当前开发状态（唯一短摘要）
 
-## v2026.12.75 发版准备记录（未发布）
+## v2026.12.75 发布记录（已发布，live 待同步）
 
-- 源码版本：`2026.12.75`（发版准备中，未发布）。
-- 变更范围：同步根仓 12.75 Stage B lv-kit 投影（PR #110 / kit #94：`src/libs/core/lv-sync-safe-persist.ts` 增加 `maxSyncingMs` 看门狗（默认 60s）与 `dispose({flush:true})` / `disposeAsync()` 卸载前冲刷（B1）；`src/libs/core/lv-batch-write.ts` 接入调用方 i18n 文案注入、撤销前置校验、复用 `stableHash`；`src/libs/core/lv-http.ts` 错误体读取纳入同一超时/取消窗口；`.lv-kit.lock.json` 同步哈希）；本升版 PR 仅同步版本与发布文档，不改业务逻辑、用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2026.12.74` 官方 sidecar）。
-- 本地构建（2027-01-01，Windows TZ=UTC）：`dist/index.js` 620,581 B（gzip 193,498 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version 2026.12.75）、`package.zip` 1,383,850 B / SHA-256 `ab3a13c41e2fee298d4c7198bdc4c35d60d8ae14e7827374b099369c2fff087e`。
-- 验证口径：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm run repro:audit`、`node scripts/check-redlines.mjs`、`pnpm run test:a11y`、`pnpm run test:ui`、`bazaar-release-preflight`、`bazaar-check` 与 GH CI 以实际执行日志为准；最终发行资产以 `v2026.12.75` tag CI Release 为准。
+- 源码版本：`2026.12.75`（已发布；live 待同步）。
+- 变更范围：同步根仓 12.75 Stage B lv-kit 投影（PR #110 / kit #94：`src/libs/core/lv-sync-safe-persist.ts` 增加 `maxSyncingMs` 看门狗（默认 60s）与 `dispose({flush:true})` / `disposeAsync()` 卸载前冲刷（B1）；`src/libs/core/lv-batch-write.ts` 接入调用方 i18n 文案注入、撤销前置校验、复用 `stableHash`；`src/libs/core/lv-http.ts` 错误体读取纳入同一超时/取消窗口；`.lv-kit.lock.json` 同步哈希）；不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins 与预算阈值。
+- Release 实际构建（2027-01-01，v2026.12.75 tag CI Linux，release id `506317812`，published `2027-01-01T09:32:47Z`）：`package.zip` 1,383,850 B / SHA-256 `ab3a13c41e2fee298d4c7198bdc4c35d60d8ae14e7827374b099369c2fff087e`；`package.zip.sha256` 已按 Release 实际资产回写（78 B / asset digest `c554185107883b1a849eedd4faf3859b854fe4383b9bafc96c44d82822d12914`）；Release 另含 `release-provenance.json` 13,139 B / SHA-256 `b8088465ec0b72b60b3886051b6bf9a31f6476b8382310f879a9f6d1efcea901`。
+- 本地构建快照（2027-01-01，Windows TZ=UTC）：`dist/index.js` 620,581 B（gzip 193,498 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version 2026.12.75）。
+- 验证口径：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm run repro:audit`、`node scripts/check-redlines.mjs`、`pnpm run test:a11y`、`pnpm run test:ui`、`bazaar-release-preflight`、`bazaar-check` 与 GH CI 均已复核；发行校验以 GitHub Release 实际资产为准。
 
 ## v2026.12.74 发布记录（已发布，live 待同步）
 
