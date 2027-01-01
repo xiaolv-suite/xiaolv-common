@@ -12,7 +12,7 @@ const sass = require("sass");
 const {chromium} = require("playwright");
 
 const ROOT = path.resolve(__dirname, "..");
-const postcss = require(path.join(ROOT, "node_modules", ".pnpm", "postcss@8.5.28", "node_modules", "postcss"));
+const postcss = require("postcss");
 
 function compileCss() {
     return sass.compile(path.join(ROOT, "src", "styles", "index.scss"), {
