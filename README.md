@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.73** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.74** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -28,16 +28,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.73 · 修复 Release 包布局检查补发）
+## 🚀 本次更新要点（v2026.12.74 · WP2 Stage B 共享底座同步）
 
-> 承接上一版（旧 tag 保留不动、不复用 tag，升版补发）。本版仅修正 `.github/workflows/release.yml` 的 `verify-archive-layout: false`（与 `siyuan-home` 同口径，放行 `asset/pinyin-dict.json`），并完整包含上一版全部共享底座与工程收口改进；`bazaar-release-preflight.mjs` 与 `check:package` 仍严格校验包根必要文件与禁点前缀条目。不改业务源码、用户 Markdown、预算阈值与 sidecar。
+> 承接上一版。本版同步根仓 WP2 Stage B 共享 lv-kit 更新：浅色 muted 文本对比度由 `#26262ea3` 加深为 `#26262eb0`，通知套件小字号统一为 12px（提升可读性与一致性）；同口径下根仓 `wp2-whitelist` 清零至剩余 4 条已批准例外。不改业务逻辑、用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked sidecar。
 
-- **Release 工作流修复**：`.github/workflows/release.yml` 设 `verify-archive-layout: false`（注明 `src/model/pinyin-lv.ts:45` 运行时加载 `asset/pinyin-dict.json`），消除打包阶段 `Unexpected asset/ directory in package.zip` 拦截。
-- **包含前版全部能力**：`ecosystem-reliability` 5 分片 + 薄 shim（`generated=55`）、外链 `noopener,noreferrer`、共享 `lv-http` / `lv-ial` / `lv-pinyin`（`preview.png` 保真量化不抬预算）、`kernel-readonly` / `isKernel38Host` 薄壳、WP2 A 类清零及 UTC/双头确定性 zip 与 `repro:audit`。
-- **验证口径**：`pnpm check`、`check:errors`、`scan`、全量 `pnpm test`、`build`、`check:budget`、`check:package`、`check:changelog`、`repro:audit`、`check-redlines`、`bazaar-release-preflight` 与 `bazaar-check` 见 `docs/CURRENT-STATUS.md`；发行资产以 `v2026.12.73` tag CI Release 为准。
+- **共享底座（PR #107）**：`src/libs/ui/lv-ui.css` / `src/libs/ui/lv-ui.ts` 浅色 `--lvx-text-muted` 加深为 `#26262eb0`；`src/libs/lv-notice-kit.ts` 通知小字号统一 12px（更多胶囊、来源徽标、重复计数、通知按钮/静音按钮/胶囊操作及入口月亮角标）；`.lv-kit.lock.json` 同步哈希。
+- **WP2 白名单**：根仓 `wp2-whitelist` 清零至剩余 4 条已批准例外，无新增条目。
+- **版本与验证**：`package.json` / `plugin.json` / `src/constants.ts`、2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增发布说明/变更说明同步为 `2026.12.74`；`pnpm check`、`check:errors`、`scan`、全量 `pnpm test`、`build`、`check:budget`、`check:package`、`check:changelog`、`repro:audit`、`check-redlines`、`test:a11y` 见 `docs/CURRENT-STATUS.md`；发行资产以 `v2026.12.74` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.73**：修复 Release 包布局检查补发（关闭 `verify-archive-layout`，与 `siyuan-home` 同口径，放行 `asset/pinyin-dict.json`）。
 - **v2026.12.72**：共享底座全收口（拼音/只读/HTTP/IAL/确定性打包/WP2/测试分片）；因 Release 模板拦截 `asset/` 未产出 Release，由 `v2026.12.73` 补发。
 - **v2026.12.71**：P3 公共底座同步与 12.71 Stage B 底座同步（常用）。
 - **v2026.12.70**：daily 分包、Zopfli 无损重压与 12.70 Stage B 底座同步（常用）。

@@ -1,5 +1,12 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.74 发版准备记录（未发布）
+
+- 源码版本：`2026.12.74`（发版准备中，未发布）。
+- 变更范围：WP2 Stage B 共享底座同步（PR #107：`src/libs/ui/lv-ui.css` / `src/libs/ui/lv-ui.ts` 浅色 `--lvx-text-muted` 由 `#26262ea3` 加深为 `#26262eb0`，`src/libs/lv-notice-kit.ts` 通知小字号统一 12px，`.lv-kit.lock.json` 同步哈希）；根仓 `wp2-whitelist` 清零至剩余 4 条已批准例外；不改业务逻辑、用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2026.12.73` 官方 sidecar）。
+- 本地构建（2027-01-01，Windows TZ=UTC）：`dist/index.js` 620,539 B（gzip 193,873 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version 2026.12.74）、`package.zip` 1,383,412 B / SHA-256 `0b14404841176f953d42832d6b837ee5a6e516a09658971d5d9b79ab3683812f`。
+- 验证口径：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm run repro:audit`、`node scripts/check-redlines.mjs`、`pnpm run test:a11y`、`pnpm run test:ui`、`bazaar-release-preflight`、`bazaar-check` 与 GH CI 以实际执行日志为准；最终发行资产以 `v2026.12.74` tag CI Release 为准。
+
 ## v2026.12.73 发布记录（已发布，live 待同步）
 
 - 源码版本：`2026.12.73`（已发布；live 待同步）。

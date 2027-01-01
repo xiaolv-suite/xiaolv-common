@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.73** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.74** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -27,16 +27,17 @@
 
 ---
 
-## 🚀 What's New in v2026.12.73 (Fix Release Archive Layout Check for `asset/pinyin-dict.json`)
+## 🚀 What's New in v2026.12.74 (WP2 Stage B Shared Kit Sync: Light Muted Contrast & 12px Notice Typography)
 
-> Follows the previous release (old tag retained untouched without reuse; bumped to republish). This release only sets `verify-archive-layout: false` in `.github/workflows/release.yml` (matching `siyuan-home`) so `asset/pinyin-dict.json` passes the release workflow, while `bazaar-release-preflight.mjs` and `check:package` continue to strictly enforce required root files and reject dot-prefixed entries. Includes all changes from the previous release; application code, user Markdown, budget thresholds and sidecar remain unchanged.
+> Follows the previous release. This release syncs the root repo's WP2 Stage B shared lv-kit update: light-theme muted text contrast is deepened from `#26262ea3` to `#26262eb0`, and small notice typography is unified to 12px for better legibility and consistency; on the same basis the root `wp2-whitelist` is cleared down to the remaining 4 approved exceptions. Application logic, user Markdown, local storage formats, managed lv-kit files themselves, pins, budget thresholds and the tracked sidecar remain unchanged.
 
-- **Release workflow fix**: sets `verify-archive-layout: false` in `.github/workflows/release.yml` (documenting runtime loading of `asset/pinyin-dict.json` at `src/model/pinyin-lv.ts:45`), fixing `Unexpected asset/ directory in package.zip`.
-- **Carries all prior release features**: 5-shard `ecosystem-reliability` suite (`generated=55`), external-link `noopener,noreferrer`, shared `lv-http` / `lv-ial` / `lv-pinyin` (with lossily-safe quantized `preview.png`), thin `kernel-readonly` / `isKernel38Host` adapters, WP2 Class-A whitelist cleanup, and UTC/dual-header deterministic zip packaging with `repro:audit`.
-- **Verification**: `pnpm check`, `check:errors`, `scan`, full `pnpm test`, `build`, `check:budget`, `check:package`, `check:changelog`, `repro:audit`, `check-redlines`, `bazaar-release-preflight` and `bazaar-check` are recorded in `docs/CURRENT-STATUS.md`; final artifacts follow the actual `v2026.12.73` tag CI Release.
+- **Shared kit sync (PR #107)**: `src/libs/ui/lv-ui.css` / `src/libs/ui/lv-ui.ts` deepen light `--lvx-text-muted` to `#26262eb0`; `src/libs/lv-notice-kit.ts` unifies small notice font sizes to 12px (more pill, source badge, repeat count, notice/mute/capsule buttons and entry moon badge); `.lv-kit.lock.json` synced.
+- **WP2 whitelist**: the root `wp2-whitelist` is cleared to the remaining 4 approved exceptions with no new entries.
+- **Version & verification**: `package.json` / `plugin.json` / `src/constants.ts`, 2 test literals, bilingual READMEs, `CHANGELOG.md`, `docs/CURRENT-STATUS.md` and the new release notes / change log are synced to `2026.12.74`; `pnpm check`, `check:errors`, `scan`, full `pnpm test`, `build`, `check:budget`, `check:package`, `check:changelog`, `repro:audit`, `check-redlines` and `test:a11y` are recorded in `docs/CURRENT-STATUS.md`; final artifacts follow the actual `v2026.12.74` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.73**: Re-release fixing the release archive layout check (`verify-archive-layout: false`, same stance as `siyuan-home`, allowing `asset/pinyin-dict.json`).
 - **v2026.12.72**: Shared primitives (pinyin, read-only, HTTP/IAL, deterministic zip, WP2, sharded reliability tests); superseded by `v2026.12.73` due to the release template `asset/` check.
 - **v2026.12.71**: P3 shared base and 12.71 Stage B base sync (Lv Common).
 - **v2026.12.70**: Daily chunk, lossless Zopfli repack and 12.70 Stage B base sync (Lv Common).
