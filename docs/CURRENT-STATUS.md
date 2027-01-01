@@ -1,5 +1,12 @@
 # 当前开发状态（唯一短摘要）
 
+## v2026.12.73 补发准备记录（未发布）
+
+- 源码版本：`2026.12.73`（补发准备，未发布）。
+- 变更原因：`v2026.12.72` tag（`53059713268`）因 reusable release 模板 `verify-archive-layout: true` 拦截 `asset/pinyin-dict.json`（`Unexpected asset/ directory in package.zip`）未产出 Release；按集市纪律保留旧 tag 不动、不复用 tag，升版 `2026.12.73` 补发。
+- 变更范围：仅 `.github/workflows/release.yml` 设 `verify-archive-layout: false`（与 `siyuan-home` 同口径，`bazaar-release-preflight.mjs` 与 `check:package` 仍严格校验包根必要文件与禁 `.` 开头条目）+ 版本号与发布文档更新；完整延续 `v2026.12.72` 全部已合入内容；不改业务源码、lv-kit 托管文件、预算阈值与 tracked sidecar（保持 v2026.12.71 官方值）。
+- 验证口径：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm run repro:audit`、`node scripts/check-redlines.mjs`、`pnpm run test:a11y`、`bazaar-release-preflight`、`bazaar-check` 与 GH CI 以实际执行日志为准；最终发行资产以 `v2026.12.73` tag CI Release 为准。
+
 ## v2026.12.72 发版准备记录（未发布）
 
 - 源码版本：`2026.12.72`（发版准备中，未发布）。

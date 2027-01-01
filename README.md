@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.72** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2026.12.73** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -28,17 +28,17 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.72 · 共享底座全收口：拼音/只读/HTTP/IAL/确定性打包/WP2/测试分片）
+## 🚀 本次更新要点（v2026.12.73 · 修复 Release 包布局检查补发）
 
-> 承接上一版。本版为 2026.12.72 统一发版之常用仓：同步 `ecosystem-reliability` 5 分片 + 薄 shim（lock generated=55），接入 `lv-http` / `lv-ial` / `lv-pinyin`（`preview.png` 保真量化不抬预算且下调 `package.zip` 棘轮），收敛 `kernel-readonly` / `isKernel38Host` 薄壳，清理 WP2 A 类白名单，并收口 UTC/双头确定性 zip 与 `repro:audit` 双构建审计。不改用户 Markdown、本地存储格式与 sidecar。
+> 承接上一版（旧 tag 保留不动、不复用 tag，升版补发）。本版仅修正 `.github/workflows/release.yml` 的 `verify-archive-layout: false`（与 `siyuan-home` 同口径，放行 `asset/pinyin-dict.json`），并完整包含上一版全部共享底座与工程收口改进；`bazaar-release-preflight.mjs` 与 `check:package` 仍严格校验包根必要文件与禁点前缀条目。不改业务源码、用户 Markdown、预算阈值与 sidecar。
 
-- **测试分片与外链/HTTP/IAL（PR #96/#97/#101）**：可靠性测试拆为 5 分片 + `_helpers.cjs` + 薄 shim 并更新 `secret-scan.cjs:15` 豁免路径；外链 `window.open` 补齐 `noopener,noreferrer`；宏模板 IAL 与请求超时收口到共享 `lv-ial` / `lv-http`。
-- **共享拼音与只读/3.8 适配器（PR #99/#103）**：移除 `tiny-pinyin` 与 `pinyin-adapter` 改走共享 `lv-pinyin` + `public/asset/pinyin-dict.json`；`preview.png` 保真量化（387,813→195,092 B，PSNR 49.03 dB）并下调 `package.zip` 棘轮；`kernel-readonly` 与 `isKernel38Host` 收敛为共享薄壳。
-- **WP2 与确定性打包（PR #98/#102）**：`.xlc-insights-val` 补同底色背景清掉 WP2 白名单；`dosDateTime` 改 UTC 且 repack 同步写入 local/central 双头时间戳；新增 `repro:audit` 接 CI post-test。
-- **实测体积与验证**：`dist/index.js` 620,543 raw / 193,885 gzip；`package.zip` 最终大小与 SHA-256 以 `v2026.12.72` tag CI Release 实际资产为准（tracked sidecar 保持上一版官方值）；`pnpm check`、`check:errors`、`scan`、全量 `pnpm test`、`build`、`check:budget`、`check:package`、`check:changelog`、`repro:audit`、`check-redlines`、`bazaar-release-preflight` 与 `bazaar-check` 见 `docs/CURRENT-STATUS.md`；发行资产以 `v2026.12.72` tag CI Release 为准。
+- **Release 工作流修复**：`.github/workflows/release.yml` 设 `verify-archive-layout: false`（注明 `src/model/pinyin-lv.ts:45` 运行时加载 `asset/pinyin-dict.json`），消除打包阶段 `Unexpected asset/ directory in package.zip` 拦截。
+- **包含前版全部能力**：`ecosystem-reliability` 5 分片 + 薄 shim（`generated=55`）、外链 `noopener,noreferrer`、共享 `lv-http` / `lv-ial` / `lv-pinyin`（`preview.png` 保真量化不抬预算）、`kernel-readonly` / `isKernel38Host` 薄壳、WP2 A 类清零及 UTC/双头确定性 zip 与 `repro:audit`。
+- **验证口径**：`pnpm check`、`check:errors`、`scan`、全量 `pnpm test`、`build`、`check:budget`、`check:package`、`check:changelog`、`repro:audit`、`check-redlines`、`bazaar-release-preflight` 与 `bazaar-check` 见 `docs/CURRENT-STATUS.md`；发行资产以 `v2026.12.73` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.72**：共享底座全收口（拼音/只读/HTTP/IAL/确定性打包/WP2/测试分片）；因 Release 模板拦截 `asset/` 未产出 Release，由 `v2026.12.73` 补发。
 - **v2026.12.71**：P3 公共底座同步与 12.71 Stage B 底座同步（常用）。
 - **v2026.12.70**：daily 分包、Zopfli 无损重压与 12.70 Stage B 底座同步（常用）。
 - **v2026.12.69**：主包路径 C 瘦身与 12.69 Stage B 底座同步（常用）。
