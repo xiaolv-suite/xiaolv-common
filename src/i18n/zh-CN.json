@@ -1114,5 +1114,9 @@
   "categoryTreeExpandAll": "全部展开",
   "categoryTreeCollapseAll": "全部收起",
   "floatCopied": "已复制，可直接 Ctrl+V 粘贴到微信等外部窗口",
-  "floatCopyFailed": "复制失败，请稍后重试"
+  "floatCopyFailed": "复制失败，请稍后重试",
+  "homeMemoEmptyTitle": "没有可推送的内容",
+  "homeMemoPromoted": "已推送到小驴管家备忘",
+  "homeMemoUnconfirmed": "推送结果未确认，请到小驴管家备忘中核对后再试",
+  "homeMemoFailed": "推送失败：请确认小驴管家已启用并可写入"
 }

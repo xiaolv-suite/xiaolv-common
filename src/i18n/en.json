@@ -1114,5 +1114,9 @@
   "categoryTreeExpandAll": "Expand all",
   "categoryTreeCollapseAll": "Collapse all",
   "floatCopied": "Copied. Press Ctrl+V to paste into WeChat or another window.",
-  "floatCopyFailed": "Copy failed. Please try again later."
+  "floatCopyFailed": "Copy failed. Please try again later.",
+  "homeMemoEmptyTitle": "Nothing to push",
+  "homeMemoPromoted": "Pushed to Xiaolv Home as a memo",
+  "homeMemoUnconfirmed": "Push result unconfirmed. Check Xiaolv Home memos before retrying.",
+  "homeMemoFailed": "Push failed. Make sure Xiaolv Home is enabled and writable."
 }

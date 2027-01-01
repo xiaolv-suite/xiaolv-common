@@ -1245,3 +1245,134 @@ test("GM-09: 石墨清雾家族像素对齐、移动端全宽 Sheet 零灰边/�
     assert.equal(dlgInst.destroyed, true);
     assert.equal(dlg.dialog, null);
 });
+
+test("B8: 剪贴板行推送小驴管家备忘走 callBridgeOutcome（unknown 未确认回执 / 不可用失败 / applied 成功）", async (t) => {
+    const {win} = installGlobalDom(t);
+    const Dialog = makeDialogClass(t);
+    const mods = loadModules([
+        ["dialog", "src/ui/dialog.ts"],
+        ["proof", "src/service/bridge-caller-proof.ts"],
+        ["kit", "src/ecosystem-bridge-kit.ts"],
+    ], Dialog);
+    const {CommonSearchDialog} = mods.dialog;
+    const plugin = {name: "xiaolv-common", loadData: async () => null, saveData: async () => {}};
+    win.siyuan = {ws: {app: {plugins: [plugin]}}};
+    mods.proof.initCommonBridgeCallerProof(plugin);
+
+    const notifications = [];
+    const addMemoCalls = [];
+    let addMemoImpl = async (title, due) => { addMemoCalls.push({title, due}); };
+    win.LvHome = {
+        protocol: 1,
+        capabilities: ["addMemo"],
+        hasCapability: (name) => name === "addMemo",
+        whenReady: async () => true,
+        addMemo: (title, due) => addMemoImpl(title, due),
+    };
+
+    const clipText = "  本周核心进展：完成生态桥 B8 迁移与回归  ";
+    const entry = {
+        id: "xlc-clip-b8",
+        blockId: "",
+        libraryDocId: "",
+        itemType: "text",
+        title: clipText.trim(),
+        alias: "",
+        category: "剪贴板",
+        tags: [],
+        summary: clipText,
+        createdAt: Date.now(),
+        updatedAt: Date.now(),
+        isOmni: true,
+    };
+    const dlg = new CommonSearchDialog({
+        t: tZh,
+        notify: (kind, message) => notifications.push({kind, message}),
+        search: async (q) => q.scope === "clipboard"
+            ? {entries: [entry], truncated: false, total: 1}
+            : {entries: [], truncated: false, total: 0},
+        searchDocs: async () => [],
+        insertToDoc: async () => true,
+        duplicateItem: async () => {},
+        saveTransformed: async () => {},
+        getTags: async () => [],
+        getCategories: async () => [],
+        preview: async () => clipText,
+        runAction: async () => ({ok: true, message: "ok"}),
+        runActionWithFills: async () => ({ok: true, message: "ok"}),
+        openSource: async () => ({ok: true, message: "ok"}),
+        editItem: async () => {},
+        deleteItem: async () => {},
+        toggleFavorite: () => false,
+        isFavorite: () => false,
+        isSourceMissing: () => false,
+        getFilters: () => ({type: "", tag: "", category: ""}),
+        setFilters: () => {},
+        getLastQuery: () => "",
+        setLastQuery: () => {},
+        getSort: () => "frequent",
+        setSort: () => {},
+        promptVariables: () => false,
+        newItem: () => {},
+        insertRaw: async () => true,
+        copyText: async () => true,
+        insertProviderPayload: async () => true,
+        copyProviderPayload: async () => true,
+        providerSearch: async () => [],
+        openSetup: () => {},
+        close: () => {},
+        isMobile: () => false,
+        aiEnabled: () => false,
+        aiSemantic: async () => ({ok: false, message: "off"}),
+        aiTransform: async () => ({ok: false, message: "off"}),
+        aiTransformCustom: async () => ({ok: false, message: "off"}),
+        listCustomTransforms: () => [],
+        getUsage: () => ({}),
+        getClipboardHistory: () => [{text: clipText, copiedAt: Date.now()}],
+        initialScope: "clipboard",
+    });
+
+    dlg.open();
+    await new Promise((r) => setTimeout(r, 30));
+    const memoBtn = dlg.dialog.element.querySelector('[data-xlc-control="item.promote-to-home"]');
+    assert.ok(memoBtn, "剪贴板行必须渲染 item.promote-to-home 按钮");
+
+    // 1) 写入抛传输错误 => callBridgeOutcome 返回 unknown，不得宣称成功或静默重置
+    addMemoImpl = async () => { throw new Error("transport reset"); };
+    memoBtn.click();
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(memoBtn.disabled, false, "unknown 后按钮必须恢复可再试");
+    assert.equal(memoBtn.textContent, "📋");
+    assert.equal(memoBtn.title, tZh("homeMemoUnconfirmed"));
+    assert.equal(notifications.at(-1)?.kind, "error");
+    assert.equal(notifications.at(-1)?.message, tZh("homeMemoUnconfirmed"));
+    const unknownDiag = mods.kit.getRecentBridgeDiagnostics().filter((d) => d.target === "home" && d.capability === "addMemo").at(-1);
+    assert.ok(unknownDiag, "unknown 调用必须写入桥诊断");
+    assert.equal(unknownDiag.state, "unknown");
+    assert.match(unknownDiag.operationId || "", /^common:home:addMemo:xlc-clip-[^:]+:\d{4}-\d{2}-\d{2}$/);
+
+    // 2) 管家桥不可用 => unavailable 走失败回执（fail-closed）
+    const savedBridge = win.LvHome;
+    delete win.LvHome;
+    memoBtn.click();
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(memoBtn.disabled, false);
+    assert.equal(memoBtn.textContent, "📋");
+    assert.equal(notifications.at(-1)?.kind, "error");
+    assert.equal(notifications.at(-1)?.message, tZh("homeMemoFailed"));
+    win.LvHome = savedBridge;
+
+    // 3) applied => 按钮打勾并通知已推送，标题按空白折叠 + 截断
+    addMemoImpl = async (title, due) => { addMemoCalls.push({title, due}); };
+    memoBtn.click();
+    await new Promise((r) => setTimeout(r, 30));
+    assert.equal(memoBtn.disabled, true);
+    assert.equal(memoBtn.textContent, "✓");
+    assert.equal(memoBtn.title, "已推送到管家备忘");
+    assert.equal(notifications.at(-1)?.kind, "info");
+    assert.equal(notifications.at(-1)?.message, tZh("homeMemoPromoted"));
+    assert.equal(addMemoCalls.length, 1);
+    assert.equal(addMemoCalls[0].title, clipText.replace(/\s+/g, " ").trim());
+    assert.match(addMemoCalls[0].due, /^\d{4}-\d{2}-\d{2}$/);
+    dlg.destroy();
+});
