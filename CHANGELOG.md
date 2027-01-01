@@ -9,7 +9,7 @@
 
 - **Release 工作流修复**：`.github/workflows/release.yml` 的 `verify-archive-layout` 由 `true` 改为 `false`（与 `siyuan-home` 同口径，因 `src/model/pinyin-lv.ts:45` 运行时加载 `webpack.config.js:42` 拷入的 `asset/pinyin-dict.json`）；`bazaar-release-preflight.mjs` 与 `check:package` 仍严格校验非空 `package.zip`、包根必要文件与禁 `.` 开头条目。
 - **版本与文档**：`package.json` / `plugin.json` / `src/constants.ts` 及 2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.73.md` / `docs/v2026.12.73-change-log.md` 同步为 `2026.12.73`。
-- **内容延续**：包含 `v2026.12.72` 全部已合入变更（T-W4-02 分片、T-W2-16 外链/`lv-http`/`lv-ial`、T-W3-11 WP2、T-W2-17 共享 `lv-pinyin`/`kernel-readonly`/`isKernel38Host`、T-W3-03 确定性打包）；最终发行资产以 `v2026.12.73` tag CI Release 为准。
+- **内容延续**：包含 `v2026.12.72` 全部已合入变更（T-W4-02 分片、T-W2-16 外链/`lv-http`/`lv-ial`、T-W3-11 WP2、T-W2-17 共享 `lv-pinyin`/`kernel-readonly`/`isKernel38Host`、T-W3-03 确定性打包）；Release 实际资产（2027-01-01，v2026.12.73 tag CI Linux，release id `505981042`，published `2027-01-01T00:40:13Z`）：`package.zip` 1,383,374 B / SHA-256 `cf7ea3439dfe4e81591407aba70f484498ef72364a9b20255c09e452aa2a1d6e`，`package.zip.sha256` 78 B（asset digest `4d827687ddb627dc18d5f81089cea0365afc5ef4d115873979345f313cc5c7e0`，已回写），`release-provenance.json` 13,139 B / SHA-256 `33543276a5fdd6f7dea3f6dc58a4f9e7859754bf76d962331472021fec6776cb`。
 
 ## [2026.12.72] — 2027-01-01
 
