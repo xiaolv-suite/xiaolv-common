@@ -4,12 +4,12 @@
   "ratchetPercent": 2,
   "files": {
     "dist/index.js": {
-      "baselineBytes": 694717,
+      "baselineBytes": 622185,
       "hardBytes": 708640
     },
     "dist/index.css": {
-      "baselineBytes": 524770,
-      "hardBytes": 545000
+      "baselineBytes": 499714,
+      "hardBytes": 509708
     },
     "package.zip": {
       "baselineBytes": 1380540,

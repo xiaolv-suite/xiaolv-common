@@ -6393,34 +6393,6 @@
     }
   }
 
-  .b3-dialog__container.xlc-sheet {
-    width: 100vw !important;
-    max-width: 100vw !important;
-    height: 100vh !important;
-    height: var(--xlc-vv-h, 100dvh) !important;
-    max-height: 100vh !important;
-    max-height: var(--xlc-vv-h, 100dvh) !important;
-    margin: 0 !important;
-    padding: 0 !important;
-    border-radius: 0 !important;
-    box-sizing: border-box;
-
-    .b3-dialog__header,
-    > .b3-dialog__close {
-      display: none !important;
-    }
-
-    .b3-dialog__body,
-    .b3-dialog__content {
-      padding: 0 !important;
-      flex: 1 1 auto;
-      min-height: 0;
-      overflow: hidden;
-      display: flex;
-      flex-direction: column;
-    }
-  }
-
   .b3-dialog__container.xlc-form-host {
     width: 100vw !important;
     max-width: 100vw !important;
