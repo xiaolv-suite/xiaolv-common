@@ -13,7 +13,10 @@
 
 ## 产物
 
-- 正式发行资产与 SHA-256 以 `v2026.12.73` tag CI GitHub Release 及其 `package.zip.sha256` 为准；发布前 tracked `package.zip.sha256` 保持 `v2026.12.71` 官方 sidecar，发布后回写。
+- 大小：1,383,374 bytes（GitHub Release 实际资产，release id `505981042`，published `2027-01-01T00:40:13Z`）
+- SHA-256：`cf7ea3439dfe4e81591407aba70f484498ef72364a9b20255c09e452aa2a1d6e`（`package.zip.sha256` 已按 Release 实际资产回写）
+- `package.zip.sha256`：78 B / asset digest `4d827687ddb627dc18d5f81089cea0365afc5ef4d115873979345f313cc5c7e0`
+- `release-provenance.json`：13,139 B / SHA-256 `33543276a5fdd6f7dea3f6dc58a4f9e7859754bf76d962331472021fec6776cb`
 
 ## 验证
 
