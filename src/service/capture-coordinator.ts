@@ -4,6 +4,7 @@ import {LibraryService, NewItemInput, Receipt, WriteOptions} from "./library";
 import {HostBridge} from "./commands";
 import {CommonItem, ItemType, inferTypeFromText} from "../model/item";
 import {type CaptureDraft, getSessionDraft, setSessionDraft} from "../model/capture-draft";
+import {hostReadOnlyMessage, isHostReadOnly} from "../libs/core/lv-host-readonly";
 import {IDisposable} from "../model/disposer";
 
 export type {CaptureDraft};
@@ -91,6 +92,9 @@ export class CaptureCoordinator implements IDisposable {
         libraryDocId?: string,
         options: WriteOptions = {}
     ): Promise<Receipt<{item: CommonItem}>> {
+        if (isHostReadOnly()) {
+            return {ok: false, reason: "readonly", message: hostReadOnlyMessage()};
+        }
         const result = await this.library.createItem(input, libraryDocId, options);
         if (result.ok && this.onItemCreated) {
             this.onItemCreated(result.data.item);
@@ -102,6 +106,10 @@ export class CaptureCoordinator implements IDisposable {
 
     public async saveSelection(): Promise<void> {
         if (this.disposed) return;
+        if (isHostReadOnly()) {
+            this.notify?.("error", hostReadOnlyMessage());
+            return;
+        }
         const dialog = await this.getOrCreateDialog();
         return dialog.saveSelection();
     }
