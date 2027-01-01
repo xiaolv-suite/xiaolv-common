@@ -7,7 +7,7 @@
 > **High-Frequency Content Asset Layer & Instant Cross-App Launcher for SiYuan Note**<br>
 > Turn scattered code snippets, customer replies, Prompt libraries, tables, and text templates into native SiYuan block assets with metadata, provenance, and parametric evaluation.
 
-**Current Version: v2026.12.72** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
+**Current Version: v2026.12.73** ｜ [📖 Official Docs](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [中文说明](README.md) ｜ [Changelog](./CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=version&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -27,17 +27,17 @@
 
 ---
 
-## 🚀 What's New in v2026.12.72 (Shared Primitives: Pinyin, Read-Only, HTTP/IAL, Deterministic ZIP, WP2 & Sharded Reliability Tests)
+## 🚀 What's New in v2026.12.73 (Fix Release Archive Layout Check for `asset/pinyin-dict.json`)
 
-> Follows the previous release. This 2026.12.72 unified release for Lv Common syncs the sharded `ecosystem-reliability` suite (`generated=55`), adopts shared `lv-http` / `lv-ial` / `lv-pinyin` (quantizing `preview.png` lossily-safe to stay under budget and lower the `package.zip` ratchet), thins `kernel-readonly` / `isKernel38Host` adapters, clears WP2 Class-A whitelist entries, and finishes UTC/dual-header deterministic zip packaging with `repro:audit`. User Markdown, local storage formats and sidecar remain unchanged.
+> Follows the previous release (old tag retained untouched without reuse; bumped to republish). This release only sets `verify-archive-layout: false` in `.github/workflows/release.yml` (matching `siyuan-home`) so `asset/pinyin-dict.json` passes the release workflow, while `bazaar-release-preflight.mjs` and `check:package` continue to strictly enforce required root files and reject dot-prefixed entries. Includes all changes from the previous release; application code, user Markdown, budget thresholds and sidecar remain unchanged.
 
-- **Sharded reliability tests, link safety & HTTP/IAL (PR #96/#97/#101)**: adopts the 5-shard `ecosystem-reliability` layout with thin shim and moves the `secret-scan.cjs:15` allowlist path; adds `noopener,noreferrer` to external `window.open`; routes macro template IAL and request timeouts through shared `lv-ial` / `lv-http`.
-- **Shared pinyin, read-only & 3.8 adapters (PR #99/#103)**: replaces `tiny-pinyin` and `pinyin-adapter` with shared `lv-pinyin` + `public/asset/pinyin-dict.json`; quantizes `preview.png` (387,813→195,092 B, PSNR 49.03 dB) and lowers the `package.zip` ratchet; thins `kernel-readonly` and `isKernel38Host` over shared lv-kit.
-- **WP2 & deterministic zip (PR #98/#102)**: adds matching dark-card background on `.xlc-insights-val` to clear the WP2 whitelist entry; switches `dosDateTime` to UTC and writes both local/central headers during repack; adds `repro:audit` in CI post-test.
-- **Measured sizes & verification**: `dist/index.js` 620,543 raw / 193,885 gzip; final `package.zip` size and SHA-256 follow the actual `v2026.12.72` tag CI Release (tracked sidecar stays at the previous official release); `pnpm check`, `check:errors`, `scan`, full `pnpm test`, `build`, `check:budget`, `check:package`, `check:changelog`, `repro:audit`, `check-redlines`, `bazaar-release-preflight` and `bazaar-check` are recorded in `docs/CURRENT-STATUS.md`; release artifacts follow the actual `v2026.12.72` tag CI Release.
+- **Release workflow fix**: sets `verify-archive-layout: false` in `.github/workflows/release.yml` (documenting runtime loading of `asset/pinyin-dict.json` at `src/model/pinyin-lv.ts:45`), fixing `Unexpected asset/ directory in package.zip`.
+- **Carries all prior release features**: 5-shard `ecosystem-reliability` suite (`generated=55`), external-link `noopener,noreferrer`, shared `lv-http` / `lv-ial` / `lv-pinyin` (with lossily-safe quantized `preview.png`), thin `kernel-readonly` / `isKernel38Host` adapters, WP2 Class-A whitelist cleanup, and UTC/dual-header deterministic zip packaging with `repro:audit`.
+- **Verification**: `pnpm check`, `check:errors`, `scan`, full `pnpm test`, `build`, `check:budget`, `check:package`, `check:changelog`, `repro:audit`, `check-redlines`, `bazaar-release-preflight` and `bazaar-check` are recorded in `docs/CURRENT-STATUS.md`; final artifacts follow the actual `v2026.12.73` tag CI Release.
 <details>
 <summary>📜 Historical Release Notes Summary (click to expand / collapse)</summary>
 
+- **v2026.12.72**: Shared primitives (pinyin, read-only, HTTP/IAL, deterministic zip, WP2, sharded reliability tests); superseded by `v2026.12.73` due to the release template `asset/` check.
 - **v2026.12.71**: P3 shared base and 12.71 Stage B base sync (Lv Common).
 - **v2026.12.70**: Daily chunk, lossless Zopfli repack and 12.70 Stage B base sync (Lv Common).
 - **v2026.12.69**: Path C main-bundle slimming and 12.69 Stage B base sync (Lv Common).

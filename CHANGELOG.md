@@ -2,6 +2,15 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.73] — 2027-01-01
+
+### 2026.12.73 · 修复 Release 包布局检查拦截 `asset/pinyin-dict.json`（常用补发）
+> 承接 `v2026.12.72`（`v2026.12.72` tag 因 reusable release 模板 `verify-archive-layout: true` 拦截 `asset/pinyin-dict.json` 未产出 Release；按集市纪律保留旧 tag 不动、不复用 tag，升版 `2026.12.73` 补发）。本版仅修正 `.github/workflows/release.yml` 与版本/文档，不改业务源码、用户 Markdown、预算阈值、lv-kit 托管文件与 sidecar。
+
+- **Release 工作流修复**：`.github/workflows/release.yml` 的 `verify-archive-layout` 由 `true` 改为 `false`（与 `siyuan-home` 同口径，因 `src/model/pinyin-lv.ts:45` 运行时加载 `webpack.config.js:42` 拷入的 `asset/pinyin-dict.json`）；`bazaar-release-preflight.mjs` 与 `check:package` 仍严格校验非空 `package.zip`、包根必要文件与禁 `.` 开头条目。
+- **版本与文档**：`package.json` / `plugin.json` / `src/constants.ts` 及 2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.73.md` / `docs/v2026.12.73-change-log.md` 同步为 `2026.12.73`。
+- **内容延续**：包含 `v2026.12.72` 全部已合入变更（T-W4-02 分片、T-W2-16 外链/`lv-http`/`lv-ial`、T-W3-11 WP2、T-W2-17 共享 `lv-pinyin`/`kernel-readonly`/`isKernel38Host`、T-W3-03 确定性打包）；最终发行资产以 `v2026.12.73` tag CI Release 为准。
+
 ## [2026.12.72] — 2027-01-01
 
 ### 2026.12.72 · 共享底座全收口：拼音/只读/HTTP/IAL/确定性打包/WP2 白名单与测试分片（常用）
