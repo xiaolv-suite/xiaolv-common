@@ -2,6 +2,18 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2026.12.75] — 2027-01-01
+
+### 2026.12.75 · Stage B 12.75 共享底座投影同步：安全卸载冲刷、批写 i18n 与错误体超时收口（常用）
+> 承接 `v2026.12.74`。本版同步根仓 12.75 Stage B lv-kit 投影（PR #110 / kit #94）：`lv-sync-safe-persist` 增加 sync 看门狗与卸载前冲刷（`dispose({flush:true})` / `disposeAsync()`），避免 sync-end 丢失或插件卸载时写入滞留内存；`lv-batch-write` 接入调用方 i18n 文案注入与撤销前置校验并复用 `stableHash`；`lv-http` 将错误体读取纳入同一超时/取消窗口。不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2026.12.74` 官方 sidecar）。
+
+- **Stage B 12.75 共享底座投影（PR #110 / kit #94）**：`src/libs/core/lv-sync-safe-persist.ts` / `src/libs/core/lv-batch-write.ts` / `src/libs/core/lv-http.ts` 同步投影，`.lv-kit.lock.json` 同步哈希（不手改托管文件）。
+- **安全卸载冲刷（B1）**：新增 `maxSyncingMs` 看门狗（默认 60s，`DEFAULT_MAX_SYNCING_MS`）在 `sync-end` 丢失时自动恢复落盘；新增 `dispose({flush:true})` / `disposeAsync()` 在卸载前先清 `syncing` 再冲刷未落盘变更，成败均释放监听与定时器；`closing` 期间拒绝新写入。
+- **批写文案与撤销收口**：`lv-batch-write` 新增 `labels.actionLabel` / `labels.undoLabel` 供调用方按 i18n 注入，移除硬编码中文默认值；撤销文案在执行 `execute` 前完成校验，摘要复用 `stableHash`，撤销/通知失败默认 `console.warn` 不再静默吞错。
+- **错误体超时收口**：`lv-http` 的 `fetchWithTimeout` 读取错误响应体时与主响应共用同一超时/外部 signal 窗口，超时/取消会中断 body 读取并向上抛出，仅在 `Response.clone` 不可用等同步能力缺失时降级为无 body。
+- **版本与文档**：`package.json` / `plugin.json` / `src/constants.ts` 及 2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.75.md` / `docs/v2026.12.75-change-log.md` 同步为 `2026.12.75`。
+- **实测体积与验证**：`dist/index.js` 620,581 B（gzip 193,498 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B；本地 TZ=UTC 构建 `package.zip` 1,383,850 B / SHA-256 `ab3a13c41e2fee298d4c7198bdc4c35d60d8ae14e7827374b099369c2fff087e`；tracked `package.zip.sha256` 保持 `v2026.12.74` 官方 sidecar 不回写，最终发行资产以 `v2026.12.75` tag CI Release 为准。
+
 ## [2026.12.74] — 2027-01-01
 
 ### 2026.12.74 · WP2 Stage B 共享底座同步：浅色 muted 对比度加深与通知小字号统一 12px（常用）
