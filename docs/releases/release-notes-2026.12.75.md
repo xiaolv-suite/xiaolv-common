@@ -12,13 +12,15 @@
 - **批写文案与撤销收口**：`lv-batch-write` 支持调用方注入 i18n 文案（`labels.actionLabel` / `labels.undoLabel`），撤销文案在执行前校验，稳定摘要复用 `stableHash`，撤销/通知失败默认告警。
 - **错误体超时收口**：`lv-http` 的 `fetchWithTimeout` 读取错误响应体时与主响应共用同一超时/取消窗口，超时/取消会中断 body 读取。
 
-本版不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2026.12.74` 官方 sidecar）。`.lv-kit.lock.json` 随 12.75 Stage B 投影提交同步哈希。
+本版不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins 与预算阈值；发布后 `package.zip.sha256` 已按 Release 实际资产回写。
 
 ## 产物
 
-- 本地构建快照（2027-01-01，Windows TZ=UTC）：`dist/index.js` 620,581 B（gzip 193,498 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version `2026.12.75`）。
-- 本地 `package.zip`：1,383,850 B / SHA-256 `ab3a13c41e2fee298d4c7198bdc4c35d60d8ae14e7827374b099369c2fff087e`。
-- 最终发行资产以 `v2026.12.75` tag CI Release 为准；tracked `package.zip.sha256` 保持 `v2026.12.74` 官方 sidecar 不回写。
+- 大小：1,383,850 bytes（GitHub Release 实际资产，release id `506317812`，published `2027-01-01T09:32:47Z`）
+- SHA-256：`ab3a13c41e2fee298d4c7198bdc4c35d60d8ae14e7827374b099369c2fff087e`（`package.zip.sha256` 已按 Release 实际资产回写）
+- `package.zip.sha256`：78 B / asset digest `c554185107883b1a849eedd4faf3859b854fe4383b9bafc96c44d82822d12914`
+- `release-provenance.json`：13,139 B / SHA-256 `b8088465ec0b72b60b3886051b6bf9a31f6476b8382310f879a9f6d1efcea901`
+- 构建指标：`dist/index.js` 620,581 B（gzip 193,498 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version `2026.12.75`）
 
 ## 验证
 
