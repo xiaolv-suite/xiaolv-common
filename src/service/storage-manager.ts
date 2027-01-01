@@ -11,6 +11,7 @@ import {
 } from "../model/storage";
 import {STORAGE_KEYS, SIDECAR_LOAD_TIMEOUT_MS} from "../constants";
 import {readWithTimeout} from "../model/startup";
+import {observeNumericVersion, parseLibraryConfigCompat} from "../model/compat-read-gate";
 import {isLvSyncLockError, lvWithSyncRetry} from "../libs/lv-notice-kit";
 
 export interface IStorageBackend {
@@ -161,14 +162,17 @@ export class StorageManager {
             this.configWritable = true;
             return {ok: true, config: null};
         }
-        if (typeof raw === "object" && !Array.isArray(raw)) {
-            const version = (raw as Record<string, unknown>).configVersion;
-            if (typeof version === "number" && Math.floor(version) > CONFIG_VERSION) {
+        const gated = parseLibraryConfigCompat(raw, {source: STORAGE_KEYS.config});
+        if (!gated.ok) {
+            const observedVersion = observeNumericVersion(raw, "configVersion");
+            if (observedVersion !== null && observedVersion > CONFIG_VERSION) {
                 this.configWritable = false;
-                return {ok: true, config: null, futureVersion: true, observedVersion: Math.floor(version)};
+                return {ok: true, config: null, futureVersion: true, observedVersion};
             }
+            this.configWritable = false;
+            return {ok: true, config: null, corrupt: true};
         }
-        const config = normalizeLibraryConfig(raw);
+        const config = normalizeLibraryConfig(gated.value);
         if (!config) {
             this.configWritable = false;
             return {ok: true, config: null, corrupt: true};

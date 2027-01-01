@@ -2,6 +2,7 @@
 // （如 pinyin.ts 的模块级适配器状态在 search 与测试间共享）。
 import * as item from "../src/model/item";
 import * as storage from "../src/model/storage";
+import * as compatReadGate from "../src/model/compat-read-gate";
 import * as protocol from "../src/model/protocol";
 import * as actions from "../src/model/actions";
 import * as search from "../src/model/search";
@@ -114,6 +115,7 @@ pinyinLv.setPinyinDict(pinyinDict);
 export {
     item,
     storage,
+    compatReadGate,
     protocol,
     actions,
     search,

@@ -2,9 +2,10 @@
 import {ConflictPolicy, ExportBundle, ExportedItem, ImportReceipt, buildBundle, validateImport} from "../model/transfer";
 import {CommonItem} from "../model/item";
 import {ExportIntegrityError} from "./export-markdown";
-import {CONFIG_VERSION, normalizeLibraryConfig, normalizeState, replacePluginStateInPlace, stripLocalLayoutPrefsFromState} from "../model/storage";
-import {EXPORT_SCHEMA_VERSION, PROTOCOL_NAME, STATE_SCHEMA_VERSION, STORAGE_KEYS} from "../constants";
+import {normalizeLibraryConfig, normalizeState, replacePluginStateInPlace, stripLocalLayoutPrefsFromState} from "../model/storage";
+import {EXPORT_SCHEMA_VERSION, PROTOCOL_NAME, STORAGE_KEYS} from "../constants";
 import {toErrorMessage} from "../model/errors";
+import {parseDataBackupCompat, parseLibraryConfigCompat, parseStateCompat} from "../model/compat-read-gate";
 import {pushDiagError} from "../libs/lv-notice-kit";
 import {resolveTargetHPath} from "./commands";
 import {assertNotebookWritable, getEncryptedNotebookGuard} from "./encrypted-notebook";
@@ -178,11 +179,29 @@ export class DataBackupService {
         if (!data || typeof data !== "object") return false;
         const library = this.plugin.library;
         const storageManager = this.plugin.storageManager;
-        // 版本守卫：未来版本 config/state 一律拒绝降级写回（零副作用）
-        const rawConfig = data.config && typeof data.config === "object" ? data.config as Record<string, unknown> : null;
-        const rawState = data.state && typeof data.state === "object" ? data.state as Record<string, unknown> : null;
-        if (rawConfig && typeof rawConfig.configVersion === "number" && Math.floor(rawConfig.configVersion) > CONFIG_VERSION) return false;
-        if (rawState && typeof rawState.schemaVersion === "number" && Math.floor(rawState.schemaVersion) > STATE_SCHEMA_VERSION) return false;
+        // 灾备包兼容读门禁（version=1，未来/未知版本 fail-closed）+ 内嵌 config/state 版本门禁，
+        // 全部在触碰内存/磁盘前完成校验，失败零副作用。
+        const gatedBackup = parseDataBackupCompat(data, {source: "data-backup.json"});
+        if (!gatedBackup.ok || !gatedBackup.value) return false;
+        const backup = gatedBackup.value;
+        const rawConfig = backup.config && typeof backup.config === "object" && !Array.isArray(backup.config)
+            ? backup.config as Record<string, unknown>
+            : null;
+        let rawState = backup.state && typeof backup.state === "object" && !Array.isArray(backup.state)
+            ? backup.state as Record<string, unknown>
+            : null;
+        if (rawConfig) {
+            const gatedConfig = parseLibraryConfigCompat(rawConfig, {source: "data-backup.json#config"});
+            if (!gatedConfig.ok || !gatedConfig.value) return false;
+        }
+        if (rawState) {
+            const gatedState = parseStateCompat(rawState, {
+                source: "data-backup.json#state",
+                missingSchemaVersion: "current",
+            });
+            if (!gatedState.ok || !gatedState.value) return false;
+            rawState = gatedState.value;
+        }
         try {
             const prevConfig = this.plugin.config ? {...this.plugin.config} : (this.plugin.config ?? null);
             const prevStateRaw = this.plugin.state ? JSON.parse(JSON.stringify(this.plugin.state)) : normalizeState(null);
@@ -240,22 +259,22 @@ export class DataBackupService {
                     // 侧栏/子系统同步失败不阻断数据落盘
                 }
             }
-            if (data.itemsBundle && typeof data.itemsBundle === "object") {
+            if (backup.itemsBundle && typeof backup.itemsBundle === "object") {
                 try {
-                    await this.importBundleText(JSON.stringify(data.itemsBundle), "overwrite");
+                    await this.importBundleText(JSON.stringify(backup.itemsBundle), "overwrite");
                     itemsRestored = true;
                 } catch (err) {
                     console.warn("[xiaolv-common] restoreData importBundle error:", err);
                     restoreFailed = true;
                     pushDiagError({ source: "小驴常用", message: `灾备恢复条目包失败：${toErrorMessage(err)}` });
                 }
-            } else if (Array.isArray(data.items)) {
+            } else if (Array.isArray(backup.items)) {
                 try {
                     const fallbackBundle = {
                         protocol: PROTOCOL_NAME,
                         schemaVersion: EXPORT_SCHEMA_VERSION,
                         exportedAt: Date.now(),
-                        items: data.items,
+                        items: backup.items,
                     };
                     await this.importBundleText(JSON.stringify(fallbackBundle), "overwrite");
                     itemsRestored = true;

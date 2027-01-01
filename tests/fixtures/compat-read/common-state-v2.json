@@ -1,0 +1,116 @@
+{
+  "schemaVersion": 2,
+  "favorites": [
+    "xlc-fav000000001",
+    "xlc-fav000000002"
+  ],
+  "recents": [
+    {
+      "id": "xlc-fav000000001",
+      "usedAt": 1766900000000
+    },
+    {
+      "id": "xlc-item0000002",
+      "usedAt": 1766890000000
+    }
+  ],
+  "usage": {
+    "xlc-fav000000001": {
+      "count": 7,
+      "lastAt": 1766900000000
+    }
+  },
+  "sort": "frequent",
+  "uiPrefs": {
+    "lastTypeFilter": "text",
+    "lastTagFilter": "工作",
+    "lastCategoryFilter": "办公"
+  },
+  "providers": [
+    {
+      "pluginId": "xiaolv-cards",
+      "displayName": "小驴卡片",
+      "protocolVersion": 1,
+      "registeredAt": 1766880000000
+    }
+  ],
+  "ai": {
+    "enabled": false,
+    "shareContent": false,
+    "customTransforms": [
+      {
+        "id": "xltf-abc123",
+        "name": "精简",
+        "prompt": "精简文案"
+      }
+    ]
+  },
+  "search": {
+    "pinyin": true,
+    "placeholders": true,
+    "lastQuery": "周报",
+    "recentQueries": [
+      "周报",
+      "开票"
+    ],
+    "savedDiscoveryViews": [
+      {
+        "id": "xlc-view-abc123",
+        "name": "工作视图",
+        "tag": "工作",
+        "scope": "document",
+        "targetDocId": "20261201090000-abc1234",
+        "targetNotebookId": "",
+        "pathLabel": "/工作",
+        "defaultCategory": "工作"
+      }
+    ],
+    "density": "comfortable",
+    "docSectionEnabled": true,
+    "docSectionHeadingLevel": 2,
+    "tagProjectionEnabled": true,
+    "inlineShortcodeExpand": false
+  },
+  "insert": {
+    "promptVariables": true,
+    "recordUsage": true
+  },
+  "variableMemory": {
+    "enabled": true,
+    "values": {
+      "客户姓名": {
+        "value": "张三",
+        "lastAt": 1766900000000
+      }
+    }
+  },
+  "clipboardHistoryEnabled": true,
+  "clipboardAutoReadOnFocus": true,
+  "clipboardHistoryLimit": 30,
+  "clipboardHistory": [
+    {
+      "text": "会议纪要模板",
+      "copiedAt": 1766900000000
+    }
+  ],
+  "variablePresets": {
+    "xlc-item0000002": {
+      "默认": {
+        "客户": "张三"
+      }
+    }
+  },
+  "dailyUsage": {
+    "2026-12-28": 3
+  },
+  "customItemOrder": {
+    "xlc-item0000002": 10
+  },
+  "profilePresets": {
+    "姓名": "张三"
+  },
+  "clipboardSmartMatchEnabled": false,
+  "pinnedTopChips": [
+    "xlc-fav000000001"
+  ]
+}

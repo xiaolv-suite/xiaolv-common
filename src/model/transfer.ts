@@ -3,6 +3,7 @@ import {EXPORT_SCHEMA_VERSION, LIMITS, PROTOCOL_NAME} from "../constants";
 import {CommonItem, isItemType, isLogicalId, isSafeHttpUrl, isSourceType, newLogicalId} from "./item";
 import {SanitizerOptions, sanitizeTextForExport} from "./export-sanitizer";
 import {calculateChecksum} from "./checksum";
+import {parseExportBundleCompat} from "./compat-read-gate";
 
 export interface ExportBundle {
     protocol: typeof PROTOCOL_NAME;
@@ -190,22 +191,27 @@ export function validateImport(jsonText: string): ImportValidation {
     if (record.protocol !== PROTOCOL_NAME) {
         return {ok: false, reason: "protocol-mismatch", issues};
     }
-    const schemaVersion = record.schemaVersion;
-    if (schemaVersion !== EXPORT_SCHEMA_VERSION) {
-        // v1 只接受精确版本：更高版本拒绝降级导入，更低版本无历史
+    // 导入包版本与结构交由兼容读门禁（kit lv-boundary-schema）：精确 v1，未来/未知版本 fail-closed。
+    const gated = parseExportBundleCompat(textToParse, {source: "export-bundle.json"});
+    if (!gated.ok || !gated.value) {
+        if (gated.code === "schema-version-mismatch") {
+            return {ok: false, reason: "schema-version-unsupported", issues};
+        }
+        if (gated.issues.some((issue) => issue.path === "$.items" || issue.path.startsWith("$.items["))) {
+            return {ok: false, reason: "items-not-array", issues};
+        }
         return {ok: false, reason: "schema-version-unsupported", issues};
     }
-    if (!Array.isArray(record.items)) {
-        return {ok: false, reason: "items-not-array", issues};
-    }
-    if (record.items.length > LIMITS.maxItems) {
+    const gatedRecord = gated.value;
+    const gatedItems = gatedRecord.items as unknown[];
+    if (gatedItems.length > LIMITS.maxItems) {
         return {ok: false, reason: "too-many-items", issues};
     }
     const knownTop = ["protocol", "schemaVersion", "exportedAt", "items", "checksum"];
-    const unknownTopFields = Object.keys(record).filter((k) => !knownTop.includes(k));
+    const unknownTopFields = Object.keys(gatedRecord).filter((k) => !knownTop.includes(k));
     const items: ExportedItem[] = [];
     const seenIds = new Set<string>();
-    record.items.forEach((raw, index) => {
+    gatedItems.forEach((raw, index) => {
         const item = normalizeExportedItem(raw);
         if (!item) {
             issues.push({index, reason: "invalid-item"});

@@ -1,0 +1,22 @@
+{
+  "schemaVersion": 1,
+  "pinnedIds": [
+    "xlc-fav000000001",
+    "xlc-fav000000002"
+  ],
+  "recentIds": [
+    "xlc-item0000002"
+  ],
+  "settings": {
+    "typeFilter": "code",
+    "tagFilter": "工作"
+  },
+  "providers": [
+    {
+      "pluginId": "xiaolv-cards",
+      "displayName": "小驴卡片",
+      "protocolVersion": 1,
+      "registeredAt": 1766880000000
+    }
+  ]
+}
