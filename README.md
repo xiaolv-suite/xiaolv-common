@@ -8,7 +8,7 @@
 
 将零散的代码片段、客服话术、Prompt 提示词、常用表格、文本模板沉淀为有元数据、有来源追溯、可参数化动态求值的思源笔记原生块资产
 
-**当前版本：v2026.12.75** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
+**当前版本：v2027.1.0** ｜ [📖 官网文档](https://docs.68298100.xyz/22-常用/22.1-常用-介绍篇) ｜ [English Documentation](README.en-US.md) ｜ [更新日志](CHANGELOG.md)
 
 [![CI](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml/badge.svg)](https://github.com/xiaolv-suite/xiaolv-common/actions/workflows/ci.yml)
 [![Version](https://img.shields.io/github/v/tag/xiaolv-suite/xiaolv-common?label=%E7%89%88%E6%9C%AC&sort=semver)](https://github.com/xiaolv-suite/xiaolv-common/releases)
@@ -28,16 +28,19 @@
 
 ---
 
-## 🚀 本次更新要点（v2026.12.75 · 12.75 Stage B 共享底座投影同步）
+## 🚀 本次更新要点（v2027.1.0 · 四原语首批接入、B8 未知 fail-closed 与 SQL no-LIMIT 清理）
 
-> 承接上一版。本版同步根仓 12.75 Stage B lv-kit 投影（PR #110 / kit #94）：`lv-sync-safe-persist` 增加 sync 看门狗与卸载前冲刷（`dispose({flush:true})` / `disposeAsync()`），防止 `sync-end` 丢失或插件卸载时未落盘写入滞留内存；`lv-batch-write` 支持调用方 i18n 文案注入、撤销前置校验并复用 `stableHash`；`lv-http` 错误体读取纳入同一超时/取消窗口。不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked sidecar。
+> 承接上一版。本版为 2027.1.0 统一发版之常用仓：同步根仓 2027.1.0 lv-kit 投影（kit #99/#100 T-W3-13 四原语加固与 B8 bridge fail-closed、kit #102 host-readonly 投影），领域写入口统一接入 `isHostReadOnly` 守卫并返回 `readonly` 结构化回执；管家备忘写入迁移 `callBridgeOutcome`（B8），`unknown` 结果不再盲目回退；休眠迁移工具的属性聚合 SQL 显式标注 `sql-limit-ok` 豁免理由；同步 2027.1.0 `!important` 基线（6,697/138）。不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2026.12.75` 官方 sidecar）。
 
-- **Stage B 12.75 共享底座投影（PR #110 / kit #94）**：`src/libs/core/lv-sync-safe-persist.ts` / `src/libs/core/lv-batch-write.ts` / `src/libs/core/lv-http.ts` 同步投影，`.lv-kit.lock.json` 同步哈希（不手改托管文件）。
-- **安全卸载冲刷（B1）**：`lv-sync-safe-persist` 新增 `maxSyncingMs` 看门狗（默认 60s）与 `dispose({flush:true})` / `disposeAsync()` 卸载前冲刷，`closing` 期间拒绝新写入；批写文案支持 i18n 注入与撤销前置校验；`fetchWithTimeout` 错误体读取受同一超时/取消信号约束。
-- **版本与验证**：`package.json` / `plugin.json` / `src/constants.ts`、2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增发布说明/变更说明同步为 `2026.12.75`；`pnpm check`、`check:errors`、`scan`、全量 `pnpm test`、`build`、`check:budget`、`check:package`、`check:changelog`、`repro:audit`、`check-redlines`、`test:ui`、`test:a11y` 见 `docs/CURRENT-STATUS.md`；发行资产以 `v2026.12.75` tag CI Release 为准。
+- **四原语首批接入（PR #117）**：`capture-coordinator` / `library` / `omni-search` 等领域写入口统一 `isHostReadOnly()` 守卫，命中只读时返回 `readonly` 结构化回执（`ReceiptReason` / `DiscoveryReason` 新增 `"readonly"`），`capture-coordinator` 同步提示只读消息。
+- **B8 未知结果 fail-closed（PR #114）**：推送到小驴管家备忘改用 `callBridgeOutcome`（`accessMode: "write"`、稳定 `operationId`、2500ms 超时）；`applied` 成功、`unknown` 提示未确认且不盲目重试/回退，其余失败 fail-closed；`ecosystem-bridge-kit` 写类 legacy 适配在 `unknown` 时抛出 `LvBridgeCallOutcomeError`，写类调用默认串行单飞。
+- **SQL no-LIMIT 清理与 O6 默认 strict（PR #115）**：`ecosystem-migration-kit` 休眠迁移扫描 SQL 保留原查询语义并显式标注 `sql-limit-ok` 豁免理由，新增 O6 显式豁免理由回归断言。
+- **2027.1.0 kit 投影与红线基线**：kit #99/#100 同步 T-W3-13 四原语加固（`lv-boundary-schema` / `lv-bounded-log` / `lv-host-readonly` / `lv-window-bus` / `ecosystem-bridge-kit`）与 kit #102 host-readonly 投影（`lv-ai-router` / `lv-secret-host`）；`scripts/important-baseline.json` 同步为 `6,697 / 138`（根仓 PR #98 口径）。
+- **版本与验证**：`package.json` / `plugin.json` / `src/constants.ts`、2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增发布说明/变更说明同步为 `2027.1.0`；`pnpm check`、`check:errors`、`scan`、全量 `pnpm test`、`build`、`check:budget`、`check:package`、`check:changelog`、`repro:audit`、`check-redlines`、`test:ui`、`test:a11y` 见 `docs/CURRENT-STATUS.md`；发行资产以 `v2027.1.0` tag CI Release 为准。
 <details>
 <summary>📜 历史版本更新日志摘要（点击展开 / 收起）</summary>
 
+- **v2026.12.75**：12.75 Stage B 共享底座投影同步（`lv-sync-safe-persist` 卸载前冲刷与 60s 看门狗；`lv-batch-write` i18n 文案注入与撤销前置校验；`lv-http` 错误体读取纳入超时/取消窗口）。
 - **v2026.12.74**：WP2 Stage B 共享底座同步（lv-ui 浅色 muted 对比度加深为 `#26262eb0`；lv-notice-kit 通知小字号统一 12px；`wp2-whitelist` 清零至剩余 4 条已批准例外）。
 - **v2026.12.73**：修复 Release 包布局检查补发（关闭 `verify-archive-layout`，与 `siyuan-home` 同口径，放行 `asset/pinyin-dict.json`）。
 - **v2026.12.72**：共享底座全收口（拼音/只读/HTTP/IAL/确定性打包/WP2/测试分片）；因 Release 模板拦截 `asset/` 未产出 Release，由 `v2026.12.73` 补发。

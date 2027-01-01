@@ -2,6 +2,19 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2027.1.0] — 2027-01-01
+
+### 2027.1.0 · 四原语首批接入、B8 未知 fail-closed 与 SQL no-LIMIT 清理（常用）
+> 承接 `v2026.12.75`。本版为 2027.1.0 统一发版之常用仓：同步根仓 2027.1.0 lv-kit 投影（kit #99/#100 T-W3-13 四原语加固 + B8 bridge fail-closed、kit #102 host-readonly 投影），领域写入口统一 `isHostReadOnly` 守卫并返回 `readonly` 结构化回执；管家备忘写入迁移 `callBridgeOutcome`（B8）且 `unknown` 不盲目回退；休眠迁移扫描 SQL 显式标注 `sql-limit-ok` 豁免理由；同步 `!important` 基线 6,697/138。不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2026.12.75` 官方 sidecar）。
+
+- **四原语首批接入（PR #117）**：`src/service/capture-coordinator.ts`（`createItem` / `saveSelection`）、`src/service/library.ts`（`createLibraryDoc` / `createNotebook` / `removeNotebook` / `appendToDoc` / `createItem` / `updateItem` / `removeItem`）、`src/service/omni-search.ts`（`updateDocBlock`）统一 `isHostReadOnly()` 守卫，命中只读时返回 `readonly` 结构化回执（`ReceiptReason` / `DiscoveryReason` 新增 `"readonly"`；`appendToDoc` 返回 `false`），新增 `tests/four-primitives-readonly.test.cjs`。
+- **B8 未知结果 fail-closed（PR #114）**：`src/ui/dialog.ts` 推送到小驴管家备忘迁移至 `callBridgeOutcome`（`accessMode: "write"`、稳定 `operationId`、2500ms 超时）；`applied` 提示成功，`unknown` 提示未确认且不盲目重试/回退，其余失败 fail-closed；新增中英文 i18n 键与 B8 回归测试，i18n 字面量基线下调 2。
+- **2027.1.0 kit 投影**：kit #99/#100（`src/ecosystem-bridge-kit.ts` 写类 `LvBridgeCallOutcomeError` / 串行单飞、`lv-boundary-schema.ts`、`lv-bounded-log.ts`、`lv-host-readonly.ts`、`lv-window-bus.ts`、`.lv-kit.lock.json`）；kit #102 host-readonly 投影（`src/libs/lv-ai-router.ts`、`src/libs/lv-secret-host.ts`、测试 helper、lock）。
+- **SQL no-LIMIT 清理与 O6 默认 strict（PR #115）**：`src/libs/ecosystem-migration-kit.ts` 休眠迁移属性聚合扫描 SQL 保留原语义并标注 `// sql-limit-ok: ...` 豁免理由；`tests/r421-ecosystem-migration-kit.test.cjs` 新增 O6 显式豁免理由断言。
+- **红线基线**：`scripts/important-baseline.json` 同步 2027.1.0 `!important` 基线 6,697/138（跟根仓 PR #98）。
+- **版本与文档**：`package.json` / `plugin.json` / `src/constants.ts` 及 2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2027.1.0.md` / `docs/v2027.1.0-change-log.md` 同步为 `2027.1.0`。
+- **本地构建快照（2027-01-01，Windows TZ=UTC）**：`dist/index.js` 622,185 B（gzip 194,291 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,827 B（version `2027.1.0`）；`package.zip` 1,385,447 B / SHA-256 `0c48542a3ccdf677e0553ab994bc279715914275cab1bcc7669783b33d68749a`；tracked `package.zip.sha256` 保持 `v2026.12.75` 官方 sidecar 不回写
+
 ## [2026.12.75] — 2027-01-01
 
 ### 2026.12.75 · Stage B 12.75 共享底座投影同步：安全卸载冲刷、批写 i18n 与错误体超时收口（常用）
