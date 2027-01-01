@@ -20,6 +20,7 @@ import {ExportBundle, ExportedItem, buildBundle, validateImport} from "../model/
 import {countRememberedFields, normalizeVariableMemory, type VariableMemory} from "../model/variable-memory";
 import {pushDiagError, type LvVaultPluginAdapter} from "../libs/lv-notice-kit";
 import {toErrorMessage} from "../model/errors";
+import {parseVaultSnapshotCompat} from "../model/compat-read-gate";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 
 export const VAULT_PLUGIN_ID = "xiaolv-common";
@@ -464,6 +465,10 @@ export function createXiaolvCommonVaultAdapter(plugin: XiaolvCommonPluginContext
         },
         importMerge: async (incoming: Record<string, unknown>): Promise<boolean> => {
             if (!incoming || typeof incoming !== "object") return false;
+            // 跨机快照兼容读门禁：仅 v1 可合并；未来/未知版本与畸形结构 fail-closed，零副作用。
+            const gatedSnapshot = parseVaultSnapshotCompat(incoming, {source: "vault-snapshot.json"});
+            if (!gatedSnapshot.ok || !gatedSnapshot.value) return false;
+            const snapshot = gatedSnapshot.value;
             const library = plugin.library;
             const storageManager = plugin.storageManager;
             let mergeFailed = false;
@@ -472,8 +477,8 @@ export function createXiaolvCommonVaultAdapter(plugin: XiaolvCommonPluginContext
 
             try {
                 // 1. 库配置合并（本机未配置时采用快照配置；同模式时补充缺失文档/笔记本 ID）
-                if (incoming.config && typeof incoming.config === "object") {
-                    const mergedCfg = mergeVaultLibraryConfig(plugin.config, incoming.config);
+                if (snapshot.config && typeof snapshot.config === "object") {
+                    const mergedCfg = mergeVaultLibraryConfig(plugin.config, snapshot.config);
                     if (mergedCfg && mergedCfg !== plugin.config) {
                         plugin.config = mergedCfg;
                         library?.setConfig(mergedCfg);
@@ -486,8 +491,8 @@ export function createXiaolvCommonVaultAdapter(plugin: XiaolvCommonPluginContext
                 }
 
                 // 2. 侧车状态幂等安全合并（保留本机剪贴板历史与明文隔离）
-                if (incoming.state && typeof incoming.state === "object") {
-                    const mergedState = mergeVaultPluginState(plugin.state, incoming.state);
+                if (snapshot.state && typeof snapshot.state === "object") {
+                    const mergedState = mergeVaultPluginState(plugin.state, snapshot.state);
                     replacePluginStateInPlace(plugin.state, mergedState);
                     const stateSaved = storageManager
                         ? await storageManager.saveStateNow(plugin.state, true)
@@ -501,7 +506,7 @@ export function createXiaolvCommonVaultAdapter(plugin: XiaolvCommonPluginContext
                 }
 
                 // 3. 常用条目/模板/触发词幂等安全合并（缺失条目补建；已有条目仅在快照 updatedAt 更新时覆盖）
-                const incomingItems = extractSnapshotItems(incoming);
+                const incomingItems = extractSnapshotItems(snapshot);
                 if (incomingItems.length > 0 && library) {
                     const existingIndex = await library.ensureIndex(0);
                     const toCreate: ExportedItem[] = [];

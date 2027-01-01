@@ -1,0 +1,29 @@
+{
+  "protocol": "xiaolv-common",
+  "schemaVersion": 1,
+  "exportedAt": 1766900000000,
+  "items": [
+    {
+      "id": "xlc-item0000002",
+      "itemType": "text",
+      "title": "周报问候",
+      "alias": "zbh",
+      "shortcode": ":wk",
+      "tags": [
+        "工作"
+      ],
+      "category": "办公",
+      "kramdown": "各位好，本周进展如下：{{xlc:ask:进展}}",
+      "source": {
+        "sourceDocId": "",
+        "sourceBlockId": "",
+        "sourceType": "manual"
+      },
+      "url": "",
+      "targetBlockId": "",
+      "createdAt": 1766900000000,
+      "updatedAt": 1766900000000
+    }
+  ],
+  "checksum": "445058a6"
+}

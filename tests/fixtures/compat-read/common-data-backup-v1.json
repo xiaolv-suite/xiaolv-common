@@ -1,0 +1,147 @@
+{
+  "version": 1,
+  "plugin": "xiaolv-common",
+  "exportedAt": "2027-01-01T19:51:46.826Z",
+  "config": {
+    "configVersion": 1,
+    "mode": "doc",
+    "notebookIds": [],
+    "containerDocIds": [
+      "20261201090000-abc1234"
+    ],
+    "createdDocIds": [
+      "20261201090000-abc1234"
+    ],
+    "createdNotebookIds": [],
+    "configuredAt": 1766900000000
+  },
+  "state": {
+    "schemaVersion": 2,
+    "favorites": [
+      "xlc-fav000000001",
+      "xlc-fav000000002"
+    ],
+    "recents": [
+      {
+        "id": "xlc-fav000000001",
+        "usedAt": 1766900000000
+      },
+      {
+        "id": "xlc-item0000002",
+        "usedAt": 1766890000000
+      }
+    ],
+    "usage": {
+      "xlc-fav000000001": {
+        "count": 7,
+        "lastAt": 1766900000000
+      }
+    },
+    "sort": "frequent",
+    "uiPrefs": {
+      "lastTypeFilter": "text",
+      "lastTagFilter": "工作",
+      "lastCategoryFilter": "办公"
+    },
+    "providers": [
+      {
+        "pluginId": "xiaolv-cards",
+        "displayName": "小驴卡片",
+        "protocolVersion": 1,
+        "registeredAt": 1766880000000
+      }
+    ],
+    "ai": {
+      "enabled": false,
+      "shareContent": false,
+      "customTransforms": [
+        {
+          "id": "xltf-abc123",
+          "name": "精简",
+          "prompt": "精简文案"
+        }
+      ]
+    },
+    "search": {
+      "pinyin": true,
+      "placeholders": true,
+      "lastQuery": "周报",
+      "recentQueries": [
+        "周报",
+        "开票"
+      ],
+      "savedDiscoveryViews": [
+        {
+          "id": "xlc-view-abc123",
+          "name": "工作视图",
+          "tag": "工作",
+          "scope": "document",
+          "targetDocId": "20261201090000-abc1234",
+          "targetNotebookId": "",
+          "pathLabel": "/工作",
+          "defaultCategory": "工作"
+        }
+      ],
+      "density": "comfortable",
+      "docSectionEnabled": true,
+      "docSectionHeadingLevel": 2,
+      "tagProjectionEnabled": true,
+      "inlineShortcodeExpand": false
+    },
+    "insert": {
+      "promptVariables": true,
+      "recordUsage": true
+    },
+    "clipboardHistoryEnabled": true,
+    "clipboardAutoReadOnFocus": true,
+    "clipboardHistoryLimit": 30,
+    "dailyUsage": {
+      "2026-12-28": 3
+    },
+    "customItemOrder": {
+      "xlc-item0000002": 10
+    },
+    "clipboardSmartMatchEnabled": false,
+    "pinnedTopChips": [
+      "xlc-fav000000001"
+    ]
+  },
+  "itemsBundle": {
+    "protocol": "xiaolv-common",
+    "schemaVersion": 1,
+    "exportedAt": 1798833106826,
+    "items": [
+      {
+        "id": "xlc-item0000002",
+        "itemType": "text",
+        "title": "周报问候",
+        "alias": "zbh",
+        "shortcode": ":wk",
+        "tags": [
+          "工作"
+        ],
+        "category": "办公",
+        "kramdown": "各位好，本周进展如下：{{xlc:ask:进展}}",
+        "source": {
+          "sourceDocId": "",
+          "sourceBlockId": "",
+          "sourceType": "manual"
+        },
+        "url": "",
+        "targetBlockId": "",
+        "createdAt": 1766900000000,
+        "updatedAt": 1766900000000
+      }
+    ],
+    "checksum": "445058a6"
+  },
+  "privacy": {
+    "omittedSensitiveBuckets": [
+      "clipboardHistory",
+      "profilePresets",
+      "variableMemory",
+      "variablePresets"
+    ],
+    "policy": "clipboard-history-profile-variable-memory-excluded"
+  }
+}

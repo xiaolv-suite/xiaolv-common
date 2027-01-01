@@ -4,6 +4,7 @@ import {LIMITS, STATE_SCHEMA_VERSION} from "../constants";
 import {isBlockId, isItemType, ItemType} from "./item";
 import {normalizeVariableMemory, VariableMemory} from "./variable-memory";
 import {detectSensitiveClipboardContent} from "./clipboard-privacy";
+import {observeNumericVersion, parseStateCompat} from "./compat-read-gate";
 
 // ---- 库配置 ----
 
@@ -560,34 +561,21 @@ export function pushClipboardHistory(list: ClipboardHistoryEntry[] | undefined, 
 }
 
 /**
- * 迁移：v1 → v2。
- * v1 形状（历史占位）：{schemaVersion:1, pinnedIds, recentIds, settings:{typeFilter, tagFilter}}。
- * 未知的未来版本拒绝降级读取（返回 null，由调用方保留原始数据等待升级），禁止静默改写。
+ * 迁移：v1 → v2（交由 compat-read-gate + kit lv-boundary-schema 串行迁移与门禁校验）。
+ * v1 形状：{schemaVersion:1, pinnedIds, recentIds, settings:{typeFilter, tagFilter}}。
+ * 未知的未来版本拒绝降级读取（返回 rejected，由调用方保留原始数据等待升级），禁止静默改写。
  */
 export function migrateState(raw: unknown): {state: PluginState} | {rejected: "future-version"; observedVersion: number} {
     if (!raw || typeof raw !== "object") return {state: normalizeState(null)};
-    const obj = raw as Record<string, unknown>;
-    const version = typeof obj.schemaVersion === "number" ? Math.floor(obj.schemaVersion) : 1;
-    if (version > STATE_SCHEMA_VERSION) {
-        return {rejected: "future-version", observedVersion: version};
+    const gated = parseStateCompat(raw, {source: "state.json"});
+    if (gated.ok && gated.value) {
+        return {state: normalizeState(gated.value)};
     }
-    let payload = obj;
-    if (version === 1) {
-        payload = {
-            schemaVersion: 2,
-            favorites: Array.isArray(obj.pinnedIds) ? obj.pinnedIds : obj.favorites,
-            recents: Array.isArray(obj.recentIds)
-                ? (obj.recentIds as unknown[]).map((id) => ({id, usedAt: Date.now()}))
-                : obj.recents,
-            sort: obj.sort,
-            uiPrefs: {
-                lastTypeFilter: (obj.settings as {typeFilter?: unknown})?.typeFilter,
-                lastTagFilter: (obj.settings as {tagFilter?: unknown})?.tagFilter,
-            },
-            providers: obj.providers,
-        };
+    const observedVersion = observeNumericVersion(raw, "schemaVersion");
+    if (observedVersion !== null && observedVersion > STATE_SCHEMA_VERSION) {
+        return {rejected: "future-version", observedVersion};
     }
-    return {state: normalizeState(payload)};
+    return {state: normalizeState(null)};
 }
 
 // ---- 持久化载荷组装（写入口径统一，杜绝散落的字段拼装）----

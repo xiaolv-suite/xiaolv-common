@@ -18,6 +18,11 @@ import {
 } from "./kernel-readonly";
 import {cleanShortcode, cleanTagList, isBlockId, isItemType, isSourceType, ITEM_TYPES, type ItemType} from "../model/item";
 import {matchesHierarchicalCategory, matchesHierarchicalTag} from "../model/hierarchy";
+import {
+    LIBRARY_CONFIG_EXPECTED_VERSION,
+    observeNumericVersion,
+    parseLibraryConfigCompat,
+} from "../model/compat-read-gate";
 
 export interface CommonKernelPluginLike {
     name?: string;
@@ -169,10 +174,6 @@ const DESCRIPTION = [
     "数据来源：常用库 config.json 配置范围内、且 lsNotebooks 可访问（未关闭/未加密/未解锁）的笔记本内带 custom-xlc-* 属性的块；越界与不可访问笔记本 fail-closed 剔除。",
 ].join(" ");
 
-function isRecord(value: unknown): value is Record<string, unknown> {
-    return typeof value === "object" && value !== null && !Array.isArray(value);
-}
-
 function asText(value: unknown, fallback = ""): string {
     return typeof value === "string" ? value : fallback;
 }
@@ -226,15 +227,15 @@ function sqlQuote(value: string): string {
 
 function parseLibraryConfig(text: string): ConfigRead {
     if (!text.trim()) return {ok: false, reason: "invalid"};
-    let raw: unknown;
-    try {
-        raw = JSON.parse(text);
-    } catch {
+    const gated = parseLibraryConfigCompat(text, {source: LIBRARY_CONFIG_PATH});
+    if (!gated.ok || !gated.value) {
+        if (gated.code === "schema-version-mismatch") {
+            const observed = observeNumericVersion(text, "configVersion");
+            if (observed !== null && observed > LIBRARY_CONFIG_EXPECTED_VERSION) return {ok: false, reason: "future"};
+        }
         return {ok: false, reason: "invalid"};
     }
-    if (!isRecord(raw)) return {ok: false, reason: "invalid"};
-    const version = asNumber(raw.configVersion);
-    if (version !== null && Math.floor(version) > 1) return {ok: false, reason: "future"};
+    const raw = gated.value;
     const modeRaw = asText(raw.mode).trim();
     const mode: LibraryMode | null = modeRaw === "doc" || modeRaw === "tree" || modeRaw === "notebook" ? modeRaw : null;
     if (!mode) return {ok: false, reason: "invalid"};
