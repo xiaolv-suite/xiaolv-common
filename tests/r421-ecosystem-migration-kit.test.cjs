@@ -125,6 +125,17 @@ test("小驴全生态 · 老用户平滑过渡与空间归拢引擎专项测试"
         assert.equal(scan.plugins["siyuan-contacts"].docIds[0], "doc-con-1");
     });
 
+    await t.test("3b. 休眠迁移扫描 SQL 保留 O6 显式豁免理由（sql-limit-ok）", async () => {
+        const fs = require("node:fs");
+        const path = require("node:path");
+        const source = fs.readFileSync(path.join(__dirname, "..", "src", "libs", "ecosystem-migration-kit.ts"), "utf8");
+        assert.match(
+            source,
+            /\/\/\s*sql-limit-ok:\s*休眠迁移工具[\s\S]{0,200}const rows = \(await api\.sql\(sqlStmt\)\)/,
+            "休眠迁移工具的属性聚合扫描必须保留 sql-limit-ok 理由注释",
+        );
+    });
+
     await t.test("4. 迁移计划执行器 (executeMigrationPlan)：原子化推进、备份前置与事件广播", async () => {
         let backupCalled = false;
         let createdNbName = "";

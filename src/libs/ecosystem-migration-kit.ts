@@ -279,6 +279,7 @@ export async function scanLegacyAssets(api: SiyuanApiAdapter): Promise<LegacyAss
             )
             GROUP BY root_id, name
         `;
+        // sql-limit-ok: 休眠迁移工具（src 无入口引用；文件头约定启用前迁至结构化 API），属性聚合扫描保留原查询语义
         const rows = (await api.sql(sqlStmt)) as Array<{ root_id: string; name: string; cnt: number }>;
 
         for (const row of rows || []) {
