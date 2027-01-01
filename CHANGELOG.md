@@ -5,12 +5,12 @@
 ## [2026.12.74] — 2027-01-01
 
 ### 2026.12.74 · WP2 Stage B 共享底座同步：浅色 muted 对比度加深与通知小字号统一 12px（常用）
-> 承接 `v2026.12.73`。本版同步根仓 WP2 Stage B 共享 lv-kit 更新：lv-ui 浅色 muted 文本对比度由 `#26262ea3` 加深为 `#26262eb0`；lv-notice-kit 通知小字号统一为 12px（更多胶囊、来源徽标、重复计数、通知按钮/静音按钮/胶囊操作及入口月亮角标）；同口径下根仓 `wp2-whitelist` 清零至剩余 4 条已批准例外。不改业务逻辑、用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked sidecar。
+> 承接 `v2026.12.73`。本版同步根仓 WP2 Stage B 共享 lv-kit 更新：lv-ui 浅色 muted 文本对比度由 `#26262ea3` 加深为 `#26262eb0`；lv-notice-kit 通知小字号统一为 12px（更多胶囊、来源徽标、重复计数、通知按钮/静音按钮/胶囊操作及入口月亮角标）；同口径下根仓 `wp2-whitelist` 清零至剩余 4 条已批准例外。不改业务逻辑、用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins 与预算阈值；`package.zip.sha256` 与发布说明已按 Release 实际资产回写。
 
 - **WP2 Stage B 共享底座同步（PR #107）**：`src/libs/ui/lv-ui.css` / `src/libs/ui/lv-ui.ts` 浅色 `--lvx-text-muted` 由 `#26262ea3` 加深为 `#26262eb0`；`src/libs/lv-notice-kit.ts` 通知小字号统一 12px；`.lv-kit.lock.json` 同步三文件哈希（不手改托管文件）。
 - **WP2 白名单**：根仓 `wp2-whitelist` 清零至剩余 4 条已批准例外，无新增条目。
 - **版本与文档**：`package.json` / `plugin.json` / `src/constants.ts` 及 2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2026.12.74.md` / `docs/v2026.12.74-change-log.md` 同步为 `2026.12.74`。
-- **实测体积与验证**：`dist/index.js` 620,539 B（gzip 193,873 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B；本地 TZ=UTC 构建 `package.zip` 1,383,412 B / SHA-256 `0b14404841176f953d42832d6b837ee5a6e516a09658971d5d9b79ab3683812f`；tracked `package.zip.sha256` 保持上一版官方 sidecar 不回写，最终发行资产以 `v2026.12.74` tag CI Release 为准。
+- **Release 实际资产（2027-01-01，v2026.12.74 tag CI Linux，release id `506138368`，published `2027-01-01T04:51:46Z`）**：`dist/index.js` 620,539 B（gzip 193,873 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B；`package.zip` 1,383,412 B / SHA-256 `0b14404841176f953d42832d6b837ee5a6e516a09658971d5d9b79ab3683812f`；`package.zip.sha256` 已按 Release 实际资产回写（78 B asset digest `c30bad0e547546b746fbb25d15a369f0b60eee902da08037900f15b531e09a9e`）；Release 另含 `release-provenance.json` 13,139 B / SHA-256 `f0d664e428f4dbf9a1a9a3b9d14101b200d93bb214192211150aea7d03583435`。
 
 ## [2026.12.73] — 2027-01-01
 

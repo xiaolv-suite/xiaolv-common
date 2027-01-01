@@ -13,9 +13,11 @@
 
 ## 产物
 
-- 本地构建快照（2027-01-01，Windows TZ=UTC）：`dist/index.js` 620,539 B（gzip 193,873 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version `2026.12.74`）
-- 本地 `package.zip`：1,383,412 B / SHA-256 `0b14404841176f953d42832d6b837ee5a6e516a09658971d5d9b79ab3683812f`
-- 最终发行资产（`package.zip` 字节数、SHA-256、`package.zip.sha256`、`release-provenance.json`）以 `v2026.12.74` tag CI GitHub Release 为准；发布前 tracked `package.zip.sha256` 保持 `v2026.12.73` 官方 sidecar，发布后回写。
+- 大小：1,383,412 bytes（GitHub Release 实际资产，release id `506138368`，published `2027-01-01T04:51:46Z`）
+- SHA-256：`0b14404841176f953d42832d6b837ee5a6e516a09658971d5d9b79ab3683812f`（`package.zip.sha256` 已按 Release 实际资产回写）
+- `package.zip.sha256`：78 B / asset digest `c30bad0e547546b746fbb25d15a369f0b60eee902da08037900f15b531e09a9e`
+- `release-provenance.json`：13,139 B / SHA-256 `f0d664e428f4dbf9a1a9a3b9d14101b200d93bb214192211150aea7d03583435`
+- 构建指标：`dist/index.js` 620,539 B（gzip 193,873 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,829 B（version `2026.12.74`）
 
 ## 验证
 
