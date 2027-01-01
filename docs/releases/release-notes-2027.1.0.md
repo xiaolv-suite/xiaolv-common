@@ -14,11 +14,15 @@
 - **SQL no-LIMIT 清理与 O6 默认 strict（PR #115）**：`ecosystem-migration-kit` 休眠迁移属性聚合扫描 SQL 保留原查询语义并显式标注 `sql-limit-ok` 豁免理由，新增 O6 显式豁免理由回归断言。
 - **2027.1.0 kit 投影与红线基线**：kit #99/#100 同步 T-W3-13 四原语加固与 B8 bridge fail-closed；kit #102 同步 host-readonly 投影（`lv-ai-router` / `lv-secret-host`）；`!important` 基线同步为 6,697/138（跟根仓 PR #98）。
 
-本版不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins 与预算阈值；tracked `package.zip.sha256` 保持 `v2026.12.75` 官方 sidecar 不回写，发行资产以 `v2027.1.0` tag CI Release 为准。
+本版不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins 与预算阈值；发布后 `package.zip.sha256` 已按 Release 实际资产回写。
 
-## 产物（本地构建快照）
+## 产物
 
-- `dist/index.js` 622,185 B（gzip 194,291 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,827 B（version `2027.1.0`）；`package.zip` 1,385,447 B / SHA-256 `0c48542a3ccdf677e0553ab994bc279715914275cab1bcc7669783b33d68749a`；tracked `package.zip.sha256` 保持 `v2026.12.75` 官方 sidecar 不回写
+- 大小：1,385,447 bytes（GitHub Release 实际资产，release id `506656859`，published `2027-01-01T16:21:12Z`）
+- SHA-256：`0c48542a3ccdf677e0553ab994bc279715914275cab1bcc7669783b33d68749a`（`package.zip.sha256` 已按 Release 实际资产回写）
+- `package.zip.sha256`：78 B / asset digest `1c65496abbc94c7e7c51b41502f571144c270dc721ad7fde59b2ee28cbdcf549`
+- `release-provenance.json`：13,135 B / SHA-256 `c16065077de05574d92fc13df90926e2acb3c31980d1798ceb00f658b8a8b2e7`
+- 构建指标：`dist/index.js` 622,185 B（gzip 194,291 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,827 B（version `2027.1.0`）
 
 ## 验证
 
