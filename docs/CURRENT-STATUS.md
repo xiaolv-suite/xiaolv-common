@@ -1,11 +1,12 @@
 # 当前开发状态（唯一短摘要）
 
-## v2027.1.0 发版准备记录（未发布）
+## v2027.1.0 发布记录（已发布，live 待同步）
 
-- 源码版本：`2027.1.0`（发版准备中，未发布）。
-- 变更范围：PR #114（`src/ui/dialog.ts` 推送到小驴管家备忘迁移 `callBridgeOutcome`（B8）：`accessMode: "write"`、稳定 `operationId`、2500ms；`applied` 成功、`unknown` 提示未确认且不盲目重试/回退，其余失败 fail-closed；新增中英文 i18n 键与回归测试）、PR #115（`src/libs/ecosystem-migration-kit.ts` 休眠迁移属性聚合扫描 SQL 标注 `sql-limit-ok` 豁免理由，新增 O6 断言）、kit #99/#100 投影（T-W3-13 四原语加固 + B8 bridge fail-closed）与 kit #102 host-readonly 投影、PR #117 四原语首批接入（`capture-coordinator` / `library` / `omni-search` 领域写入口统一 `isHostReadOnly()` 守卫并返回 `readonly` 结构化回执）、`!important` 基线同步 6,697/138（根仓 PR #98 口径）。本升版 PR 仅同步版本与发布文档，不改业务逻辑、用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2026.12.75` 官方 sidecar）。
-- 本地构建快照（2027-01-01，Windows TZ=UTC）：`dist/index.js` 622,185 B（gzip 194,291 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,827 B（version `2027.1.0`）；`package.zip` 1,385,447 B / SHA-256 `0c48542a3ccdf677e0553ab994bc279715914275cab1bcc7669783b33d68749a`；tracked `package.zip.sha256` 保持 `v2026.12.75` 官方 sidecar 不回写
-- 验证口径：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm run repro:audit`、`node scripts/check-redlines.mjs`、`pnpm run test:a11y`、`pnpm run test:ui`、`bazaar-release-preflight`、`bazaar-check` 与 GH CI 以实际执行日志为准；最终发行资产以 `v2027.1.0` tag CI Release 为准。
+- 源码版本：`2027.1.0`（已发布 GitHub Release id `506656859`，published `2027-01-01T16:21:12Z`；live 待同步）。
+- 变更范围：PR #114（`src/ui/dialog.ts` 推送到小驴管家备忘迁移 `callBridgeOutcome`（B8））、PR #115（休眠迁移聚合 SQL 标注 `sql-limit-ok` + O6 断言）、kit #99/#100/#102 投影（四原语加固 + B8 bridge fail-closed + host-readonly）、PR #117 四原语首批接入（`library` / `capture-coordinator` / `omni-search` 写入口 `readonly` 结构化回执）、`!important` 基线 6,697/138。不改业务逻辑、用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins 与预算阈值。
+- Release 实际资产（2027-01-01，v2027.1.0 tag CI Linux，release id `506656859`，published `2027-01-01T16:21:12Z`）：`package.zip` 1,385,447 B / SHA-256 `0c48542a3ccdf677e0553ab994bc279715914275cab1bcc7669783b33d68749a`；`package.zip.sha256` 已按 Release 实际资产回写（78 B asset digest `1c65496abbc94c7e7c51b41502f571144c270dc721ad7fde59b2ee28cbdcf549`）；Release 另含 `release-provenance.json` 13,135 B / SHA-256 `c16065077de05574d92fc13df90926e2acb3c31980d1798ceb00f658b8a8b2e7`。
+- 本地构建快照（2027-01-01，Windows TZ=UTC）：`dist/index.js` 622,185 B（gzip 194,291 B）、`dist/index.css` 500,491 B、`dist/kernel.js` 35,679 B、`dist/plugin.json` 3,827 B（version `2027.1.0`）。
+- 验证口径：`pnpm check`、`check:errors`、`scan`、完整 `pnpm test`、`pnpm build`、`check:budget`、`check:package`、`check:changelog`、`repro:audit`、`check-redlines`、`test:a11y`、`test:ui`、`bazaar-release-preflight`、`bazaar-check` 与 GH CI 均已复核；发行校验以 GitHub Release 实际资产为准。
 
 ## v2026.12.75 发布记录（已发布，live 待同步）
 
