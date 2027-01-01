@@ -31,7 +31,7 @@ import { parseOmniQueryScope, buildOmniScopeNotice } from "../service/omni-searc
 import { openStepByStepGuideDialog } from "./guide-dialog";
 import { openStarterPacksHubDialog } from "./starter-packs-dialog";
 import { getRecommendedEntries } from "../model/contextual-recommend";
-import { callBridge, getBridgeSafely } from "../ecosystem-bridge-kit";
+import { callBridgeOutcome, getBridgeSafely } from "../ecosystem-bridge-kit";
 import { getCommonBridgeCallerProof } from "../service/bridge-caller-proof";
 import { getClipboardTimeGroup, MiniPosition, calculateMagneticSnap } from "../model/storage";
 import { STARTER_PACKS, YIWAIWAI_DEFAULT_PRESET_PACK_MD, getDefaultPresetEntries } from "../service/prompt-pack";
@@ -3959,34 +3959,60 @@ export class CommonSearchDialog {
                     memoBtn.className = "b3-button b3-button--small xlc-row-action";
                     memoBtn.dataset.xlcControl = "item.promote-to-home";
                     memoBtn.textContent = "📋";
-                    memoBtn.title = "推送到小驴管家备忘";
-                    memoBtn.setAttribute("aria-label", "推送到小驴管家备忘");
+                    const memoLabel = "推送到小驴管家备忘";
+                    memoBtn.title = memoLabel;
+                    memoBtn.setAttribute("aria-label", memoLabel);
                     memoBtn.addEventListener("click", async (e) => {
                         e.stopPropagation();
+                        if (memoBtn.disabled) return;
                         memoBtn.disabled = true;
                         memoBtn.textContent = "…";
-                        const content = entry.summary || entry.title || "";
-                        const cleanTitle = content.replace(/\s+/g, " ").slice(0, 50).trim();
-                        // 本地日期（0–8 点北京凌晨不能再落成昨天）：统一走 formatLocalDate。
-                        const todayStr = formatLocalDate();
-                        const ok = await callBridge<any, boolean>(
-                            "home",
-                            "addMemo",
-                            async (b) => {
-                                await b.addMemo(cleanTitle, todayStr);
-                                return true;
-                            },
-                            () => false,
-                            2500,
-                            { callerProof: getCommonBridgeCallerProof() }
-                        );
-                        if (ok) {
-                            memoBtn.textContent = "✓";
-                            memoBtn.title = "已推送到管家备忘";
-                            this.deps.notify?.("info", "已推送到小驴管家备忘");
-                        } else {
+                        const restoreButton = () => {
                             memoBtn.disabled = false;
                             memoBtn.textContent = "📋";
+                        };
+                        const content = entry.summary || entry.title || "";
+                        const cleanTitle = content.replace(/\s+/g, " ").slice(0, 50).trim();
+                        if (!cleanTitle) {
+                            restoreButton();
+                            this.deps.notify?.("error", this.deps.t("homeMemoEmptyTitle"));
+                            return;
+                        }
+                        // 本地日期（0–8 点北京凌晨不能再落成昨天）：统一走 formatLocalDate。
+                        const todayStr = formatLocalDate();
+                        // B8：写调用走六态 outcome（fail-closed）；稳定 operationId 便于超时后对账。
+                        const operationId = `common:home:addMemo:${entry.id}:${todayStr}`;
+                        try {
+                            const outcome = await callBridgeOutcome<any, void>(
+                                "home",
+                                "addMemo",
+                                async (b) => {
+                                    await b.addMemo(cleanTitle, todayStr);
+                                },
+                                {
+                                    timeoutMs: 2500,
+                                    operationId,
+                                    callerProof: getCommonBridgeCallerProof(),
+                                    accessMode: "write",
+                                }
+                            );
+                            if (outcome.state === "applied") {
+                                memoBtn.textContent = "✓";
+                                memoBtn.title = "已推送到管家备忘";
+                                this.deps.notify?.("info", this.deps.t("homeMemoPromoted"));
+                                return;
+                            }
+                            restoreButton();
+                            if (outcome.state === "unknown") {
+                                // 写结果未确认：不得宣称成功或盲目按失败重放；提示用户核对（管家同标题同日备忘会去重）。
+                                memoBtn.title = this.deps.t("homeMemoUnconfirmed");
+                                this.deps.notify?.("error", this.deps.t("homeMemoUnconfirmed"));
+                            } else {
+                                this.deps.notify?.("error", this.deps.t("homeMemoFailed"));
+                            }
+                        } catch {
+                            restoreButton();
+                            this.deps.notify?.("error", this.deps.t("homeMemoFailed"));
                         }
                     });
                     actionsWrap.appendChild(memoBtn);
