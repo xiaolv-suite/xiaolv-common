@@ -15,6 +15,7 @@ import {formatKernelErrorForUser} from "../model/errors";
 import {safeDocTitleFromHPath} from "../libs/lv-notice-kit";
 import {matchesHierarchicalTag} from "../model/hierarchy";
 import {assertBlockWritable} from "./encrypted-notebook";
+import {hostReadOnlyMessage, isHostReadOnly} from "../libs/core/lv-host-readonly";
 
 export interface OmniSearchOptions {
     maxCurrentDocBlocks?: number;
@@ -735,6 +736,9 @@ export async function updateDocBlock(
     }
     if (!isBlockId(blockId)) {
         return {success: false, error: "invalid block ID"};
+    }
+    if (isHostReadOnly()) {
+        return {success: false, error: hostReadOnlyMessage()};
     }
     // B-006：单行正文若以 `{{` 开头会被内核解析为嵌入查询块并改写块类型；
     // 与库条目写入共用 guardEmbedLines，在行首 `{{` 前垫 ZWSP（读回由 storedKramdownToBody 剥离）。

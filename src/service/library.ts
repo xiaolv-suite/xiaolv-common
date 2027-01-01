@@ -56,6 +56,7 @@ import {
     stripCommonProjectionTags,
 } from "../model/doc-sections";
 import {assertBlockWritable, assertBlocksWritable, assertNotebookWritable} from "./encrypted-notebook";
+import {hostReadOnlyMessage, isHostReadOnly} from "../libs/core/lv-host-readonly";
 
 export interface IndexBuildResult {
     entries: SearchEntry[];
@@ -103,7 +104,7 @@ export interface IndependentLibraryOptions extends WriteOptions {
     onProgress?: (step: IndependentLibraryStep) => void;
 }
 
-export type ReceiptReason = "kernel-error" | "timeout" | "invalid-input" | "not-found" | "conflict";
+export type ReceiptReason = "kernel-error" | "timeout" | "invalid-input" | "not-found" | "conflict" | "readonly";
 
 export type ReceiptRecovery = "append-unconfirmed" | "attrs-rollback-failed";
 
@@ -548,6 +549,7 @@ export class LibraryService {
 
     /** 创建库文档（首次引导；UI 层负责先向用户确认）。返回新文档 ID。 */
     async createLibraryDoc(notebookId: string, title: string, options: WriteOptions & { rootPath?: string } = {}): Promise<Receipt<{docId: string}>> {
+        if (isHostReadOnly()) return fail("readonly", hostReadOnlyMessage());
         if (!notebookId || !title.trim()) return fail("invalid-input", "notebook/title required");
         const normalizedTitle = title.trim();
         const rootPrefix = typeof options.rootPath === "string" && options.rootPath.trim()
@@ -587,6 +589,7 @@ export class LibraryService {
 
     /** 创建独立笔记本；写请求不重试，重复提交由幂等键和服务锁保护。 */
     async createNotebook(name: string, options: WriteOptions = {}): Promise<Receipt<{notebookId: string; name: string}>> {
+        if (isHostReadOnly()) return fail("readonly", hostReadOnlyMessage());
         const normalizedName = typeof name === "string" ? name.trim() : "";
         if (!normalizedName || normalizedName.length > LIMITS.title) return fail("invalid-input", "notebook name required");
         const idempotencyKey = typeof options.idempotencyKey === "string" && options.idempotencyKey.length >= 8
@@ -614,6 +617,7 @@ export class LibraryService {
 
     /** 删除笔记本只接受官方 null 回包；仅供本次创建失败的空笔记本补偿或明确管理动作使用。 */
     async removeNotebook(notebookId: string, options: WriteOptions = {}): Promise<Receipt<{notebookId: string}>> {
+        if (isHostReadOnly()) return fail("readonly", hostReadOnlyMessage());
         if (typeof notebookId !== "string" || !/^\d{8,14}$/.test(notebookId)) {
             return fail("invalid-input", "valid notebook id required");
         }
@@ -738,6 +742,7 @@ export class LibraryService {
      * 同一文档的写入串行，避免宿主并发追加时顺序和失败反馈不确定。
      */
     async appendToDoc(markdown: string, docId: string, options: WriteOptions = {}): Promise<boolean> {
+        if (isHostReadOnly()) return false;
         if (!markdown.trim()) return false;
         if (!isBlockId(docId)) return false;
         const idempotencyKey = typeof options.idempotencyKey === "string" && options.idempotencyKey.length >= 8
@@ -1589,6 +1594,7 @@ export class LibraryService {
     // ---- CRUD ----
 
     async createItem(input: NewItemInput, libraryDocId?: string, options: WriteOptions = {}): Promise<Receipt<{item: CommonItem}>> {
+        if (isHostReadOnly()) return fail("readonly", hostReadOnlyMessage());
         // logicalId 是导入/协议写入使用的幂等键；同一键的并发请求必须共享串行队列。
         // 缺省 logicalId 仍按原语义生成一次性条目，由调用方在重试时传回稳定 ID。
         const logicalKey = typeof input.logicalId === "string" && isLogicalId(input.logicalId)
@@ -1869,6 +1875,7 @@ export class LibraryService {
     }
 
     async updateItem(itemId: string, patch: Partial<Pick<NewItemInput, "title" | "alias" | "shortcode" | "tags" | "category" | "markdown" | "url" | "targetBlockId">>, options: WriteOptions = {}): Promise<Receipt<{item: CommonItem}>> {
+        if (isHostReadOnly()) return fail("readonly", hostReadOnlyMessage());
         const idempotencyKey = options.idempotencyKey && options.idempotencyKey.length >= 8 && options.idempotencyKey.length <= 128
             ? options.idempotencyKey : "";
         const receiptKey = idempotencyKey ? `${itemId}:${idempotencyKey}` : "";
@@ -2039,6 +2046,7 @@ export class LibraryService {
     }
 
     async removeItem(itemId: string, options: WriteOptions = {}): Promise<Receipt<{blockId: string}>> {
+        if (isHostReadOnly()) return fail("readonly", hostReadOnlyMessage());
         const idempotencyKey = options.idempotencyKey && options.idempotencyKey.length >= 8 && options.idempotencyKey.length <= 128
             ? options.idempotencyKey : "";
         const receiptKey = idempotencyKey ? `${itemId}:${idempotencyKey}` : "";

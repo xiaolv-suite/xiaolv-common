@@ -24,7 +24,8 @@ export type DiscoveryReason =
     | "cancelled"
     | "conflict"
     | "kernel-error"
-    | "timeout";
+    | "timeout"
+    | "readonly";
 
 export type DiscoveryReceipt<T> =
     | {ok: true; data: T}
