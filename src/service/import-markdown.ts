@@ -7,6 +7,7 @@ import {LibraryService} from "./library";
 import {importBundle as importJsonBundleCore} from "./importer";
 import {cleanShortcode, isItemType, isSafeHttpUrl} from "../model/item";
 import {listSnippetRefs} from "../model/variables";
+import {exceedsMarkdownNestingDepth, sanitizeImportedMarkdown} from "../model/import-sanitize";
 const ITEM_COMMENT_START = "<!-- xlc-item";
 const ITEM_COMMENT_END = "-->";
 const PACK_COMMENT_START = "<!-- xlc-pack";
@@ -74,6 +75,9 @@ export function parseMarkdownPack(md: string): MarkdownPackParseResult {
     const issues: Array<{index: number; reason: string}> = [];
     const seenIds = new Set<string>();
     if (!md || !md.includes(ITEM_COMMENT_START)) return {items, issues};
+    // T-P0-12：Markdown 包体积与嵌套深度上限（拒绝解析，避免超大/超深输入）。
+    if (md.length > LIMITS.maxImportBytes) return {items, issues: [{index: -1, reason: "file-too-large"}]};
+    if (exceedsMarkdownNestingDepth(md)) return {items, issues: [{index: -1, reason: "nesting-too-deep"}]};
     const firstItemAt = md.indexOf(ITEM_COMMENT_START);
     const pack = parsePackManifest(md, firstItemAt);
 
@@ -167,7 +171,7 @@ export function parseMarkdownPack(md: string): MarkdownPackParseResult {
             ...(shortcode ? {shortcode} : {}),
             tags: (fields.get("tags") ?? "").split(",").map((s) => s.trim()).filter(Boolean).slice(0, LIMITS.tags),
             category: (fields.get("category") ?? "").slice(0, LIMITS.category),
-            kramdown: body,
+            kramdown: sanitizeImportedMarkdown(body),
             source: {
                 sourceDocId: fields.get("source-doc") ?? "",
                 sourceBlockId: fields.get("source-block") ?? "",

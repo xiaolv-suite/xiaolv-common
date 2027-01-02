@@ -2,11 +2,21 @@
 import {lvNotify, lvBackup, lvSnapshotVault, lvLaunchpad, lvOmnisearch, lvTicker} from "../libs/lv-notice-kit";
 // EN-wire（EN-01/EN-03）：只读体检项与批量恢复前的强制快照。
 // 注意：共享 Doctor / 迁移快照核心走动态分包（lv-en-wire.js），避免把整套体检与导出实现并入主包 index.js。
-import {createXiaolvCommonVaultAdapter} from "./vault-adapter";
+// T-P0-12 / W1-1257：容灾适配器改为按需分包加载（与 data-backup 同 chunk），
+// 避免 21KB 适配器实现常驻主入口包；注册完成前 unloading 时不再回挂。
 import type {XiaolvCommonPluginContext} from "./plugin-context";
 import {maybePromptCompassConvergence} from "../compass-prompt";
 
 export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): void {
+    try {
+        void import(/* webpackChunkName: "data-backup" */ "./vault-adapter")
+            .then(({createXiaolvCommonVaultAdapter}) => {
+                if (!plugin.unloading) {
+                    plugin.vaultBackupCleaner = lvSnapshotVault.register(createXiaolvCommonVaultAdapter(plugin));
+                }
+            })
+            .catch(() => undefined);
+    } catch { /* 分包不可用不阻断 onload；卸载后不补注册 */ }
     try {
         plugin.noticeHubCleaner = lvNotify.registerPlugin("xiaolv-common");
     } catch {}
@@ -23,10 +33,6 @@ export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): v
                 );
             }
         );
-    } catch {}
-
-    try {
-        plugin.vaultBackupCleaner = lvSnapshotVault.register(createXiaolvCommonVaultAdapter(plugin));
     } catch {}
 
     plugin.syncLaunchpadRegistry();

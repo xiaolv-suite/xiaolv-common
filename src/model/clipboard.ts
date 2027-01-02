@@ -409,7 +409,8 @@ export function formatItemContent(
     if (format === "blockref") {
         const id = meta?.id ?? "";
         const title = meta?.title ?? "ref";
-        return { text: id ? `((${id} '${title.replace(/'/g, "\\'")}'))` : raw };
+        // T-P0-12：块引用标题先转义反斜杠再转义单引号，防止跳出引用/注入属性。
+        return { text: id ? `((${id} '${title.replace(/\\/g, "\\\\").replace(/'/g, "\\'")}'))` : raw };
     }
     if (format === "wechat-html") {
         const html = renderWechatArticleHtml(raw);

@@ -25,7 +25,7 @@ export function analyzeImportRisk(items: ReadonlyArray<{title?: string; kramdown
             clipboard: /\{\{\s*(?:xlc:)?clipboard\b/i.test(text),
             macro: /\{\{\s*(?:xlc:)?(?:date|time|datetime|weekday|title|doc|path|selection|random|uuid|snippet)\b/i.test(text),
             snippet: /\{\{\s*xlc:snippet:/i.test(text),
-            script: /<script\b|javascript:|\bon[a-z]+\s*=|data:text\/html\b/i.test(text),
+            script: /<script\b|javascript:|\bon[a-z]+\s*=|data:text\/html\b|\{\{\s*\/\/!js\b|(?:^|\n)[ \t]*>[ \t]*\[![A-Za-z]+\]/i.test(text),
         };
         if (flags.variable) counts.variable += 1;
         if (flags.clipboard) counts.clipboard += 1;

@@ -1,4 +1,4 @@
-﻿// 宿主执行层：把 planAction 的纯计划执行到思源（protyle.insert / clipboard / openTab）。
+// 宿主执行层：把 planAction 的纯计划执行到思源（protyle.insert / clipboard / openTab）。
 // 每个动作返回诚实回执；降级路径明示；不伪造成功。
 import type {App, ITrackedRangeHandle, Plugin, Protyle} from "siyuan";
 import * as siyuan from "siyuan";
@@ -9,6 +9,7 @@ import {formatLocalDate} from "../model/date-utils";
 import {applyAskDefaults, CURSOR_PATTERN, expandAsks, LiteralVault, stripCursorToken} from "../model/variables";
 import {CommonItem, extractCleanPayload} from "../model/item";
 import {LibraryService, SourceHealth} from "./library";
+import {neutralizeJsQueryEmbeds} from "../model/js-query-embed";
 
 import {callBridge} from "../ecosystem-bridge-kit";
 import {lvActivity, withDocLock, withLvAiWait} from "../libs/lv-notice-kit";
@@ -649,6 +650,8 @@ export class HostBridge implements IHostBridge {
     insertMarkdown(markdown: string, target?: EditorInsertTargetSnapshot | null, cursorOffset?: number | null): boolean {
         if (this.disposed) return false;
         try {
+            // T-P0-12：外部/模板输出插入前中和 `{{//!js ...}}` JS 查询嵌入。
+            markdown = neutralizeJsQueryEmbeds(String(markdown ?? ""));
             const editor = target === undefined ? this.resolveActiveEditor() : target?.editor;
             if (!editor) return false;
 

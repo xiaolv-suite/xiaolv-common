@@ -28,6 +28,7 @@
       "espanso-import.js",
       "help-dialogs.js",
       "import-markdown.js",
+      "import-core.js",
       "importer.js",
       "initial-doc.js",
       "lexicon.js",

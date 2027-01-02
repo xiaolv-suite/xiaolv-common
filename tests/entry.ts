@@ -111,6 +111,7 @@ import * as localUiPrefs from "../src/model/local-ui-prefs";
 import * as lexiconModalLayer from "../src/ui/lexicon-modal-layer";
 import * as commandHotkeys from "../src/model/command-hotkeys";
 import * as importRisk from "../src/model/import-risk";
+import * as importSanitize from "../src/model/import-sanitize";
 import * as variablePrivacy from "../src/model/variable-privacy";
 import * as menuHandlers from "../src/service/menu-handlers";
 
@@ -227,6 +228,7 @@ export {
     lexiconModalLayer,
     commandHotkeys,
     importRisk,
+    importSanitize,
     variablePrivacy,
     menuHandlers,
 };

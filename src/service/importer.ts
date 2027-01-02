@@ -6,6 +6,7 @@ import {LibraryService, NewItemInput} from "./library";
 import {isItemType} from "../model/item";
 import {itemBodyRestriction} from "../model/kramdown";
 import {toErrorMessage} from "../model/errors";
+import {sanitizeImportedMarkdown, sanitizeImportedText} from "../model/import-sanitize";
 
 function isKnownType(v: string): v is NewItemInput["itemType"] {
     return isItemType(v);
@@ -32,15 +33,16 @@ export interface ImportSource {
 
 /** 单条导入应用：正文写块 + 属性写回（含原逻辑 ID / 来源引用）。失败返回 false。 */
 export async function applyImportedItem(library: LibraryService, incoming: ExportedItem, logicalId: string | undefined): Promise<boolean> {
+    const safeKramdown = sanitizeImportedMarkdown(incoming.kramdown);
     const input: NewItemInput = {
         itemType: isKnownType(incoming.itemType) ? incoming.itemType : "text",
-        markdown: incoming.kramdown,
+        markdown: safeKramdown,
         logicalId,
-        title: incoming.title || undefined,
-        alias: incoming.alias || undefined,
+        title: incoming.title ? sanitizeImportedText(incoming.title) : undefined,
+        alias: incoming.alias ? sanitizeImportedText(incoming.alias) : undefined,
         shortcode: incoming.shortcode || undefined,
-        tags: incoming.tags,
-        category: incoming.category || undefined,
+        tags: incoming.tags.map((tag) => sanitizeImportedText(tag)),
+        category: incoming.category ? sanitizeImportedText(incoming.category) : undefined,
         url: incoming.url || undefined,
         targetBlockId: incoming.targetBlockId || undefined,
         source: {
@@ -56,6 +58,11 @@ export async function applyImportedItem(library: LibraryService, incoming: Expor
 /** 覆盖导入：更新既有块；类型变化时删旧建新（保持逻辑 ID）。 */
 export async function applyOverwriteImport(library: LibraryService, incoming: ExportedItem, logicalId: string): Promise<boolean> {
     if (itemBodyRestriction(incoming.kramdown)) return false;
+    const safeKramdown = sanitizeImportedMarkdown(incoming.kramdown);
+    const safeTitle = incoming.title ? sanitizeImportedText(incoming.title) : undefined;
+    const safeAlias = incoming.alias ? sanitizeImportedText(incoming.alias) : undefined;
+    const safeCategory = incoming.category ? sanitizeImportedText(incoming.category) : undefined;
+    const safeTags = incoming.tags.map((tag) => sanitizeImportedText(tag));
     const got = await library.getItem(logicalId);
     if (!got.ok) return false;
     const existing = got.data;
@@ -72,13 +79,13 @@ export async function applyOverwriteImport(library: LibraryService, incoming: Ex
         if (!removed.ok) return false;
         const created = await library.createItem({
             itemType: incomingType,
-            markdown: incoming.kramdown,
+            markdown: safeKramdown,
             logicalId,
-            title: incoming.title || undefined,
-            alias: incoming.alias || undefined,
+            title: safeTitle,
+            alias: safeAlias,
             shortcode: incoming.shortcode || undefined,
-            tags: incoming.tags,
-            category: incoming.category || undefined,
+            tags: safeTags,
+            category: safeCategory,
             url: incoming.url || undefined,
             targetBlockId: incoming.targetBlockId || undefined,
             source: {
@@ -107,14 +114,14 @@ export async function applyOverwriteImport(library: LibraryService, incoming: Ex
         return false;
     }
     const updated = await library.updateItem(logicalId, {
-        title: incoming.title ?? "",
-        alias: incoming.alias ?? "",
+        title: safeTitle ?? "",
+        alias: safeAlias ?? "",
         shortcode: incoming.shortcode ?? "",
-        tags: incoming.tags,
-        category: incoming.category ?? "",
+        tags: safeTags,
+        category: safeCategory ?? "",
         url: incoming.url ?? "",
         targetBlockId: incoming.targetBlockId ?? "",
-        markdown: incoming.kramdown,
+        markdown: safeKramdown,
     });
     return updated.ok;
 }

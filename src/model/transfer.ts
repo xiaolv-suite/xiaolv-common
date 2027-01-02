@@ -4,6 +4,7 @@ import {CommonItem, isItemType, isLogicalId, isSafeHttpUrl, isSourceType, newLog
 import {SanitizerOptions, sanitizeTextForExport} from "./export-sanitizer";
 import {calculateChecksum} from "./checksum";
 import {parseExportBundleCompat} from "./compat-read-gate";
+import {exceedsJsonNestingDepth, exceedsMarkdownNestingDepth} from "./import-depth";
 
 export interface ExportBundle {
     protocol: typeof PROTOCOL_NAME;
@@ -123,8 +124,11 @@ export function deserializeCompactBundle(text: string): ExportBundle | null {
         b64 = b64.replace(/ /g, "+");
     }
     if (!b64) return null;
+    // T-P0-12：紧凑分享码体积上限（解码前按 Base64 膨胀系数折算）与 JSON 嵌套深度上限。
+    if (b64.length > ((LIMITS.maxImportBytes * 4) / 3 | 0) + 64) return null;
     try {
         const json = base64ToUtf8(b64);
+        if (json.length > LIMITS.maxImportBytes || exceedsJsonNestingDepth(json)) return null;
         const obj = JSON.parse(json);
         if (obj && typeof obj === "object" && (obj as Record<string, unknown>).protocol === PROTOCOL_NAME) {
             return obj as ExportBundle;
@@ -177,6 +181,9 @@ export function validateImport(jsonText: string): ImportValidation {
             return {ok: false, reason: "compact-parse", issues};
         }
         textToParse = JSON.stringify(compact);
+    }
+    if (exceedsJsonNestingDepth(textToParse)) {
+        return {ok: false, reason: "nesting-too-deep", issues};
     }
     let obj: unknown;
     try {
@@ -242,6 +249,7 @@ function normalizeExportedItem(raw: unknown): ExportedItem | null {
     const obj = raw as Record<string, unknown>;
     if (!isLogicalId(obj.id)) return null;
     if (typeof obj.kramdown !== "string" || obj.kramdown.length > LIMITS.contentChars) return null;
+    if (exceedsMarkdownNestingDepth(obj.kramdown)) return null;
     if (!isItemType(obj.itemType)) return null;
     const sourceRaw = (obj.source ?? {}) as Record<string, unknown>;
     const known = ["id", "itemType", "title", "alias", "shortcode", "tags", "category", "kramdown", "source", "url", "targetBlockId", "createdAt", "updatedAt"];
@@ -263,6 +271,7 @@ function normalizeExportedItem(raw: unknown): ExportedItem | null {
         ...(shortcode ? {shortcode} : {}),
         tags,
         category: str(obj.category, LIMITS.category),
+        // T-P0-12：校验阶段拒绝超深正文；导入包 / 分享码 / 备份恢复落库前由 importer 统一净化。
         kramdown: obj.kramdown,
         source: {
             sourceDocId: str(sourceRaw.sourceDocId, 32),

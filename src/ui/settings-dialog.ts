@@ -3604,6 +3604,10 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
         fileInput.addEventListener("change", () => {
             const file = fileInput.files?.[0];
             if (!file) return;
+            if (file.size > LIMITS.maxImportBytes) {
+                ctx.notify("error", t("importFailed", t("importReasonTooLarge")));
+                return;
+            }
             void file.text().then(async (text) => {
                 const validation = validateImport(text);
                 if (!validation.ok || !validation.parsed) {
