@@ -1,5 +1,12 @@
 # 当前开发状态（唯一短摘要）
 
+## v2027.1.1 发版准备记录（未发布）
+
+- 源码版本：`2027.1.1`（发版准备中，未发布）。
+- 变更范围：PR #124 持久化边界兼容读门禁（`src/model/compat-read-gate.ts` 与 6 份真实快照 fixtures，覆盖 `state.json` / `config.json` / 导出包 / Vault 快照 / 联合灾备包五边界，state v1→v2 串行迁移，未来/未知版本 fail-closed 并支持隔离回调）；PR #121 T-W4-07 PR4 共享内核端点契约；PR #122 CSS 无损去重（`index.css` -777 B）与预算基线收紧；PR #123 同步根仓 #109 kit 投影（host-readonly + bounded-log 收口）；PR #100/#120 依赖与测试修正；PR #119 回写 v2027.1.0 Release sidecar。本升版 PR 仅同步版本与发布文档，不改业务逻辑、用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2027.1.0` 官方 sidecar）。
+- 本地构建快照（2027-01-02，Windows TZ=UTC）：本地构建快照（2027-01-02，Windows TZ=UTC）：`dist/index.js` 626,397 B（gzip 196,155 B）、`dist/index.css` 499,714 B、`dist/kernel.js` 39,792 B、`dist/plugin.json` 3,827 B（version `2027.1.1`）；`package.zip` 1,387,748 B / SHA-256 `4afc8067080909b7f90bdf9575aadd04d4b310743f1f36d911f2ecd8c70fa1bc`；tracked `package.zip.sha256` 保持 `v2027.1.0` 官方 sidecar 不回写
+- 验证口径：`pnpm check`、`pnpm run check:errors`、`pnpm run scan`、完整 `pnpm test`、`pnpm build`、`pnpm run check:budget`、`pnpm run check:package`、`pnpm run check:changelog`、`pnpm run repro:audit`、`node scripts/check-redlines.mjs`、`pnpm run test:a11y`、`pnpm run test:ui`、`bazaar-release-preflight`、`bazaar-check` 与 GH CI 以实际执行日志为准；最终发行资产以 `v2027.1.1` tag CI Release 为准。
+
 ## v2027.1.0 发布记录（已发布，live 待同步）
 
 - 源码版本：`2027.1.0`（已发布 GitHub Release id `506656859`，published `2027-01-01T16:21:12Z`；live 待同步）。

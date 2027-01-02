@@ -2,6 +2,20 @@
 
 本文件记录「小驴常用」的面向用户的变化。格式参考 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)。
 
+## [2027.1.1] — 2027-01-02
+
+### 2027.1.1 · 收尾版：持久化边界兼容读门禁、内核端点契约、CSS 瘦身与 kit 投影同步（常用）
+> 承接 `v2027.1.0`。本版为 2027.1.1 收尾版之常用仓：新增自包含轻量兼容读门禁（`state.json` v1→v2 串行迁移、`config.json`、模板导出包、Vault 跨机快照与联合灾备包五个持久化边界，未来/未知版本 fail-closed 并支持隔离回调）；接入 T-W4-07 PR4 共享内核端点契约（3.9 全量零 diff、4.0 七类字段级 diff）；无损去重重复 CSS（`index.css` -777 B）并收紧预算基线；同步根仓 #109 kit 投影（`lv-notice-kit` 只读判定统一、`lv-kernel-mcp` / `lv-secret-host` / `ecosystem-bridge-kit` 诊断与审计日志接入 `trimBoundedLogEntries`）；补充 `postcss` 测试依赖并同步 npm 依赖更新。不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tracked `package.zip.sha256`（保持 `v2027.1.0` 官方 sidecar）。
+
+- **持久化边界兼容读门禁（PR #124）**：新增 `src/model/compat-read-gate.ts`，覆盖 `state.json`（兼容 v1 `pinnedIds/recentIds/settings` 串行迁移至 v2；缺失版本按历史 v1 口径；未来/未知版本 fail-closed）、`config.json`（`configVersion=1`，缺版本历史配置按 v1 归一）、模板导出包（`schemaVersion=1`，保留 `unknownTopFields`）、Vault 跨机快照（`schemaVersion=1` + `v=1`）与全生态联合灾备包（`version=1`）五边界；失败支持隔离回调且回调异常不改变 fail-closed；接入 `storage.migrateState`、`StorageManager.loadConfig`、`transfer.validateImport`、`vault-adapter.importMerge`、`data-backup.restoreData`（顶层与内嵌 config/state 预检，零副作用）与 `kernel-mcp.parseLibraryConfig`；新增 6 份真实快照 fixtures 与 `tests/compat-read-gate.test.cjs`。
+- **T-W4-07 PR4 内核端点契约（PR #121）**：新增 `scripts/kernel-contract-probe.cjs`、`tests/kernel-endpoint-contract.test.cjs` 与共享 `tests/fixtures/siyuan-api-contract.json`（39 端点 / 4 nonKernel，3.9 全量零 diff、4.0 七类字段级 diff）。
+- **CSS 瘦身与预算收紧（PR #122）**：无损去重重复 CSS（`dist/index.css` 500,491 → 499,714 B，-777 B），`bundle-budget.json` 按 v2027.1.0 实测只降不升（`dist/index.js` baseline 694717→622185，`index.css` baseline 524770→499714、hard 545000→509708；`index.js` hard 保持 708640 保留 >80KB 余量）。
+- **kit 投影同步（PR #123）**：同步根仓 #109 T-W3-13 PR2：`lv-notice-kit` 只读判定统一到 `isHostReadOnly`，`lv-kernel-mcp` / `lv-secret-host` / `ecosystem-bridge-kit` 审计与诊断日志改用 `trimBoundedLogEntries` 有界裁剪（保持共享 slot 引用）；`.lv-kit.lock.json` 同步哈希。
+- **依赖与测试修正（PR #100 / #120）**：补齐 `postcss` 测试依赖并按包名解析；同步 npm-minor-patch 依赖更新（playwright / sass-loader / typescript / webpack / webpack-cli / js-yaml）。
+- **v2027.1.0 收口（PR #119）**：回写 `v2027.1.0` Release 实际 sidecar 与发布说明。
+- **版本与文档**：`package.json` / `plugin.json` / `src/constants.ts` 及 2 处测试字面量、双语 README、`CHANGELOG.md`、`docs/CURRENT-STATUS.md` 与新增 `docs/releases/release-notes-2027.1.1.md` / `docs/v2027.1.1-change-log.md` 同步为 `2027.1.1`。
+- **本地构建快照（2027-01-02，Windows TZ=UTC）**：dist/index.js 626,397 B（gzip 196,155 B）、dist/index.css 499,714 B、dist/kernel.js 39,792 B、dist/plugin.json 3,827 B（version `2027.1.1`）；package.zip 1,387,748 B / SHA-256 `4afc8067080909b7f90bdf9575aadd04d4b310743f1f36d911f2ecd8c70fa1bc`；tracked `package.zip.sha256` 保持 `v2027.1.0` 官方 sidecar 不回写
+
 ## [2027.1.0] — 2027-01-01
 
 ### 2027.1.0 · 四原语首批接入、B8 未知 fail-closed 与 SQL no-LIMIT 清理（常用）
