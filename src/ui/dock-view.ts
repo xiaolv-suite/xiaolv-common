@@ -97,6 +97,10 @@ export interface DockViewDeps {
     /** 获取条目手动自定义排序权重（CAND-014 / TODO-FEAT-013） */
     getCustomOrder?: () => Record<string, number>;
     setCustomOrder?: (order: Record<string, number>) => void;
+    /** T-P1-09 30 秒体验沙盒：顶栏常驻入口/清空（纯内存，不写库）。 */
+    openSandbox?: () => void;
+    clearSandbox?: () => void;
+    isSandboxActive?: () => boolean;
 }
 
 /** 渲染后预取完整正文的行数上限：dragstart 是同步的，首屏必须提前热身；其余行由 pointerdown 触发。 */
@@ -137,6 +141,8 @@ export class DockView {
     private drawerContainer!: HTMLElement;
     private chipsContainer!: HTMLElement;
     private statusText!: HTMLElement;
+    private sandboxBtn: HTMLButtonElement | null = null;
+    private sandboxClearBtn: HTMLButtonElement | null = null;
 
     constructor(container: HTMLElement, deps: DockViewDeps) {
         this.container = container;
@@ -148,6 +154,28 @@ export class DockView {
 
     public getCollapsedCategories(): string[] {
         return Array.from(this.collapsedCategories);
+    }
+
+    /** 同步顶栏沙盒入口/清空按钮的状态与可访问标签（由插件状态变化时调用）。 */
+    public syncSandboxState(): void {
+        const active = Boolean(this.deps.isSandboxActive?.());
+        if (this.sandboxBtn) {
+            if (this.sandboxBtn.dataset) this.sandboxBtn.dataset.sandboxActive = active ? "true" : "false";
+            const openTitle = active
+                ? this.deps.t("sandboxResumeTitle")
+                : this.deps.t("sandboxOpenTitle");
+            this.sandboxBtn.title = openTitle;
+            if (typeof this.sandboxBtn.setAttribute === "function") {
+                this.sandboxBtn.setAttribute("aria-label", openTitle);
+                this.sandboxBtn.setAttribute("aria-pressed", active ? "true" : "false");
+            }
+        }
+        if (this.sandboxClearBtn) {
+            if (this.sandboxClearBtn.style) this.sandboxClearBtn.style.display = active ? "inline-flex" : "none";
+            const clearTitle = this.deps.t("sandboxClearTitle");
+            this.sandboxClearBtn.title = clearTitle;
+            if (typeof this.sandboxClearBtn.setAttribute === "function") this.sandboxClearBtn.setAttribute("aria-label", clearTitle);
+        }
     }
 
     public setCategoryCollapsed(category: string, collapsed: boolean): void {
@@ -271,6 +299,34 @@ export class DockView {
             this.renderList();
         });
         actions.appendChild(groupToggleBtn);
+
+        // T-P1-09 顶栏常驻体验沙盒入口；沙盒激活时同栏常驻一键清空（纯内存，零残留）。
+        // 追加在既有动作之后，保持既有按钮顺序与测试契约定点不变。
+        const sandboxBtn = document.createElement("button");
+        sandboxBtn.type = "button";
+        sandboxBtn.className = "b3-button b3-button--text xlc-dock-btn-icon xlc-dock-sandbox-btn";
+        if (sandboxBtn.dataset) sandboxBtn.dataset.xlcDockAct = "sandbox-open";
+        sandboxBtn.appendChild(createGmSvg("bolt", "xlc-gm-svg xlc-gm-svg--sm"));
+        sandboxBtn.addEventListener("click", () => {
+            this.deps.openSandbox?.();
+            this.syncSandboxState();
+        });
+        actions.appendChild(sandboxBtn);
+        this.sandboxBtn = sandboxBtn;
+
+        const sandboxClearBtn = document.createElement("button");
+        sandboxClearBtn.type = "button";
+        sandboxClearBtn.className = "b3-button b3-button--text xlc-dock-btn-icon xlc-dock-sandbox-clear";
+        if (sandboxClearBtn.dataset) sandboxClearBtn.dataset.xlcDockAct = "sandbox-clear";
+        sandboxClearBtn.appendChild(createGmSvg("close", "xlc-gm-svg xlc-gm-svg--sm"));
+        sandboxClearBtn.addEventListener("click", () => {
+            this.deps.clearSandbox?.();
+            this.syncSandboxState();
+        });
+        sandboxClearBtn.style.display = "none";
+        actions.appendChild(sandboxClearBtn);
+        this.sandboxClearBtn = sandboxClearBtn;
+        this.syncSandboxState();
         head.appendChild(actions);
         this.container.appendChild(head);
 

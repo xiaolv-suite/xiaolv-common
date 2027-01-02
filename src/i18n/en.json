@@ -1134,5 +1134,18 @@
   "starterRisks": "Risk review: %s item(s) with variables/macros, %s with snippet nesting, %s with script markers (informational only; never executed)",
   "starterUndoImport": "↩ Undo this starter pack install",
   "plainInsertDone": "Inserted as plain text (window pinned; keep selecting)",
-  "plainInsertFailed": "Plain-text insert failed: ensure the current document has a usable cursor"
+  "plainInsertFailed": "Plain-text insert failed: ensure the current document has a usable cursor",
+  "sandboxTitle": "30-second Sandbox · 5 Templates",
+  "sandboxBadge": "5 Templates",
+  "sandboxNote": "In-memory only: 5 common templates. No library writes, no SiYuan block writes, no disk writes. Clear resets to zero instantly.",
+  "sandboxTemplates": "Sandbox templates",
+  "sandboxUse": "Fill in sandbox (simulated, no library writes)",
+  "sandboxUsed": "Simulated use recorded in sandbox memory only; nothing written to the library",
+  "sandboxFilled": "Variables filled",
+  "sandboxProgress": "Templates tried",
+  "sandboxClear": "Clear Sandbox",
+  "sandboxCleared": "Sandbox cleared with zero residue",
+  "sandboxOpenTitle": "30-second sandbox: 5 common templates, no real library writes",
+  "sandboxResumeTitle": "Sandbox active: resume 30-second sandbox (5 templates)",
+  "sandboxClearTitle": "One-click clear sandbox (zero residue)"
 }

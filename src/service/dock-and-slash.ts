@@ -350,6 +350,9 @@ export class DockAndSlashService {
                 this.plugin.state.customItemOrder = ord;
                 this.plugin.persistSoon();
             },
+            openSandbox: () => this.plugin.openCommonSandbox?.(),
+            clearSandbox: () => this.plugin.clearCommonSandbox?.(),
+            isSandboxActive: () => Boolean((this.plugin as unknown as { commonSandboxState?: { active?: boolean } }).commonSandboxState?.active),
         };
     }
 

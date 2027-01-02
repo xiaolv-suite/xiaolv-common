@@ -78,6 +78,7 @@ import * as csvTsvWizard from "../src/ui/csv-tsv-wizard";
 import * as hotkeys from "../src/model/hotkeys";
 import * as performanceUtils from "../src/ui/performance-utils";
 import * as shareCard from "../src/ui/share-card";
+import * as sandboxMode from "../src/model/sandbox-mode";
 import * as expansion from "../src/model/expansion";
 import * as contextualRecommend from "../src/model/contextual-recommend";
 import * as pinboard from "../src/ui/pinboard";
@@ -193,6 +194,7 @@ export {
     hotkeys,
     performanceUtils,
     shareCard,
+    sandboxMode,
     expansion,
     contextualRecommend,
     pinboard,

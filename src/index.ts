@@ -23,6 +23,9 @@ import {setupScrimDismiss} from "./service/scrim-dismiss"; import {IdleWarmupMan
 import {InlineShortcodeExpander} from "./service/inline-expansion";
 import type {SettingsUiContext} from "./ui/settings-dialog"; import {InsertMode} from "./model/actions"; import type {XiaolvCommonPluginContext} from "./service/plugin-context";
 import {closeAllDesktopFloatWindows} from "./ui/desktop-float-registry";
+import type {CommonSandboxState} from "./model/sandbox-mode";
+type SandboxModelModule = typeof import("./model/sandbox-mode");
+type SandboxDialogModule = typeof import("./ui/sandbox-dialog");
 import {ICONS} from "./ui/icons";
 import {clearCommonBridgeCallerProof, initCommonBridgeCallerProof} from "./service/bridge-caller-proof";
 import {disposeWave4CanaryShim, initWave4CanaryShim} from "./libs/wave4-canary-shim";
@@ -127,6 +130,10 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     public protyleSlash: any[] = []; public missingSources = new Set<string>();
     public readonly protocolCommands: Record<string, (payload?: unknown) => Promise<unknown>> = {};
     public discoveryDialog: DiscoveryDialogController | null = null; public dockView: DockView | null = null;
+    /** T-P1-09 30 秒可逆体验沙盒：仅内存状态，不写入 state/storage/内容库/思源块。 */
+    public commonSandboxState: CommonSandboxState = {active: false} as CommonSandboxState;
+    private sandboxModel: SandboxModelModule | null = null;
+    private sandboxDialog: SandboxDialogModule | null = null;
     public quickAccessPopoverDismiss: (() => void) | null = null;
 
     public discoveryViews = new DiscoveryViewsHelper(this);
@@ -428,6 +435,35 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     public async runDockItemAction(itemId: string, mode: InsertMode, fills?: Record<string, string>): Promise<{ok: boolean; message: string}> { return this.dockAndSlash.runDockItemAction(itemId, mode, fills); }
     public updateProtyleToolbar(toolbar: Array<string | IMenuItem>): Array<string | IMenuItem> { return this.dockAndSlash?.updateProtyleToolbar(toolbar) ?? toolbar; } public async updateProtyleSlash(allowBuild: boolean = false): Promise<void> { return this.dockAndSlash?.updateProtyleSlash(allowBuild); }
     public syncLaunchpadRegistry(): void { this.dockAndSlash.syncLaunchpadRegistry(); } public openCommonPanel(): void { this.openSearch(); }
+    public openCommonSandbox(): void {
+        void (async () => {
+            const [model, dialog] = await Promise.all([
+                import(/* webpackChunkName: "sandbox-dialog" */ "./model/sandbox-mode"),
+                import(/* webpackChunkName: "sandbox-dialog" */ "./ui/sandbox-dialog"),
+            ]);
+            if (this.unloading) return;
+            this.sandboxModel = model;
+            this.sandboxDialog = dialog;
+            this.commonSandboxState = model.enterCommonSandbox(this.commonSandboxState);
+            dialog.openCommonSandboxDialog({
+                t: this.i18nFn(),
+                getState: () => this.commonSandboxState,
+                setState: (next) => { this.commonSandboxState = next; },
+                clearState: () => this.clearCommonSandbox(),
+                onStateChange: () => { this.dockView?.syncSandboxState?.(); },
+            });
+            this.dockView?.syncSandboxState?.();
+        })().catch((err) => {
+            this.notify("error", this.i18nFn()("dynamicLoadFailed") + ": " + toErrorMessage(err));
+        });
+    }
+    /** 顶栏/弹窗一键彻底清空：只清内存沙盒状态并关闭弹窗，不触碰真实库与本地存储。 */
+    public clearCommonSandbox(): void {
+        this.commonSandboxState = this.sandboxModel ? this.sandboxModel.clearCommonSandbox() : ({active: false} as CommonSandboxState);
+        this.sandboxDialog?.closeCommonSandboxDialog();
+        this.dockView?.syncSandboxState?.();
+        this.notify("info", this.i18nFn()("sandboxCleared"));
+    }
     public async handleQuickAction(action: string): Promise<void> { return this.ecosystemHandlers.handleQuickAction(action); } public async getTopSnippet(): Promise<{ id: string; title: string; content: string } | null> { return this.ecosystemHandlers.getTopSnippet(); }
     public async generateVariantsForItem(itemId: string): Promise<CommonItem[]> { return this.ecosystemHandlers.generateVariantsForItem(itemId); } public async smartExpandTemplate(text: string, ctx?: TemplateExpansionContext): Promise<string> { return this.ecosystemHandlers.smartExpandTemplate(text, ctx); }
     public async searchSnippets(keyword: string): Promise<Array<{ id: string; title: string; content: string }>> { return this.ecosystemHandlers.searchSnippets(keyword); } public async insertSnippet(itemId: string): Promise<boolean> { return this.ecosystemHandlers.insertSnippet(itemId); }
@@ -762,6 +798,8 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         closeQuickAccessPopover(this);
         this.discoveryDialog?.close(true);
         this.discoveryDialog = null;
+        this.sandboxDialog?.closeCommonSandboxDialog();
+        this.commonSandboxState = this.sandboxModel ? this.sandboxModel.createCleanCommonSandboxState() : ({active: false} as CommonSandboxState);
         if (this.menuHandler) {
             try { this.eventBus.off("open-menu-content", this.menuHandler); } catch {}
             this.menuHandler = null;

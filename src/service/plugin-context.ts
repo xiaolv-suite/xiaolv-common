@@ -118,6 +118,8 @@ export interface XiaolvCommonPluginContext {
     ): void;
     openSetup(): void;
     openSetting(): void;
+    openCommonSandbox?(): void;
+    clearCommonSandbox?(): void;
     openSettings(): void;
     openEditDialog(item: CommonItem): Promise<void>;
     exportBundle(): Promise<string>;
