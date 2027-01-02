@@ -14,6 +14,8 @@ export interface SanitizerOptions {
     sanitizeIdCards?: boolean;
     /** 是否脱敏 API 密钥/Token（默认 true） */
     sanitizeTokens?: boolean;
+    /** 是否剥离本机绝对路径/UNC 路径（分享码默认开启，防本机路径泄露） */
+    stripLocalPaths?: boolean;
     /** 用户自定义字面替换词典（原词 -> 替换目标） */
     customReplacements?: Record<string, string>;
 }
@@ -29,6 +31,17 @@ export interface SanitizeResult {
 const PHONE_REGEX = /(?<!\d)(1[3-9]\d)(\d{4})(\d{4})(?!\d)/g;
 const EMAIL_REGEX = /\b([a-zA-Z0-9._%+-]{1,2})[a-zA-Z0-9._%+-]*(@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})\b/g;
 const ID_CARD_REGEX = /(?<!\d)(\d{6})(?:\d{8})(\d{3}[\dXx])(?!\d)/g;
+const WIN_LOCAL_PATH_RE = /(?<![A-Za-z0-9_])[A-Za-z]:[\\/](?![\\/])[^\s"'<>|]*/g;
+const UNC_LOCAL_PATH_RE = /\\\\[^\s\\]+\\[^\s"'<>|]*/g;
+const UNIX_HOME_PATH_RE = /(?<=^|[\s"'=(])\/(?:Users|home|Volumes)\/[^\s"'<>|]*/g;
+
+/** 剥离本机路径（Windows 盘符 / UNC / Unix 家目录），线性正则、绝不改写 http(s) 链接。 */
+export function stripLocalFilePaths(text: string): string {
+    if (!text) return text;
+    const marker = "[本机路径已移除]";
+    return text.replace(WIN_LOCAL_PATH_RE, marker).replace(UNC_LOCAL_PATH_RE, marker).replace(UNIX_HOME_PATH_RE, marker);
+}
+
 const TOKEN_REGEX = /(?<![a-zA-Z0-9_-])(sk-[a-zA-Z0-9]{16,}|ghp_[a-zA-Z0-9]{16,}|Bearer\s+[a-zA-Z0-9._-]{16,})(?![a-zA-Z0-9_-])/g;
 
 /**
@@ -49,6 +62,7 @@ export function sanitizeTextForExport(
     const sanitizeEmails = options.sanitizeEmails !== false;
     const sanitizeIdCards = options.sanitizeIdCards !== false;
     const sanitizeTokens = options.sanitizeTokens !== false;
+    const stripLocalPaths = options.stripLocalPaths === true;
 
     let result = text;
     let sanitizedCount = 0;
@@ -63,6 +77,16 @@ export function sanitizeTextForExport(
                 detectedTypes.add("custom");
                 result = result.replaceAll(target, replacement);
             }
+        }
+    }
+
+    // 1.5 本机绝对路径剥离
+    if (stripLocalPaths) {
+        const scrubbed = stripLocalFilePaths(result);
+        if (scrubbed !== result) {
+            result = scrubbed;
+            sanitizedCount += 1;
+            detectedTypes.add("localPath");
         }
     }
 

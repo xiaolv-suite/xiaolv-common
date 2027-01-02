@@ -53,6 +53,7 @@ export function buildBundle(
     now: number,
     sanitizer?: SanitizerOptions,
 ): ExportBundle {
+    const scrub = (value: string) => sanitizer ? sanitizeTextForExport(value, sanitizer).text : value;
     const exportedItems: ExportedItem[] = items.map((item) => {
         let body = (kramdownById.get(item.id) ?? "").slice(0, LIMITS.contentChars);
         if (sanitizer && item.itemType !== "code") {
@@ -61,11 +62,11 @@ export function buildBundle(
         return {
             id: item.id,
             itemType: item.itemType,
-            title: item.title,
-            alias: item.alias,
+            title: scrub(item.title),
+            alias: scrub(item.alias),
             ...(item.shortcode ? {shortcode: item.shortcode} : {}),
-            tags: Array.isArray(item.tags) ? [...item.tags] : [],
-            category: item.category,
+            tags: Array.isArray(item.tags) ? item.tags.map(scrub) : [],
+            category: scrub(item.category),
             kramdown: body,
             source: {...item.source},
             url: item.url,

@@ -463,6 +463,8 @@
   "pasteQueueChipTitle": "%s queued item(s) remaining%s. Click to clear the queue.",
   "jsonFormat": "{} Format JSON and Copy",
   "jsonCompact": "{} Compact JSON and Copy",
+  "pasteGuardTooLarge": "Blocked accidental paste over 20KB; split it into smaller parts",
+  "pasteGuardSensitive": "Blocked accidental paste with sensitive content; redact before sharing or saving",
   "copyCompactBundle": "Generate Portable Share Card",
   "copyCompactBundleSuccess": "Share code copied. Paste it in the search bar to import.",
   "shareCardTitle": "Portable Share Card",

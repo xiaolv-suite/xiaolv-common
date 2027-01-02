@@ -14,6 +14,7 @@ import { ProviderRow } from "../../model/provider-section";
 import { expandAsks, applyAskDefaults, LiteralVault, stripCursorToken, stripAllVariables, hasDynamicMacros } from "../../model/variables";
 import { appendCommandHotkeyHint } from "../../model/command-hotkeys";
 import { buildBundle, serializeCompactBundle } from "../../model/transfer";
+import { sanitizeTextForExport } from "../../model/export-sanitizer";
 import { renderWechatArticleHtml, writeRichClipboard, formatItemContent, ItemCopyFormat } from "../../model/clipboard";
 import { applyPlaceholders, transformCase } from "../../model/placeholders";
 import { evaluateMathExpression } from "../../model/calculator";
@@ -385,22 +386,24 @@ export async function showActionMenu(this: DialogRuntime, entry: SearchEntry): P
                 addSilent("📦", this.deps.t("copyCompactBundle"), async () => {
                     const raw = entry.content || await this.deps.preview(entry.id) || "";
                     const kramdowns = new Map([[entry.id, raw]]);
+                    const shareSanitizer = {mode: "mask" as const, stripLocalPaths: true};
+                    const cleanShare = (value: string) => sanitizeTextForExport(value || "", shareSanitizer).text;
                     const itemObj: any = {
                         id: entry.id,
                         blockId: entry.blockId || entry.id,
                         libraryDocId: entry.libraryDocId || "",
                         itemType: entry.itemType,
-                        title: entry.title,
-                        alias: entry.alias || "",
-                        tags: entry.tags || [],
-                        category: entry.category || "",
-                        summary: entry.summary || "",
+                        title: cleanShare(entry.title),
+                        alias: cleanShare(entry.alias || ""),
+                        tags: (entry.tags || []).map(cleanShare),
+                        category: cleanShare(entry.category || ""),
+                        summary: cleanShare(entry.summary || ""),
                         varCount: entry.varCount || 0,
                         source: {sourceType: "manual"},
                         createdAt: entry.createdAt || Date.now(),
                         updatedAt: entry.updatedAt || Date.now(),
                     };
-                    const bundle = buildBundle([itemObj], kramdowns, Date.now());
+                    const bundle = buildBundle([itemObj], kramdowns, Date.now(), shareSanitizer);
                     const code = serializeCompactBundle(bundle);
                     await this.deps.copyProviderPayload(code);
                     this.deps.notify?.("info", this.deps.t("copyCompactBundleSuccess"));

@@ -6,6 +6,7 @@ import { ITEM_TYPES, ItemType, deriveSmartSummary, isBlockId, kramdownToPlainTex
 import { ItemSortMode, ColumnWidths } from "../model/storage";
 import { inferTypeFromText } from "../model/item";
 import { getActivePasteQueue } from "../model/paste-queue";
+import { evaluatePasteGuard } from "../model/paste-guard";
 import { formatKernelErrorForUser, toErrorMessage } from "../model/errors";
 import { SearchEntry, SearchQuery, splitSearchTokens, findExactAliasMatch, findExactShortcodeMatch, extractHighlightKeywords } from "../model/search";
 import { BatchTagCategoryPatch, BatchOperationReceipt } from "../model/batch-ops";
@@ -1085,6 +1086,14 @@ export class CommonSearchDialog {
             }, 50);
         });
         input.addEventListener("keydown", (e) => void this.onKeydown(e));
+        input.addEventListener("paste", (e) => {
+            const pasted = e.clipboardData?.getData("text/plain") ?? "";
+            const verdict = evaluatePasteGuard(pasted);
+            if (verdict.blocked) {
+                e.preventDefault();
+                this.deps.notify?.("info", this.deps.t(verdict.reason === "too-large" ? "pasteGuardTooLarge" : "pasteGuardSensitive"));
+            }
+        });
         search.appendChild(qMark);
         search.appendChild(input);
         search.appendChild(clearBtn);
