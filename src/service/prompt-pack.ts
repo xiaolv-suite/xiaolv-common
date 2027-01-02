@@ -6,6 +6,7 @@
 // 内容均为通用模板正文（无第三方版权材料）；变量语法为插件自有。
 
 import {parseMarkdownPack} from "./import-markdown";
+import {sanitizeImportedText} from "../model/import-sanitize";
 
 export const PROMPT_PACK_NAME = "常用内容示例";
 
@@ -1110,10 +1111,12 @@ export const STARTER_PACKS: StarterPackMeta[] = [
  * 包含思源原生分类标签（如 #小驴常用/商务财务#）、使用指引与带权威 custom-xlc-* 块属性的条目
  */
 export function buildDedicatedDocMarkdown(pack: StarterPackMeta): string {
+    const safePackName = sanitizeImportedText(String(pack.name ?? ""));
+    const safeCategory = sanitizeImportedText(String(pack.category ?? ""));
     const lines: string[] = [
-        `# 常用资产 · ${pack.name}`,
+        `# 常用资产 · ${safePackName}`,
         "",
-        `> 💡 **思源笔记 · 场景专属常用资产文档**（#小驴常用/${pack.category}#）`,
+        `> 💡 **思源笔记 · 场景专属常用资产文档**（#小驴常用/${safeCategory}#）`,
         `> 本文档包含 ${pack.itemCount} 项常用语资产，数据真源存储在当前文档块中。`,
         `> 可以在思源正文中直接通过 ((块引用)) 引用，也可在「小驴常用」插件随时按快捷键极速检索复用。`,
         "",
@@ -1123,18 +1126,20 @@ export function buildDedicatedDocMarkdown(pack: StarterPackMeta): string {
 
     const parsed = parseMarkdownPack(pack.markdown);
     for (const it of parsed.items) {
-        lines.push(`## ${it.title}`);
+        const safeTitle = sanitizeImportedText(String(it.title ?? ""));
+        const safeAttr = (value: string) => sanitizeImportedText(String(value ?? "")).replace(/"/g, "&quot;");
+        lines.push(`## ${safeTitle}`);
         lines.push("");
         lines.push(it.kramdown);
         const attrs: string[] = [
-            `custom-xlc-id="${it.id}"`,
-            `custom-xlc-type="${it.itemType}"`,
-            `custom-xlc-title="${it.title}"`,
-            `custom-xlc-tags="${it.tags.join(",")}"`,
-            `custom-xlc-category="${it.category}"`,
+            `custom-xlc-id="${safeAttr(it.id)}"`,
+            `custom-xlc-type="${safeAttr(it.itemType)}"`,
+            `custom-xlc-title="${safeAttr(it.title)}"`,
+            `custom-xlc-tags="${safeAttr(it.tags.join(","))}"`,
+            `custom-xlc-category="${safeAttr(it.category)}"`,
         ];
-        if (it.shortcode) attrs.push(`custom-xlc-shortcode="${it.shortcode}"`);
-        if (it.alias) attrs.push(`custom-xlc-alias="${it.alias}"`);
+        if (it.shortcode) attrs.push(`custom-xlc-shortcode="${safeAttr(it.shortcode)}"`);
+        if (it.alias) attrs.push(`custom-xlc-alias="${safeAttr(it.alias)}"`);
 
         lines.push(`{: ${attrs.join(" ")}}`);
         lines.push("");

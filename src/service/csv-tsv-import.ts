@@ -10,6 +10,7 @@ import {ExportedItem} from "../model/transfer";
 import {ItemType, isItemType, cleanTagList, isSafeHttpUrl} from "../model/item";
 import {inferTypeFromText} from "../model/item";
 import {itemBodyRestriction} from "../model/kramdown";
+import {exceedsMarkdownNestingDepth, sanitizeImportedMarkdown, sanitizeImportedText} from "../model/import-sanitize";
 
 export interface CsvTsvImportResult {
     items: ExportedItem[];
@@ -324,6 +325,13 @@ export function parseCsvTsvItems(
     const issues: string[] = [];
     const items: ExportedItem[] = [];
 
+    // T-P0-12：CSV/TSV 输入体积与嵌套深度上限（解析前拒绝超大/超深输入）。
+    if (rawText && rawText.length > LIMITS.maxImportBytes) {
+        return {items: [], issues: ["import content exceeds size limit"], delimiter: ",", headers: [], totalRows: 0, validRows: 0};
+    }
+    if (rawText && exceedsMarkdownNestingDepth(rawText)) {
+        return {items: [], issues: ["import content nesting depth exceeds limit"], delimiter: ",", headers: [], totalRows: 0, validRows: 0};
+    }
     if (!rawText || rawText.trim().length === 0) {
         return {
             items: [],
@@ -397,7 +405,8 @@ export function parseCsvTsvItems(
             const firstLine = content.split(/\r?\n/)[0]?.trim() ?? "";
             title = firstLine.slice(0, 40) || `常用语 ${rowNum}`;
         }
-        title = title.slice(0, LIMITS.title);
+        title = sanitizeImportedText(title.slice(0, LIMITS.title));
+        content = sanitizeImportedMarkdown(content);
 
         // 如果只有标题没有正文，但提供了 url
         if (!content && urlRaw) {
@@ -436,9 +445,9 @@ export function parseCsvTsvItems(
             id,
             itemType,
             title,
-            alias,
+            alias: sanitizeImportedText(alias),
             tags,
-            category,
+            category: sanitizeImportedText(category),
             kramdown: content,
             source: {
                 sourceDocId: "",

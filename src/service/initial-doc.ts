@@ -1,9 +1,10 @@
 // 常用库文档标准初始内容生成器
 // 提供新手使用指南与高频实用分类模板，零外部依赖。
 import {getCommandHotkeyLabel} from "../model/command-hotkeys";
+import {sanitizeImportedText} from "../model/import-sanitize";
 
 export function buildInitialLibraryDocMarkdown(title: string): string {
-    const docTitle = title || "常用内容库";
+    const docTitle = sanitizeImportedText(title || "常用内容库");
     const openShortcut = getCommandHotkeyLabel("open") || "-";
     return [
         `# ${docTitle}`,

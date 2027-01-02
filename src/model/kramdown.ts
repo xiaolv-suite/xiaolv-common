@@ -1,4 +1,5 @@
 import {LIMITS} from "../constants";
+import {neutralizeJsQueryEmbeds} from "./js-query-embed";
 
 /**
  * Single-block boundary for in-place edits of arbitrary user blocks (omni search quick edit):
@@ -75,7 +76,8 @@ const EMBED_LINE_START = /^(\s*(?:>\s*)*(?:(?:[-*+]|\d{1,9}[.)])\s+(?:\[[ xX]\]\
 const READ_ZWSP_PATTERN = /\u200b(?=\{\{)|\u200b(?=`)|(`)\u200b|\u200b(?=#)|(#)\u200b/g;
 
 export function guardEmbedLines(markdown: string): string {
-    const lines = markdown.split("\n");
+    // T-P0-12：`{{//!js ...}}` 不分行首/行内一律惰性化为行内代码；普通查询嵌入走下方零宽空格保持段落。
+    const lines = neutralizeJsQueryEmbeds(markdown).split("\n");
     const codeLines = findCodeLines(lines);
     return lines.map((line, index) => codeLines[index] ? line : line.replace(EMBED_LINE_START, `$1${ZWSP}$2`)).join("\n");
 }

@@ -972,7 +972,8 @@ export class DockView {
         addItem("⧉", this.deps.t("copy") || "复制纯文本", () => void this.copyEntry(entry));
         if (targetId) {
             addItem("((•))", "复制块引用语法", async () => {
-                const code = `((${targetId} '${entry.title || "引用"}'))`;
+                const safeTitle = String(entry.title || "引用").replace(/\\/g, "\\\\").replace(/'/g, "\\'");
+                const code = `((${targetId} '${safeTitle}'))`;
                 await this.deps.copyProviderPayload(code);
                 this.deps.notify?.("info", `已复制块引用: ${code}`);
             });
