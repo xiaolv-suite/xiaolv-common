@@ -170,6 +170,11 @@ async function importBundleUnlocked(library: LibraryService, parsed: ParsedImpor
             if (decision.kind === "overwrite") receipt.overwritten++;
             else if (decision.kind === "rename") receipt.renamed++;
             else receipt.created++;
+            if (decision.kind !== "overwrite") {
+                receipt.createdIds = receipt.createdIds ?? [];
+                receipt.createdIds.push(targetId);
+            }
+            receipt.lines.push({id: incoming.id, title: incoming.title, action: decision.kind, ok: true, targetId});
             existingIds.add(targetId);
         } catch (err) {
             receipt.failed++;

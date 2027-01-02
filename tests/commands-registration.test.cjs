@@ -83,7 +83,7 @@ test("T-W2-11: 热键提示动态读取真实注册结果，未绑定命令不�
     setupPluginCommands(fakePlugin);
     assert.equal(hotkeys.getCommandHotkeyLabel("open"), "Alt + Shift + A");
     assert.equal(hotkeys.getCommandHotkeyLabel("quickCapture"), "Alt + Shift + V");
-    assert.equal(hotkeys.getCommandHotkeyLabel("captureBlock"), "Alt + Shift + S");
+    assert.equal(hotkeys.getCommandHotkeyLabel("captureBlock"), "Alt + Shift + Ctrl + S");
     assert.equal(hotkeys.getCommandHotkeyLabel("pasteQueueNext"), "", "未绑定命令不得返回旧热键");
     assert.equal(hotkeys.appendCommandHotkeyHint("一步收藏剪贴板", "quickCapture"), "一步收藏剪贴板 (Alt + Shift + V)");
     assert.equal(hotkeys.appendCommandHotkeyHint("加入连续取用队列", "pasteQueueNext"), "加入连续取用队列", "未绑定时省略热键后缀");

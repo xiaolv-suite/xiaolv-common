@@ -1118,5 +1118,21 @@
   "homeMemoEmptyTitle": "没有可推送的内容",
   "homeMemoPromoted": "已推送到小驴管家备忘",
   "homeMemoUnconfirmed": "推送结果未确认，请到小驴管家备忘中核对后再试",
-  "homeMemoFailed": "推送失败：请确认小驴管家已启用并可写入"
+  "homeMemoFailed": "推送失败：请确认小驴管家已启用并可写入",
+  "footerHintPlainInsert": "无格式直插",
+  "varFormMemoryBadge": "⏱ 已回填上次值",
+  "varFormMemoryBadgeHint": "已自动填入上一次使用的非敏感值；可继续修改或清除后重填",
+  "importRiskTitle": "安装前风险审查",
+  "importRiskVariables": "动态变量",
+  "importRiskClipboard": "剪贴板/宏占位符",
+  "importRiskSnippet": "片段嵌套",
+  "importRiskScript": "含脚本/可执行标记（不会执行）",
+  "importRiskClean": "未检测到动态变量、宏或脚本风险",
+  "importUndo": "↩ 撤销本次导入",
+  "importUndone": "已撤销本次导入的 %s 个条目",
+  "importUndoFailed": "撤销未完全成功：成功 %s / 失败 %s",
+  "starterRisks": "风险审查：%s 项含动态变量/宏，%s 项含片段嵌套，%s 项含脚本标记（仅提示，绝不执行）",
+  "starterUndoImport": "↩ 撤销本次套件安装",
+  "plainInsertDone": "已无格式直插（窗口已固定，可连续选择）",
+  "plainInsertFailed": "无格式直插失败：请确认当前文档有可用光标"
 }

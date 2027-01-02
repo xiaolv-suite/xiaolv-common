@@ -16,11 +16,13 @@ import {
     ACADEMIC_CITATION_PACK_MD,
 } from "../service/prompt-pack";
 import {parseMarkdownPack} from "../service/import-markdown";
+import {analyzeImportRisk} from "../model/import-risk";
 
 export interface StarterPacksHubDeps {
     t: (key: string, ...args: string[]) => string;
     notify?: (type: "info" | "error", message: string) => void;
-    importStarterPackDirect: (markdown: string) => Promise<{ok: boolean; count: number; message?: string}>;
+    importStarterPackDirect: (markdown: string) => Promise<{ok: boolean; count: number; message?: string; createdIds?: string[]}>;
+    undoImportBatch?: (ids: string[]) => Promise<{ok: boolean; removed: number; failed: number}>;
     /** 在思源笔记本创建专属结构化文档并纳管（CAND-040 / TODO-FEAT-035） */
     createStarterPackDedicatedDoc?: (pack: StarterPackMeta) => Promise<{ok: boolean; count: number; docId?: string; hPath?: string; message?: string}>;
     onImportSuccess?: () => void;
@@ -177,7 +179,14 @@ export function openStarterPacksHubDialog(deps: StarterPacksHubDeps): Dialog {
         descText.className = "xlc-starter-hub-desc";
         descText.textContent = pack.description;
 
-        cardMain.append(cardTop, taglineEl, descText);
+        const packRisk = analyzeImportRisk(parseMarkdownPack(pack.markdown).items);
+        const riskEl = document.createElement("div");
+        riskEl.className = "xlc-starter-hub-desc";
+        riskEl.dataset.xlcControl = `starter-hub.risk.${pack.id}`;
+        riskEl.textContent = packRisk.hasRisk
+            ? deps.t("starterRisks", String(packRisk.counts.variable + packRisk.counts.clipboard + packRisk.counts.macro), String(packRisk.counts.snippet), String(packRisk.counts.script))
+            : deps.t("importRiskClean");
+        cardMain.append(cardTop, taglineEl, descText, riskEl);
 
         // 操作区：预览 + 一键启用
         const cardActs = document.createElement("div");
@@ -201,7 +210,9 @@ export function openStarterPacksHubDialog(deps: StarterPacksHubDeps): Dialog {
             } else {
                 if (previewDrawer.children.length === 0) {
                     const parsed = parseMarkdownPack(pack.markdown);
-                    for (const it of parsed.items) {
+                    const itemRisk = analyzeImportRisk(parsed.items);
+                    parsed.items.forEach((it, itemIndex) => {
+                        const flags = itemRisk.items[itemIndex]?.flags;
                         const previewRow = document.createElement("div");
                         previewRow.className = "xlc-starter-hub-preview-row";
                         const rowTitle = document.createElement("span");
@@ -211,8 +222,20 @@ export function openStarterPacksHubDialog(deps: StarterPacksHubDeps): Dialog {
                         rowTag.className = "xlc-starter-hub-preview-tag";
                         rowTag.textContent = `#${it.category || "常用"}`;
                         previewRow.append(rowTitle, rowTag);
+                        if (flags && (flags.variable || flags.clipboard || flags.macro || flags.snippet || flags.script)) {
+                            const riskTag = document.createElement("span");
+                            riskTag.className = "xlc-starter-hub-preview-tag";
+                            riskTag.dataset.xlcControl = `starter-hub.risk-item.${pack.id}.${itemIndex}`;
+                            const labels: string[] = [];
+                            if (flags.variable) labels.push(deps.t("importRiskVariables"));
+                            if (flags.clipboard || flags.macro) labels.push(deps.t("importRiskClipboard"));
+                            if (flags.snippet) labels.push(deps.t("importRiskSnippet"));
+                            if (flags.script) labels.push(deps.t("importRiskScript"));
+                            riskTag.textContent = `⚠ ${labels.join(" · ")}`;
+                            previewRow.appendChild(riskTag);
+                        }
                         previewDrawer.appendChild(previewRow);
-                    }
+                    });
                 }
                 previewDrawer.style.display = "flex";
                 previewBtn.textContent = "▲ 收起内容";
@@ -223,7 +246,8 @@ export function openStarterPacksHubDialog(deps: StarterPacksHubDeps): Dialog {
         installBtn.type = "button";
         installBtn.className = "b3-button xlc-btn-primary xlc-starter-hub-install-btn";
         installBtn.dataset.xlcControl = `starter-hub.install.${pack.id}`;
-        installBtn.textContent = `＋ 一键启用 (${pack.itemCount}项)`;
+        const installLabelText = `＋ 一键启用 (${pack.itemCount}项)`;
+        installBtn.textContent = installLabelText;
 
         installBtn.addEventListener("click", async () => {
             installBtn.disabled = true;
@@ -236,6 +260,36 @@ export function openStarterPacksHubDialog(deps: StarterPacksHubDeps): Dialog {
                     installBtn.classList.add("b3-button--cancel");
                     deps.notify?.("info", `已成功将「${pack.name}」共 ${res.count} 项条目装入当前库！`);
                     deps.onImportSuccess?.();
+                    const createdIds = Array.isArray(res.createdIds) ? res.createdIds : [];
+                    if (createdIds.length && deps.undoImportBatch) {
+                        const undoBtn = document.createElement("button");
+                        undoBtn.type = "button";
+                        undoBtn.className = "b3-button b3-button--cancel xlc-starter-hub-preview-btn";
+                        undoBtn.dataset.xlcControl = `starter-hub.undo.${pack.id}`;
+                        undoBtn.textContent = deps.t("starterUndoImport");
+                        undoBtn.addEventListener("click", async () => {
+                            undoBtn.disabled = true;
+                            try {
+                                const undoRes = await deps.undoImportBatch!(createdIds);
+                                if (undoRes.ok) {
+                                    deps.notify?.("info", deps.t("importUndone", String(undoRes.removed)));
+                                    undoBtn.remove();
+                                    installBtn.disabled = false;
+                                    installBtn.textContent = installLabelText;
+                                    installBtn.classList.add("xlc-btn-primary");
+                                    installBtn.classList.remove("b3-button--cancel");
+                                    deps.onImportSuccess?.();
+                                } else {
+                                    undoBtn.disabled = false;
+                                    deps.notify?.("error", deps.t("importUndoFailed", String(undoRes.removed), String(undoRes.failed)));
+                                }
+                            } catch (err) {
+                                undoBtn.disabled = false;
+                                deps.notify?.("error", deps.t("importUndoFailed", "0", String(err instanceof Error ? err.message : err)));
+                            }
+                        });
+                        cardActs.appendChild(undoBtn);
+                    }
                 } else {
                     installBtn.disabled = false;
                     installBtn.textContent = `＋ 一键启用 (${pack.itemCount}项)`;

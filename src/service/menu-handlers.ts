@@ -15,6 +15,18 @@ function shortTitle(title: string): string {
 
 export function setupSecondaryMenuHandlers(plugin: XiaolvCommonPluginContext): () => void {
     const registered: Array<[string, (event: any) => void]> = [];
+    try {
+        return setupSecondaryMenuHandlersCore(plugin, registered);
+    } catch (error) {
+        // 半途抛错回收已注册的 eventBus 监听；正常路径由返回的 cleanup 精确 off()。
+        for (const [eventName, handler] of registered.splice(0)) {
+            try { plugin.eventBus?.off(eventName as any, handler as any); } catch {}
+        }
+        throw error;
+    }
+}
+
+function setupSecondaryMenuHandlersCore(plugin: XiaolvCommonPluginContext, registered: Array<[string, (event: any) => void]>): () => void {
     const bind = (eventName: string, handler: (event: any) => void): void => {
         plugin.eventBus.on(eventName as any, handler as any);
         registered.push([eventName, handler]);

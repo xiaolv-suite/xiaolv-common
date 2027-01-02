@@ -48,7 +48,7 @@ test("T-W2-11: CI 显式执行 check:changelog，CONTRIBUTING.md 已补齐", () 
 test("T-W2-11: 命令默认热键单一真源仅保留 3 个高频键，提示无静态旧键帽", () => {
     const commands = read("src/service/commands-setup.ts");
     assert.equal((commands.match(/^\s*hotkey:\s*/gm) || []).length, 3, "commands-setup 只能保留 3 个默认热键");
-    assert.equal((commands.match(/hotkey:\s*DEFAULT_COMMAND_HOTKEYS\./g) || []).length, 2);
+    assert.equal((commands.match(/hotkey:\s*DEFAULT_COMMAND_HOTKEYS\./g) || []).length, 3, "open/quickCapture/captureBlock 均来自单一真源");
     const dialog = read("src/ui/dialog.ts");
     assert.equal(dialog.includes("⌥⇧Q"), false, "dialog 不得写死已移除的队列热键");
     const slash = read("src/service/dock-and-slash.ts");

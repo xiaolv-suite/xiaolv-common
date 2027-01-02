@@ -412,7 +412,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     }
     public async fetchAssetBytes(path: string): Promise<Uint8Array | null> { return (await this.getSettingsHelper()).fetchAssetBytes(path); } public applyConfig(config: LibraryConfig): void { void this.getSettingsHelper().then((h) => h.applyConfig(config)); }
     public async importBundleText(t: string, p: ConflictPolicy): Promise<ImportReceipt> { return (await this.getDataBackup()).importBundleText(t, p); } public async importMarkdownItems(items: ReadonlyArray<ExportedItem>, p: ConflictPolicy): Promise<ImportReceipt> { return (await this.getDataBackup()).importMarkdownItems(items, p); }
-    public async importStarterPackDirect(md: string): Promise<{ok: boolean; count: number; message?: string}> { return (await this.getDataBackup()).importStarterPackDirect(md); } public async createStarterPackDedicatedDoc(pack: StarterPackMeta): Promise<{ok: boolean; count: number; docId?: string; hPath?: string; message?: string}> { return (await this.getDataBackup()).createStarterPackDedicatedDoc(pack); }
+    public async importStarterPackDirect(md: string): Promise<{ok: boolean; count: number; message?: string; createdIds?: string[]}> { return (await this.getDataBackup()).importStarterPackDirect(md); } public async undoImportBatch(ids: string[]): Promise<{ok: boolean; removed: number; failed: number}> { return (await this.getDataBackup()).undoImportBatch(ids); } public async createStarterPackDedicatedDoc(pack: StarterPackMeta): Promise<{ok: boolean; count: number; docId?: string; hPath?: string; message?: string}> { return (await this.getDataBackup()).createStarterPackDedicatedDoc(pack); }
     public async dumpData(): Promise<Record<string, unknown>> { return (await this.getDataBackup()).dumpData(); } public async restoreData(d: Record<string, unknown>): Promise<boolean> { return (await this.getDataBackup()).restoreData(d); }
     public openDiscoveryForCurrentDocument(scope: "document" | "notebook" = "document"): void { this.discoveryViews.openDiscoveryForCurrentDocument(scope); } public openDiscoveryForTreeRoot(target: {docId: string; path: string}): void { this.discoveryViews.openDiscoveryForTreeRoot(target); }
     public async discoverCurrentDocument(): Promise<DiscoveryReceipt<DiscoverySessionView>> { return this.discoveryViews.discoverCurrentDocument(); } public async discoverCurrentNotebook(): Promise<DiscoveryReceipt<DiscoverySessionView>> { return this.discoveryViews.discoverCurrentNotebook(); }
@@ -587,7 +587,14 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     }
 
     private registerCommands(): void { setupPluginCommands(this); }
+    /** 精确解绑本入口注册的全部 eventBus 监听（重复 onload/异常半途都可安全回收）。 */
+    private cleanupMenuBindings(): void {
+        this.secondaryMenuCleaner?.();
+        this.secondaryMenuCleaner = undefined;
+    }
+
     private registerEntries(): void {
+        this.cleanupMenuBindings();
         this.secondaryMenuCleaner = setupSecondaryMenuHandlers(this);
         this.disposer.add(this.secondaryMenuCleaner);
         // launchpad: { svgIcon: "iconLvCommon" }
@@ -690,7 +697,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         clearCommonBridgeCallerProof(this);
         this.idleWarmup.clear();
         this.scrimClickCleaner?.(); this.scrimClickCleaner = undefined;
-        this.secondaryMenuCleaner?.(); this.secondaryMenuCleaner = undefined;
+        this.cleanupMenuBindings();
         this.disposer.dispose();
         const discoveryWaitBudgetMs = 4000;
         this.unloading = true;

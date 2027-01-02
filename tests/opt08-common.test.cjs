@@ -324,7 +324,10 @@ test("OPT08-SOURCE-01 dialog.ts 不再直接使用 UTC 日期做日报", () => {
 test("OPT08-SOURCE-02 命令快捷键不与 ⌥⇧B 冲突，README 同步", () => {
     const commandsSource = fs.readFileSync(path.join(__dirname, "..", "src", "service", "commands-setup.ts"), "utf8");
     assert.equal(/hotkey:\s*"⌥⇧B"/.test(commandsSource), false);
-    assert.match(commandsSource, /hotkey:\s*"⌥⇧S"/);
+    assert.equal(/hotkey:\s*"⌥⇧S"/.test(commandsSource), false, "默认热键不得继续占用 ⌥⇧S");
+    assert.match(commandsSource, /hotkey:\s*DEFAULT_COMMAND_HOTKEYS\.captureBlock/);
+    const hotkeyModel = fs.readFileSync(path.join(__dirname, "..", "src", "model", "command-hotkeys.ts"), "utf8");
+    assert.match(hotkeyModel, /captureBlock:\s*"⌥⇧⌘S"/, "captureBlock 默认热键迁移为 ⌥⇧⌘S 避让 Slashtype");
     const readme = fs.readFileSync(path.join(__dirname, "..", "README.md"), "utf8");
-    assert.match(readme, /保存当前块为条目.*Alt \+ Shift \+ S/);
+    assert.match(readme, /保存当前块为条目.*Alt \+ Shift \+ Ctrl \+ S/);
 });

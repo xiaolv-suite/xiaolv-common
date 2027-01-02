@@ -244,13 +244,14 @@ Open SiYuan `Settings → Plugin Settings → Lv Common`. Core settings take eff
 | Action | Windows / Linux Default | macOS Default | Context |
 | :--- | :--- | :--- | :--- |
 | **Open main workbench / search** | `Alt + Shift + A` (or custom) | `⌥ + ⇧ + A` | Global in SiYuan |
-| **Save current block as item** | `Alt + Shift + S` | `⌥ + ⇧ + S` | Editor block at cursor |
+| **Save current block as item** | `Alt + Shift + Ctrl + S` | `⌥ + ⇧ + ⌘ + S` | Editor block at cursor (legacy custom `Alt+Shift+S` remains honored by SiYuan keymap) |
 | **Quick capture clipboard** | `Alt + Shift + V` | `⌥ + ⇧ + V` | Global in SiYuan |
 | **Focus search input** | `/` or `Ctrl + F` | `/` or `⌘ + F` | When the palette is open |
 | **Insert into editor** | `Enter` | `Return` | Item selected in palette |
 | **Copy to clipboard** | `Ctrl + Enter` | `⌘ + Return` | Item selected in palette |
 | **Insert as embed block** | `Shift + Enter` | `⇧ + Return` | Item selected in palette |
 | **Insert as block reference** | `Alt + Enter` | `⌥ + Return` | Item selected in palette |
+| **Insert as plain text** | `Alt + Shift + I` | `⌥ + ⇧ + I` | Item selected in palette (Markdown syntax stripped before insertion) |
 | **Immersive card preview** | `Space` | `Space` | Item selected (not while typing) |
 | **Exit / close** | `Esc` | `Esc` | Any overlay |
 

@@ -8,6 +8,7 @@ import {escapeHtml, isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} fro
 import {inferTypeFromText, isBlockId, isItemType, kramdownToPlainText, parseSnippetAnnotations, resolveBlockRefTarget} from "../model/item";
 import {buildBlockRef, buildEmbedBlock} from "../model/actions";
 import {collectDefaults, rememberValues} from "../model/variable-memory";
+import {isSensitiveVariableLabel, isSensitiveVariableValue} from "../model/variable-privacy";
 import {formatAiError, toErrorMessage} from "../model/errors";
 import {getPinyinAdapter} from "../model/pinyin";
 import {deriveOmniItemMetadata} from "../model/omni-metadata";
@@ -948,6 +949,7 @@ export function openSearchModal(
             importBundleText: async (text: string) => {
                 return plugin.importBundleText(text, "rename");
             },
+            undoImportBatch: async (ids: string[]) => plugin.undoImportBatch!(ids),
             getVariablePresets: (itemId: string) => {
                 return plugin.state.variablePresets?.[itemId];
             },
@@ -1100,9 +1102,21 @@ export function openSearchModal(
                 return {ok: receipt.ok, message: msg};
             }),
             promptVariables: () => plugin.state.insert?.promptVariables,
-            getVariableDefaults: (labels: any) => collectDefaults(plugin.state.variableMemory, labels),
+            getVariableDefaults: (labels: any) => {
+                const safeLabels = (Array.isArray(labels) ? labels : []).filter((label: any) => !isSensitiveVariableLabel(String(label)));
+                const defaults = collectDefaults(plugin.state.variableMemory, safeLabels);
+                for (const key of Object.keys(defaults)) {
+                    if (isSensitiveVariableValue(defaults[key] ?? "")) delete defaults[key];
+                }
+                return defaults;
+            },
             rememberVariables: (fills: any) => {
-                plugin.state.variableMemory = rememberValues(plugin.state.variableMemory, fills, Date.now());
+                const safeFills: Record<string, string> = {};
+                for (const [key, value] of Object.entries(fills || {})) {
+                    const text = typeof value === "string" ? value : String(value ?? "");
+                    if (!isSensitiveVariableLabel(key) && !isSensitiveVariableValue(text)) safeFills[key] = text;
+                }
+                plugin.state.variableMemory = rememberValues(plugin.state.variableMemory, safeFills, Date.now());
                 plugin.persistSoon();
             },
             batchUpdateMetadata: async (itemIds: any, patch: any) => {

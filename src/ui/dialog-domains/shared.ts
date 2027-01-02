@@ -118,6 +118,7 @@ export interface DialogDeps {
     /** 打开主界面时是否自动读取剪贴板；false 时只能手动按钮读取 */
     shouldAutoReadClipboard?: () => boolean;
     importBundleText?: (text: string) => Promise<unknown>;
+    undoImportBatch?: (ids: string[]) => Promise<{ok: boolean; removed: number; failed: number}>;
     /** 当前活动选区文本（选区包裹模式唤起时传入） */
     surroundText?: string;
     /** 获取条目的变量预设方案 */
@@ -184,7 +185,7 @@ export interface DialogDeps {
     /** 重置单条条目使用频次（ADR 0045 / T-0072） */
     resetItemUsage?: (itemId: string) => boolean;
     /** 一键极速灌入开箱即用行业套件（CAND-034 / TODO-FEAT-029） */
-    importStarterPackDirect?: (markdown: string) => Promise<{ok: boolean; count: number; message?: string}>;
+    importStarterPackDirect?: (markdown: string) => Promise<{ok: boolean; count: number; message?: string; createdIds?: string[]}>;
     /** 在思源笔记本创建开箱套件专属文档并纳管（CAND-040 / TODO-FEAT-035） */
     createStarterPackDedicatedDoc?: (pack: StarterPackMeta) => Promise<{ok: boolean; count: number; docId?: string; hPath?: string; message?: string}>;
     /** 手动新建条目（移动端「＋ 新建」入口） */
