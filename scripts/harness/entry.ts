@@ -12,6 +12,8 @@ import {LibraryService} from "../../src/service/library";
 import type {TransformKind} from "../../src/service/ai";
 import type {SavedDiscoveryView} from "../../src/model/storage";
 import zhI18n from "../../src/i18n/zh-CN.json";
+import {clearCommonSandbox, createCleanCommonSandboxState, enterCommonSandbox} from "../../src/model/sandbox-mode";
+import {closeCommonSandboxDialog, openCommonSandboxDialog} from "../../src/ui/sandbox-dialog";
 
 // Explicit in-flight barriers for interaction tests. Tests release each mocked
 // operation only after inspecting the production busy/cancel state; wall-clock
@@ -473,7 +475,20 @@ function makeDeps(overrides: {aiEnabled?: boolean; missing?: boolean; mobile?: b
     };
 }
 
+let sandboxState = createCleanCommonSandboxState();
 (window as unknown as {XlcHarness: unknown}).XlcHarness = {
+    openSandbox(): void {
+        sandboxState = enterCommonSandbox(sandboxState);
+        openCommonSandboxDialog({
+            t: (key: string) => String((zhI18n as Record<string, string>)[key] ?? key),
+            getState: () => sandboxState,
+            setState: (next) => { sandboxState = next; },
+            clearState: () => { sandboxState = clearCommonSandbox(); closeCommonSandboxDialog(); },
+        });
+    },
+    sandboxState(): unknown {
+        return sandboxState;
+    },
     holdOperation(name: string) {
         let release!: () => void;
         const promise = new Promise<void>((resolve) => { release = resolve; });

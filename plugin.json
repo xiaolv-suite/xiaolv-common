@@ -49,6 +49,7 @@
       "quick-edit.js",
       "search-dialog.js",
       "search-modal.js",
+      "sandbox-dialog.js",
       "settings-dialog.js",
       "variable-form.js",
       "variable-format-tools.js",

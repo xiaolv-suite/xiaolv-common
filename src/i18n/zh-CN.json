@@ -1134,5 +1134,18 @@
   "starterRisks": "风险审查：%s 项含动态变量/宏，%s 项含片段嵌套，%s 项含脚本标记（仅提示，绝不执行）",
   "starterUndoImport": "↩ 撤销本次套件安装",
   "plainInsertDone": "已无格式直插（窗口已固定，可连续选择）",
-  "plainInsertFailed": "无格式直插失败：请确认当前文档有可用光标"
+  "plainInsertFailed": "无格式直插失败：请确认当前文档有可用光标",
+  "sandboxTitle": "30 秒体验沙盒 · 5 模板",
+  "sandboxBadge": "5 模板",
+  "sandboxNote": "纯内存体验：5 个常用模板，不写内容库、不写思源块、不落盘；清空即归零。",
+  "sandboxTemplates": "体验模板",
+  "sandboxUse": "填入沙盒（模拟使用，不写库）",
+  "sandboxUsed": "已模拟使用，仅保留在沙盒内存中，未写入内容库",
+  "sandboxFilled": "已填变量",
+  "sandboxProgress": "已体验模板",
+  "sandboxClear": "一键清空沙盒",
+  "sandboxCleared": "沙盒已一键清空，零残留",
+  "sandboxOpenTitle": "30 秒体验沙盒：5 个常用模板，不写真实库",
+  "sandboxResumeTitle": "沙盒进行中：继续 30 秒体验沙盒（5 模板）",
+  "sandboxClearTitle": "一键彻底清空沙盒（零残留）"
 }
