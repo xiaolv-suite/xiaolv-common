@@ -54,7 +54,9 @@
       "variable-format-tools.js",
       "lv-kit-compass-settings.js",
       "lv-kit-capture.js",
-      "lv-kit-compass-daily.js"
+      "lv-kit-compass-daily.js",
+      "clipboard.js",
+      "clipboard-safe.js"
     ]
   },
   "backends": [

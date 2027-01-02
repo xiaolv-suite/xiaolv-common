@@ -14,6 +14,7 @@ import type {
     LexiconExportTarget,
 } from "./lexicon-types";
 import {toErrorMessage} from "../model/errors";
+import {safeCopyText} from "../libs/core/lv-window-bus";
 
 const SVG_NS = "http://www.w3.org/2000/svg";
 
@@ -334,16 +335,8 @@ export class LexiconExportDialog {
         if (!this.result) return;
         const text = this.result.text;
         try {
-            if (navigator.clipboard?.writeText) {
-                await navigator.clipboard.writeText(text);
-            } else {
-                const area = el(document, "textarea", "xlc-lexicon-clipboard-fallback");
-                area.value = text;
-                document.body.appendChild(area);
-                area.select();
-                document.execCommand("copy");
-                area.remove();
-            }
+            const ok = await safeCopyText(text);
+            if (!ok) throw new Error("copy failed");
             this.deps.onNotify?.(this.tr("lexiconCopied", "已复制"), "info");
         } catch {
             this.deps.onNotify?.(this.tr("lexiconCopyFailed", "复制失败，请手动选择文本"), "error");

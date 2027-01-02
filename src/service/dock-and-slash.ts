@@ -1,7 +1,7 @@
-// 侧栏 Dock 视图与斜杠菜单服务（DockAndSlash · S10）
+﻿// 侧栏 Dock 视图与斜杠菜单服务（DockAndSlash · S10）
 import type {DockView, DockViewDeps} from "../ui/dock-view";
 import {searchEntries} from "../model/search";
-import {isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} from "../model/clipboard";
+
 import {lvLaunchpad} from "../libs/lv-notice-kit";
 import {toErrorMessage} from "../model/errors";
 import {InsertMode} from "../model/actions";
@@ -310,10 +310,12 @@ export class DockAndSlashService {
             },
             isFavorite: (itemId: string) => this.plugin.state.favorites.includes(itemId),
             copyText: async (text: string) => {
+                const {isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} = await import("../model/clipboard");
                 const html = isMarkdownFormattingPresent(text) ? renderSafeHtmlFromMarkdown(text) : undefined;
                 return this.plugin.host.writeClipboard(text, html);
             },
             copyProviderPayload: async (text: string) => {
+                const {isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} = await import("../model/clipboard");
                 const html = isMarkdownFormattingPresent(text) ? renderSafeHtmlFromMarkdown(text) : undefined;
                 return this.plugin.host.writeClipboard(text, html);
             },

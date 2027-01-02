@@ -13,6 +13,7 @@ import {STORAGE_KEYS, SIDECAR_LOAD_TIMEOUT_MS} from "../constants";
 import {readWithTimeout} from "../model/startup";
 import {observeNumericVersion, parseLibraryConfigCompat} from "../model/compat-read-gate";
 import {isLvSyncLockError, lvWithSyncRetry} from "../libs/lv-notice-kit";
+import {createLvOptimisticLock, diskFingerprint, type LvOptimisticLock} from "../libs/core/lv-sync-safe-persist";
 
 export interface IStorageBackend {
     loadData(key: string): Promise<unknown>;
@@ -30,6 +31,23 @@ export interface StorageManagerOptions {
     /** 侧车读取遇到超时/异常时的总尝试次数（含首次）；默认 2，瞬态失败退避重读一次。 */
     loadAttempts?: number;
     writable?: boolean;
+    /** T-P0-02a：启用写前乐观锁与磁盘指纹基线（插件入口开启；默认关闭保持旧行为）。 */
+    optimistic?: boolean;
+    /** 写前乐观锁冲突回调：调用方据此触发热刷新，旧内存绝不覆盖磁盘较新数据。 */
+    onDiskConflict?: (conflict: StorageDiskConflict) => void;
+}
+
+export interface StorageDiskConflict {
+    key: string;
+    expectedHash: string | null;
+    diskHash: string | null;
+    incomingHash: string;
+}
+
+export interface StorageDiskChangeReport {
+    changed: boolean;
+    keys: string[];
+    details: Array<{key: string; expectedHash: string | null; diskHash: string | null}>;
 }
 
 export interface StateLoadResult {
@@ -61,6 +79,9 @@ export class StorageManager {
     private readonly maxRetries: number;
     private readonly retryDelayMs: number;
     private readonly loadAttempts: number;
+    private readonly optimistic: boolean;
+    private readonly onDiskConflict?: (conflict: StorageDiskConflict) => void;
+    private readonly diskLocks = new Map<string, LvOptimisticLock<unknown>>();
 
     private stateWritable: boolean;
     private configWritable = true;
@@ -77,8 +98,77 @@ export class StorageManager {
         this.maxRetries = options.maxRetries ?? 2;
         this.retryDelayMs = options.retryDelayMs ?? 80;
         this.loadAttempts = Math.max(1, Math.floor(options.loadAttempts ?? 2));
+        this.optimistic = options.optimistic === true;
+        this.onDiskConflict = options.onDiskConflict;
         // 初始状态未读取前必须为只读（防挂起读取中卸载覆盖未加载的侧车）
         this.stateWritable = options.writable ?? false;
+    }
+
+    private static normalizeDiskRaw(raw: unknown): unknown {
+        if (raw === null || raw === undefined) return null;
+        if (typeof raw === "string" && raw.trim() === "") return null;
+        return raw;
+    }
+
+    private async readDiskSnapshot(key: string): Promise<{ok: true; raw: unknown} | {ok: false; reason: string}> {
+        this.clearCache(key);
+        const res = await readWithTimeout(
+            () => lvWithSyncRetry(() => this.backend.loadData(key), {maxRetries: 0, baseDelayMs: 0}),
+            this.loadTimeoutMs,
+        );
+        if (!res.ok) return {ok: false, reason: res.reason || "error"};
+        return {ok: true, raw: StorageManager.normalizeDiskRaw(res.value)};
+    }
+
+    private getDiskLock(key: string): LvOptimisticLock<unknown> {
+        let lock = this.diskLocks.get(key);
+        if (lock) return lock;
+        lock = createLvOptimisticLock<unknown>({
+            readDisk: async () => {
+                const res = await this.readDiskSnapshot(key);
+                if (!res.ok) {
+                    const err = new Error(`optimistic disk read failed (${key}): ${res.reason}`) as Error & {code?: string};
+                    err.code = "LV_OPTIMISTIC_READ_FAILED";
+                    throw err;
+                }
+                return res.raw;
+            },
+            write: async (value) => { await this.executeSaveWithTimeout(key, value); },
+            onConflict: (conflict) => {
+                try {
+                    this.onDiskConflict?.({
+                        key,
+                        expectedHash: conflict.expectedHash,
+                        diskHash: conflict.diskHash,
+                        incomingHash: conflict.incomingHash,
+                    });
+                } catch { /* ignore */ }
+            },
+        });
+        this.diskLocks.set(key, lock);
+        return lock;
+    }
+
+    private markDiskBaseline(key: string, raw: unknown): void {
+        if (!this.optimistic) return;
+        this.getDiskLock(key).markSynced(StorageManager.normalizeDiskRaw(raw));
+    }
+
+    /** T-P0-02a：sync-end/sync-fail 后按磁盘指纹检查跨设备变更（不写盘）。 */
+    public async detectExternalDiskChanges(keys: readonly string[] = [STORAGE_KEYS.config, STORAGE_KEYS.state]): Promise<StorageDiskChangeReport> {
+        const changedKeys: string[] = [];
+        const details: StorageDiskChangeReport["details"] = [];
+        for (const key of keys) {
+            const res = await this.readDiskSnapshot(key);
+            if (!res.ok) continue;
+            const diskHash = diskFingerprint(res.raw);
+            const expectedHash = this.getDiskLock(key).expectedHash();
+            if (diskHash !== expectedHash) {
+                changedKeys.push(key);
+                details.push({key, expectedHash, diskHash});
+            }
+        }
+        return {changed: changedKeys.length > 0, keys: changedKeys, details};
     }
 
     public isStateWritable(): boolean {
@@ -156,6 +246,7 @@ export class StorageManager {
             return {ok: false, config: null, readFailed: true, failureReason: res.reason};
         }
         const raw = res.value;
+        this.markDiskBaseline(STORAGE_KEYS.config, raw);
         // SiYuan Plugin.loadData 对不存在的侧车文件返回 ""；空串/纯空白等同于首次无配置，
         // 不应当成损坏配置触发 sidecarReadOnly。非空但非法载荷仍进入只读保护。
         if (raw === null || raw === undefined || (typeof raw === "string" && raw.trim() === "")) {
@@ -199,6 +290,7 @@ export class StorageManager {
             };
         }
 
+        this.markDiskBaseline(STORAGE_KEYS.state, res.value);
         const migrated = migrateState(res.value);
         if ("rejected" in migrated) {
             this.stateWritable = false;
@@ -280,6 +372,11 @@ export class StorageManager {
             while (attempt <= this.maxRetries) {
                 attempt++;
                 try {
+                    if (this.optimistic) {
+                        const result = await this.getDiskLock(key).writeIfUnchanged(value);
+                        if (result.conflict) return false;
+                        return true;
+                    }
                     await this.executeSaveWithTimeout(key, value);
                     return true;
                 } catch (err: any) {
@@ -397,5 +494,6 @@ export class StorageManager {
             this.persistStateTimer = null;
         }
         this.pendingState = null;
+        this.diskLocks.clear();
     }
 }

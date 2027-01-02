@@ -78,10 +78,10 @@ test("R234 侧车读取失败或尚未读取：卸载不保存空默认值", asy
 test("R234 兼容侧车及首次空侧车：允许正常偏好保存", async () => {
     for (const raw of [null, {schemaVersion: 2, favorites: ["xlc-exportaudit01"]}]) {
         const {plugin, writes} = await startedPlugin(raw);
-        plugin.persistSidecar("state.json", plugin.state);
+        await plugin.persistSidecar("state.json", plugin.state);
         assert.equal(writes.length, 1);
         assert.equal(writes[0].value.schemaVersion, 2);
-        plugin.persistSidecar("config.json", {mode: "doc"});
+        await plugin.persistSidecar("config.json", {mode: "doc"});
         assert.equal(writes[1].key, "config.json");
     }
 });
