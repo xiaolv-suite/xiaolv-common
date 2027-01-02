@@ -16,12 +16,15 @@
 - **依赖与测试修正（PR #100 / #120）**：补齐 `postcss` 测试依赖并按包名解析；同步 npm-minor-patch 依赖更新（playwright / sass-loader / typescript / webpack / webpack-cli / js-yaml）。
 - **v2027.1.0 收口（PR #119）**：回写 `v2027.1.0` Release 实际 sidecar 与发布说明。
 
-本版不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tag；tracked `package.zip.sha256` 保持 `v2027.1.0` 官方 sidecar 不回写，发布资产以 `v2027.1.1` tag CI Release 为准。
+本版不改用户 Markdown、本地存储格式、lv-kit 托管文件本身、pins、预算阈值与 tag；发布后 `package.zip.sha256` 已按 Release 实际资产回写。
 
 ## 产物
 
-- 正式发行资产大小与 SHA-256 以 `v2027.1.1` tag CI GitHub Release 及其 `package.zip.sha256` 为准。
-- 本地构建快照：`dist/index.js` 626,397 B（gzip 196,155 B）、`dist/index.css` 499,714 B、`dist/kernel.js` 39,792 B、`dist/plugin.json` 3,827 B（version `2027.1.1`）；`package.zip` 1,387,748 B / SHA-256 `4afc8067080909b7f90bdf9575aadd04d4b310743f1f36d911f2ecd8c70fa1bc`（本地 Windows 快照）。
+- 大小：1,387,748 bytes（GitHub Release 实际资产，release id `507093457`，published `2027-01-02T01:04:06Z`）
+- SHA-256：`4afc8067080909b7f90bdf9575aadd04d4b310743f1f36d911f2ecd8c70fa1bc`（`package.zip.sha256` 已按 Release 实际资产回写）
+- `package.zip.sha256`：78 B / asset digest `c5476a3bd2a3bca6b7672eee2fb68a2cc271563f75c5543496f7fd530c062096`
+- `release-provenance.json`：13,135 B / SHA-256 `69d9c98b6419b2e7c77c36a266f55d87a24e841b4bbf5e9d9a463490ba366608`
+- 构建指标：`dist/index.js` 626,397 B（gzip 196,155 B）、`dist/index.css` 499,714 B、`dist/kernel.js` 39,792 B、`dist/plugin.json` 3,827 B（version `2027.1.1`）
 
 ## 验证
 
