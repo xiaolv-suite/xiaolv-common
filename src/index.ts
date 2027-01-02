@@ -188,6 +188,12 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         }).catch(() => undefined);
         this.disposer.add(() => disposeWave4CanaryShim());
         this.addIcons(ICONS);
+        // T-P1-10：启动后按需加载足迹聚合分包，把今日全生态 LifeLog 汇总进唯一折叠原生 Callout（不增加主包体积）。
+        if (typeof document !== "undefined" && document.head && typeof document.head.appendChild === "function") {
+            try {
+                void import(/* webpackChunkName: "diary-footprint" */ "./service/diary-footprint-service").then((m) => m.aggregateTodayDiaryFootprint()).catch(() => undefined);
+            } catch { /* 分包不可用不阻断 onload */ }
+        }
 
         this.config = null;
         this.state = normalizeState(null);

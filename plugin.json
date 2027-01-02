@@ -57,7 +57,8 @@
       "lv-kit-capture.js",
       "lv-kit-compass-daily.js",
       "clipboard.js",
-      "clipboard-safe.js"
+      "clipboard-safe.js",
+      "diary-footprint.js"
     ]
   },
   "backends": [
