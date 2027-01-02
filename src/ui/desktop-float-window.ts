@@ -135,7 +135,7 @@ export function buildDesktopFloatHtml(initialData: {
     overflow: hidden;
     background: var(--bg);
     color: var(--ink);
-    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+    font-family: var(--b3-font-family, sans-serif);
     font-size: 13px;
   }
   .wrap {

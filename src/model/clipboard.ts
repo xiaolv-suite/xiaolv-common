@@ -98,7 +98,7 @@ export function renderSafeHtmlFromMarkdown(markdown: string): string {
     raw = raw.replace(/(?:^|\n)```([a-zA-Z0-9_-]*)\n([\s\S]*?)\n```(?:\n|$)/g, (_match, lang: string, code: string) => {
         const escapedCode = escapeHtml(code);
         const langAttr = lang ? ` data-language="${escapeHtml(lang)}"` : "";
-        const html = `<pre${langAttr} style="background-color: #f6f8fa; padding: 12px; border-radius: 6px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 12px; line-height: 1.5; overflow-x: auto; margin: 0.8em 0;"><code>${escapedCode}</code></pre>`;
+        const html = `<pre${langAttr} style="background-color: #f6f8fa; padding: 12px; border-radius: 6px; font-family: var(--b3-font-family-code, monospace); font-size: 12px; line-height: 1.5; overflow-x: auto; margin: 0.8em 0;"><code>${escapedCode}</code></pre>`;
         const placeholder = `XLCCODEBLOCK${codeBlocks.length}XLC`;
         codeBlocks.push(html);
         return `\n\n${placeholder}\n\n`;
@@ -109,7 +109,7 @@ export function renderSafeHtmlFromMarkdown(markdown: string): string {
 
     // 4. 提取并保护行内代码 `code`
     safe = safe.replace(/`([^`\n]+)`/g, (_match, code: string) => {
-        const html = `<code style="background-color: rgba(175, 184, 193, 0.2); padding: 0.2em 0.4em; border-radius: 4px; font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 85%;">${code}</code>`;
+        const html = `<code style="background-color: rgba(175, 184, 193, 0.2); padding: 0.2em 0.4em; border-radius: 4px; font-family: var(--b3-font-family-code, monospace); font-size: 85%;">${code}</code>`;
         const placeholder = `XLCINLINECODE${inlineCodes.length}XLC`;
         inlineCodes.push(html);
         return placeholder;
@@ -242,7 +242,7 @@ export function renderSafeHtmlFromMarkdown(markdown: string): string {
     });
 
     // 9. 外部包装器（增强邮件与富文本应用的排版兼容性）
-    return `<div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Helvetica, Arial, sans-serif; font-size: 14px; line-height: 1.6; color: #24292f;">\n${finalHtml}\n</div>`;
+    return `<div style="font-family: var(--b3-font-family, sans-serif); font-size: 14px; line-height: 1.6; color: #24292f;">\n${finalHtml}\n</div>`;
 }
 
 /**
@@ -255,7 +255,7 @@ export function renderWechatArticleHtml(markdown: string): string {
 
     // 微信公众号专业级内联排版容器
     return `
-<section style="font-family: -apple-system, BlinkMacSystemFont, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', sans-serif; font-size: 15px; line-height: 1.8; letter-spacing: 0.5px; color: #353535; text-align: justify; word-break: break-word; padding: 10px 0;">
+<section style="font-family: var(--b3-font-family, sans-serif); font-size: 15px; line-height: 1.8; letter-spacing: 0.5px; color: #353535; text-align: justify; word-break: break-word; padding: 10px 0;">
   ${rawHtml}
 </section>`.trim();
 }

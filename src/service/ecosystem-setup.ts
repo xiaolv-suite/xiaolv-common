@@ -4,6 +4,7 @@ import {lvNotify, lvBackup, lvSnapshotVault, lvLaunchpad, lvOmnisearch, lvTicker
 // 注意：共享 Doctor / 迁移快照核心走动态分包（lv-en-wire.js），避免把整套体检与导出实现并入主包 index.js。
 import {createXiaolvCommonVaultAdapter} from "./vault-adapter";
 import type {XiaolvCommonPluginContext} from "./plugin-context";
+import {maybePromptCompassConvergence} from "../compass-prompt";
 
 export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): void {
     try {
@@ -64,6 +65,8 @@ export function setupEcosystemIntegrations(plugin: XiaolvCommonPluginContext): v
     try {
         plugin.mobileEntryCleaner = lvLaunchpad.ensureUnifiedEntry(plugin);
     } catch {}
+
+    try { maybePromptCompassConvergence(); } catch {}
 
     try {
         plugin.searchCleaner = lvOmnisearch.registerProvider("xiaolv-common", async (keyword: string) => {

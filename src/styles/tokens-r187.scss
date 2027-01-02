@@ -140,17 +140,18 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   // 不再跟随思源主题色，避免宿主换主题时插件界面被污染。
   // 旧组件中的 --b3-* 引用统一由下方别名映射解析到本插件自有色板。
 
-  --xlc-font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif;
+  --xlc-font-family: var(--b3-font-family, sans-serif);
+  --xfs: var(--b3-font-size, 16px);
   // Typography scale: seven product roles; half-pixel aliases were retired in R190.
-  --xlc-font-2xs: 12px;
-  --xlc-font-xs: 12px;
-  --xlc-font-sm: 13px;
-  --xlc-font-md: 14px;
-  --xlc-font-lg: 16px;
-  --xlc-font-xl: 18px;
-  --xlc-font-2xl: 20px;
-  --xlc-font-3xl: 22px;
-  --xlc-font-4xl: 24px;
+  --xlc-font-2xs: calc(var(--xfs) * .75);
+  --xlc-font-xs: calc(var(--xfs) * .75);
+  --xlc-font-sm: calc(var(--xfs) * .8125);
+  --xlc-font-md: calc(var(--xfs) * .875);
+  --xlc-font-lg: var(--b3-font-size, 16px);
+  --xlc-font-xl: calc(var(--xfs) * 1.125);
+  --xlc-font-2xl: calc(var(--xfs) * 1.25);
+  --xlc-font-3xl: calc(var(--xfs) * 1.375);
+  --xlc-font-4xl: calc(var(--xfs) * 1.5);
   // Four proportional line-height roles; fixed line boxes cover controls/headings.
   --xlc-leading-none: 1;
   --xlc-leading-snug: 1.35;
@@ -912,7 +913,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
     border: 1px solid var(--xlc-line);
     border-radius: var(--xlc-radius-sm);
     box-shadow: 0 1px 2px rgba(41, 34, 72, 0.02);
-    font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-family: var(--b3-font-family-code, monospace);
     font-size: var(--xlc-font-sm);
     line-height: var(--xlc-leading-relaxed);
     overflow-x: auto;
@@ -1029,7 +1030,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   }
 
   .xlc-md-inline-code {
-    font-family: SFMono-Regular, Consolas, "Liberation Mono", Menlo, Courier, monospace;
+    font-family: var(--b3-font-family-code, monospace);
     font-size: var(--xlc-font-xs);
     padding: 1px 5px;
     background: var(--xlc-soft);
@@ -1543,7 +1544,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
 
     .xlc-top { gap: var(--xlc-space-1); }
     .xlc-search-hint { margin-top: var(--xlc-space-1); }
-    .xlc-filters { gap: var(--xlc-space-1-5, 6px); }
+    .xlc-filters { gap: var(--xlc-space-1-5); }
     .xlc-footer { padding-top: var(--xlc-space-1); }
   }
 }
@@ -1589,7 +1590,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   }
 
   :is(#{$roots}).xlc-dialog {
-    gap: var(--xlc-space-1-5, 6px);
+    gap: var(--xlc-space-1-5);
     max-height: calc(100vh - 68px);
     max-height: calc(100dvh - 68px);
 
@@ -1612,7 +1613,7 @@ $roots: ".xlc-dialog, .xlc-form, .xlc-varform, .xlc-dock, .xlc-dock-menu, .xlc-q
   }
 
   :is(#{$roots}).xlc-form {
-    gap: var(--xlc-space-1-5, 6px);
+    gap: var(--xlc-space-1-5);
     padding-bottom: var(--xlc-space-2);
 
     .xlc-setup-recommendation,
