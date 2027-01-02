@@ -23,10 +23,10 @@
   --lx-danger-soft: var(--xlc-danger-soft, #fcf0f1);
   --lx-radius: var(--xlc-radius, 12px);
   --lx-radius-sm: var(--xlc-radius-sm, 8px);
-  --lx-font: var(--xlc-font-family, -apple-system, "Segoe UI", "PingFang SC", "Microsoft YaHei", sans-serif);
+  --lx-font: var(--b3-font-family, sans-serif);
   --lx-shadow: var(--xlc-shadow-md, 0 8px 28px rgba(30, 26, 58, 0.14));
   color: var(--lx-ink);
-  font-family: var(--lx-font);
+  font-family: var(--b3-font-family, sans-serif);
 }
 
 .xlc-lexicon {
@@ -537,7 +537,7 @@
   border-radius: 3px;
   background: var(--lx-surface);
   color: var(--lx-muted);
-  font-family: var(--xlc-font-mono, Consolas, monospace);
+  font-family: var(--b3-font-family-code, monospace);
   font-size: 12px;
 }
 
@@ -1358,7 +1358,7 @@
   border-radius: 6px;
   background: var(--xlc-dark-card, #171622);
   color: var(--xlc-dark-card-ink, #e9e7f5);
-  font-family: var(--xlc-font-mono, "Cascadia Code", Consolas, monospace);
+  font-family: var(--b3-font-family-code, monospace);
   font-size: 12px;
   line-height: 1.65;
   white-space: pre;
