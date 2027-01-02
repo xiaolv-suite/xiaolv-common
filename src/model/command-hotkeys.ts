@@ -6,8 +6,10 @@ import {formatPlatformShortcut} from "./hotkeys";
 export const DEFAULT_COMMAND_HOTKEYS = {
     open: "⌥⇧A",
     quickCapture: "⌥⇧V",
-    captureBlock: "⌥⇧S",
+    /* T-P1-04：避开 Slashtype 等占用的 ⌥⇧S，改为 ⌥⇧⌘S；老用户已在思源 keymap 自配的按键由宿主保留，不被本插件覆盖。 */
+    captureBlock: "⌥⇧⌘S",
 } as const;
+
 
 export type CommandHotkeyId = keyof typeof DEFAULT_COMMAND_HOTKEYS;
 

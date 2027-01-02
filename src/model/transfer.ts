@@ -306,6 +306,8 @@ export interface ImportReceiptLine {
     action: ConflictKind;
     ok: boolean;
     error?: string;
+    /** 实际写入的目标逻辑 ID（rename 时为新 ID），供导入撤销精确删除。 */
+    targetId?: string;
 }
 
 export interface ImportReceipt {
@@ -316,6 +318,8 @@ export interface ImportReceipt {
     renamed: number;
     failed: number;
     lines: ImportReceiptLine[];
+    /** 本次导入新建/改名产生的条目 ID（overwrite/skip 不纳入撤销集合）。 */
+    createdIds?: string[];
     /** 写入已完成但索引刷新失败时保留部分成功回执，供 UI 展示可重试状态。 */
     reindexError?: string;
 }

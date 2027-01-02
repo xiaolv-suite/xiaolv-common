@@ -25,6 +25,7 @@ import { getCommandHotkeyLabel } from "../model/command-hotkeys";
 import { COMMON_TAG_NAME } from "../constants";
 import { calculateVirtualScrollWindow } from "./performance-utils";
 import { deserializeCompactBundle, COMPACT_BUNDLE_PREFIX, ExportBundle } from "../model/transfer";
+import { analyzeImportRisk } from "../model/import-risk";
 import { TraySeparatorKind } from "../model/clipboard";
 import { evaluateMathExpression } from "../model/calculator";
 import { parseOmniQueryScope, buildOmniScopeNotice } from "../service/omni-search";
@@ -751,6 +752,7 @@ export class CommonSearchDialog {
                             t: this.deps.t,
                             notify: this.deps.notify,
                             importStarterPackDirect: this.deps.importStarterPackDirect,
+                            undoImportBatch: this.deps.undoImportBatch,
                             createStarterPackDedicatedDoc: this.deps.createStarterPackDedicatedDoc,
                             onImportSuccess: () => void this.refresh(),
                         });
@@ -2302,6 +2304,7 @@ export class CommonSearchDialog {
                         t: this.deps.t,
                         notify: this.deps.notify,
                         importStarterPackDirect: this.deps.importStarterPackDirect,
+                        undoImportBatch: this.deps.undoImportBatch,
                         createStarterPackDedicatedDoc: this.deps.createStarterPackDedicatedDoc,
                         onImportSuccess: () => void this.refresh(),
                     });
@@ -2333,9 +2336,10 @@ export class CommonSearchDialog {
         hintsWrap.className = "xlc-gm-cmd-hints";
         const isApple = typeof navigator !== "undefined" && /Mac|iPhone|iPad/i.test(navigator.platform || "");
         const hintsPairs: ReadonlyArray<readonly [string, string]> = [
-            ["↑↓", "选择"],
             ["Enter", "插入"],
             [isApple ? "⌘Enter" : "Ctrl+Enter", "复制"],
+            [isApple ? "⌥⇧I" : "Alt+Shift+I", this.deps.t("footerHintPlainInsert")],
+            ["↑↓", "选择"],
             [isApple ? "⌥F" : "Alt+F", this.deps.t("favorite")],
             ["Tab", "更多动作"],
             ["Esc", "关闭"],
@@ -4536,6 +4540,14 @@ export class CommonSearchDialog {
 
             if (this.compactBundleCandidate && this.deps.importBundleText) {
                 const candidate = this.compactBundleCandidate;
+                const candidateRisk = analyzeImportRisk(candidate.items.map((it) => ({title: it.title, kramdown: it.kramdown})));
+                const riskEl = document.createElement("div");
+                riskEl.className = "xlc-empty-hint";
+                riskEl.dataset.xlcControl = "empty.compact-risk";
+                riskEl.textContent = candidateRisk.hasRisk
+                    ? `${this.deps.t("importRiskTitle")}: ${this.deps.t("importRiskVariables")} ${candidateRisk.counts.variable} · ${this.deps.t("importRiskClipboard")} ${candidateRisk.counts.clipboard + candidateRisk.counts.macro} · ${this.deps.t("importRiskSnippet")} ${candidateRisk.counts.snippet} · ${this.deps.t("importRiskScript")} ${candidateRisk.counts.script}`
+                    : this.deps.t("importRiskClean");
+                empty.appendChild(riskEl);
                 const importBtn = document.createElement("button");
                 importBtn.type = "button";
                 importBtn.className = "b3-button xlc-btn-primary xlc-empty-action";
@@ -4547,8 +4559,26 @@ export class CommonSearchDialog {
                     importBtn.disabled = true;
                     importBtn.textContent = this.deps.t("loading");
                     try {
-                        await this.deps.importBundleText!(this.lastQueryText);
-                        this.deps.notify?.("info", this.deps.t("importCompactBundleDone"));
+                        const receipt = await this.deps.importBundleText!(this.lastQueryText) as {createdIds?: string[]} | undefined;
+                        const createdIds = Array.isArray(receipt?.createdIds) ? receipt!.createdIds! : [];
+                        const doneMessage = this.deps.t("importCompactBundleDone");
+                        this.deps.notify?.("info", doneMessage);
+                        if (createdIds.length && this.deps.undoImportBatch) {
+                            try {
+                                lvNotify.undo({
+                                    source: this.deps.t("pluginName"),
+                                    message: doneMessage,
+                                    undoLabel: this.deps.t("importUndo"),
+                                    duration: 10000,
+                                    onUndo: async () => {
+                                        const undoRes = await this.deps.undoImportBatch!(createdIds);
+                                        if (undoRes.ok) this.deps.notify?.("info", this.deps.t("importUndone", String(undoRes.removed)));
+                                        else this.deps.notify?.("error", this.deps.t("importUndoFailed", String(undoRes.removed), String(undoRes.failed)));
+                                        void this.refresh();
+                                    },
+                                });
+                            } catch { /* 通知通道异常不阻断导入完成回执 */ }
+                        }
                         this.dialog?.element.querySelector<HTMLInputElement>(".xlc-search-input")?.focus();
                     } catch (err) {
                         this.deps.notify?.("error", toErrorMessage(err));
@@ -5904,6 +5934,37 @@ export class CommonSearchDialog {
             } finally {
                 this.primaryBusy = false;
             }
+        } else if (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.code === "KeyI" || e.key === "i" || e.key === "I")) {
+            // Alt/Option+Shift+I: 无格式纯文本直插（剥离 Markdown 后走纯文本插入，不渲染富文本/块语法）
+            e.preventDefault();
+            if (e.repeat || this.primaryBusy || this.varFormOpen) return;
+            if (this.quickLookOpen) this.closeQuickLook();
+            this.primaryBusy = true;
+            this.actionDispatched = true;
+            this.syncPaneActions();
+            try {
+                let raw = "";
+                if (this.activeProvider >= 0) {
+                    raw = this.providerRows[this.activeProvider]?.payload ?? "";
+                } else {
+                    const entry = this.results[this.activeIndex];
+                    if (entry) raw = entry.isOmni ? await this.resolveEntryFullText(entry) : (await this.deps.preview(entry.id) || entry.summary || "");
+                }
+                const plain = kramdownToPlainText(raw || "");
+                if (plain.trim()) {
+                    const ok = await this.deps.insertRaw(plain, this.insertTarget ?? undefined);
+                    if (ok) {
+                        if (!this.pinWindow) this.destroy();
+                        else this.deps.notify?.("info", this.deps.t("plainInsertDone"));
+                    } else {
+                        this.deps.notify?.("error", this.deps.t("plainInsertFailed"));
+                    }
+                }
+            } finally {
+                this.primaryBusy = false;
+                this.syncPaneActions();
+            }
+            return;
         } else if ((e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "r" || e.key === "R")) || (e.altKey && e.shiftKey && !e.ctrlKey && !e.metaKey && (e.key === "c" || e.key === "C"))) {
             // Alt+Shift+R / Alt+Shift+C: 纯文本清洗复制（自动剥离任何 Markdown / Kramdown 语法，兼顾不同热键偏好与无冲突回退）
             if (e.repeat || this.primaryBusy) return;

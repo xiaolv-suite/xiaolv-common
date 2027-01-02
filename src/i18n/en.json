@@ -1118,5 +1118,21 @@
   "homeMemoEmptyTitle": "Nothing to push",
   "homeMemoPromoted": "Pushed to Xiaolv Home as a memo",
   "homeMemoUnconfirmed": "Push result unconfirmed. Check Xiaolv Home memos before retrying.",
-  "homeMemoFailed": "Push failed. Make sure Xiaolv Home is enabled and writable."
+  "homeMemoFailed": "Push failed. Make sure Xiaolv Home is enabled and writable.",
+  "footerHintPlainInsert": "Insert plain text",
+  "varFormMemoryBadge": "⏱ Filled from last value",
+  "varFormMemoryBadgeHint": "Automatically filled from the last non-sensitive value; edit or clear it as needed",
+  "importRiskTitle": "Pre-install risk review",
+  "importRiskVariables": "Dynamic variables",
+  "importRiskClipboard": "Clipboard/macro placeholders",
+  "importRiskSnippet": "Snippet nesting",
+  "importRiskScript": "Script/executable markers (never executed)",
+  "importRiskClean": "No dynamic variables, macros or script risks detected",
+  "importUndo": "↩ Undo this import",
+  "importUndone": "Undid %s item(s) from this import",
+  "importUndoFailed": "Undo partially failed: %s removed / %s failed",
+  "starterRisks": "Risk review: %s item(s) with variables/macros, %s with snippet nesting, %s with script markers (informational only; never executed)",
+  "starterUndoImport": "↩ Undo this starter pack install",
+  "plainInsertDone": "Inserted as plain text (window pinned; keep selecting)",
+  "plainInsertFailed": "Plain-text insert failed: ensure the current document has a usable cursor"
 }

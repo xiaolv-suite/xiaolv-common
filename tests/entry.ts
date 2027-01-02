@@ -108,6 +108,10 @@ import * as searchContext from "../src/service/search-context";
 import * as searchModal from "../src/service/search-modal";
 import * as localUiPrefs from "../src/model/local-ui-prefs";
 import * as lexiconModalLayer from "../src/ui/lexicon-modal-layer";
+import * as commandHotkeys from "../src/model/command-hotkeys";
+import * as importRisk from "../src/model/import-risk";
+import * as variablePrivacy from "../src/model/variable-privacy";
+import * as menuHandlers from "../src/service/menu-handlers";
 
 // 测试环境无插件资产 fetch：直接注入打包的紧凑字典，等价于运行时 ensurePinyinDict() 成功。
 pinyinLv.setPinyinDict(pinyinDict);
@@ -219,4 +223,8 @@ export {
     searchModal,
     localUiPrefs,
     lexiconModalLayer,
+    commandHotkeys,
+    importRisk,
+    variablePrivacy,
+    menuHandlers,
 };

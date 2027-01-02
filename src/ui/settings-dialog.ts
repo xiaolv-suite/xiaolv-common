@@ -3788,9 +3788,18 @@ function buildDataSection(ctx: SettingsUiContext, root: HTMLElement): void {
                 const receipt = await ctx.importMarkdownItems(parsed.items, "skip");
                 if (receipt.created > 0 || receipt.skipped > 0 || receipt.failed === 0) {
                     ctx.refreshSearch?.();
-                    return {ok: true, count: receipt.created || receipt.total};
+                    return {ok: true, count: receipt.created || receipt.total, createdIds: receipt.createdIds ?? []};
                 }
                 return {ok: false, count: 0};
+            },
+            undoImportBatch: async (ids) => {
+                const unique = Array.from(new Set(ids || []));
+                let removed = 0; let failed = 0;
+                for (const id of unique) {
+                    try { const res = await ctx.library.removeItem(id); if (res.ok) removed += 1; else failed += 1; } catch { failed += 1; }
+                }
+                if (removed > 0) ctx.refreshSearch?.();
+                return {ok: failed === 0, removed, failed};
             },
             onImportSuccess: () => ctx.refreshSearch?.(),
         });

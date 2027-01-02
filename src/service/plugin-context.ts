@@ -125,7 +125,8 @@ export interface XiaolvCommonPluginContext {
     applyConfig(config: LibraryConfig): void;
     importBundleText(t: string, p: ConflictPolicy): Promise<ImportReceipt>;
     importMarkdownItems(items: ReadonlyArray<ExportedItem>, p: ConflictPolicy): Promise<ImportReceipt>;
-    importStarterPackDirect(md: string): Promise<{ok: boolean; count: number; message?: string}>;
+    importStarterPackDirect(md: string): Promise<{ok: boolean; count: number; message?: string; createdIds?: string[]}>;
+    undoImportBatch?(ids: string[]): Promise<{ok: boolean; removed: number; failed: number}>;
     createStarterPackDedicatedDoc(pack: StarterPackMeta): Promise<{ok: boolean; count: number; docId?: string; hPath?: string; message?: string}>;
     dumpData(): Promise<Record<string, unknown>>;
     restoreData(d: Record<string, unknown>): Promise<boolean>;

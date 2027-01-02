@@ -272,12 +272,33 @@ export function openVariableFillCard(options: VariableFillOptions): void {
         // 初值预填逻辑（ADR 0074）：记忆值优先，次之全局名片池档案（CAND-016 / TODO-FEAT-015），最后回退至模板声明的 defaultValue
         const memoryValue = options.defaults ? options.defaults[field.name] : undefined;
         const profileValue = matchProfilePreset(field.name, options.profilePresets);
-        if (memoryValue !== undefined && memoryValue.length > 0) {
-            input.value = memoryValue;
+        const memoryPrefilled = Boolean(memoryValue && memoryValue.trim());
+        if (memoryPrefilled) {
+            input.value = memoryValue ?? "";
+            input.dataset.varSource = "memory";
+            wrap.dataset.varSource = "memory";
         } else if (profileValue !== undefined && profileValue.length > 0) {
             input.value = profileValue;
         } else if (field.defaultValue) {
             input.value = field.defaultValue;
+        }
+
+        // 变量记忆回填高亮徽章（G22 / T-P1-04）：复用既有徽章样式，不改 CSS 体积
+        if (memoryPrefilled) {
+            const memoryBadge = document.createElement("span");
+            memoryBadge.className = "xlc-varform-profile-badge xlc-varform-memory-badge";
+            memoryBadge.dataset.xlcControl = `varform.memory.${fieldIndex}`;
+            memoryBadge.textContent = t("varFormMemoryBadge");
+            memoryBadge.title = t("varFormMemoryBadgeHint");
+            memoryBadge.setAttribute("aria-label", memoryBadge.title);
+            label.appendChild(memoryBadge);
+            input.addEventListener("input", () => {
+                if (input.value !== memoryValue) {
+                    input.removeAttribute("data-var-source");
+                    wrap.removeAttribute("data-var-source");
+                    memoryBadge.remove();
+                }
+            });
         }
 
         // 全局个人档案命中指示徽章（CAND-016 / TODO-FEAT-015）
@@ -307,7 +328,7 @@ export function openVariableFillCard(options: VariableFillOptions): void {
             recentChip.addEventListener("click", (e) => {
                 e.preventDefault();
                 e.stopPropagation();
-                input.value = memoryValue;
+                input.value = memoryValue ?? "";
                 input.dispatchEvent(new Event("input", {bubbles: true}));
                 input.dispatchEvent(new Event("change", {bubbles: true}));
                 input.focus();

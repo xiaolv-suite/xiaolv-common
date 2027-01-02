@@ -52,7 +52,27 @@ export class DataBackupService {
         return importMarkdownBundle(library, items, policy);
     }
 
-    async importStarterPackDirect(markdown: string): Promise<{ok: boolean; count: number; message?: string}> {
+    async undoImportBatch(ids: string[]): Promise<{ok: boolean; removed: number; failed: number}> {
+        const library = this.plugin.library;
+        const unique = Array.from(new Set((ids || []).filter((id) => typeof id === "string" && id.length > 0)));
+        if (!library || unique.length === 0) return {ok: unique.length === 0, removed: 0, failed: unique.length};
+        let removed = 0;
+        let failed = 0;
+        for (const id of unique) {
+            try {
+                const res = await library.removeItem(id);
+                if (res.ok) { removed += 1; this.plugin.invalidatePreviewCache?.([id]); }
+                else failed += 1;
+            } catch { failed += 1; }
+        }
+        if (removed > 0) {
+            try { await library.reindex(); } catch {}
+            this.plugin.notifyExternalDataChange();
+        }
+        return {ok: failed === 0, removed, failed};
+    }
+
+    async importStarterPackDirect(markdown: string): Promise<{ok: boolean; count: number; message?: string; createdIds?: string[]}> {
         const library = this.plugin.library;
         if (!library) return {ok: false, count: 0, message: "library unavailable"};
         try {
@@ -63,7 +83,7 @@ export class DataBackupService {
             if (receipt.created > 0 || receipt.skipped > 0 || receipt.failed === 0) {
                 await library.ensureIndex(0);
                 this.plugin.notifyExternalDataChange();
-                return {ok: true, count: receipt.created || receipt.total};
+                return {ok: true, count: receipt.created || receipt.total, createdIds: receipt.createdIds ?? []};
             }
             return {ok: false, count: 0, message: `import failed: ${receipt.failed}/${receipt.total}`};
         } catch (err) {

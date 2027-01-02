@@ -95,7 +95,7 @@ export function setupPluginCommands(plugin: XiaolvCommonPluginContext): void {
     });
     add({
         langKey: "captureBlock",
-        hotkey: "⌥⇧S",
+        hotkey: DEFAULT_COMMAND_HOTKEYS.captureBlock,
         callback: () => void plugin.captureCoordinator.captureCurrentBlock(),
     });
     add({
