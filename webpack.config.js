@@ -198,6 +198,18 @@ module.exports = (env, argv) => {
                         enforce: true,
                         priority: 20,
                     },
+                    clipboard: {
+                        test: /src[\\/]model[\\/](?:clipboard|markdown-strip)\.ts$/,
+                        name: "clipboard",
+                        enforce: true,
+                        priority: 20,
+                    },
+                    clipboardSafe: {
+                        test: /src[\\/]libs[\\/]core[\\/]lv-window-bus\.ts$/,
+                        name: "clipboard-safe",
+                        enforce: true,
+                        priority: 20,
+                    },
                     espansoYaml: {
                         test: /[\\/]js-yaml[\\/]/,
                         name: "espanso-import",

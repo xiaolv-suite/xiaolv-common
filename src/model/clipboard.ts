@@ -3,6 +3,7 @@
 // 关键红线：绝对杜绝 XSS 注入，所有非转义用户输入一律转义为安全 HTML 实体。
 
 import {stripMarkdownFormatting} from "./markdown-strip";
+import {safeCopyText} from "../libs/core/lv-window-bus";
 
 /** HTML 特殊字符安全转义 */
 export function escapeHtml(text: string): string {
@@ -277,6 +278,7 @@ export async function writeRichClipboard(
     // T-7867 换行符归一化：跨应用粘贴保真——把 CRLF/孤立 CR 统一为 LF，
     // 防止片段从思源复制到微信/企业微信/邮件客户端时出现 ^M 或丢行
     const text = rawText.replace(/\r\n?/g, "\n");
+    const usingInjectedClipboard = Boolean(options?.clipboard);
     const navClipboard = options?.clipboard ?? (typeof navigator !== "undefined" ? navigator.clipboard : undefined);
     const isSecure = options?.isSecure ?? (typeof window !== "undefined" ? window.isSecureContext : true);
 
@@ -296,13 +298,22 @@ export async function writeRichClipboard(
                 // 浏览器权限限制或安全策略拒绝时，继续向下回退至纯文本写入
             }
         }
-        if (typeof navClipboard.writeText === "function") {
+        if (usingInjectedClipboard && typeof navClipboard.writeText === "function") {
             try {
                 await navClipboard.writeText(text);
                 return true;
             } catch {
                 // 回退到 execCommand 降级
             }
+        }
+    }
+
+    // 默认路径统一走共享 safeCopyText()：HTTPS 优先 clipboard，非 HTTPS 局域网/NAS 降级 textarea + execCommand
+    if (!usingInjectedClipboard && !html) {
+        try {
+            if (await safeCopyText(text)) return true;
+        } catch {
+            // 继续走 DOM 兜底
         }
     }
 
@@ -334,6 +345,13 @@ export async function writeRichClipboard(
             }
         }
 
+        if (!usingInjectedClipboard) {
+            try {
+                if (await safeCopyText(text)) return true;
+            } catch {
+                // 继续走 textarea 兜底
+            }
+        }
         try {
             const ta = document.createElement("textarea");
             ta.value = text;
@@ -356,6 +374,14 @@ export async function writeRichClipboard(
             return okFlag;
         } catch {
             return false;
+        }
+    }
+
+    if (!usingInjectedClipboard) {
+        try {
+            if (await safeCopyText(text)) return true;
+        } catch {
+            // ignore
         }
     }
 

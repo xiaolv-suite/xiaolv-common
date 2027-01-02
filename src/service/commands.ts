@@ -1,4 +1,4 @@
-// 宿主执行层：把 planAction 的纯计划执行到思源（protyle.insert / clipboard / openTab）。
+﻿// 宿主执行层：把 planAction 的纯计划执行到思源（protyle.insert / clipboard / openTab）。
 // 每个动作返回诚实回执；降级路径明示；不伪造成功。
 import type {App, ITrackedRangeHandle, Plugin, Protyle} from "siyuan";
 import * as siyuan from "siyuan";
@@ -9,7 +9,7 @@ import {formatLocalDate} from "../model/date-utils";
 import {applyAskDefaults, CURSOR_PATTERN, expandAsks, LiteralVault, stripCursorToken} from "../model/variables";
 import {CommonItem, extractCleanPayload} from "../model/item";
 import {LibraryService, SourceHealth} from "./library";
-import {isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown, writeRichClipboard} from "../model/clipboard";
+
 import {callBridge} from "../ecosystem-bridge-kit";
 import {lvActivity, withDocLock, withLvAiWait} from "../libs/lv-notice-kit";
 import {aiSmartExpandTemplate, assertCommonAiDestinationAllowed, isAiPolicyBlockedError, resolveCommonAiDestination, type AiSettings} from "./ai";
@@ -829,6 +829,7 @@ export class HostBridge implements IHostBridge {
     }
 
     async writeClipboard(text: string, html?: string): Promise<boolean> {
+        const {writeRichClipboard} = await import("../model/clipboard");
         return writeRichClipboard(text, html);
     }
 
@@ -1345,6 +1346,7 @@ export class ActionExecutor {
     }
 
     private async execute(item: CommonItem, plan: InsertPlan, editorTarget?: EditorInsertTargetSnapshot | null, vault = new LiteralVault(), selectionText?: string): Promise<ExecutionReceipt> {
+        const {isMarkdownFormattingPresent, renderSafeHtmlFromMarkdown} = await import("../model/clipboard");
         // 插入语义输出：未填充 ask 兜底为 __名称__（可见可改），计算光标偏移并移除光标标记；复制路径保持模板原样
         const insertRenderWithCursor = async (text: string | undefined): Promise<{text: string | undefined; cursorOffset: number | null}> => {
             if (text === undefined) return {text: undefined, cursorOffset: null};

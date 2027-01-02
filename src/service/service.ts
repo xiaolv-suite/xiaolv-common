@@ -1,4 +1,4 @@
-// XiaolvCommonService：xiaolv-common/v1 对外服务接口（跨插件协议面）。
+﻿// XiaolvCommonService：xiaolv-common/v1 对外服务接口（跨插件协议面）。
 // 不抛异常：全部返回 ActionResult；内部组装 library/executor/registry/sidecar。
 import {CAPABILITIES, ActionResult, CapabilityDescriptor, CommonItemRef, ProviderDescriptor, envelope, failureEnvelope, negotiateProtocol, normalizeSaveInput, successEnvelope, type CaptureQuoteInput} from "../model/protocol";
 import {SearchQuery, SearchContext, SearchEntry, searchEntries, listByScope} from "../model/search";
@@ -11,7 +11,6 @@ import {EVENTS, PROTOCOL_VERSION} from "../constants";
 import {extractCursorPosition, listAskFields} from "../model/variables";
 import {ActionExecutor, type EditorInsertTargetSnapshot} from "./commands";
 import {kramdownToPlainText} from "../model/item";
-import {renderSafeHtmlFromMarkdown, isMarkdownFormattingPresent} from "../model/clipboard";
 import {AiAssistant, describeCommonAiRoute} from "./ai";
 import {LibraryService, NewItemInput} from "./library";
 import {ProviderRegistry} from "./providers";
@@ -238,8 +237,9 @@ export class XiaolvCommonService {
         }
 
         const plainText = kramdownToPlainText(resolvedText) || resolvedText;
-        const richHtml = (item.itemType === "markdown" || (item.itemType === "text" && isMarkdownFormattingPresent(resolvedText)))
-            ? renderSafeHtmlFromMarkdown(resolvedText)
+        const clipboardMod = await import("../model/clipboard");
+        const richHtml = (item.itemType === "markdown" || (item.itemType === "text" && clipboardMod.isMarkdownFormattingPresent(resolvedText)))
+            ? clipboardMod.renderSafeHtmlFromMarkdown(resolvedText)
             : undefined;
         const cursorPos = item.itemType === "code" ? {cursorOffset: null} : extractCursorPosition(expandedForVars);
 

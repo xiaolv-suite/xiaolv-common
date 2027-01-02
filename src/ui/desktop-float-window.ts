@@ -547,7 +547,6 @@ export function buildDesktopFloatHtml(initialData: {
       clips.forEach(function(c) {
         var line = (c.text || "").replace(/[\\r\\n]+/g, " ").trim();
         el.appendChild(makeRow(line.slice(0, 48) || "(空)", "", function() {
-          try { navigator.clipboard && navigator.clipboard.writeText(c.text); } catch(e) {}
           emit({ type: "copy-clip", text: c.text });
         }));
       });
@@ -576,7 +575,6 @@ export function buildDesktopFloatHtml(initialData: {
       clips.slice(0, 3).forEach(function(c) {
         var line = (c.text || "").replace(/[\\r\\n]+/g, " ").trim();
         el.appendChild(makeRow("📋 " + (line.slice(0, 42) || "(空)"), "", function() {
-          try { navigator.clipboard && navigator.clipboard.writeText(c.text); } catch(e) {}
           emit({ type: "copy-clip", text: c.text });
         }));
       });

@@ -149,6 +149,9 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     private scrimClickCleaner?: (() => void); private secondaryMenuCleaner?: (() => void);
     public noticeHubCleaner?: (() => void); public backupCleaner?: (() => void); public vaultBackupCleaner?: (() => void); public launchpadCleaner?: (() => void);
     public mobileEntryCleaner?: (() => void); public searchCleaner?: (() => void); public dateCrossCleaner?: (() => void);
+    private syncHotRefreshCleanup: (() => void) | null = null;
+    private syncHotRefreshInFlight = false;
+    private syncHotRefreshQueued = false;
 
     async onload(): Promise<void> {
         safePerfMark("xiaolv-common-onload-start");
@@ -238,6 +241,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.storageManager = new StorageManager({
             backend: { loadData: (k) => this.loadData(k), saveData: (k, d) => this.saveData(k, d), dataCache: this.data as any },
             writable: false, onNotify: (k, m) => this.notify(k, m),
+            optimistic: true, onDiskConflict: () => { this.handleDiskConflict(); },
         });
 
         const [configRes, stateRes] = await Promise.all([this.storageManager.loadConfig(), this.storageManager.loadState()]);
@@ -257,6 +261,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.ai.updateSettings(this.state.ai);
         this.applyPinyinAdapter();
         this.sidecarReady = true;
+        this.registerSyncHotRefresh();
 
         safePerfMark("xiaolv-common-onload-end");
         safePerfMeasure("xiaolv-common-onload", "xiaolv-common-onload-start", "xiaolv-common-onload-end");
@@ -627,6 +632,46 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
     private dataChangeInFlight = false;
     private dataChangeQueued = false;
 
+    private handleDiskConflict(): void {
+        if (this.unloading || this.dataChangeInFlight) return;
+        void this.onDataChanged("optimistic-conflict");
+    }
+
+    private registerSyncHotRefresh(): void {
+        this.cleanupSyncHotRefresh();
+        const bus = this.eventBus as any;
+        if (!bus || typeof bus.on !== "function") return;
+        const handler = () => { void this.handleSyncSettled(); };
+        this.syncHotRefreshCleanup = () => {
+            try { bus.off?.("sync-end", handler); } catch {}
+            try { bus.off?.("sync-fail", handler); } catch {}
+        };
+        try { bus.on("sync-end", handler); } catch {}
+        try { bus.on("sync-fail", handler); } catch {}
+    }
+
+    private cleanupSyncHotRefresh(): void {
+        this.syncHotRefreshCleanup?.();
+        this.syncHotRefreshCleanup = null;
+    }
+
+    private async handleSyncSettled(): Promise<void> {
+        if (this.unloading || !this.storageManager || !this.sidecarReady) return;
+        if (this.syncHotRefreshInFlight) { this.syncHotRefreshQueued = true; return; }
+        this.syncHotRefreshInFlight = true;
+        try {
+            do {
+                this.syncHotRefreshQueued = false;
+                const report = await this.storageManager.detectExternalDiskChanges();
+                if (this.unloading) return;
+                if (report.changed && !this.dataChangeInFlight) await this.onDataChanged("sync-end");
+            } while (this.syncHotRefreshQueued && !this.unloading);
+        } catch { /* 同步热刷新失败不阻断 */ } finally {
+            this.syncHotRefreshInFlight = false;
+            this.syncHotRefreshQueued = false;
+        }
+    }
+
     async onDataChanged(_reason?: string): Promise<void> {
         if (this.unloading) return;
         this.library?.invalidateIndex();
@@ -698,6 +743,7 @@ export default class XiaolvCommonPlugin extends Plugin implements XiaolvCommonPl
         this.idleWarmup.clear();
         this.scrimClickCleaner?.(); this.scrimClickCleaner = undefined;
         this.cleanupMenuBindings();
+        this.cleanupSyncHotRefresh();
         this.disposer.dispose();
         const discoveryWaitBudgetMs = 4000;
         this.unloading = true;
