@@ -40,11 +40,12 @@ jobs:
         pnpm test
       post-verify-commands: pnpm run check:package
       run-provenance: true
-      # src/model/pinyin-lv.ts:45 loads asset/pinyin-dict.json at runtime (copied by webpack.config.js:42),
-      # so template's reject-^asset/ check must be disabled here; bazaar-release-preflight.mjs and
-      # check:package still unconditionally enforce non-empty package.zip, root README.md/plugin.json/index.js,
-      # and reject dot-prefixed entries.
-      verify-archive-layout: false
+      # src/model/pinyin-lv.ts:45 loads asset/pinyin-dict.json at runtime (copied by webpack.config.js:42);
+      # template verify-archive-layout allows the top-level asset/ directory via allow-asset-dir: true (O1 plan A),
+      # while still rejecting dot-prefixed entries; bazaar-release-preflight.mjs and check:package still
+      # unconditionally enforce non-empty package.zip and root README.md/plugin.json/index.js.
+      verify-archive-layout: true
+      allow-asset-dir: true
       release-notes-mode: script
       release-notes-script: 'node scripts/extract-release-notes.cjs "${GITHUB_REF_NAME#v}"'
       # Manual workflow_dispatch runs always execute as dry-run (cannot cut a Release from main).
