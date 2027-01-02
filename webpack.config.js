@@ -186,6 +186,12 @@ module.exports = (env, argv) => {
                         enforce: true,
                         priority: 20,
                     },
+                    importCore: {
+                        test: /src[\\/]model[\\/](?:transfer|export-sanitizer|import-depth|checksum)\.ts$/,
+                        name: "import-core",
+                        enforce: true,
+                        priority: 25,
+                    },
                     espansoImport: {
                         test: /src[\\/]service[\\/]espanso-import\.ts$/,
                         name: "espanso-import",
